@@ -5,7 +5,7 @@ import type { Batch } from "./geom.ts";
 import type { SbFace, SbP3 } from "./streetblocks.ts";
 import { shade } from "./colour.ts";
 import { hash2 } from "./rng.ts";
-import { sbSlope, sbTri } from "./streetblocks.ts";
+import { sbSlope, sbTri, sbWall } from "./streetblocks.ts";
 
 export const RCK_WARM = 0xffc070;   // its lamps' light
 const rckFine = (s: Batch, f: () => void) => { const m = s.mark(); f(); s.fineFrom(m); };
@@ -31,6 +31,7 @@ export function rckGable(F: SbFace, t0: number, t1: number, y: number, rise: num
     for (const [o, q] of [[out, 1], [-back, -1]] as const) sbSlope(F, P(t, o), P(m, o), P(m, o, th), P(t, o, th), [0, q, 0], shade(truss ?? roof, 0.9)); sbSlope(F, P(t, out), P(t, -back), P(t, -back, th), P(t, out, th), [k, 0, 0], shade(roof, 0.8));
   }
   if (end !== null) for (const [o, q] of [[0, 1], [-back + 0.02, -1]] as const) sbTri(F, [t0, o, y], [t1, o, y], [m, o, y + rise], [0, q, 0], end);
+  if (end !== null) rckFine(F.s, () => sbWall(F, t0, -back + 0.02, t1, -back + 0.02, 0, -1, y - 0.09, y, end));   // (its back end comes lower, inside the wall under it, whose open top would show behind it)
   if (truss !== null) rckFine(F.s, () => {
     const o = out - 0.1, w = 0.13, bar = (p: readonly [number, number], q: readonly [number, number]) => { const dt = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dt, dy), a = -dy / l * w, u = dt / l * w; for (const [f, k] of [[o, 1], [o - 0.2, -1]] as const) sbSlope(F, [p[0] + a, f, p[1] + u], [q[0] + a, f, q[1] + u], [q[0] - a, f, q[1] - u], [p[0] - a, f, p[1] - u], [0, k, 0], truss); sbSlope(F, [p[0] - a, o, p[1] - u], [q[0] - a, o, q[1] - u], [q[0] - a, o - 0.2, q[1] - u], [p[0] - a, o - 0.2, p[1] - u], [0, 0, -1], shade(truss, 0.7)); };
     bar([t0, y + 0.1], [t1, y + 0.1]); bar([m, y + 0.1], [m, y + rise - 0.1]); for (const t of [t0, t1]) bar([t + (m - t) * 0.42, y + 0.1], [m, y + rise * 0.62]);

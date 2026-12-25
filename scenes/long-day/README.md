@@ -111,6 +111,20 @@ make shot RUN='visit=city=metro-midtown+city=brick-ironworks,arriveBy=r40'   # t
 make shot RUN='scenario=mattress-drop view=crewQ' VIDEO=1   # a named scenario (src/scenarios.ts), from just before its stop
 ```
 
+`make buildings` shows a city's own buildings, each one alone on a plain ground from its front left,
+its front right and its back (`tools/buildings.ts`). A drawer's faults show there, since no
+neighbour, tree or truck hides a wall. `TYPES` names building types or single buildings by their
+place in the city file (`<block>/<side>/<a0>`), `EACH` is how many of a type to show, and `LOOK=close`
+or `LOOK=high` looks at the lower floors or down on the roofs. `LOOK=far` shows the buildings as they
+are drawn from afar, without their fine pieces. A whole town takes about 25 seconds:
+
+```bash
+make buildings CITY=port-rainier-bay                            # five of every type
+make buildings CITY=port-rainier-bay TYPES=liftedroof EACH=12   # more of one type
+```
+
+It writes labelled sheets to `build/buildings/<city>/`, or to the folder `BUILDINGS_OUT` names.
+
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
 replays from its spec alone (docs/long-day-cities.md, "Visits").
 

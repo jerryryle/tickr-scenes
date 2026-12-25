@@ -19,7 +19,7 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { hash2 } from "./rng.ts";
 import { FACADE, FACADE_KINDS } from "./facadetiles.ts";
 import { PLACED, solidMass, toTile } from "./placed.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbShopGlass, sbTiled, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSeam, sbShopGlass, sbTiled, sbVar, sbWall } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type NbkPt = readonly [p: number, n: number, y: number];
@@ -83,6 +83,10 @@ export function nbkInset(K: NbkKit, k: string, at: number, a: number, z: number,
   for (let i = 0; i < 9 && K.planes.some((q) => q.k === k && Math.abs(q.at - at - e) < 0.034 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, v) - Math.max(q.u, u) > 0.004); i++) e += s;
   K.planes.push({ k, at: at + e, a, z, u, v }); return e;
 }
+// Where a wall in the plane `at` begins: at y0, or a little lower where nbkInset set it in from the wall it stands on, so that no gap shows between the two.
+function nbkFoot(K: NbkKit, k: string, at: number, a: number, z: number, y0: number): number {
+  const on = (from: number, to: number) => K.planes.some((q) => { const out = (q.at - at) * (k === "f" || k === "l" ? -1 : 1); return q.k === k && out > from && out < to && Math.abs(q.v - y0) < 0.02 && Math.min(q.z, z) - Math.max(q.a, a) > 0.1; }); return y0 > 1 && on(0.02, 0.2) && !on(-0.02, 0.02) ? y0 - 0.2 : y0;
+}
 // A box. `parts`: "f" front, "b" back, "l" and "r" its ends at p0 and p1, "t" top, "u" underside. With `tag` all of it shines.
 export function nbkBox(K: NbkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "fblrt", o: { top?: number; tag?: number; under?: number } = {}) {
   const F = K.F, T = o.tag ?? -1; n0 = nbkOut(K, y0, n0); p0 = nbkLo(K, p0, y0, n0); p1 = nbkHi(K, p1, y0, n0); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; nbkTop(K, y1);
@@ -90,7 +94,7 @@ export function nbkBox(K: NbkKit, p0: number, p1: number, n0: number, n1: number
   p0 = e("l", P0, N0, N1, Y0, Y1); p1 = e("r", P1, N0, N1, Y0, Y1); n0 = e("f", N0, P0, P1, Y0, Y1); n1 = e("b", N1, P0, P1, Y0, Y1); y0 = e("u", Y0, P0, P1, N0, N1); y1 = e("t", Y1, P0, P1, N0, N1);
   for (const q of parts) {
     if (q === "f") sbQ(F, p0, p1, -n0, y0, y1, c, T); else if (q === "b") sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.94), T);
-    else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, y0, y1, shade(c, 0.95), T); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, y0, y1, shade(c, 0.95), T);
+    else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, nbkFoot(K, "l", p0, n0, n1, Y0), Y1, shade(c, 0.95), T); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, nbkFoot(K, "r", p1, n0, n1, Y0), Y1, shade(c, 0.95), T);
     else { const up = q === "t", y = up ? y1 : y0, col = up ? o.top ?? shade(c, 1.05) : o.under ?? shade(c, 0.7); if (o.tag !== undefined) nbkQuad(K, [p0, n0, y], [p1, n0, y], [p1, n1, y], [p0, n1, y], [0, 0, up ? 1 : -1], col, o.tag); else sbFlat(F, p0, p1, -n1, -n0, y, col, up ? 1 : -1); }
   }
 }
@@ -197,6 +201,8 @@ function nbkHides(K: NbkKit, p0: number, p1: number, n0: number, n1: number, y0:
   const at = (p: number) => (K.left ? K.R.a0 + p : K.R.a1 - p), C = y0 < 1 ? entryCut(K.b) : null, n = Math.max(n0, C ? C.d + 0.06 : 0) + 0.05, [a, z] = [at(p0 + 0.05), at(p1 - 0.05)]; if (n1 - n < 0.3 || p1 - p0 < 0.3) return;
   const r = frontRect(K.b.side, Math.min(a, z), Math.max(a, z), K.R.n0 + n, K.R.n0 + n1 - 0.05); solidMass([[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], y0, y1);
 }
+// The head of a wall, carried on 2 cm past its top. It closes the slit under a roof, a deck or a storey that starts a little over the wall.
+const nbkHead = (F: SbFace, t0: number, t1: number, o: number, y1: number) => sbSeam(F, t0, o, t1, o, 0, 1, y1, 0.02);
 // A solid with walls: its front's windows by `fr`, those of an end on a street by `sd`, and small ones on an end over a gap and on its back. `rows` storeys repeat the letters. `tile` gives the front and the
 // street ends a whole wall of an atlas tile in place of letters, `bays` to each about 3.4 m. `paint` draws fields on the front (e 0) and on the ends (-1, 1) that show, `o` out.
 export function nbkMass(K: NbkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: NbkSpec = {}) {
@@ -210,25 +216,28 @@ export function nbkMass(K: NbkKit, p0: number, p1: number, n0: number, n1: numbe
     const H = o.tile === undefined ? show(all(o.fr ?? ".", p0, p1, door), door) : [], holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H, C = door && K.G < K.N ? entryCut(K.b) : null, L = p1 - p0, nu = o.tile === undefined ? up(L) : o.bays ?? up(L), nv = o.tile === undefined ? up(y1 - y0) : rows, t = o.tile ?? plain;
     const wall = (a: number, z: number, u: number, v: number) => { if (z - a > 0.004 && v - u > 0.004) sbQ(F, a, z, -n0, u, v, c, t, (a - p0) / L * nu, (z - a) / L * nu, (u - y0) / (y1 - y0) * nv, (v - u) / (y1 - y0) * nv); };
     if (C) { const g = (C.a1 - C.a0) / 2 - 0.01, a = Math.max(p0, K.pd - g), z = Math.min(p1, K.pd + g), v = Math.min(y1, C.y1 - 0.01); wall(p0, a, y0, y1); wall(z, p1, y0, y1); wall(a, z, v, y1); } else if (o.tile !== undefined && !o.even && !door) nbkTiles(K, F, p0, p1, -n0, y0, y1, c, o.tile, nu, nv, !!o.grid, key); else wall(p0, p1, y0, y1);
-    o.paint?.(F, -n0, 0); if (!o.bare && o.tile === undefined) nbkClad(K, F, p0, p1, y0, y1, -n0, c, k, holes); for (const h of H) nbkPane(K, F, -n0, h, o.trim);
+    nbkHead(F, p0, p1, -n0, y1); o.paint?.(F, -n0, 0); if (!o.bare && o.tile === undefined) nbkClad(K, F, p0, p1, y0, y1, -n0, c, k, holes); for (const h of H) nbkPane(K, F, -n0, h, o.trim);
     if (K.b.done.includes("awning") && y0 < 1) nbkFine(K, () => { for (const h of H) if (h.k === "s") { const y = Math.max(SB_LOW, h.v + 0.12), n = nbkOut(K, y, n0 - 1), a = nbkLo(K, h.a - 0.12, 0, -1), z = nbkHi(K, h.z + 0.12, 0, -1), hi = Math.min(y + 0.62, y1 - 0.08); if (hi - y < 0.25) continue; nbkQuad(K, [a, n, y], [z, n, y], [z, n0 - 0.04, hi], [a, n0 - 0.04, hi], [0, -1, 1], K.b.accent); nbkQuad(K, [a, n, y - 0.02], [z, n, y - 0.02], [z, n0 - 0.04, hi - 0.02], [a, n0 - 0.04, hi - 0.02], [0, 1, -1], shade(K.b.accent, 0.6)); } });
   }
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
     const S = nbkEnd(K, e), q = e ? p1 : p0, x = q + nbkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, fl = K.ends[e], by = fl === "street" ? 0.9 : 0.35, edge = e ? p1 > K.z - by : p0 < K.a + by, party = edge && fl === "party", len = n1 - n0, front = edge && fl === "street";
-    if (front && o.tile !== undefined && !o.even) { nbkTiles(K, S, n0, n1, at, y0, y1, shade(c, 0.97), o.tile, up(len), rows, true, key + 5); o.paint?.(S, at, e ? 1 : -1); continue; }
+    nbkHead(S, n0, n1, at, y1); if (front && o.tile !== undefined && !o.even) { nbkTiles(K, S, n0, n1, at, y0, y1, shade(c, 0.97), o.tile, up(len), rows, true, key + 5); o.paint?.(S, at, e ? 1 : -1); continue; }
     if (front && o.tile !== undefined) { sbTiled({ ...S }, n0, n1, at, y0, (y1 - y0) / rows, rows, o.tile, shade(c, 0.97), up(len)); o.paint?.(S, at, e ? 1 : -1); continue; }
     const fr = !edge ? "." : front ? o.sd ?? (tall ? "w".repeat(sbRound(len / 3.2, 1, 5)).split("").join(".") : ".") : !party && tall && len > 4 ? (K.big ? "..w.." : ".w.w.") : ".", H = x === q ? all(fr, n0, n1, false) : [];
-    sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), plain, 0, up(len), 0, up(y1 - y0)); if (!party) { o.paint?.(S, at, e ? 1 : -1); if (!o.bare) nbkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H, undefined, 2); } for (const h of H) if (front) nbkPane(K, S, at, h, o.trim); else nbkFine(K, () => nbkPane(K, S, at, h, o.trim, true));
+    sbWall(S, n0, at, n1, at, 0, 1, nbkFoot(K, e ? "r" : "l", x, n0, n1, y0), y1, shade(c, 0.95), plain, 0, up(len), 0, up(y1 - y0)); if (!party) { o.paint?.(S, at, e ? 1 : -1); if (!o.bare) nbkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H, undefined, 2); } for (const h of H) if (front) nbkPane(K, S, at, h, o.trim); else nbkFine(K, () => nbkPane(K, S, at, h, o.trim, true));
   }
-  if (parts.includes("b")) { n1 += nbkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), plain, 0, up(p1 - p0), 0, up(y1 - y0)); if (tall && o.back !== false) nbkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 8 : 4.2), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; if (v - u > 0.4) sbPic(B, t - 0.5, t + 0.5, 0.03, u, v, NBK_LIGHT, 0xffffff, K.cell++); } }); }
+  if (parts.includes("b")) { n1 += nbkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, nbkFoot(K, "b", n1, p0, p1, y0), y1, shade(c, 0.93), plain, 0, up(p1 - p0), 0, up(y1 - y0)); sbSeam(F, p0, -n1, p1, -n1, 0, -1, y1, 0.02); if (tall && o.back !== false) nbkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 8 : 4.2), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; if (v - u > 0.4) sbPic(B, t - 0.5, t + 0.5, 0.03, u, v, NBK_LIGHT, 0xffffff, K.cell++); } }); }
   if ([..."fblr"].every((q) => parts.includes(q))) nbkHides(K, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1 + (parts.includes("t") ? nbkInset(K, "t", y1, p0, p1, n0, n1) : 0), o.top);
 }
 // A flat roof inside a parapet `ph` tall over the rectangle R of a mass whose walls end at y: it draws the roof and the parapet round it. `c` is the parapet's outside.
 export function nbkLid(K: NbkKit, R: NbkRect, y: number, ph: number, c: number, o: { roof?: number; cap?: number; over?: number } = {}) {
   const e = o.over ?? 0, n0 = nbkOut(K, y, R[2] - e), p0 = nbkLo(K, R[0] - e, y, n0), p1 = nbkHi(K, R[1] + e, y, n0), n1 = Math.min(K.d - 0.01, R[3]), q = 0.22, cap = o.cap ?? shade(c, 1.08); nbkBox(K, p0, p1, n0, n1, y, y + ph, c, "fblr" + (e > 0.05 ? "u" : ""));
-  sbFlat(K.F, p0 + 0.03, p1 - 0.03, -n1 + 0.03, -n0 - 0.03, y + (ph > 0.2 ? 0.05 : ph - 0.02), o.roof ?? K.roof); if (ph <= 0.2) return;
-  nbkFine(K, () => { const t = y + ph; sbFlat(K.F, p0, p1, -n0 - q, -n0, t, cap); sbFlat(K.F, p0, p1, -n1, -n1 + q, t, cap); for (const [a, z, h] of [[p0, p0 + q, 1], [p1 - q, p1, -1]]) { sbFlat(K.F, a, z, -n1 + q, -n0 - q, t, cap); const x = h > 0 ? z : a; sbWall(K.F, x, -n0 - q, x, -n1 + q, h, 0, y + 0.05, t, shade(c, 0.8)); } sbWall(K.F, p0 + q, -n0 - q, p1 - q, -n0 - q, 0, -1, y + 0.05, t, shade(c, 0.8)); sbWall(K.F, p0 + q, -n1 + q, p1 - q, -n1 + q, 0, 1, y + 0.05, t, shade(c, 0.85)); });
+  // (Where the lot line sets the parapet in from the wall below, its side is carried down behind that wall, so no gap shows between them.)
+  const set = (p0 > R[0] + 0.004 ? "l" : "") + (p1 < R[1] - 0.004 ? "r" : ""); if (set) nbkBox(K, p0, p1, n0 + 0.02, n1 - 0.02, y - 0.16, y, c, set);
+  const r = ph > 0.2 ? 0.012 : 0.002; sbFlat(K.F, p0 + r, p1 - r, -n1 + r, -n0 - r, y + (ph > 0.2 ? 0.05 : ph - 0.004), o.roof ?? K.roof); if (ph <= 0.2) return;
+  sbWall(K.F, p0 + q, -n0 - q, p1 - q, -n0 - q, 0, -1, y + 0.05, y + ph, shade(c, 0.8));
+  nbkFine(K, () => { const t = y + ph; sbFlat(K.F, p0, p1, -n0 - q, -n0, t, cap); sbFlat(K.F, p0, p1, -n1, -n1 + q, t, cap); for (const [a, z, h] of [[p0, p0 + q, 1], [p1 - q, p1, -1]]) { sbFlat(K.F, a, z, -n1 + q, -n0 - q, t, cap); const x = h > 0 ? z : a; sbWall(K.F, x, -n0 - q, x, -n1 + q, h, 0, y + 0.05, t, shade(c, 0.8)); } sbWall(K.F, p0 + q, -n1 + q, p1 - q, -n1 + q, 0, 1, y + 0.05, t, shade(c, 0.85)); });
 }
 // A shipping container used as a room, over R from y0 to y1 (2.6 to 3 m): ribbed sides in colour c inside a frame of posts and rails. `end` is what fills its end on the front: "g" glass, "x" its cargo doors, "." sheet, or letters.
 export function nbkCan(K: NbkKit, R: NbkRect, y0: number, y1: number, c: number, end = "g", o: { sd?: string; parts?: string; roof?: number; frame?: number; paint?: NbkSpec["paint"] } = {}) {
@@ -254,8 +263,9 @@ export function nbkRoof(K: NbkKit, ax: "N" | "P", line: NbkLine, l0: number, l1:
   for (let i = 0; i < m; i++) {
     const [x0, y0] = L[i], [x1, y1] = L[i + 1], dx = x1 - x0, dy = y1 - y0, h = P(-dy, 0, dx);
     if (Math.abs(dx) < 0.02) {   // a riser
-      const lo = Math.min(y0, y1) + th - 0.02, hi = Math.max(y0, y1) + th; if (hi - lo < 0.05) continue; const x = x0 + nbkInset(K, front ? (dy > 0 ? "l" : "r") : dy > 0 ? "f" : "b", x0, f, g, lo, hi); nbkQuad(K, P(x, f, lo), P(x, g, lo), P(x, g, hi), P(x, f, hi), h, o.riser ?? edge);
-      if (o.glass && hi - lo > 0.5 && !(front && ((x0 < 0.12 && K.ends[0] !== "street") || (x0 > K.w - 0.12 && K.ends[1] !== "street")))) { const G = front ? nbkFacet(K, [x, f], [x, g], [dy > 0 ? -1 : 1, 0]) : nbkFacet(K, [f, x], [g, x], [0, dy > 0 ? -1 : 1]); nbkPane(K, G, 0, { a: 0.25, z: G.L - 0.25, u: lo + 0.14, v: hi - 0.16, k: "g" }, undefined, many); } continue;
+      const lo = i && i < m - 1 ? Math.min(y0, y1) + th - 0.02 : Math.min(y0, y1) - (Math.abs(x0 - line[i][0]) > 0.004 ? 0.2 : 0), hi = Math.max(y0, y1) + th - (Math.abs(dy) < 0.02 && m > 2 && Math.abs(i ? L[m - 1][0] - L[m - 2][0] : L[2][0] - L[1][0]) < 0.02 ? 0.02 : 0); if (hi - lo < 0.05) continue; const x = x0 + nbkInset(K, front ? (dy > 0 ? "l" : "r") : dy > 0 ? "f" : "b", x0, f, g, lo, hi); const u = (!i || i === m - 1) && Math.abs(x - x0) > 0.004 ? lo - 0.15 : lo;   // (One that stands in from the wall under it goes on down behind that wall.)
+      nbkQuad(K, P(x, f, u), P(x, g, u), P(x, g, hi), P(x, f, hi), Math.abs(dy) < 0.02 ? P(i ? 1 : -1, 0, 0) : h, Math.abs(dy) < 0.02 ? edge : o.riser ?? edge);
+      if (o.glass && hi - lo > 0.5 && !(front && ((x0 < 0.12 && K.ends[0] !== "street") || (x0 > K.w - 0.12 && K.ends[1] !== "street")))) { const G = front ? nbkFacet(K, [x, f], [x, g], [dy > 0 ? -1 : 1, 0]) : nbkFacet(K, [f, x], [g, x], [0, dy > 0 ? -1 : 1]); nbkPane(K, G, 0, { a: 0.25, z: G.L - 0.25, u: Math.min(y0, y1) + th + 0.12, v: hi - 0.16, k: "g" }, undefined, many); } continue;
     }
     const col = shade(c, many ? 0.94 + 0.12 * (dy > 0 ? dy / dx : 0) / (1 + Math.abs(dy / dx)) + (i % 2 ? 0.02 : 0) : i % 2 ? 0.95 : 1.03); nbkQuad(K, P(x0, f, y0 + th), P(x1, f, y1 + th), P(x1, g, y1 + th), P(x0, g, y0 + th), h, col);
     nbkQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, f, y1 + th), P(x0, f, y0 + th), P(0, -1, 0), edge);
@@ -265,11 +275,14 @@ export function nbkRoof(K: NbkKit, ax: "N" | "P", line: NbkLine, l0: number, l1:
   }
   for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; nbkQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
   if (o.end === null) return; const end = o.end ?? K.wall;
-  // (Where the roof meets its first or last wall higher than its ends begin, that wall is carried up to it. With `front` false the design draws the first one itself.)
-  for (const [i, k] of [[0, -1], [m, 1]]) { if (!i && o.front === false) continue; const [x, y] = line[i], v = x - k * 0.02; if (y - yb > 0.05 && Math.abs(line[i ? i - 1 : 1][0] - x) > 0.02) nbkQuad(K, P(v, l0, yb), P(v, l1, yb), P(v, l1, y), P(v, l0, y), P(k, 0, 0), shade(end, 0.95)); }
+  // (Where the roof meets its first or last wall higher than its ends begin, that wall is carried up to it. With `front` false the design draws the first one itself. It stands under the slab where the lot
+  // line cuts the slab short. A wall that stands in from the one below begins `lap` lower, behind that one, so no gap shows between them.)
+  const lap = 0.45, near = (x: number) => (x > 0.004 && x < 0.08) || (x > K.w - 0.08 && x < K.w - 0.004);
+  for (const [i, k] of [[0, -1], [m, 1]]) { if (!i && o.front === false) continue; const [x, y] = line[i], cut = (x - L[i][0]) * k > 0.01 || (front && near(x)), v = (cut ? L[i][0] : x) - k * 0.03, hi = cut ? Math.max(y, L[i][1]) + 0.02 : y; if ((y - yb > 0.05 || cut) && Math.abs(line[i ? i - 1 : 1][0] - x) > 0.02) nbkQuad(K, P(v, l0, yb - lap), P(v, l1, yb - lap), P(v, l1, hi), P(v, l0, hi), P(k, 0, 0), shade(end, 0.95)); }
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
-    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + nbkInset(K, k, l, line[0][0], line[m][0], yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
+    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), l2 = q < 0 ? Math.max(l, f) : Math.min(l, g), at = l2 + nbkInset(K, k, l2, line[0][0], line[m][0], yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
     for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) nbkTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) nbkTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
+    if (at !== l || (!front && near(l))) { const u = at - q * 0.02; nbkQuad(K, P(line[0][0], u, yb - lap), P(line[m][0], u, yb - lap), P(line[m][0], u, yb + 0.02), P(line[0][0], u, yb + 0.02), P(0, q, 0), col); }
     if (front && q < 0) { const top = (t: number) => { for (let i = 0; i < m; i++) if (t <= line[i + 1][0] && line[i + 1][0] - line[i][0] > 0.02) return line[i][1] + (line[i + 1][1] - line[i][1]) * Math.max(0, t - line[i][0]) / (line[i + 1][0] - line[i][0]); return line[m][1]; }; o.paint?.(K.F, -at); nbkClad(K, K.F, line[0][0], line[m][0], yb, hi, -at, end, o.k === "slab" ? "plain" : o.k ?? (K.skin === "rib" ? "rib" : "plain"), wins, top); for (const h of wins) nbkPane(K, K.F, -at, h); }
   }
 }
@@ -299,6 +312,8 @@ export function nbkTaper(K: NbkKit, lo: NbkRect, y0: number, hi: NbkRect, y1: nu
 // A hipped roof over R whose eaves pass it by e, `rise` over them. `cut` under 1 stops it short with a flat top.
 export function nbkHip(K: NbkKit, R: NbkRect, y: number, rise: number, e: number, c = K.roof, cut = 1) {
   const n0 = nbkOut(K, y, R[2] - e), lo: NbkRect = [nbkLo(K, R[0] - e, y, n0), nbkHi(K, R[1] + e, y, n0), n0, Math.min(R[3] + e, K.d - 0.02)], r = Math.min(lo[1] - lo[0], lo[3] - lo[2]) / 2 * cut, t = 0.16; nbkTaper(K, lo, y + t, [lo[0] + r, lo[1] - r, lo[2] + r, lo[3] - r], y + t + rise, c, { top: cut < 1 ? shade(c, 0.9) : undefined }); nbkBox(K, lo[0], lo[1], lo[2], lo[3], y, y + t, shade(c, 0.8), "flr"); nbkFine(K, () => nbkBox(K, lo[0], lo[1], lo[2], lo[3], y, y + t, shade(c, 0.8), "bu"));
+  // (Where the lot line cuts the eave short, its edge is carried down behind the wall below, so no gap shows between them.)
+  const set = (R[0] - lo[0] < 0.004 ? "l" : "") + (lo[1] - R[1] < 0.004 ? "r" : ""); if (set) nbkBox(K, lo[0], lo[1], Math.max(lo[2], R[2]) + 0.02, Math.min(lo[3], R[3]) - 0.02, y - 0.25, y, shade(c, 0.8), set);
 }
 
 // ---- round things --------------------------------------------------------------------------------------------

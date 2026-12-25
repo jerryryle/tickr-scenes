@@ -21,10 +21,7 @@ import { frontPt } from "./shapes.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 import { ercBeams, ercBells, ercBrick, ercCurve, ercDome, ercGable, ercMass, ercPortal, ercSteps, ercWindow } from "./streetearth.ts";
 import { oacPlant } from "./streetoasis.ts";
-import {
-  SB_ARCHED, SB_G, SB_LOW, SB_SASH, SB_STEEL, sbArch, sbBay, sbBody, sbBrackets, sbCornice, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRoofTop,
-  sbRound, sbSlope, sbTri, sbVar, sbWall,
-} from "./streetblocks.ts";
+import { SB_ARCHED, SB_G, SB_LOW, SB_SASH, SB_STEEL, sbArch, sbBay, sbBody, sbBrackets, sbCornice, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRoofTop, sbRound, sbSeam, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 const ERS_LAMP = -2, ERS_GAS = -5, ERS_GLOW = 0xffd9a0, ERS_BRICK = 0xb0583c, ERS_RUST = 0x9c5230, ERS_TIMBER = 0x7a4c2e, ERS_WHITE = 0xfbf5e6, ERS_IRON = 0x3c4844;
 // (Every pane is cut from the old shop windows' glass, over the goods: three lights with a transom. That kind of tile is lit only in warm lamplight after dark.)
@@ -116,7 +113,7 @@ const ersRammed = (K: ErsKit, top: number): ErsSkin => {
 // What fills an opening: plate glass, an old shop window, one sheet of glass, small steel panes, a door that rolls up or a pair of timber gates. "deep" is a small window in a
 // solid stretch, and "wall" a solid stretch.
 type ErsFill = "shop" | "old" | "glass" | "steel" | "roll" | "gate" | "deep" | "wall";
-interface ErsBase { y1: number; head: number; pitch: number; pier: number; rec: number; c: number; fill: ErsFill | ((i: number, n: number, seg: number) => ErsFill); sill?: number; frame?: number; lintel?: number; arch?: boolean; most?: number; skin?: ErsSkin }
+interface ErsBase { y1: number; head: number; pitch: number; pier: number; rec: number; c: number; fill: ErsFill | ((i: number, n: number, seg: number) => ErsFill); sill?: number; frame?: number; lintel?: number; arch?: boolean; most?: number; skin?: ErsSkin; covered?: boolean }   // (`covered`: a porch or a brow stands over its front)
 function ersFilled(K: ErsKit, F: SbFace, fill: ErsFill, t0: number, t1: number, y0: number, y1: number, o: number, i: number) {
   const { b, cell, hi } = K, m = (t0 + t1) / 2;
   if (fill === "shop") sbPic(F, t0, t1, o, y0, y1, [sbOldShop(b.shop + (i >> 1))[0], 6, 26, 122, 106], 0xffffff, cell + i);
@@ -159,7 +156,7 @@ function ersBase(K: ErsKit, F: SbFace, o: ErsBase) {
     ersFilled(K, F, f, t0, t1, y0, yh, e, i); sbWall(F, t0, e, t0, 0, 1, 0, y0, yh, frame); sbWall(F, t1, e, t1, 0, -1, 0, y0, yh, frame);
     if (o.arch) ersArched(F, t0, t1, yh, Math.min((t1 - t0) / 2, o.head * 0.4), o.c, 0, 6);
     ersFine(F, () => { sbFlat(F, t0, t1, e, 0, yh, shade(frame, 0.7), -1); if (o.lintel !== undefined && !o.arch) { sbQ(F, t0 - 0.22, t1 + 0.22 > L ? L - 0.015 : t1 + 0.22, 0.05, yh, yh + 0.26, o.lintel); sbFlat(F, Math.max(0.015, t0 - 0.22), Math.min(L - 0.015, t1 + 0.22), 0, 0.05, yh + 0.26, shade(o.lintel, 1.15)); } });
-    if (b.done.includes("awning") && (f === "shop" || f === "old") && !o.arch) { const y = Math.max(SB_LOW, yh), w = ersOut(F, y, 1.1); for (const [h, k] of [[0.75, 1], [0.72, -1]]) sbSlope(F, [t0 + 0.05, w, y], [t1 - 0.05, w, y], [t1 - 0.05, 0.06, y + h], [t0 + 0.05, 0.06, y + h], [0, k, k], k > 0 ? (i % 2 ? shade(b.accent, 1.15) : b.accent) : shade(b.accent, 0.55)); }
+    if (b.done.includes("awning") && (f === "shop" || f === "old") && !o.arch && !(o.covered && !F.which)) { const y = Math.max(SB_LOW, yh), w = ersOut(F, y, 1.1); for (const [h, k] of [[0.75, 1], [0.72, -1]]) sbSlope(F, [t0 + 0.05, w, y], [t1 - 0.05, w, y], [t1 - 0.05, 0.06, y + h], [t0 + 0.05, 0.06, y + h], [0, k, k], k > 0 ? (i % 2 ? shade(b.accent, 1.15) : b.accent) : shade(b.accent, 0.55)); }
   }
   if (at < L - 0.001) solid(L);
 }
@@ -177,21 +174,25 @@ const ersHolds = (K: ErsKit, B: { t0: number; t1: number }) => K.t > B.t0 && K.t
 // Draws the blocks and returns their front faces. Each has the base `o`, changed by its own.
 function ersRow(K: ErsKit, blocks: ErsBlock[], o: ErsBase): SbFace[] {
   const { b, s, R } = K, n = blocks.length;
+  // (A block runs on into the worn corner of a neighbour that stands forward of it, or level with it and higher, with its front and back 4 mm behind that one's.)
+  const reach = (i: number) => [i - 1, i + 1].map((j) => { const B = blocks[i], N = blocks[j]; return N && !N.line && !N.crisp && !N.skin && (N.set < B.set - 0.01 ? B.set - N.set < 0.4 : N.set < B.set + 0.01 && N.top > B.top + 0.01) ? 0.4 : 0; });
+  const behind = (i: number): number => Math.max(0, ...reach(i).map((r, e) => (r ? 0.004 + behind(e ? i + 1 : i - 1) : 0)));
   return blocks.map((B, i) => {
-    const P: SbRect = { a0: R.a0 + B.t0, a1: R.a0 + B.t1, n0: R.n0 + B.set, n1: B.n1 ?? R.n1 }, ends = [i === 0, i === n - 1], q: ErsBase = { ...o, c: B.c ?? o.c, ...B.base }, c = q.c, y1 = Math.min(q.y1, B.top - 0.3), rec = q.rec + 0.06, clad = q.skin ? [1, 2].filter((k) => ends[k - 1] && b.flank[k - 1] === "gap") : [];
+    const P: SbRect = { a0: R.a0 + B.t0, a1: R.a0 + B.t1, n0: R.n0 + B.set, n1: B.n1 ?? R.n1 }, ends = [i === 0, i === n - 1], q: ErsBase = { ...o, c: B.c ?? o.c, covered: B.set >= 1 || !blocks.some((N) => N.set >= 1), ...B.base }, c = q.c, y1 = Math.min(q.y1, B.top - 0.3), rec = q.rec + 0.06, clad = q.skin ? [1, 2].filter((k) => ends[k - 1] && b.flank[k - 1] === "gap") : [];
     const fronts = [0, ...[1, 2].filter((k) => ends[k - 1] && b.flank[k - 1] === "street")], bared = [1, 2].filter((k) => { const N = blocks[k === 1 ? i - 1 : i + 1]; return !N || N.top < B.top - 0.01 || N.set > B.set + 0.01; });
     if (ersHolds(K, B) && !B.set) sbGround(b, s, P, SB_G, y1, c, [...fronts, ...clad], rec); else sbBody(b, s, P, SB_G, y1, c, [...fronts, ...clad], rec); for (const k of clad) { const G = sbFace(b, s, P, k); q.skin!(G, 0, G.L, SB_G, y1, c); }
+    for (const k of [0, 1, 2, 3]) if (k % 3 === 0 || ends[k - 1]) { const G = sbFace(b, s, P, k); sbSeam(G, 0, 0, G.L, 0, 0, 1, y1, 0.03); }   // (The joint between the ground storey and the walls above would let light through.)
     const face = (k: number) => { const G = sbFace(b, s, P, k); if (!k) { G.c0 = G.c0 && ends[0]; G.c1 = G.c1 && ends[1]; } return G; }, F = face(0);
     // (The wall under a porch is in its shade.)
     const under = b.mat === "stucco" && !q.skin && ((B.set >= 1.4 && B.set < 3) || (!B.set && n === 1 && b.n0 >= 1.45 && (b.type === "tradingpost" || b.type === "wagonstore"))), dim: ErsSkin = (G, t0, t1, ya, yb, col) => { if (t1 - t0 > 0.01 && yb - ya > 0.01) sbQ(G, t0, t1, 0, ya, yb, shade(col, 0.84)); };
     for (const k of fronts) ersBase(K, face(k), { ...q, y1, ...(under && !k ? { skin: dim } : {}) });
-    // (A skin on a side stands clear of the core as far as the back wall, where a strip closes the gap.)
-    for (const k of [...fronts.slice(1), ...clad]) { const G = sbFace(b, s, P, k); sbWall(G, G.L, -rec, G.L, 0, 1, 0, SB_G, y1, shade(c, 0.95)); }
+
     ersFine(F, () => { for (const k of [1, 2]) if (!fronts.includes(k) && !clad.includes(k) && (ends[k - 1] || bared.includes(k))) sbWall(F, k === 1 ? 0 : F.L, -rec, k === 1 ? 0 : F.L, 0, k === 1 ? -1 : 1, 0, SB_G, y1, shade(c, 0.95)); });
+    const into = reach(i), hair = behind(i);
     if (B.line || B.crisp || B.skin) ersCrisp(K, P, y1, B.top, c, [0, 3, ...bared], B.skin ?? q.skin ?? ersPlain(K), B.line);
     else {
-      ercMass(b, s, P, y1, B.top, c, K.lid, { faces: [0, 3, ...bared], r: B.r ?? 0.26, ph: 0.5 });
-      ersFine(F, () => { for (const [k, t] of [[0, 0], [1, F.L]]) if (!ends[k] || b.flank[k] !== "party") sbFlat(F, t ? t - 0.4 : 0, t ? t : 0.4, -0.4, 0, y1 + 0.002, shade(c, 1.04)); });
+      ercMass(b, s, hair ? { ...P, a0: P.a0 - into[0], a1: P.a1 + into[1], n0: P.n0 + hair, n1: P.n1 - hair } : P, y1, B.top, c, K.lid, { faces: [0, 3, ...bared], r: B.r ?? 0.26, ph: 0.5, square: [!ends[0], !ends[1]], butt: [!bared.includes(1), !bared.includes(2)] });
+      ersFine(F, () => { for (const [k, t] of [[0, 0], [1, F.L]]) if (!ends[k] || b.flank[k] !== "party") for (const o of [0, P.n0 - P.n1 + 0.42]) sbFlat(F, t ? t - 0.42 : 0.02, t ? t - 0.02 : 0.42, o - 0.4, o - (o ? 0 : 0.02), y1 + 0.002, shade(c, 1.04)); });
     }
     ersGapside(K, P, SB_G, B.top, c, ends); if (F.L > 5) DC.roofs.push({ r: frontRect(b.side, P.a0, P.a1, P.n0, P.n1), top: B.top - 0.5 }); return F;
   });
@@ -207,7 +208,7 @@ function ersGapside(K: ErsKit, P: SbRect, y0: number, y1: number, c: number, on:
 // A mass with sharp edges over P from y0 to y1, with a flat lid, or with a gable of outline `line` standing up from its front.
 function ersCrisp(K: ErsKit, P: SbRect, y0: number, y1: number, c: number, faces: number[], skin: ErsSkin = ersPlain(K), line?: ErsLine) {
   const { b, s } = K, F = sbFace(b, s, P, 0), D = P.n1 - P.n0; for (const q of faces) { const G = sbFace(b, s, P, q); if (q === 3) sbQ(G, 0, G.L, 0, y0, y1, shade(c, 0.95)); else skin(G, 0, G.L, y0, y1, c); }
-  if (!line) sbFlat(F, 0, F.L, -D, 0, y1, shade(c, 1.07)); sbFlat(F, line ? 0 : 0.32, line ? F.L : F.L - 0.32, 0.32 - D, line ? 0 : -0.32, y1 + (line ? 0 : 0.014), K.lid);
+  if (!line) sbFlat(F, 0, F.L, -D, 0, y1, shade(c, 1.07)); const e0 = line ? (faces.includes(1) ? 0.004 : 0) : 0.32, e1 = line ? (faces.includes(2) ? 0.004 : 0) : 0.32; sbFlat(F, e0, F.L - e1, (line ? 0.004 : 0.32) - D, line ? 0 : -0.32, y1 + (line ? -0.04 : 0.014), K.lid);
   if (line) { ercGable(F, line, y1, 0, c, 0.36); ersFine(F, () => { for (const [[t, y], k] of [[line[0], -1], [line[line.length - 1], 1]] as const) if (y > y1 + 0.02) sbWall(F, t, -0.36, t, 0, k, 0, y1, y, shade(c, 0.94)); }); }
 }
 // A skin with a row of deep openings in it on the front: each [from, to, foot, head], its glass `rec` back in a frame of `frame`. `lintel` is a slim bar over each.
@@ -407,8 +408,10 @@ const ersChapelhall: SbDraw = (b, _g, s, rnd) => {
   else { blocks = ersBlocks(full, () => ({ set: D, top: H - 0.5 })); bell = () => { const w = Math.min(6, L * 0.52), a = L / 2 - w / 2; const G = ersPile(K, a, a + w, D + 0.5, H - 0.9, H + 1.1, white, w); ersWindows(K, G, 0.3, w - 0.3, H - 0.1, 0.55, 0.75, 1.5, {}, white); ersPile(K, a + w * 0.2, a + w * 0.8, D + 1, H + 0.6, H + 2.2, c, w * 0.6); ercDome(b, s, K.R.a0 + L / 2, K.R.n0 + D + 1 + w * 0.3, H + 1.75, w * 0.26, 1.2, paint, white); }; }
   for (const B of blocks) { if (ersHolds(K, B)) B.set = D; if (B.line && k === 1) B.line = ercCurve(0, B.t1 - B.t0, H + 0.3, 1.8); }
   const fs = ersRow(K, blocks, o); bell?.();
+  // (`put` draws an upstairs window and keeps the buttresses off the wall under it.)
+  const put = (G: SbFace, t: number, y: number, w: number, h: number, crop: SbCrop, cell: number) => { ercWindow(G, t, y, w, h, crop, cell, c, paint, { arch: true }); const at = G.a - K.R.a0 + t; K.holes.push([at - w / 2 - 0.12, at + w / 2 + 0.12]); };
   blocks.forEach((B, i) => { const G = fs[i], w = G.L; if (B.crisp && !B.line) { tower(B, G); ercWindow(G, w / 2, 4.5, 0.6, 1, ERS_PANE, K.cell + i, white, paint, { arch: true }); return; }
-    if (w > 4) { const n = k === 3 ? 0 : k === 0 || k === 1 ? 1 : sbRound(w / 3.6, 1, 4); for (let j = 0; j < n; j++) ercWindow(G, w * (j + 0.5) / n, 4.35, n === 1 ? 1.3 : 0.8, H - 5.35 + (B.line ? 0.7 : 0), n === 1 ? SB_STEEL : ERS_PANE, K.cell + j, c, paint, { arch: true }); if (!B.line && k !== 6) ersBeams(K, G, 0.4, w - 0.4, B.top - 0.7, 0.42, wood, 1.1); }
+    if (w > 4) { const n = k === 3 ? 0 : k === 0 || k === 1 ? 1 : sbRound(w / 3.6, 1, 4); for (let j = 0; j < n; j++) put(G, w * (j + 0.5) / n, 4.35, n === 1 ? 1.3 : 0.8, H - 5.35 + (B.line ? 0.7 : 0), n === 1 ? SB_STEEL : ERS_PANE, K.cell + j); if (!B.line && k !== 6) ersBeams(K, G, 0.4, w - 0.4, B.top - 0.7, 0.42, wood, 1.1); }
   });
   if (k === 0) { const y = H + 0.75; ersFine(W, () => { sbQ(W, L / 2 - 0.42, L / 2 + 0.42, 0.014, y, y + 0.7, 0x5a3c2c); sbArch(W, L / 2 - 0.42, L / 2 + 0.42, y + 0.4, 0.3, y + 0.7, 0.026, c, 4); sbQ(W, L / 2 - 0.2, L / 2 + 0.2, 0.026, y + 0.05, y + 0.42, 0xc8943c); }); }
   if (k === 3) { const w = Math.min(L * 0.5, 7), o1 = ersOut(F, SB_LOW + 0.05, 1.4), a = Math.max(0.2, Math.min(L - w - 0.2, K.t - w / 2)); if (!D) { ersBox(F, a, a + w, SB_LOW + 0.05, SB_LOW + 0.5, 0, o1, paint, true, true); ersFine(F, () => { sbQ(F, a, a + w, o1 + 0.012, SB_LOW + 0.13, SB_LOW + 0.2, 0xffe0a0, ERS_LAMP); }); } ersFine(W, () => sbQ(W, L * 0.1, L * 0.9, 0.012, H - 0.35, H + 0.25, lerpColor(c, hi, 0.5))); ersZigzag(W, L * 0.1, L * 0.9, H - 0.32, 0.52, 0.026, paint); if (H > 6) for (const d of [-1, 0, 1]) { const x = L / 2 + d * Math.min(1.8, L * 0.14); sbQ(W, x - 0.35, x + 0.35, 0.014, 4.7, H - 0.7, d ? paint : lerpColor(paint, hi, 0.4)); } }
@@ -431,7 +434,7 @@ const ersWoolhouse: SbDraw = (b, _g, s, rnd) => {
   if (k === 1) for (const d of [0, 1]) { const y = H + 0.02; sbSlope(W, [d * L, -0.37, y], [L / 2, -0.37, y + L * 0.12], [L / 2, -b.d + D, y + L * 0.12], [d * L, -b.d + D, y], [d ? 1 : -1, 0, 3], tin); sbTri(W, [d * L, -b.d + D, H], [L / 2, -b.d + D, H], [L / 2, -b.d + D, y + L * 0.12], [0, -1, 0], shade(c, 0.9)); }
   if (k === 2 || k === 1) { const w = Math.min(L * 0.36, 6), a = L / 2 - w / 2, y0 = k === 1 ? H + L * 0.12 * 0.7 : H - 0.5, G = ersPile(K, a, a + w, D + 1.4, y0, y0 + 1.8, lerpColor(c, wood, 0.25), 99, ersPlain(K)); sbPic(G, 0.3, w - 0.3, 0.02, y0 + 0.75, y0 + 1.6, SB_STEEL, 0xffffff, K.cell); const Q = b.d - D - 1.4; for (const d of [0, 1]) sbSlope(G, [d ? w + 0.3 : -0.3, 0.3, y0 + 1.75], [w / 2, 0.3, y0 + 2.35], [w / 2, -Q + 0.4, y0 + 2.35], [d ? w + 0.3 : -0.3, -Q + 0.4, y0 + 1.75], [d ? 1 : -1, 0, 2], tin); sbTri(G, [0, 0.005, y0 + 1.8], [w, 0.005, y0 + 1.8], [w / 2, 0.005, y0 + 2.33], [0, 1, 0], c); ersFine(G, () => sbTri(G, [0, -Q + 0.41, y0 + 1.8], [w, -Q + 0.41, y0 + 1.8], [w / 2, -Q + 0.41, y0 + 2.33], [0, -1, 0], c)); }
   if (k === 5) ersBeams(K, fs[0], 0.4, fs[0].L - 0.4, blocks[0].top - 0.7, 0.4, wood, 1.1);
-  for (const q of K.fr) if (q) { const G = sbFace(b, s, { ...K.R, n0: K.R.n0 + D }, q); ersWindows(K, G, 0.8, G.L - 0.8, H - (k === 3 || k === 1 ? 1.1 : 2.4), 0.8, 0.62, 3.4, { lintel: wood }, c, SB_STEEL); }
+  for (const q of K.fr) if (q) { const G = sbFace(b, s, { ...K.R, n0: K.R.n0 + D }, q); ersWindows(K, G, 0.8, G.L - 0.8, H - (k === 3 ? 1.55 : k === 1 ? 1.1 : 2.4), 0.8, 0.62, 3.4, { lintel: wood }, c, SB_STEEL); }
   if (k !== 0 || D) ersCover(K, blocks, M(5) < 0.6 ? "timber" : "white", 3.86, k === 2 || k === 1 ? [L * 0.12, L * 0.88] : [0, L]); if (b.shop) ersTop(K, k === 1 || k === 2 ? 0 : H - 0.5, 0);
 };
 // Galleries: large plain masses with one great opening, a niche for a sculpture, a round wall or a gate to a court.

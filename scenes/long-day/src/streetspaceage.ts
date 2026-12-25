@@ -77,6 +77,13 @@ export function pvkFit(K: PvkKit, [p, n, y]: PvkPt): PvkPt {
   return [pvkClamp(p, lim(0), K.w - lim(1)), n, y];
 }
 
+// A piece that comes out over the pavement keeps 5 cm off a neighbour (see pvkFit), all the way back. This closes the top of the wall under it at y, from n0 back to n1, on its side at p, with a steep strip that takes the light as a wall does.
+function pvkShelf(K: PvkKit, p: number, n1: number, y: number, c: number, n0 = 0) {
+  if (n1 - n0 < 0.3 || y < 1) return; const e = p < 0.06 ? 0 : p > K.w - 0.06 ? 1 : null; if (e === null || K.ends[e] === "street") return;
+  if (K.planes.some((w) => w.k === (e ? "r" : "l") && Math.abs(w.at - (e ? K.w - 0.05 : 0.05)) < 0.01 && Math.abs(w.v - y) < 0.06 && w.v - w.u > 1 && w.a < n0 + 0.1 && w.z > n1 - 0.1)) return;   // (the wall under it keeps off the neighbour too)
+  const o = e ? K.w : 0, q = e ? K.w - 0.05 : 0.05; pvkFace(K, [[o, n0, y - 0.06], [o, n1, y - 0.06], [q, n1, y + 0.06], [q, n0, y + 0.06]], [e ? 1 : -1, 0, 0], shade(c, 0.95));
+}
+
 // ---- faces -------------------------------------------------------------------------------------------
 // A flat outline of corners [p, n, y] facing roughly h, in colour c or, with a tag, lit (see PVK_GLOW). It need not be convex.
 export function pvkFace(K: PvkKit, pts: readonly PvkPt[], h: PvkPt, c: number, tag = -1) {
@@ -179,7 +186,7 @@ export interface PvkSpec {
 }
 // A box of walls from p0 to p1, n0 to n1 and y0 to y1. The front wall that the door is in opens for a recessed entrance.
 export function pvkMass(K: PvkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: PvkSpec = {}) {
-  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; pvkTop(K, y1);
+  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; pvkTop(K, y1); if (n0 < -0.005) for (const p of [p0, p1]) pvkShelf(K, p, n1, y0, c);
   const parts = o.parts ?? "fblr", F = K.F, G = SB_G, rows = o.rows ?? 1, tall = y1 - y0 > 2, trim = o.trim ?? K.trim, mat = o.mat ?? K.b.mat;
   const all = (fr: string, t0: number, t1: number, door: boolean) => { const H: PvkPane[] = []; for (let r = 0; r < rows; r++) H.push(...pvkPanes(K, fr, t0, t1, y0 + (y1 - y0) * r / rows, y0 + (y1 - y0) * (r + 1) / rows, door && r === 0)); return H; };
   if (parts.includes("f")) {
@@ -199,7 +206,7 @@ export function pvkMass(K: PvkKit, p0: number, p1: number, n0: number, n1: numbe
 }
 // A plain box. `parts` as a mass's, with "t" its top and "u" its underside.
 export function pvkBox(K: PvkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "flrt", top = shade(c, 1.06), tag = -1) {
-  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return;
+  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; if (parts.includes("f")) for (const p of [p0, p1]) if (n0 < -0.005 || (p > 0.005 && p < K.w - 0.005)) pvkShelf(K, p, n1, y0, c, Math.max(n0, 0));
   const e = (k: string, at: number, a: number, z: number, u: number, v: number) => (parts.includes(k) ? at + pvkInset(K, k, at, a, z, u, v) : at), [P0, P1, N0, N1, Y0, Y1] = [p0, p1, n0, n1, y0, y1]; p0 = e("l", P0, N0, N1, Y0, Y1); p1 = e("r", P1, N0, N1, Y0, Y1); n0 = e("f", N0, P0, P1, Y0, Y1); n1 = e("b", N1, P0, P1, Y0, Y1); y0 = e("u", Y0, P0, P1, N0, N1); y1 = e("t", Y1, P0, P1, N0, N1);
   for (const q of parts) {
     if (q === "f") pvkFace(K, [[p0, n0, y0], [p1, n0, y0], [p1, n0, y1], [p0, n0, y1]], [0, -1, 0], c, tag); else if (q === "b") pvkFace(K, [[p0, n1, y0], [p1, n1, y0], [p1, n1, y1], [p0, n1, y1]], [0, 1, 0], shade(c, 0.94), tag);
@@ -219,7 +226,10 @@ function pvkDraw(K: PvkKit, at: (u: number, v: number, l: number) => PvkPt, way:
 // An outline of [p, y] that faces the street, from n0 back to n1.
 export const pvkCut = (K: PvkKit, pts: readonly PvkXY[], n0: number, n1: number, c: number, o: PvkCut = {}) => pvkDraw(K, (u, v, l) => [u, l, v], [0, 1, 0], "fb", pts, n0, n1, c, o);
 // An outline of [p, n] seen from above, from y0 up to y1: "f" is its underside and "b" its top.
-export const pvkPlan = (K: PvkKit, pts: readonly PvkXY[], y0: number, y1: number, c: number, o: PvkCut = {}) => pvkDraw(K, (u, v, l) => [u, v, l], [0, 0, 1], "ut", pts, y0, y1, c, { ...o, back: o.back ?? shade(c, 1.05) });
+export function pvkPlan(K: PvkKit, pts: readonly PvkXY[], y0: number, y1: number, c: number, o: PvkCut = {}) {
+  pvkDraw(K, (u, v, l) => [u, v, l], [0, 0, 1], "ut", pts, y0, y1, c, { ...o, back: o.back ?? shade(c, 1.05) });
+  const P = pts.map((q) => q[0]), N = pts.map((q) => q[1]), n1 = Math.max(...N); if (Math.min(...N) < -0.005 && n1 > 1) for (const p of [Math.min(...P), Math.max(...P)]) pvkShelf(K, p, n1, y0, c, Math.max(0, Math.min(...pts.filter((q) => Math.abs(q[0] - p) < 0.01).map((q) => q[1]))));   // (from where a rounded corner ends)
+}
 // An outline of [n, y] seen from along the street, from p0 to p1.
 export const pvkFin = (K: PvkKit, pts: readonly PvkXY[], p0: number, p1: number, c: number, o: PvkCut = {}) => pvkDraw(K, (u, v, l) => [l, u, v], [1, 0, 0], "lr", pts, p0, p1, c, o);
 // A wall of quads along a path of [p, n] that runs from left to right as p grows, facing out to the street: a curved or a raked front. With `tag` PVK_GLASS it is glass.
@@ -254,17 +264,20 @@ export function pvkRoof(K: PvkKit, ax: "N" | "P", line: PvkLine, l0: number, l1:
   const c = o.c ?? K.roof, edge = o.edge ?? K.trim, th = o.th ?? 0.18, front = ax === "N", at = (x: number, l: number, y: number): PvkPt => (front ? [x, l, y] : [l, x, y]), m = line.length - 1, L = line.map((q) => [q[0], q[1]] as [number, number]), ys = line.map((q) => q[1]), base = o.base ?? Math.min(...ys);
   let f = l0 - (o.fo ?? 0.5), g = l1 + (o.bo ?? 0.2); const low = Math.min(...ys); if (front) { f = pvkOut(K, low, f); g = Math.min(g, K.rear); }
   for (const [i, j, e, s] of [[0, 1, o.e0 ?? 0.35, -1], [m, m - 1, o.e1 ?? 0.35, 1]]) { const [x, y] = line[i], k = (line[j][1] - y) / (line[j][0] - x || 1); let x2 = x + s * e; const q = pvkFit(K, at(x2, f, y)); x2 = front ? q[0] : s < 0 ? pvkOut(K, y - Math.max(0, k * e), x2) : Math.min(x2, K.rear); if ((x2 - x) * s > 0) L[i] = [x2, y + (x2 - x) * k]; }
-  { const a = L[0][0], z = L[m][0], hi = Math.max(...ys) + th; f += pvkInset(K, front ? "f" : "l", f, front ? a : a, z, low, hi); g += pvkInset(K, front ? "b" : "r", g, a, z, low, hi); }
-  pvkTop(K, Math.max(...ys) + th);
+  { const a = L[0][0], z = L[m][0], hi = Math.max(...ys) + th; f += pvkInset(K, front ? "f" : "l", f, front ? a : a, z, low, hi); if (!front || g < K.rear - 0.01) g += pvkInset(K, front ? "b" : "r", g, a, z, low, hi); }
+  pvkTop(K, Math.max(...ys) + th); const flat = o.end === null && m === 1 && Math.abs(ys[0] - ys[1]) < 0.16 ? Math.min(...ys) : 99;   // (A lid that tips a little and has no walls of its own is level underneath, so that it lies on the walls under it.)
+  if (front && f < -0.005) for (const i of [0, m]) pvkShelf(K, line[i][0], g, line[i][1], edge);
+  if (!front && L[0][0] < -0.005) for (const l of [l0, l1]) { const [[x0, u0], [x1, u1]] = line, y0 = flat < 99 ? Math.min(u0, u1) : u0, y1 = flat < 99 ? y0 : u1, q = pvkFit(K, [l, -0.1, y0])[0]; if (Math.abs(q - l) > 0.01) pvkFace(K, [[l, x0, y0 - 0.004], [l, x1, y1 - 0.004], [q, x0, y0 - 0.004]], [0, (y0 - y1) / (x1 - x0), 1], edge); }   // (the same, up the slope at its front)
   for (let i = 0; i < m; i++) {
     const [x0, y0] = L[i], [x1, y1] = L[i + 1], dx = x1 - x0, dy = y1 - y0; if (Math.hypot(dx, dy) < 0.02) continue; const h = at(-dy, 0, dx), col = shade(c, i % 2 ? 0.94 : 1.03);
     if (Math.abs(dx) < 0.02) { pvkFace(K, [at(x0, f, y0 + th), at(x0, g, y0 + th), at(x1, g, y1 + th), at(x1, f, y1 + th)], h, o.end ?? K.wall); continue; }
-    pvkFace(K, [at(x0, f, y0 + th), at(x1, f, y1 + th), at(x1, g, y1 + th), at(x0, g, y0 + th)], h, col); pvkFace(K, [at(x0, f, y0), at(x1, f, y1), at(x1, f, y1 + th), at(x0, f, y0 + th)], at(0, -1, 0), edge, o.etag);
-    pvkFine(K, () => { pvkFace(K, [at(x0, g, y0), at(x1, g, y1), at(x1, g, y1 + th), at(x0, g, y0 + th)], at(0, 1, 0), shade(edge, 0.92)); pvkFace(K, [at(x0, f, y0), at(x1, f, y1), at(x1, g, y1), at(x0, g, y0)], at(dy, 0, -dx), o.under ?? shade(c, 0.62)); });
+    pvkFace(K, [at(x0, f, y0 + th), at(x1, f, y1 + th), at(x1, g, y1 + th), at(x0, g, y0 + th)], h, col); const u0 = flat < 99 ? flat : y0, u1 = flat < 99 ? flat : y1, [tf, tg] = [f - l0, l1 - g].map((v) => (flat < 99 && Math.abs(v) < 0.02 ? 1 : 0)); pvkFace(K, [at(x0, f + 0.004 * tf, u0 - 0.015 * tf), at(x1, f + 0.004 * tf, u1 - 0.015 * tf), at(x1, f, y1 + th), at(x0, f, y0 + th)], at(0, -1, 0), edge, o.etag);   // (A level lid with no eave tucks its foot in behind the wall's top there too.)
+   
+    pvkFine(K, () => { pvkFace(K, [at(x0, g - 0.004 * tg, u0 - 0.015 * tg), at(x1, g - 0.004 * tg, u1 - 0.015 * tg), at(x1, g, y1 + th), at(x0, g, y0 + th)], at(0, 1, 0), shade(edge, 0.92)); pvkFace(K, [at(x0, f, u0), at(x1, f, u1), at(x1, g, u1), at(x0, g, u0)], at(dy, 0, -dx), o.under ?? shade(c, 0.62)); });
   }
-  for (const [i, s] of [[0, -1], [m, 1]]) { const [x, y] = L[i]; pvkFace(K, [at(x, f, y), at(x, g, y), at(x, g, y + th), at(x, f, y + th)], at(s, 0, 0), shade(edge, 0.96)); }
-  if (o.end === null) return; const end = o.end ?? K.wall, fill = (l: number, k: string, s: number, col: number, tag?: number) => { const e = l + pvkInset(K, k, l, line[0][0], line[m][0], base, Math.max(...ys)), P: PvkXY[] = [...line]; if (ys[m] > base + 0.01) P.push([line[m][0], base]); if (ys[0] > base + 0.01) P.push([line[0][0], base]); if (P.length > 2) pvkFace(K, P.map(([x, y]) => at(x, e, y)), at(0, s, 0), col, tag); };
-  for (const [i, s, k] of [[0, -1, front ? "l" : "f"], [m, 1, front ? "r" : "b"]] as const) { const [x, y] = line[i]; if (y - base < 0.02) continue; const e = x + pvkInset(K, k, x, l0, l1, base, y); pvkFace(K, [at(e, l0, base), at(e, l1, base), at(e, l1, y), at(e, l0, y)], at(s, 0, 0), shade(end, 0.95)); }   // (and the walls under its eaves, where they stand over the walls' foot)
+  for (const [i, s] of [[0, -1], [m, 1]]) { const [x, y] = L[i], q = Math.abs(x - line[i][0]) < 0.02 ? 1 : 0, x0 = x - s * 0.004 * q, y0 = (flat < 99 ? flat : y) - 0.015 * q; pvkFace(K, [at(x0, f, y0), at(x0, g, y0), at(x, g, y + th), at(x, f, y + th)], at(s, 0, 0), shade(edge, 0.96)); }   // (with no eave its foot goes in a little behind the wall's top, so that no light shows between them)
+  if (o.end === null) return; const end = o.end ?? K.wall, fill = (l: number, k: string, s: number, col: number, tag?: number) => { const e = front && s > 0 && l > K.rear - 0.01 ? K.rear : (s < 0 ? Math.max : Math.min)(l + pvkInset(K, k, l, line[0][0], line[m][0], base, Math.max(...ys)), s < 0 ? f : g), foot = l - s * 0.003, P: PvkXY[] = [...line]; if (ys[m] > base + 0.01) P.push([line[m][0], base]); if (ys[0] > base + 0.01) P.push([line[0][0], base]); if (P.length > 2) pvkFace(K, P.map(([x, y]) => (e !== l && y < base + 0.02 ? at(x, foot, y - 0.03) : at(x, e, y))), at(0, s, 0), col, tag); };   // (An end never stands out past the roof's own edge. One that keeps clear of another plane still has its foot on the wall under it.)
+  for (const [i, s, k] of [[0, -1, front ? "l" : "f"], [m, 1, front ? "r" : "b"]] as const) { const [x, y] = line[i]; if (y - base < 0.02) continue; const e = x + pvkInset(K, k, x, l0, l1, base, y), foot = e !== x ? x - s * 0.003 : e, y0 = e !== x ? base - 0.03 : base; pvkFace(K, [at(foot, l0, y0), at(foot, l1, y0), at(e, l1, y), at(e, l0, y)], at(s, 0, 0), shade(end, 0.95)); }   // (and the walls under its eaves, where they stand over the walls' foot)
   fill(l0, front ? "f" : "l", -1, o.glass ? 0xffffff : end, o.glass ? PVK_GLASS : undefined); if (o.back !== false) fill(l1, front ? "b" : "r", 1, shade(end, 0.94));
 }
 // Lines for roofs, from a to z: a gable (its ridge at `at` across), a gambrel, a butterfly, a bow, and a row of folds.
@@ -281,13 +294,18 @@ export function pvkTaper(K: PvkKit, lo: PvkR, y0: number, hi: PvkR, y1: number, 
   if (o.top !== undefined) pvkFace(K, B, [0, 0, 1], o.top); if (o.under !== undefined) pvkFace(K, A, [0, 0, -1], o.under);
 }
 // A hipped roof over R with eaves `e` wide. `cut` under 1 stops it short with a flat top.
-export function pvkHip(K: PvkKit, R: PvkR, y: number, rise: number, e: number, c = K.roof, edge = K.trim, cut = 1): PvkR {
-  const [p0, n0] = pvkFit(K, [R[0] - e, R[2] - e, y]), [p1, n1] = pvkFit(K, [R[1] + e, R[3] + e, y]), r = Math.min(p1 - p0, n1 - n0) / 2 * cut, hi: PvkR = [p0 + r, p1 - r, n0 + r, n1 - r], t = 0.17; const q: PvkR = [Math.max(p0, n0 < 0 ? 0.05 : 0), p1, n0, n1];
-  pvkTaper(K, q, y + t, hi, y + t + rise, c, { top: cut < 1 ? shade(c, 0.9) : undefined }); pvkBox(K, q[0], q[1], q[2], q[3], y, y + t, edge, "flr"); pvkFine(K, () => pvkBox(K, q[0], q[1], q[2], q[3], y, y + t, edge, "bu")); return hi;
+export function pvkHip(K: PvkKit, R: PvkR, y: number, rise: number, e: number, c = K.roof, edge = K.trim, cut = 1, b0 = -9): PvkR {   // (from b0 on it is drawn: what lies before that is inside a taller part)
+  const [p0, n0] = pvkFit(K, [R[0] - e, R[2] - e, y]), [p1, n1] = pvkFit(K, [R[1] + e, R[3] + e, y]), r = Math.min(p1 - p0, n1 - n0) / 2 * cut, hi: PvkR = [p0 + r, p1 - r, n0 + r, n1 - r], t = 0.17; const q: [number, number, number, number] = [Math.max(p0, n0 < 0 ? 0.05 : 0), p1, n0, n1];
+  if (b0 > q[0] && b0 < hi[0] && cut === 1) {
+    const u = (b0 - p0) / r, Y = y + t, T = Y + rise, m = Y + rise * u, i = n0 + r * u, j = n1 - r * u; q[0] = b0;
+    for (const [e0, e1, f0, h, s] of [[n0, i, hi[2], -1, 1], [n1, j, hi[3], 1, 0.92]] as const) pvkFace(K, [[b0, e0, Y], [p1, e0, Y], [hi[1], f0, T], [hi[0], f0, T], [b0, e1, m]], [0, h, r / rise], shade(c, s));
+    pvkFace(K, [[p1, n0, Y], [p1, n1, Y], [hi[1], hi[3], T], [hi[1], hi[2], T]], [1, 0, r / rise], shade(c, 0.95)); pvkFace(K, [[b0, i, m], [hi[0], hi[2], T], [hi[0], hi[3], T], [b0, j, m]], [-1, 0, r / rise], shade(c, 0.97));
+  } else pvkTaper(K, q, y + t, hi, y + t + rise, c, { top: cut < 1 ? shade(c, 0.9) : undefined });
+  pvkBox(K, q[0], q[1], q[2], q[3], y, y + t, edge, "flr"); pvkFine(K, () => pvkBox(K, q[0], q[1], q[2], q[3], y, y + t, edge, "ub")); return hi;
 }
 // A flat roof at y inside a low parapet of colour c, on top of walls that end at y.
 export function pvkFlat(K: PvkKit, p0: number, p1: number, n0: number, n1: number, y: number, ph: number, c: number, cap = shade(c, 0.86)) {
-  pvkFace(K, [[p0, n0, y + 0.02], [p1, n0, y + 0.02], [p1, n1, y + 0.02], [p0, n1, y + 0.02]], [0, 0, 1], K.roof); if (ph < 0.05) return; const t = 0.2, i: PvkR = [p0 + t, p1 - t, n0 + t, n1 - t];
+  const Y = y + (ph < 0.05 ? 0 : 0.02); pvkFace(K, [[p0, n0, Y], [p1, n0, Y], [p1, n1, Y], [p0, n1, Y]], [0, 0, 1], K.roof); if (ph < 0.05) return; const t = 0.2, i: PvkR = [p0 + t, p1 - t, n0 + t, n1 - t];
   pvkBox(K, p0, p1, n0, n1, y, y + ph, c, "fblr"); const o: PvkPt[] = [[p0, n0, y + ph], [p1, n0, y + ph], [p1, n1, y + ph], [p0, n1, y + ph]], q: PvkPt[] = [[i[0], i[2], y + ph], [i[1], i[2], y + ph], [i[1], i[3], y + ph], [i[0], i[3], y + ph]];
   for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; pvkFace(K, [o[k], o[j], q[j], q[k]], [0, 0, 1], cap); pvkFace(K, [q[k], q[j], [q[j][0], q[j][1], y], [q[k][0], q[k][1], y]], [[0, 1, 0], [-1, 0, 0], [0, -1, 0], [1, 0, 0]][k] as unknown as PvkPt, shade(c, 0.8)); }
 }

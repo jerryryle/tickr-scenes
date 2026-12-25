@@ -170,7 +170,7 @@ export const FIELDS: Record<string, string[]> = {
   rentalLot: ["L"],
   stand: ["L"],
   townSquare: ["rect"],
-  bladeSigns: [],
+  bladeSigns: ["along"],
   waterTower: ["x", "z"],
   viewTower: ["x", "z"],
   flowers: ["x", "z", "r", "c"],

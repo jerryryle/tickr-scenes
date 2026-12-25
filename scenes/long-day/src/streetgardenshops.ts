@@ -18,9 +18,9 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { ENTRY, entryOf } from "./streetdoors.ts";
 import { avBase } from "./streetavenues.ts";
-import { gnCreeper, gnHang, gnHedge, gnLawn, gnTree } from "./streetgarden.ts";
+import { gnBody, gnCreeper, gnGround, gnHang, gnHedge, gnLawn, gnTree } from "./streetgarden.ts";
 import {
-  SB_ARCHED, SB_CASE, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_OVER, SB_SASH, SB_TWO, sbArch, sbBlock, sbBody, sbFace, sbFlat, sbFronts, sbGround,
+  SB_ARCHED, SB_CASE, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_OVER, SB_SASH, SB_TWO, sbArch, sbBlock, sbFace, sbFlat, sbFronts,
   sbHip, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTri, sbVar, sbWall,
 } from "./streetblocks.ts";
 
@@ -55,15 +55,14 @@ function vsSkin(F: SbFace, t0: number, t1: number, y0: number, y1: number, c: nu
 // A bar `out` proud of `back`, of which only the front stays afar, and that only when it is 0.45 m or more both ways. Over a street's corner
 // and along a rounded one it runs on to meet its neighbour.
 // (Round a corner a bar has no ends where it meets the next one, and a side street's short bars are flat.)
-interface VsFace extends SbFace { plain?: boolean; j0?: boolean; j1?: boolean }   // a side street's front, and the ends that meet a cut corner
+interface VsFace extends SbFace { plain?: boolean; j0?: boolean; j1?: boolean; m0?: number; m1?: number }   // a side street's front, the ends that meet a cut corner, and how far past its ends a bar a metre proud runs to meet the next face's
 function vsBar(F: VsFace, t0: number, t1: number, y0: number, y1: number, out: number, c: number, back = 0, parts = "fetu") {
   const m = F.s.mark(); out = Math.min(out, y0 >= SB_LOW ? F.high : Math.max(0.03, F.low)); if (out - back < 0.01) return;
   const e0 = F.which !== 4 && !(t0 < 0.02 && (F.c0 || F.j0)), e1 = F.which !== 4 && !(t1 > F.L - 0.02 && (F.c1 || F.j1));
   if (F.plain && t1 - t0 < 3 && y1 - y0 < 9 && back >= 0) { parts = "f"; out = Math.min(out, 0.05); } else if ((F.plain || F.which === 4) && back >= 0 && out < 0.25) parts = parts.replace("t", "");
-  if (F.which === 4) { if (t0 < 0.02) t0 = -out * 0.13; if (t1 > F.L - 0.02) t1 = F.L + out * 0.13; }
-  else { if (t0 < 0.02) t0 = F.c0 ? -out : 0.015; if (t1 > F.L - 0.02) t1 = F.c1 ? F.L + out : F.L - 0.015; }
-  if (parts.includes("f")) sbQ(F, t0, t1, out, y0, y1, c);
-  const n = Math.min(y1 - y0, t1 - t0) < 0.45 ? m : F.s.mark();
+  if (t0 < 0.02) t0 = F.m0 !== undefined ? -out * F.m0 : F.c0 ? -out : 0.015; if (t1 > F.L - 0.02) t1 = F.m1 !== undefined ? F.L + out * F.m1 : F.c1 ? F.L + out : F.L - 0.015;
+  if (parts.includes("f")) sbQ(F, t0, t1, out, y0, y1, c); if (parts.includes("T")) sbFlat(F, t0, t1, back, out, y1, c);   // (T: a floor that carries something, which stays afar with its front)
+  const n = Math.min(y1 - y0, t1 - t0) < 0.45 && !parts.includes("T") ? m : F.s.mark();
   if (parts.includes("e")) { if (e0) sbWall(F, t0, back, t0, out, -1, 0, y0, y1, shade(c, 0.95)); if (e1) sbWall(F, t1, back, t1, out, 1, 0, y0, y1, shade(c, 0.95)); }
   if (parts.includes("t")) sbFlat(F, t0, t1, back, out, y1, c); if (parts.includes("u")) sbFlat(F, t0, t1, back, out, y0, shade(c, 0.72), -1);
   if (parts.includes("b")) sbWall(F, t0, back, t1, back, 0, -1, y0, y1, shade(c, 0.85));
@@ -74,10 +73,11 @@ function vsPast(F: VsFace, e: number, rec: number, o: number, y0: number, y1: nu
   const m = F.s.mark(); if (F.c0 || F.j0) sbWall(F, e, o - 0.014, rec, o - 0.014, 0, -1, y0, y1, shade(c, 0.8)); if (F.c1 || F.j1) sbWall(F, F.L - rec, o - 0.014, F.L - e, o - 0.014, 0, -1, y0, y1, shade(c, 0.8)); F.s.fineFrom(m);
 }
 // A thin slab of roof standing out to `o1` from o0, whose front edge stays afar.
-function vsSlab(F: SbFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number, under = shade(c, 0.66)) {
-  o1 = Math.min(o1, F.high); if (t0 < 0.02) t0 = F.c0 ? -o1 : 0.028; if (t1 > F.L - 0.02) t1 = F.c1 ? F.L + o1 : F.L - 0.028;
+function vsSlab(F: VsFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number, under = shade(c, 0.66)) {
+  o1 = Math.min(o1, F.high); const on0 = t0 < 0.02 && F.m0 !== undefined, on1 = t1 > F.L - 0.02 && F.m1 !== undefined;   // (an end that meets the next face's slab round a corner)
+  if (t0 < 0.02) t0 = on0 ? -o1 * F.m0! : F.c0 ? -o1 : 0.028; if (t1 > F.L - 0.02) t1 = on1 ? F.L + o1 * F.m1! : F.c1 ? F.L + o1 : F.L - 0.028;
   sbQ(F, t0, t1, o1, y0, y1, c); const m = F.s.mark(); sbFlat(F, t0, t1, o0, o1, y0, under, -1); sbFlat(F, t0, t1, o0, o1, y1, shade(c, 0.97));
-  if (t0 > -0.5 && F.which !== 4) sbWall(F, t0, o0, t0, o1, -1, 0, y0, y1, shade(c, 0.93)); if (t1 < F.L + 0.5 && F.which !== 4) sbWall(F, t1, o0, t1, o1, 1, 0, y0, y1, shade(c, 0.93)); F.s.fineFrom(m);
+  if (t0 > -0.5 && !on0) sbWall(F, t0, o0, t0, o1, -1, 0, y0, y1, shade(c, 0.93)); if (t1 < F.L + 0.5 && !on1) sbWall(F, t1, o0, t1, o1, 1, 0, y0, y1, shade(c, 0.93)); F.s.fineFrom(m);
 }
 // A head over a wall's top at yb, under the outline `pts` ([t, y] from left to right), with its back and its cope.
 function vsShape(F: SbFace, pts: [number, number][], yb: number, c: number, cope: number, o = 0.03, th = 0.33) {
@@ -104,25 +104,25 @@ function vsProfile(F: SbFace, D: number, pts: [number, number][], yb: number, o:
     const [t0, h0] = pts[i], [t1, h1] = pts[i + 1], n: SbP3 = [h0 - h1, 0, Math.abs(t1 - t0)];
     if (t1 - t0 < 0.02) { sbWall(F, t0, -D, t0, over, h1 > h0 ? -1 : 1, 0, Math.min(h0, h1), Math.max(h0, h1), o.step ?? o.edge); if (over - set > 0.1) late.push(() => sbWall(F, t0, set, t0, over, h1 > h0 ? 1 : -1, 0, Math.min(h0, h1), Math.max(h0, h1), shade(o.step ?? o.edge, 0.85))); continue; }
     sbSlope(F, [t0, over, h0], [t1, over, h1], [t1, -D, h1], [t0, -D, h0], n, o.c); late.push(() => sbSlope(F, [t0, over, h0 - th], [t1, over, h1 - th], [t1, over, h1], [t0, over, h0], [0, 1, 0], o.edge));
-    if (Math.max(h0, h1) - th > yb + 0.02) { const a = Math.max(yb, h0 - th), z = Math.max(yb, h1 - th); sbSlope(F, [t0, set, yb], [t1, set, yb], [t1, set, z + th - 0.01], [t0, set, a + th - 0.01], [0, 1, 0], o.fill); late.push(() => sbSlope(F, [t0, 0.02 - D, yb], [t1, 0.02 - D, yb], [t1, 0.02 - D, z + th], [t0, 0.02 - D, a + th], [0, -1, 0], shade(o.fill, 0.9))); }
+    if (Math.max(h0, h1) - th > yb + 0.02) { const a = Math.max(yb, h0 - 0.01), z = Math.max(yb, h1 - 0.01); sbSlope(F, [t0, set, yb], [t1, set, yb], [t1, set, z], [t0, set, a], [0, 1, 0], o.fill); late.push(() => sbSlope(F, [t0, 0.02 - D, yb], [t1, 0.02 - D, yb], [t1, 0.02 - D, z], [t0, 0.02 - D, a], [0, -1, 0], shade(o.fill, 0.9))); }
     if (over - set > 0.1) late.push(() => sbSlope(F, [t0, over, h0 - th], [t1, over, h1 - th], [t1, set, h1 - th], [t0, set, h0 - th], [-n[0], 0, -n[2]], shade(o.edge, 0.78)));
   }
   const m = F.s.mark(); for (const f of late) f();
   for (const [[t, h], d] of [[pts[0], -1], [pts[pts.length - 1], 1]] as const) { if (h - th > yb + 0.02) sbWall(F, t, -D, t, set, d, 0, yb, h - th, shade(o.fill, 0.94)); sbWall(F, t, -D, t, over, d, 0, h - th, h, o.edge); }
   F.s.fineFrom(m);
 }
-// A tiled roof over R whose ridge runs along the street, `h` tall, its eave out over the pavement.
-function vsEave(K: VsKit, R: SbRect, y: number, h: number, over: number, gable = K.b.wall) {
+// A tiled roof over R whose ridge runs along the street, `h` tall, its eave out over the pavement, or only along `spans` of the front, between what stands up from it.
+function vsEave(K: VsKit, R: SbRect, y: number, h: number, over: number, gable = K.b.wall, spans?: [number, number][]) {
   const { b, s } = K, F = sbFace(b, s, R, 0), D = R.n1 - R.n0, o = Math.min(over, F.high), k = h / (D / 2), t0 = F.c0 ? 0 : 0.012, t1 = F.L - (F.c1 ? 0 : 0.012), c = b.roof, ye = y - o * k * 0.6, yw = y + h - (D / 2) * (y + h - ye - 0.16) / (o + D / 2);
-  sbSlope(F, [t0, o, ye + 0.16], [t1, o, ye + 0.16], [t1, -D / 2, y + h], [t0, -D / 2, y + h], [0, k, 1], c); sbSlope(F, [t0, -D, y], [t1, -D, y], [t1, -D / 2, y + h], [t0, -D / 2, y + h], [0, -k, 1], shade(c, 0.92));
-  sbQ(F, t0, t1, o, ye, ye + 0.16, K.hi); for (const [t, d] of [[t0, -1], [t1, 1]]) sbSlope(F, [t, 0, y], [t, -D, y], [t, -D / 2, y + h], [t, 0, yw], [d, 0, 0], gable);
-  const m = s.mark(); sbSlope(F, [t0, o, ye], [t1, o, ye], [t1, 0, y], [t0, 0, y], [0, 0, -1], shade(K.hi, 0.62)); for (const [t, d] of [[t0, -1], [t1, 1]]) sbSlope(F, [t, o, ye], [t, 0, y], [t, 0, yw], [t, o, ye + 0.16], [d, 0, 0], K.hi); sbSlope(F, [t0, -D / 2 + 0.16, y + h - 0.02], [t1, -D / 2 + 0.16, y + h - 0.02], [t1, -D / 2, y + h + 0.1], [t0, -D / 2, y + h + 0.1], [0, 1, 1], shade(c, 1.15)); s.fineFrom(m);
+  if (spans) sbSlope(F, [t0, 0, yw], [t1, 0, yw], [t1, -D / 2, y + h], [t0, -D / 2, y + h], [0, k, 1], c); else sbSlope(F, [t0, o, ye + 0.16], [t1, o, ye + 0.16], [t1, -D / 2, y + h], [t0, -D / 2, y + h], [0, k, 1], c); sbSlope(F, [t0, -D, y], [t1, -D, y], [t1, -D / 2, y + h], [t0, -D / 2, y + h], [0, -k, 1], shade(c, 0.92));
+  for (const [a, z] of spans ?? [[t0, t1]]) { sbQ(F, a, z, o, ye, ye + 0.16, K.hi); if (spans) sbSlope(F, [a, o, ye + 0.16], [z, o, ye + 0.16], [z, 0, yw], [a, 0, yw], [0, k, 1], c); } for (const [t, d] of [[t0, -1], [t1, 1]]) sbSlope(F, [t, 0, y], [t, -D, y], [t, -D / 2, y + h], [t, 0, yw], [d, 0, 0], gable);
+  const m = s.mark(); for (const [a, z] of spans ?? [[t0, t1]]) { sbSlope(F, [a, o, ye], [z, o, ye], [z, 0, y], [a, 0, y], [0, 0, -1], shade(K.hi, 0.62)); for (const [t, d] of [[a, -1], [z, 1]]) sbSlope(F, [t, o, ye], [t, 0, y], [t, 0, yw], [t, o, ye + 0.16], [d, 0, 0], K.hi); } sbSlope(F, [t0, -D / 2 + 0.16, y + h - 0.02], [t1, -D / 2 + 0.16, y + h - 0.02], [t1, -D / 2, y + h + 0.1], [t0, -D / 2, y + h + 0.1], [0, 1, 1], shade(c, 1.15)); s.fineFrom(m);
 }
 // A hipped roof over R whose eaves stand out over the street, on a pale fascia. `f` is how much of it is flat on top. It returns its box.
 function vsHipped(K: VsKit, R: SbRect, y: number, h: number, over: number, f = 0.12, c = K.b.roof): SbRect {
   const { b, s, fr } = K, F = sbFace(b, s, R, 0), o = Math.min(over, F.high), e = (k: 1 | 2) => (fr.includes(k) && Math.abs((k === 1 ? R.a0 - b.a0 : b.a1 - R.a1)) < 0.05 ? Math.min(o, SB_OVER) : Math.min(o, Math.max(0, k === 1 ? R.a0 - b.a0 : b.a1 - R.a1) - 0.01));
   const Q = { a0: R.a0 - e(1), a1: R.a1 + e(2), n0: R.n0 - o, n1: R.n1 }, G = sbFace(b, s, Q, 0); G.high = 9;
-  for (const q of [0, 1, 2]) sbQ(sbFace(b, s, Q, q), 0, sbFace(b, s, Q, q).L, 0, y, y + 0.18, K.hi); sbFlat(G, 0, G.L, -(Q.n1 - Q.n0), 0, y, shade(K.hi, 0.62), -1); sbHip(b, s, Q, y + 0.18, h, c, f); return Q;
+  for (const q of [0, 1, 2, 3]) sbQ(sbFace(b, s, Q, q), 0, sbFace(b, s, Q, q).L, 0, y, y + 0.18, K.hi); sbFlat(G, 0, G.L, -(Q.n1 - Q.n0), 0, y, shade(K.hi, 0.62), -1); sbHip(b, s, Q, y + 0.18, h, c, f); return Q;
 }
 // A small hipped roof over R, whose eaves have an underside.
 function vsCap(K: VsKit, R: SbRect, y: number, h: number, f = 0) { const G = sbFace(K.b, K.s, R, 0), m = K.s.mark(); sbFlat(G, 0, G.L, R.n0 - R.n1, 0, y, shade(K.hi, 0.65), -1); K.s.fineFrom(m); sbHip(K.b, K.s, R, y, h, K.b.roof, f); }
@@ -132,11 +132,13 @@ function vsFlatRoof(K: VsKit, R: SbRect, y: number, ph: number, c = K.b.wall) { 
 // ---- a cut corner ----------------------------------------------------------------------------------------
 // A building's corner cut off (`n` 1) or rounded in n flat faces, `r` along each street. `end`: 0 at a0, 1 at a1.
 interface VsCut { end: 0 | 1; r: number; n: number }
+// How far a bar a metre proud runs on past a joint round it, between two of its faces or (`flat`) between one and a street front.
+const vsMitre = (C: VsCut, flat: boolean) => Math.tan(Math.PI / (flat ? 8 : 4) / C.n);
 // The faces round it, as faces of their own (SbFace.which 4), from the side street to the front.
-function vsFacets(K: VsKit, C: VsCut, R = K.R, r = C.r): SbFace[] {
+function vsFacets(K: VsKit, C: VsCut, R = K.R, r = C.r): VsFace[] {
   const { b, s } = K, k = C.end ? 1 : -1, ac = C.end ? R.a1 - r : R.a0 + r, nc = R.n0 + r, P = (i: number) => { const g = Math.PI / 2 * i / C.n; return [ac + k * Math.cos(g) * r, nc - Math.sin(g) * r]; };
   return Array.from({ length: C.n }, (_, i) => { const p = P(i), q = P(i + 1), g = Math.PI / 2 * (i + 0.5) / C.n, L = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    return { s, side: b.side, which: 4, a: p[0], n: p[1], da: (q[0] - p[0]) / L, dn: (q[1] - p[1]) / L, oa: k * Math.cos(g), on: -Math.sin(g), L, low: 0.1, high: b.n0 + 0.6, c0: false, c1: false }; });
+    return { s, side: b.side, which: 4, a: p[0], n: p[1], da: (q[0] - p[0]) / L, dn: (q[1] - p[1]) / L, oa: k * Math.cos(g), on: -Math.sin(g), L, low: 0.1, high: b.n0 + 0.6, c0: false, c1: false, m0: vsMitre(C, !i), m1: vsMitre(C, i === C.n - 1) }; });
 }
 // The street fronts, less the corner.
 function vsFaces(K: VsKit, C: VsCut | null = null, R = K.R): VsFace[] {
@@ -144,15 +146,15 @@ function vsFaces(K: VsKit, C: VsCut | null = null, R = K.R): VsFace[] {
     const plain = K.two && q > 0; if (!C) return { ...sbFace(K.b, K.s, R, q), plain };
     const F: VsFace = sbFace(K.b, K.s, q === 0 ? (C.end ? { ...R, a1: R.a1 - C.r } : { ...R, a0: R.a0 + C.r }) : q === C.end + 1 ? { ...R, n0: R.n0 + C.r } : R, q);
     if (q === 0) { if (C.end) F.c1 = false; else F.c0 = false; } else if (q === C.end + 1) F.c0 = false;
-    F.plain = plain; F.j0 = q === 0 ? !C.end : q === C.end + 1; F.j1 = q === 0 && !!C.end;
+    F.plain = plain; F.j0 = q === 0 ? !C.end : q === C.end + 1; F.j1 = q === 0 && !!C.end; if (F.j0) F.m0 = vsMitre(C, true); if (F.j1) F.m1 = vsMitre(C, true);
     return F;
   });
 }
 // The solid box of some storeys, `rec` behind its street fronts, in two parts round a cut corner, whose floor or roof at `y` is a fan.
 function vsBox(K: VsKit, y0: number, y1: number, c: number, rec: number, C: VsCut | null = null, R = K.R, floors = 1) {
-  const { b, s, fr } = K; if (!C) { sbBody(b, s, R, y0, y1, c, fr, rec, FACADE.PUNCHED, floors); return; }
-  sbBody(b, s, C.end ? { ...R, a1: R.a1 - C.r } : { ...R, a0: R.a0 + C.r }, y0, y1, c, fr.filter((q) => q !== C.end + 1), rec, FACADE.PUNCHED, floors);
-  sbBody(b, s, { ...R, n0: R.n0 + C.r, ...(C.end ? { a0: R.a1 - C.r } : { a1: R.a0 + C.r }) }, y0, y1, c, fr.filter((q) => q === C.end + 1), rec, FACADE.PUNCHED, floors);
+  const { b, s, fr } = K; if (!C) { gnBody(b, s, R, y0, y1, c, fr, rec, FACADE.PUNCHED, floors); return; }
+  gnBody(b, s, C.end ? { ...R, a1: R.a1 - C.r } : { ...R, a0: R.a0 + C.r }, y0, y1, c, fr.filter((q) => q !== C.end + 1), rec, FACADE.PUNCHED, floors);
+  gnBody(b, s, { ...R, n0: R.n0 + C.r, ...(C.end ? { a0: R.a1 - C.r } : { a1: R.a0 + C.r }) }, y0, y1, c, fr.filter((q) => q === C.end + 1), rec, C.r < 2.6 ? -1 : FACADE.PUNCHED, floors);   // (too narrow for a window at the back)
 }
 function vsFan(K: VsKit, C: VsCut, y: number, c: number, up = 1) { const r = C.r; for (const F of vsFacets(K, C)) { const d = r * Math.cos(Math.PI / 4 / C.n); sbTri(F, [0, 0, y], [F.L, 0, y], [F.L / 2, -d, y], [0, 0, up], c); } }
 
@@ -215,7 +217,7 @@ function vsPost(F: SbFace, t: number, w: number, y0: number, y1: number, post: V
 }
 function vsRow(K: VsKit, o: VsRowSpec, C: VsCut | null = null) {
   const { b, s, R, fr } = K, D = o.deep, ground = o.y0 < SB_G + 0.05, yh = o.head, yc = o.kind === "flat" ? yh + 0.02 : yh, bm = Math.min(0.36, D * 0.4), RI: SbRect = { a0: R.a0 + (fr.includes(1) ? D : 0), a1: R.a1 - (fr.includes(2) ? D : 0), n0: R.n0 + D, n1: R.n1 }, bc = shade(o.bc ?? b.wall, 0.74), floor = ground ? 0xb9b0a0 : shade(b.wall, 0.7);
-  sbBody(b, s, RI, o.y0, o.y1, o.bc ?? b.wall, fr, 0.06, FACADE.PUNCHED);
+  gnBody(b, s, RI, o.y0, o.y1, o.bc ?? b.wall, fr, 0.06, FACADE.PUNCHED);
   for (const q of fr) vsBackWall(K, sbFace(b, s, RI, q), o.y0, yh + 0.02, o.back, bc, ground && q === 0);
   vsFaces(K, C).forEach((F) => {
     const q = F.which, holes = vsHoles(K, F, o.pitch * K.lean, o.pw, ground && q === 0, o.ends), from = q && !(C && C.end === q - 1) ? D : 0;
@@ -252,7 +254,7 @@ interface VsFloor { gh?: number; head?: number; row?: Partial<VsRowSpec>; c?: nu
 function vsShopFloor(K: VsKit, o: VsFloor, C: VsCut | null = null) {
   const { b, s, R, M, fr } = K, gh = o.gh ?? 4.35, y1 = SB_G + gh, head = o.head ?? 3.45, c = o.c ?? b.wall;
   if (K.D) { vsRow(K, { y0: SB_G, y1, head: SB_G + head, deep: K.D, kind: "flat", post: "pier", pitch: 2.8, pw: 0.42, c, back: M(50) < 0.5 ? "shop" : "old", mat: b.mat, ...o.row }, C); return y1; }
-  const rec = 0.3; if (C) vsBox(K, SB_G, y1, b.wall, rec + 0.06, C); else sbGround(b, s, R, SB_G, y1, b.wall, fr, rec + 0.06);
+  const rec = 0.3; if (C) vsBox(K, SB_G, y1, b.wall, rec + 0.06, C); else gnGround(b, s, R, SB_G, y1, b.wall, fr, rec + 0.06);
   for (const F of vsFaces(K, C)) vsBase(K, F, { y1, head, pitch: 3.2, pier: 0.4, rec, c, entry: "plain", fill: () => (b.shop ? (b.year < 1946 && M(50) < 0.6 ? "oldshop" : "shop") : "window"), ...o.base });
   if (C) { vsFacets(K, C).forEach((F, i) => { sbQ(F, 0, F.L, -0.02, SB_G + 0.4, SB_G + head, 0xffffff, sbShopGlass(b.shop)[0], (10 + 74 * i / C.n) / 128, 74 / C.n / 128, 1 - 112 / 128, 72 / 128); sbQ(F, 0, F.L, 0, SB_G, SB_G + 0.4, shade(c, 0.8)); sbQ(F, 0, F.L, 0, SB_G + head, y1, c); }); }
   return y1;
@@ -308,7 +310,7 @@ function vsOriel(K: VsKit, F: SbFace, t: number, w: number, y: number, h: number
 }
 // A balcony on the face, with its rail, `out` proud.
 function vsBalcony(K: VsKit, F: SbFace, t0: number, t1: number, y: number, out: number, rail: number, c: number) {
-  const o = Math.min(out, F.high - 0.02); vsBar(F, t0, t1, y - 0.16, y, o, K.hi); vsRail(K, F, t0 + 0.02, t1 - 0.02, o - 0.03, y, rail, c);
+  const o = Math.min(out, F.high - 0.02); vsBar(F, t0, t1, y - 0.16, y, o, K.hi, 0, "feuT"); vsRail(K, F, t0 + 0.02, t1 - 0.02, o - 0.03, y, rail, c);
   const m = K.s.mark(), n = sbRound((t1 - t0) / (K.two ? 9 : 1.8), 2); for (let i = 0; i < n; i++) { const t = t0 + 0.2 + (t1 - t0 - 0.4) * i / (n - 1); sbTri(F, [t, 0, y - 0.16], [t, o * 0.8, y - 0.16], [t, 0, y - 0.75], [t < F.L / 2 ? -1 : 1, 0, 0], K.hi); } K.s.fineFrom(m);
 }
 // A frieze of patterned tiles: lozenges in the shutters' colour on a pale band.
@@ -342,7 +344,7 @@ function vsHead(K: VsKit, y: number, kind: VsHead, C: VsCut | null = null) {
   if (kind === "pedi") { both([[0, 0.7], [0.16, 0.7], [0.16, 0.85], [0.5, 1.95]]); const m = s.mark(); for (const e of [0.08, 0.92]) { const [px, pz] = sbPt(E, x(e), -0.13); s.cone(px, y + 0.7 * k + 0.45, pz, 0.22, 0.9, hi, 5); } sbTri(E, [x(0.32), 0.05, y + 0.85 * k], [x(0.68), 0.05, y + 0.85 * k], [W / 2, 0.05, y + 1.5 * k], [0, 1, 0], plaque); s.fineFrom(m); }
   if (kind === "horn") both([[0, 1.7], [0.11, 1.7], [0.11, 1.3], [0.2, 0.95], [0.33, 0.78], [0.5, 0.72]]);
   if (kind === "twin") up([[0, 0.7], [0.06, 0.7], ...vsBow(0.06, 0.48, 0.7, 0.95, 5), [0.52, 0.7], ...vsBow(0.52, 0.94, 0.7, 0.95, 5), [1, 0.7]]);
-  if (kind === "balu") for (const G of faces) { const n = sbRound(G.L / (K.two ? 4.5 : 1.9), 2), p = G.L / n; for (let i = 0; i <= n; i++) { const t = Math.max(0.19, Math.min(G.L - 0.19, p * i)); vsBar(G, t - 0.16, t + 0.16, y + 0.35, y + 1.35, 0.03, wall, -0.27, K.two ? "feb" : "febt"); } sbQ(G, 0.03, G.L - 0.03, 0.0, y + 1.0, y + 1.18, hi); const m = s.mark(); sbFlat(G, 0.03, G.L - 0.03, -0.24, 0, y + 1.18, hi); sbWall(G, 0.03, -0.24, G.L - 0.03, -0.24, 0, -1, y + 1.0, y + 1.18, hi); const j = sbRound(G.L / (K.two ? 1.6 : 0.45), 4, K.two ? 9 : 26); for (let i = 0; i < j; i++) { const t = 0.3 + (G.L - 0.6) * (i + 0.5) / j; sbQ(G, t - 0.07, t + 0.07, -0.08, y + 0.35, y + 1.0, hi); sbTri(G, [t - 0.07, -0.09, y + 0.35], [t + 0.07, -0.09, y + 0.35], [t, -0.09, y + 1.0], [0, -1, 0], shade(hi, 0.9)); } s.fineFrom(m); }
+  if (kind === "balu") for (const G of faces) { const n = sbRound(G.L / (K.two ? 4.5 : 1.9), 2), p = G.L / n; for (let i = 0; i <= n; i++) { const t = Math.max(0.19, Math.min(G.L - 0.19, p * i)); vsBar(G, t - 0.16, t + 0.16, y + 0.35, y + 1.35, 0.03, wall, -0.27, K.two ? "feb" : "febt"); } const m = s.mark(); sbQ(G, 0.03, G.L - 0.03, 0.0, y + 1.0, y + 1.18, hi); sbFlat(G, 0.03, G.L - 0.03, -0.24, 0, y + 1.18, hi); sbWall(G, 0.03, -0.24, G.L - 0.03, -0.24, 0, -1, y + 1.0, y + 1.18, hi); const j = sbRound(G.L / (K.two ? 1.6 : 0.45), 4, K.two ? 9 : 26); for (let i = 0; i < j; i++) { const t = 0.3 + (G.L - 0.6) * (i + 0.5) / j; sbQ(G, t - 0.07, t + 0.07, -0.08, y + 0.35, y + 1.0, hi); sbTri(G, [t - 0.07, -0.09, y + 0.35], [t + 0.07, -0.09, y + 0.35], [t, -0.09, y + 1.0], [0, -1, 0], shade(hi, 0.9)); } s.fineFrom(m); }
   if (kind === "garden") {   // a pergola on the roof, and leaves over the parapet
     const n0 = -0.5, dp = Math.min(4, D - 2), n = sbRound(W / (K.two ? 1.9 : 1.1), 4, K.two ? 7 : 12), yp = y + 2.75, c = lerpColor(VS_HONEY, hi, 0.45); gnHang(E, 0.3, W - 0.3, y + ph + 0.06, 0.06, 0.95, b.model, 0.8);
     for (const e of [0.35, W - 0.35]) for (const o of [n0 - 0.1, n0 - dp]) vsPost(E, e, 0.16, y, yp, "slim", c, o); vsBar(E, 0.15, W - 0.15, yp, yp + 0.18, n0, c, n0 - 0.12, "ftu"); sbWall(E, 0.15, n0 - dp, W - 0.15, n0 - dp, 0, 1, yp, yp + 0.18, c); sbWall(E, 0.15, n0 - dp - 0.02, W - 0.15, n0 - dp - 0.02, 0, -1, yp, yp + 0.18, shade(c, 0.85));
@@ -420,7 +422,7 @@ const vsGalleryshop: SbDraw = (b, _g, s, rnd) => {
   for (let f = 0; f < n; f++) {
     if (D) vsRow(K, { ...spec, y0: y, y1: y + fh, head: y + fh - 0.4, deep: D, c: k === 5 || k === 4 ? b.wall : hi, back: k % 2 ? "louvre" : "french", rail, bc: b.wall });
     else {
-      sbBody(b, s, R, y, y + fh, b.wall, fr, 0.06); for (const F of vsFaces(K)) { vsSkin(F, 0, F.L, y, y + fh, b.wall, b.mat); vsWindows(K, F, y, fh, 1, { n: sbRound(F.L / (2.2 * K.lean), 2), w: 1.1, h: 2.4, sill: 0.15, kind: k % 2 ? 3 : 0, leaf: k % 2 === 0 }); const o = Math.min(1.2, F.high); vsBalcony(K, F, 0, F.L, y + 0.14, o, rail, pc); const m = sbRound(F.L / pitch, 2); for (let i = 0; i <= m; i++) { const q = s.mark(); vsPost(F, 0.15 + (F.L - 0.3) * i / m, 0.12, y + 0.14, y + fh, "slim", pc, o - 0.04); if (i % 2) s.fineFrom(q); } if (f === n - 1 && k > 1 && k < 6) vsSlab(F, 0, F.L, y + fh - 0.12, y + fh + 0.09, 0, o + 0.1, hi); }
+      gnBody(b, s, R, y, y + fh, b.wall, fr, 0.06); for (const F of vsFaces(K)) { vsSkin(F, 0, F.L, y, y + fh, b.wall, b.mat); vsWindows(K, F, y, fh, 1, { n: sbRound(F.L / (2.2 * K.lean), 2), w: 1.1, h: 2.4, sill: 0.15, kind: k % 2 ? 3 : 0, leaf: k % 2 === 0 }); const o = Math.min(1.2, F.high); vsBalcony(K, F, 0, F.L, y + 0.14, o, rail, pc); const m = sbRound(F.L / pitch, 2); for (let i = 0; i <= m; i++) { const q = s.mark(); vsPost(F, 0.15 + (F.L - 0.3) * i / m, 0.12, y + 0.14, y + fh, "slim", pc, o - 0.04); if (i % 2) s.fineFrom(q); } if (f === n - 1 && k > 1 && k < 6) vsSlab(F, 0, F.L, y + fh - 0.12, y + fh + 0.09, 0, o + 0.1, hi); }
     }
     if (k === 4) for (const F of vsFaces(K)) if (D) for (const t of [1.2, F.L - 1.2]) if (F.L > 9) vsWindow(K, F, t, 0.85, y + 0.8, 1.8, 1, false, 3, f);
     y += fh;
@@ -441,17 +443,17 @@ const vsCornerarcade: SbDraw = (b, _g, s, rnd) => {
   const O: VsOld = [{ kind: "round", post: "pier", pitch: 2.7, pw: 0.5, up: "shutters", head: "bow" }, { kind: "round", post: "round", pitch: 2.9, pw: 0.38, up: "loggia", head: "balu" }, { kind: "flat", post: "pier", pitch: 2.9, pw: 0.45, up: "pilasters", head: "flat" }, { kind: "flat", post: "round", pitch: 2.5, pw: 0.36, up: "balcony", head: "flat" },
     { kind: "seg", post: "pier", pitch: 3.3, pw: 0.5, up: "arched", head: "step" }, { kind: "round", post: "pier", pitch: 3, pw: 0.55, up: "louvres", head: "curl" }, { kind: "flat", post: "slim", pitch: 2.4, pw: 0.22, up: "oriel", head: "garden" }][k] as VsOld;
   const top = vsShopHouse(K, O, C); vsHead(K, top, O.head, C);
-  if (!K.D) for (const F of [...vsFaces(K, C), ...(C ? vsFacets(K, C) : [])]) vsSlab(F, F.which === 4 ? 0.021 : 0, F.which === 4 ? F.L - 0.021 : F.L, SB_LOW + 0.02, SB_LOW + 0.2, 0, 1.0, hi);
+  if (!K.D) for (const F of [...vsFaces(K, C), ...(C ? vsFacets(K, C) : [])]) vsSlab(F, 0, F.L, SB_LOW + 0.02, SB_LOW + 0.2, 0, 1.0, hi);
   const F = sbFace(b, s, R, 0), r = C?.r ?? 2.2, tc = end ? F.L - r : r, turret = k === 0 || k === 1 || k === 4 || k === 5;
-  if (turret && C) {   // the turret stands back a little from the cut, its windows round it
-    const q = r * (k === 1 ? 0.92 : 0.8), h = 2.6 + M(30), sides = k === 0 || k === 5 ? 4 : 6, a0 = Math.PI / sides, e = sides === 4 ? r * 0.9 : q, y0 = top + 0.02, [x, z] = sbPt(F, tc, -r), turn = sides === 4 ? Math.PI / 4 : 0;
-    for (let i = 0; i < sides; i++) { const a = a0 + Math.PI * 2 * i / sides, g = a + Math.PI * 2 / sides, P = (u: number, d = 0): [number, number] => [tc + Math.cos(u) * (e + d), -r + Math.sin(u) * (e + d)], p = P(a), v = P(g), m = (a + g) / 2; sbWall(F, ...p, ...v, Math.cos(m), Math.sin(m), y0, y0 + h, b.wall); const W = Math.hypot(v[0] - p[0], v[1] - p[1]), f = Math.min(0.3, 0.5 * (1 - 1 / W)), L = (j: number, o: number): [number, number] => [p[0] + (v[0] - p[0]) * j + Math.cos(m) * o, p[1] + (v[1] - p[1]) * j + Math.sin(m) * o]; { const w = s.mark(); sbWall(F, ...L(f, 0.02), ...L(1 - f, 0.02), Math.cos(m), Math.sin(m), y0 + 0.75, y0 + h - 0.35, b.wall, SB_ARCHED[0], SB_ARCHED[1] / 128, 52 / 128, 1 - 113 / 128, 103 / 128); if (k === 1) s.fineFrom(w); } }
+  if (turret && C) {   // the turret stands back a little from the cut, its windows round it and over the head of the walls beside it
+    const q = r * (k === 1 ? 0.92 : 0.8), up = k === 1 ? 1.4 : [1.2, 0, 0, 0, 1.85, 1.75][k] * Math.min(1.35, Math.max(0.75, F.L / 7)) + 0.15, h = up + 1.85 + M(30), sides = k === 0 || k === 5 ? 4 : 6, a0 = Math.PI / sides, e = sides === 4 ? r * 0.9 : q, y0 = top + 0.02, [x, z] = sbPt(F, tc, -r), turn = sides === 4 ? Math.PI / 4 : 0;
+    for (let i = 0; i < sides; i++) { const a = a0 + Math.PI * 2 * i / sides, g = a + Math.PI * 2 / sides, P = (u: number, d = 0): [number, number] => [tc + Math.cos(u) * (e + d), -r + Math.sin(u) * (e + d)], p = P(a), v = P(g), m = (a + g) / 2; sbWall(F, ...p, ...v, Math.cos(m), Math.sin(m), y0, y0 + h, b.wall); const W = Math.hypot(v[0] - p[0], v[1] - p[1]), f = Math.min(0.3, 0.5 * (1 - 1 / W)), L = (j: number, o: number): [number, number] => [p[0] + (v[0] - p[0]) * j + Math.cos(m) * o, p[1] + (v[1] - p[1]) * j + Math.sin(m) * o]; { const w = s.mark(); sbWall(F, ...L(f, 0.02), ...L(1 - f, 0.02), Math.cos(m), Math.sin(m), y0 + up, y0 + h - 0.35, b.wall, SB_ARCHED[0], SB_ARCHED[1] / 128, 52 / 128, 1 - 113 / 128, 103 / 128); if (k === 1) s.fineFrom(w); } }
     { const c = s.mark(); s.tubeSeg(x, y0 + h + 0.12, z, e + 0.22, 0.26, hi, sides, 0, 0, turn); s.fineFrom(c); }
     if (k === 1) s.lathe("vsdome", VS_DOME, x, y0 + h + 0.25, z, e + 0.05, e * 0.95, b.roof, sides, turn); else s.cone(x, y0 + h + 0.25 + (k === 4 ? 1.6 : 0.9), z, e + 0.3, k === 4 ? 3.2 : 1.8, b.roof, sides, 0, turn);
     const m = s.mark(); s.cone(x, y0 + h + (k === 1 ? e : k === 4 ? 3.4 : 2) + 0.7, z, 0.12, 1.3, hi, 4); s.fineFrom(m);
   } else if (k === 3 && C) {   // a drum of open columns
     const [x, z] = sbPt(F, tc, -r), m = s.mark(); for (let i = 0; i < 6; i++) { const g = Math.PI * 2 * i / 6, [px, pz] = sbPt(F, tc + Math.cos(g) * r * 0.72, -r + Math.sin(g) * r * 0.72); s.tubeSeg(px, top + 1.5, pz, 0.15, 2.4, hi, 3); } s.fineFrom(m);
-    s.tubeSeg(x, top + 1.5, z, r * 0.4, 2.4, VS_PANE, 5); s.tubeSeg(x, top + 0.2, z, r * 0.86, 0.45, hi, 6); s.tubeSeg(x, top + 2.82, z, r * 0.95, 0.28, hi, 6); s.lathe("vsdisc", [[0, 0], [1, 0]], x, top + 2.69, z, r * 0.95, 1, shade(hi, 0.7), 6); s.lathe("vsdome", VS_DOME, x, top + 2.95, z, r * 0.95, r * 0.55, b.roof, 6);
+    s.tubeSeg(x, top + 1.5, z, r * 0.4, 2.4, VS_PANE, 5); s.tubeSeg(x, top + 0.2, z, r * 0.86, 0.45, hi, 6); s.lathe("vsfloor", [[1, 0], [0, 0]], x, top + 0.425, z, r * 0.86, 1, shade(hi, 0.9), 6); s.tubeSeg(x, top + 2.82, z, r * 0.95, 0.28, hi, 6); s.lathe("vsdisc", [[0, 0], [1, 0]], x, top + 2.69, z, r * 0.95, 1, shade(hi, 0.7), 6); s.lathe("vsdome", VS_DOME, x, top + 2.95, z, r * 0.95, r * 0.55, b.roof, 6);
   }
 };
 const VS_DOME = [[1, 0], [0.84, 0.54], [0.45, 0.89], [0, 1]] as const;
@@ -461,7 +463,7 @@ const VS_DOME = [[1, 0], [0.84, 0.54], [0.45, 0.89], [0, 1]] as const;
 function vsScreen(K: VsKit, F: SbFace, t0: number, t1: number, y0: number, fh: number, floors: number, kind: number, rec: number, c: number, ac: number) {
   const { s, b, M, Mi } = K, L = t1 - t0, y1 = y0 + fh * floors, win: readonly [number, number, number] = [sbVar(FACADE.OFFICE, 3), 2, 126], n0 = sbRound(L / 3, 1);
   if (kind === 2) {
-    sbQ(F, t0 + 0.02, t1 - 0.02, -0.03, y0 + 0.1, y1 - 0.1, shade(c, 0.8)); { const m = s.mark(); sbQ(F, t0, t1, 0, y0 + 0.1, y1 - 0.1, c); s.fineFrom(m); }   // (afar, one sheet in the tone the holes give it)
+    sbQ(F, t0 + 0.02, t1 - 0.02, -0.03, y0, y1, shade(c, 0.8)); { const m = s.mark(); sbQ(F, t0, t1, 0, y0, y1, c); s.fineFrom(m); }   // (afar, one sheet in the tone the holes give it)
     const p = (L > 9 || floors > 2 ? 0.95 : 0.72) * (K.two ? 1.5 : 1), n = sbRound(L / p, 3, 20), m = sbRound((y1 - y0 - 0.4) / p, 3, 9), u = L / n, v = (y1 - y0 - 0.4) / m, lozenge = Mi(1, 9) === 8, from = s.mark();
     for (let j = 0; j < m; j++) { if (j % 2) sbQ(F, t0 + 0.1, t1 - 0.1, 0.012, y0 + 0.2 + v * j, y0 + 0.2 + v * (j + 1), shade(c, 0.9)); } const far = s.mark(); s.fineFrom(from);
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { if (lozenge && (i + j) % 2) continue; const x = t0 + u * (i + 0.5), y = y0 + 0.2 + v * (j + 0.5), h = 0.3 * Math.min(u, v); if (lozenge) sbSlope(F, [x - h * 1.4, 0.026, y], [x, 0.026, y - h * 1.4], [x + h * 1.4, 0.026, y], [x, 0.026, y + h * 1.4], [0, 1, 0], shade(b.wall, 0.42)); else sbQ(F, x - h, x + h, 0.026, y - h, y + h, shade(b.wall, 0.42)); }
@@ -498,9 +500,9 @@ const vsSunshop: SbDraw = (b, _g, s, rnd) => {
   const y1 = vsShopFloor(K, { gh, head: 3.5, row: { post: k % 3 === 0 ? "round" : "slim", pitch: 4.2, pw: k % 3 === 0 ? 0.3 : 0.18, back: "glass", c: hi, mat: "stucco", railC: hi }, base: { pitch: 4, pier: 0.22, fill: () => "shop", c: hi } }), fh = 3.3 + M(2) * 0.2, top = y1 + n * fh, screen = [0, 2, 3, 5, 1, 4, 6, 0, 2][k], ac = k % 2 ? b.accent : lerpColor(b.accent, VS_WHITE, 0.3);
   for (const F of vsFaces(K)) vsSlab(F, 0, F.L, SB_LOW + 0.05, SB_LOW + 0.24, 0, n && k % 2 ? 1.2 : 0.8, hi);
   if (n) {
-    sbBody(b, s, R, y1, top, c, fr, rec + 0.035, FACADE.PUNCHED, n);
+    gnBody(b, s, R, y1, top, c, fr, rec + 0.035, FACADE.PUNCHED, n);
     for (const F of vsFaces(K)) {
-      const L = F.L, solid = (k === 1 || k === 4 || k === 7) && L > 8, e0 = solid ? L * 0.3 : 0.22, e1 = 0.22; vsEnds(F, e0, e1, y1, top, rec, solid ? (k === 4 ? lerpColor(b.accent, c, 0.25) : c) : c); vsBar(F, 0, L, top - 0.3, top + 0.045, 0.05, hi, -rec, "ft"); sbQ(F, e0, L - e1, 0.014, y1 - 0.02, y1 + 0.25, hi);
+      const L = F.L, solid = (k === 1 || k === 4 || k === 7) && L > 8, e0 = solid ? L * 0.3 : 0.22, e1 = 0.22; vsEnds(F, e0, e1, y1, top, rec, solid ? (k === 4 ? lerpColor(b.accent, c, 0.25) : c) : c); vsBar(F, 0, L, top - 0.3, top + 0.045, 0.05, hi, -rec, "ft"); sbQ(F, e0, L - e1, 0.014, y1 - 0.02, y1 + 0.25, hi); { const m = s.mark(); sbFlat(F, e0, L - e1, -rec - 0.04, 0.014, y1 + 0.25, hi); s.fineFrom(m); }
       if (solid && k === 7) gnCreeper(F, 0.25, e0 - 0.2, y1 + 0.02, top - 0.4, 0.02, b.model, 1);
       if (solid && k === 1) { const m = s.mark(); for (let f = 0; f < n; f++) sbPic(F, e0 / 2 - 0.5, e0 / 2 + 0.5, 0.02, y1 + fh * f + 1, y1 + fh * f + 2.6, SB_TWO, 0xffffff, K.cell, f); s.fineFrom(m); }
       vsScreen(K, F, e0, L - e1, y1 + 0.25, fh - 0.55 / n, n, screen, rec, hi, ac); if (screen !== 2) vsPast(F, 0.22, rec + 0.035, -rec + 0.03, y1 + 0.25, top - 0.3, c);
@@ -510,7 +512,8 @@ const vsSunshop: SbDraw = (b, _g, s, rnd) => {
   if (k === 1 || k === 5) { vsFlatRoof(K, P, top, 0); vsProfile(F0, D - 0.3, vsShells(0.02, F0.L - 0.02, top + 0.25, k === 1 ? 1.15 : 1.35, k === 1 ? sh : sbRound(F0.L / 2.6, 3, 8), k === 1 ? 0 : 1), top, { over: 0.85, th: 0.17, c: roof, edge: hi, fill: VS_PANE, set: 0.5 }); }
   else if (k === 8) { vsFlatRoof(K, P, top, 0); vsProfile(F0, D - 0.3, vsShells(0.02, F0.L - 0.02, top + 0.35, 1.1, 1, 3), top, { over: 0.85, th: 0.2, c: roof, edge: hi, fill: VS_PANE, set: 0.5 }); }
   else if (k === 2 || k === 7) { vsFlatRoof(K, P, top, 0.35, c); vsFloat(K, { ...R, n1: R.n0 + D * 0.62 }, top + 0.35, 0.9, 0.2, 0.85, hi); }
-  else if (k === 3) { vsFlatRoof(K, P, top, 0); sbBody(b, s, { ...R, n0: R.n0 + 0.6 }, top, top + 0.7, shade(c, 0.7), []); vsFloat(K, R, top, 0.3, 0.2, 0.85, hi, 1.1); }
+  else if (k === 3) { vsFlatRoof(K, P, top, 0); vsFloat(K, R, top, 0.3, 0.2, 0.85, hi, 1.1);   // (its walls reach up to the tilted slab)
+    const q = shade(c, 0.7), at = (e: number) => top + 0.32 + 1.1 * (e + D) / (D + Math.min(0.85, F0.high)), l = F0.L - 0.014; sbQ(F0, 0.014, l, -0.6, top, at(-0.6), q); sbWall(F0, 0.014, -D, l, -D, 0, -1, top, at(-D), q); for (const [t, d] of [[0.014, -1], [l, 1]]) sbSlope(F0, [t, -0.6, top], [t, -D, top], [t, -D, at(-D)], [t, -0.6, at(-0.6)], [d, 0, 0], q); }
   else if (k === 6) { vsFlatRoof(K, P, top, 0.7, c); const m = s.mark(); gnHang(F0, 0.3, F0.L - 0.3, top + 0.74, 0.07, 0.8, b.model); s.fineFrom(m); gnHedge(F0, 0.2, F0.L - 0.2, top + 0.7, 0.7, 0.02, -0.5, b.model + 1); }
   else { vsFlatRoof(K, P, top, 0.7, c); const L = F0.L, a = L * 0.62; vsBar(F0, a, a + Math.min(2.6, L * 0.24), top + 0.02, top + 2.7, 0.06, k === 4 ? b.accent : c, -0.45, "febtu"); }   // a flat panel standing over the roof
   if (k === 0 || k === 4 || k === 6) sbRoofTop(b, s, R, top, rnd, { units: 1 });
@@ -523,7 +526,7 @@ const vsFishmarket: SbDraw = (b, _g, s, rnd) => {
   const y1 = vsShopFloor(K, { gh, head, row: { kind: arch ? "round" : "flat", pitch: 3.4 + M(2) * 0.8, pw: 0.6, back: "shop" }, base: { arch, pitch: 3.5 + M(2) * 0.9, pier: 0.62, fill: (i) => (["shop", "steel", "roller"] as const)[(i + b.model) % (arch ? 2 : 3)] } });
   let y = y1;
   if (two) {
-    const fh = 3.6; sbBody(b, s, R, y, y + fh, c, fr, 0.06, FACADE.PUNCHED);
+    const fh = 3.6; gnBody(b, s, R, y, y + fh, c, fr, 0.06, FACADE.PUNCHED);
     for (const F of vsFaces(K)) { vsSkin(F, 0, F.L, y, y + fh, c, b.mat); vsBar(F, 0, F.L, y - 0.14, y + 0.12, 0.18, hi, 0, "ftu"); const n = sbRound(F.L / 2.6, 3), p = F.L / n; for (let i = 0; i < n; i++) { const t = p * (i + 0.5); if (arch) vsWindow(K, F, t, 1.3, y + 0.55, 2.4, 2, false, i); else sbPic(F, t - p / 2 + 0.2, t + p / 2 - 0.2, 0.02, y + 0.9, y + 2.9, VS_STEEL, 0xffffff, K.cell + i); } } y += fh;
   } else for (const F of vsFaces(K)) { vsBar(F, 0, F.L, y - 0.3, y - 0.05, 0.22, hi, 0, "ftu"); if (b.mat === "tile") vsTiles(K, F, y - 0.85, 0.42); }
   const lights = (P: SbRect, y0: number, h: number, sides: number[]) => { sbBlock(b, s, P.a0, P.a1, P.n0, P.n1, y0, y0 + h, hi); for (const q of sides) { const G = sbFace(b, s, P, q), n = sbRound(G.L / 3.2, 1); for (let i = 0; i < n; i++) sbPic(G, G.L * i / n + 0.12, G.L * (i + 1) / n - 0.12, 0.02, y0 + 0.25, y0 + h - 0.15, VS_STEEL, 0xffffff, K.cell + i); } };
@@ -537,8 +540,8 @@ const vsFishmarket: SbDraw = (b, _g, s, rnd) => {
     const n = sbRound(w / 5.5, 2, 4), p = L / n, h = Math.min(2.6, p * 0.42); vsProfile(F0, D, vsShells(0.01, L - 0.01, y, h, n, 1), y - 0.2, { over: 0.5, th: 0.22, c: b.roof, edge: hi, fill: c }); for (let i = 0; i < n; i++) { const t = p * (i + 0.5), [r, yo] = [0.5, y + h * 0.4]; for (let j = 0; j < 6; j++) { const u = (q: number): SbP3 => [t + Math.cos(Math.PI * q / 3) * r, 0.02, yo + Math.sin(Math.PI * q / 3) * r]; sbTri(F0, [t, 0.02, yo], u(j), u(j + 1), [0, 1, 0], i % 2 ? VS_PANE : K.sh); } }
     for (const q of [1, 2]) if (fr.includes(q)) vsBar(sbFace(b, s, R, q), 0, D, y - 0.1, y + 0.1, 0.3, hi, 0, "ftu");
   } else if (k === 3) {   // a tiled roof between two short towers, over a shaped gable
-    vsEave(K, R, y, 2.6, 0.9); const tw = Math.min(3.2, L * 0.17); for (const a of [R.a0, R.a1 - tw]) { const P = { a0: a, a1: a + tw, n0: R.n0, n1: R.n0 + tw }; sbBlock(b, s, P.a0 + 0.012, P.a1 - 0.012, P.n0 - 0.02, P.n1, y - 0.6, y + 2.5, c); const G = sbFace(b, s, { ...P, n0: P.n0 - 0.02 }, 0); G.c0 = G.c1 = true; sbPic(G, tw / 2 - 0.5, tw / 2 + 0.5, 0.02, y + 0.4, y + 2.2, SB_ARCHED, c, 3); vsCap(K, { a0: P.a0 + 0.012, a1: P.a1 - 0.012, n0: P.n0 - 0.3, n1: P.n1 + 0.2 }, y + 2.5, 1.5); }
-    const g = Math.min(6, L * 0.36), a = L / 2 - g / 2; vsShape(F0, [[a, y + 0.6], [a + g * 0.12, y + 0.7], [a + g * 0.2, y + 1.5], [a + g * 0.34, y + 1.8], [a + g * 0.5, y + 2.5], [a + g * 0.66, y + 1.8], [a + g * 0.8, y + 1.5], [a + g * 0.88, y + 0.7], [a + g, y + 0.6]], y - 0.6, c, hi, 0.95 > F0.high ? F0.high - 0.08 : 0.95, 0.5); 
+    const tw = Math.min(3.2, L * 0.17), g = Math.min(6, L * 0.36), a = L / 2 - g / 2; vsEave(K, R, y, 2.6, 0.9, c, [[tw, a], [a + g, L - tw]]); for (const a of [R.a0, R.a1 - tw]) { const P = { a0: a, a1: a + tw, n0: R.n0, n1: R.n0 + tw }; sbBlock(b, s, P.a0 + 0.012, P.a1 - 0.012, P.n0 - 0.02, P.n1, y - 0.6, y + 2.5, c); const G = sbFace(b, s, { ...P, n0: P.n0 - 0.02 }, 0); G.c0 = G.c1 = true; sbPic(G, tw / 2 - 0.5, tw / 2 + 0.5, 0.02, y + 0.4, y + 2.2, SB_ARCHED, c, 3); vsCap(K, { a0: P.a0 + 0.012, a1: P.a1 - 0.012, n0: P.n0 - 0.3, n1: P.n1 + 0.2 }, y + 2.5, 1.5); }
+    vsShape(F0, [[a, y + 0.6], [a + g * 0.12, y + 0.7], [a + g * 0.2, y + 1.5], [a + g * 0.34, y + 1.8], [a + g * 0.5, y + 2.5], [a + g * 0.66, y + 1.8], [a + g * 0.8, y + 1.5], [a + g * 0.88, y + 0.7], [a + g, y + 0.6]], y - 0.6, c, hi, 0.03, 0.5);
   } else if (k === 4) { vsFlatRoof(K, R, y, 0.5, c); lights({ a0: R.a0 + 0.6, a1: R.a1 - 0.6, n0: R.n0 + 1, n1: R.n1 - 1 }, y + 0.02, 1.7, fr); vsFloat(K, R, y + 1.72, 0.02, 0.28, 0.86, hi); }   // remodelled: a slab over a band of light
   else {   // one wide gable with a monitor along its ridge
     const h = Math.min(3, L * 0.17), m = L / 2, e = L * 0.16, ym = y + h * 0.7; vsProfile(F0, D, [[0.01, y], [m - e, ym], [m - e, ym + 1.3], [m, ym + 1.3 + e * 0.35], [m + e, ym + 1.3], [m + e, ym], [L - 0.01, y]], y - 0.2, { over: 0.5, th: 0.22, c: b.roof, edge: hi, fill: c, step: VS_PANE }); for (const x of [-0.5, 0.5]) sbPic(F0, m + x * e - e * 0.42, m + x * e + e * 0.42, 0.02, ym + 0.05, ym + 1.1, VS_STEEL, 0xffffff, 3); const n = 3; for (let i = 0; i < n; i++) sbPic(F0, m - e * 1.5 + e * i + 0.12, m - e * 0.5 + e * i - 0.12, 0.02, y + 0.15, y + Math.min(1.5, h * 0.55), VS_STEEL, 0xffffff, i);
@@ -556,8 +559,8 @@ const vsSailmaker: SbDraw = (b, _g, s, rnd) => {
     const g = F.L / 2, side = (g - 1.2) > 1.3; for (let f = 0; f < floors; f++) { const yf = y + fh * f; if (mid) { loft(F, g, yf + 0.12, 2.35); if (side) for (const [a, z] of [[0.3, g - 1.1], [g + 1.1, F.L - 0.3]]) vsWindows(K, F, yf, fh, 1, { n: sbRound((z - a) / 2, 1), w: 1, h: 1.45, sill: 0.95, kind: f % 2 ? 0 : 1, leaf: false, t0: a, t1: z }); } else vsWindows(K, F, yf, fh, 1, { n: sbRound(F.L / 2.4, 1), w: 1.25, h: 1.35, sill: 1, kind: 0, leaf: M(6) < 0.4 }); } };
   if (n > 0) {
     if (k === 4 && K.D) { for (let f = 0; f < n; f++) vsRow(K, { y0: y1 + fh * f, y1: y1 + fh * (f + 1), head: y1 + fh * (f + 1) - 0.35, deep: K.D, kind: "flat", post: "slim", pitch: 2.4, pw: 0.2, c: hi, back: "louvre", bc: c, rail: 1, railC: sh, valance: false }); }
-    else if (low) { sbBody(b, s, T, y1, top, c, [0, ...fr.filter((q) => (flip ? q === 2 : q === 1))]); const U = flip ? { ...R, a1: T.a0 } : { ...R, a0: T.a1 }; if (ylow > y1) sbBody(b, s, U, y1, ylow, c, [0, ...fr.filter((q) => (flip ? q === 1 : q === 2))]); for (const q of fr) { const a = q === 0 || (flip ? q === 2 : q === 1), z = q === 0 || !a; if (a) front(sbFace(b, s, T, q), y1, n, q === 0); if (z && ylow > y1) front(sbFace(b, s, U, q), y1, n - 1, false); } }
-    else { sbBody(b, s, R, y1, top, c, fr, 0.06, FACADE.PUNCHED, n); for (const F of vsFaces(K)) front(F, y1, n, F.which === 0); }
+    else if (low) { gnBody(b, s, T, y1, top, c, [0, ...fr.filter((q) => (flip ? q === 2 : q === 1))]); const U = flip ? { ...R, a1: T.a0 } : { ...R, a0: T.a1 }; if (ylow > y1) gnBody(b, s, U, y1, ylow, c, [0, ...fr.filter((q) => (flip ? q === 1 : q === 2))]); for (const q of fr) { const a = q === 0 || (flip ? q === 2 : q === 1), z = q === 0 || !a; if (a) front(sbFace(b, s, T, q), y1, n, q === 0); if (z && ylow > y1) front(sbFace(b, s, U, q), y1, n - 1, false); } }
+    else { gnBody(b, s, R, y1, top, c, fr, 0.06, FACADE.PUNCHED, n); for (const F of vsFaces(K)) front(F, y1, n, F.which === 0); }
   }
   const e0 = 0.01, e1 = L - 0.01, m = L / 2, roof: VsRoof = { over: 0.8, th: 0.22, c: b.roof, edge: hi, fill: c }, h = Math.min(3.4, L * 0.24), yb = top - 0.25;
   if (k === 0) { vsProfile(F0, D, [[e0, top], [m, top + h], [e1, top]], yb, roof); hoist(F0, m, top + h * 0.55); sbPic(F0, m - 0.55, m + 0.55, 0.02, top - 0.1, top + Math.min(1.3, h * 0.45), SB_CASE, 0xffffff, 2); }
@@ -573,13 +576,13 @@ const vsSailmaker: SbDraw = (b, _g, s, rnd) => {
 // The ice works and the fish trade's cold stores: blank white walls that are modelled by ribs, panels and steps, a stair window and a loading gallery.
 const vsColdstore: SbDraw = (b, _g, s, rnd) => {
   const K = vsStart(b, s, rnd), { M, Mi, R, hi, fr, w } = K, k = Mi(1, 7), n = b.floors, gh = 4.4, fh = 3.4, c = b.wall, D = R.n1 - R.n0, F0 = sbFace(b, s, R, 0), L = F0.L, right = b.door - b.a0 < w / 2, tw = Math.min(3.4, Math.max(2.4, L * 0.17)), top = SB_G + gh + (n - 1) * fh, y1 = SB_G + gh;
-  sbGround(b, s, R, SB_G, y1, c, fr, 0.36); for (const F of vsFaces(K)) { vsBase(K, F, { y1, head: 3.4, pitch: 4 + M(2), pier: 0.7, rec: 0.3, c: k === 5 ? lerpColor(b.accent, c, 0.35) : c, entry: "plain", fill: (i, m) => (F.which && i % 2 ? "window" : i === m - 1 && M(3) < 0.5 ? "steel" : "roller") }); vsSlab(F, 0, F.L, SB_LOW + 0.05, SB_LOW + 0.27, 0, 1.15, hi); }
+  gnGround(b, s, R, SB_G, y1, c, fr, 0.36); for (const F of vsFaces(K)) { vsBase(K, F, { y1, head: 3.4, pitch: 4 + M(2), pier: 0.7, rec: 0.3, c: k === 5 ? lerpColor(b.accent, c, 0.35) : c, entry: "plain", fill: (i, m) => (F.which && i % 2 ? "window" : i === m - 1 && M(3) < 0.5 ? "steel" : "roller") }); vsSlab(F, 0, F.L, SB_LOW + 0.05, SB_LOW + 0.27, 0, 1.15, hi); }
   const split = k === 1 && L > 11, tall = split ? (right ? { ...R, a0: R.a0 + L * 0.42 } : { ...R, a1: R.a1 - L * 0.42 }) : R, up = n - 1 + (split ? 1 : 0), yt = y1 + up * fh, stripe = lerpColor(b.accent, VS_WHITE, 0.15);
   const vents = (F: SbFace, t0: number, t1: number, y: number) => { const m = s.mark(), q = sbRound((t1 - t0) / 1.6, 1, 10); for (let i = 0; i < q; i++) { const t = t0 + (t1 - t0) * (i + 0.5) / q; sbQ(F, t - 0.26, t + 0.26, 0.02, y, y + 0.32, shade(c, 0.5)); } s.fineFrom(m); };
   // The stair window: a tall strip of panes in a pale frame.
   const stair = (F: SbFace, t: number, y0: number, y2: number, o = 0) => { sbQ(F, t - 0.62, t + 0.62, o + 0.015, y0 - 0.12, y2 + 0.12, hi); const q = Math.max(1, Math.round((y2 - y0) / 1.5)); sbStrip(F, t - 0.48, t + 0.48, o + 0.03, y0, (y2 - y0) / q, q, sbVar(FACADE.CURTAIN, 1), 4, 60, 0xffffff, K.cell); };
   if (up > 0) {
-    if (split) { sbBody(b, s, tall, y1, yt, c, [0, right ? 1 : 2, ...fr.filter((q) => q === (right ? 2 : 1))]); if (n > 1) sbBody(b, s, right ? { ...R, a1: tall.a0 } : { ...R, a0: tall.a1 }, y1, top, c, [0, ...fr.filter((q) => q === (right ? 1 : 2))]); } else sbBody(b, s, R, y1, yt, c, fr, k === 3 ? 0.26 : 0.06);
+    if (split) { gnBody(b, s, tall, y1, yt, c, [0, right ? 1 : 2, ...fr.filter((q) => q === (right ? 2 : 1))]); if (n > 1) gnBody(b, s, right ? { ...R, a1: tall.a0 } : { ...R, a0: tall.a1 }, y1, top, c, [0, ...fr.filter((q) => q === (right ? 1 : 2))]); } else gnBody(b, s, R, y1, yt, c, fr, k === 3 ? 0.26 : 0.06);
     for (const F of split ? [sbFace(b, s, tall, 0), sbFace(b, s, tall, right ? 1 : 2), ...fr.filter((q) => q === (right ? 2 : 1)).map((q) => sbFace(b, s, tall, q))] : vsFaces(K)) {
       const W = F.L, st = right ? W - tw / 2 : tw / 2, ribs = (t0: number, t1: number, p: number, rw: number, out: number, col: number) => { const q = sbRound((t1 - t0) / p, 2, 16); for (let i = 0; i <= q; i++) { const t = t0 + rw / 2 + (t1 - t0 - rw) * i / q, m = s.mark(); vsBar(F, t - rw / 2, t + rw / 2, y1 + 0.3, yt + 0.3, out, col, 0, "fet"); if (i % 2 && q > 7) s.fineFrom(m); } };
       if (k !== 3) sbQ(F, 0, W, 0, y1, yt, c);
@@ -594,7 +597,7 @@ const vsColdstore: SbDraw = (b, _g, s, rnd) => {
     if (!split) vsFlatRoof(K, R, yt, k === 0 ? 0.15 : 0.6, c); else { const Q = tall; vsFlatRoof(K, Q, yt, 0.6, c); vsFlatRoof(K, right ? { ...R, a1: tall.a0 } : { ...R, a0: tall.a1 }, top, 0.5, c); const G = sbFace(b, s, right ? { ...R, a1: tall.a0 } : { ...R, a0: tall.a1 }, 0); if (n > 1) { sbQ(G, 0, G.L, 0, y1, top, c); for (let f = 0; f < n - 1; f++) { sbPic(G, 0.6, G.L - 0.6, 0.02, y1 + fh * f + 1.1, y1 + fh * f + 2.5, SB_FOUR, 0xffffff, K.cell, f); vsBar(G, 0.5, G.L - 0.5, y1 + fh * f + 2.55, y1 + fh * f + 2.7, 0.7, hi); } } for (const q of fr) if (q === (right ? 1 : 2)) { const H = sbFace(b, s, right ? { ...R, a1: tall.a0 } : { ...R, a0: tall.a1 }, q); sbQ(H, 0, H.L, 0, y1, top, c); vents(H, 1, H.L - 1, top - 1.2); } }
   }
   const y = yt;
-  if (k === 0) { const a = right ? L - tw - (F0.c1 ? 0 : 0.034) : F0.c0 ? 0 : 0.034; vsBar(F0, a, a + tw, SB_LOW + 0.3, y + 2.6, 0.3, c, -tw, "fet"); sbWall(F0, a + 0.02, -tw, a + tw - 0.02, -tw, 0, -1, y, y + 2.6, c); stair(F0, a + tw / 2, y1 + 0.5, y + 1.7, 0.3); for (const F of vsFaces(K)) vsBar(F, 0, F.L, y + 0.15, y + 0.55, 0.28, hi, -0.3); }
+  if (k === 0) { const a = right ? L - tw - (F0.c1 ? 0 : 0.034) : F0.c0 ? 0 : 0.034; vsBar(F0, a, a + tw, SB_LOW + 0.3, y + 2.6, 0.3, c, -tw, "fet"); sbWall(F0, a + 0.02, -tw, a + tw - 0.02, -tw, 0, -1, y, y + 2.6, c); stair(F0, a + tw / 2, y1 + 0.5, y + 1.7, 0.3); for (const F of vsFaces(K)) { const own = !F.which; vsBar(F, own && !right ? a + tw : 0, own && right ? a : F.L, y + 0.15, y + 0.55, 0.28, hi, -0.3); } }   // (the cornice ends at the tower)
   if (k === 3) for (const F of vsFaces(K)) vsBar(F, 0, F.L, y + 0.5, y + 0.75, 0.2, hi, -0.2);
   if (k === 4) { const P = { a0: R.a0 + 0.034, a1: R.a1 - 0.034, n0: R.n0 + 1.2, n1: R.n1 - 0.5 }, G = sbFace(b, s, P, 0); G.high = 1; vsProfile(G, P.n1 - P.n0, [[0, y + 0.7], ...vsBow(0, G.L, y + 0.7, Math.min(2.6, G.L * 0.16), 8).slice(1)], y, { over: 0.4, th: 0.22, c: lerpColor(hi, b.roof, 0.25), edge: hi, fill: stripe }); }
   if (k === 5) { const a = right ? L * 0.06 : L * 0.94 - tw; vsBar(F0, a, a + tw, y + 0.02, y + 2.9, 0.05, b.accent, -tw, "fet"); sbWall(F0, a, -tw, a + tw, -tw, 0, -1, y, y + 2.9, b.accent); }
@@ -608,7 +611,7 @@ const vsShellhall: SbDraw = (b, _g, s, rnd) => {
   const K = vsStart(b, s, rnd), { M, Mi, R, hi, fr } = K, k = Mi(1, 8), two = b.floors > 1, gh = 4.5, y1 = SB_G + gh, D = R.n1 - R.n0, F0 = sbFace(b, s, R, 0), L = F0.L, c = b.wall, ac = lerpColor(b.accent, VS_WHITE, 0.15), roof = lerpColor(c, VS_WHITE, 0.35), edge = lerpColor(hi, VS_WHITE, 0.4);
   vsShopFloor(K, { gh, head: 3.6, row: { post: "round", pw: 0.3, pitch: 5, back: "glass", c: hi, mat: "stucco" }, base: { pitch: 4.2, pier: 0.2, c: hi, fill: () => (b.shop ? "shop" : "lobby") } });
   for (const F of vsFaces(K)) { sbQ(F, 0, F.L, 0.014, SB_LOW + 0.1, y1, k % 2 ? ac : hi); }
-  let y = y1; if (two) { const fh = 3.7; sbBody(b, s, R, y, y + fh, c, fr, 0.4, FACADE.PUNCHED); for (const F of vsFaces(K)) { vsEnds(F, 0.3, 0.3, y, y + fh, 0.38, hi); const n = sbRound(F.L / 3.4, 2), p = (F.L - 0.6) / n; for (let i = 0; i < n; i++) sbPic(F, 0.3 + p * i, 0.3 + p * (i + 1), -0.38, y, y + fh, SB_GLASS4, 0xffffff, K.cell + i); const m = s.mark(); for (let i = 1; i < n; i++) vsPost(F, 0.3 + p * i, 0.14, y, y + fh, "slim", hi, 0); s.fineFrom(m); vsRail(K, F, 0.3, F.L - 0.3, -0.05, y, M(5) < 0.5 ? 4 : 2, hi); vsBar(F, 0, F.L, y + fh - 0.2, y + fh + 0.02, 0.03, hi, -0.4, "fu"); } y += fh; }
+  let y = y1; if (two) { const fh = 3.7; gnBody(b, s, R, y, y + fh, c, fr, 0.4, FACADE.PUNCHED); for (const F of vsFaces(K)) { vsEnds(F, 0.3, 0.3, y, y + fh, 0.38, hi); const n = sbRound(F.L / 3.4, 2), p = (F.L - 0.6) / n; for (let i = 0; i < n; i++) sbPic(F, 0.3 + p * i, 0.3 + p * (i + 1), -0.38, y, y + fh, SB_GLASS4, 0xffffff, K.cell + i); const m = s.mark(); for (let i = 1; i < n; i++) vsPost(F, 0.3 + p * i, 0.14, y, y + fh, "slim", hi, 0); s.fineFrom(m); vsRail(K, F, 0.3, F.L - 0.3, -0.05, y, M(5) < 0.5 ? 4 : 2, hi); vsBar(F, 0, F.L, y + fh - 0.2, y + fh + 0.02, 0.03, hi, -0.4, "fu"); } y += fh; }
   const pane = VS_PANE, o: VsRoof = { over: 0.86, th: 0.32, c: roof, edge, fill: pane, set: 0.45 }, D1 = D - 0.2, bars = (n: number, top: (t: number) => number) => { const m = s.mark(); for (let i = 1; i < n; i++) { const t = L * i / n, h = top(t) - 0.25; if (h > y + 0.2) sbQ(F0, t - 0.05, t + 0.05, -0.43, y, h, hi); } s.fineFrom(m); };
   sbFlat(F0, 0, L, -D, 0, y + 0.01, shade(c, 0.8));
   const under = (P: [number, number][]) => (t: number) => { for (let i = 0; i + 1 < P.length; i++) if (t >= P[i][0] && t <= P[i + 1][0] && P[i + 1][0] > P[i][0]) return P[i][1] + (P[i + 1][1] - P[i][1]) * (t - P[i][0]) / (P[i + 1][0] - P[i][0]); return y; };
@@ -621,7 +624,7 @@ const vsShellhall: SbDraw = (b, _g, s, rnd) => {
       if (j === 3) { const a = p(i, 4), q = p(i + 1, 4), m = s.mark(); sbSlope(F0, [a[0], a[1], y], [q[0], q[1], y], q, a, [0, -1, 0], c); s.fineFrom(m); } }
     for (const [t, d] of [[0.02, -1], [L - 0.02, 1]]) for (let j = 0; j < 4; j++) { const e = (q: number) => ov - (D1 + ov) * q / 4, a = Math.min(-0.45, e(j)), q = e(j + 1); sbSlope(F0, [t, a, y], [t, q, y], [t, q, z(t, q)], [t, a, z(t, a)], [d, 0, 0], c); } bars(sbRound(L / 1.8, 3, 12), (t) => z(t, 0) - 0.1);
   } else {   // umbrellas on single stems (4: square dishes, 5: round mushrooms), over a glass wall
-    const n = sbRound(L / 5.2, 2, 5), p = L / n, h = 1.35; sbQ(F0, 0.05, L - 0.05, -0.9, y, y + h, pane); const P = { a0: R.a0 + 0.05, a1: R.a1 - 0.05, n0: R.n0 + 0.92, n1: R.n1 - 0.2 }; sbBody(b, s, P, y, y + h - 0.05, c, []); sbFlat(F0, 0.05, L - 0.05, -D + 0.2, -0.92, y + h - 0.04, shade(roof, 0.8)); { const m = s.mark(); for (let i = 1; i < n * 3; i++) sbQ(F0, L * i / (n * 3) - 0.05, L * i / (n * 3) + 0.05, -0.885, y, y + h, hi); s.fineFrom(m); }
+    const n = sbRound(L / 5.2, 2, 5), p = L / n, h = 1.35; sbQ(F0, 0.05, L - 0.05, -0.9, y, y + h, pane); const P = { a0: R.a0 + 0.05, a1: R.a1 - 0.05, n0: R.n0 + 0.92, n1: R.n1 - 0.2 }; gnBody(b, s, P, y, y + h - 0.05, c, []); sbFlat(F0, 0.05, L - 0.05, -D + 0.2, -0.92, y + h - 0.04, shade(roof, 0.8)); { const m = s.mark(); for (let i = 1; i < n * 3; i++) sbQ(F0, L * i / (n * 3) - 0.05, L * i / (n * 3) + 0.05, -0.885, y, y + h, hi); s.fineFrom(m); }
     const ov = Math.min(0.86, F0.high), rows = 2, q = Math.min(p, (D + ov) / 2);
     for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
       const t = p * (i + 0.5), e = ov - q * (j + 0.5), hw = p / 2 - 0.05, hd = q / 2 - 0.05, dy = (i + j) % 2 ? 0.45 : 0, yt = y + h + 0.75 + dy, [x, z] = sbPt(F0, t, e);
@@ -647,30 +650,30 @@ function vsFins(K: VsKit, F: SbFace, t0: number, t1: number, y0: number, y1: num
 }
 // The front edge of a planted roof or terrace over R: its white edge, a lawn, a hedge and leaves over the edge.
 function vsGreen(K: VsKit, R: SbRect, y: number, trees: number, o: { h?: number; hang?: number; edge?: number; out?: number; faces?: number[] } = {}) {
-  const { b, s, hi } = K, out = o.out ?? 0.14; { const m = s.mark(); gnLawn(b, s, R, y, trees, o.h ?? 2.6, b.model); s.fineFrom(m + 6 + 78 * 2); }
-  for (const q of o.faces ?? K.fr) { const F = sbFace(b, s, R, q); vsBar(F, 0, F.L, y - 0.3, y + 0.22, out, o.edge ?? hi, -0.2, "fetu"); vsLeafBand(F, 0.2, F.L - 0.2, y + 0.2, 0.36, -0.09); const m = s.mark(); gnHedge(F, 0.2, F.L - 0.2, y + 0.2, 0.6, -0.04, -0.7, b.model + q, K.two ? 1.6 * K.lean : 1.1); if (o.hang) gnHang(F, 0.3, F.L - 0.3, y + 0.2, Math.min(out, F.high) + 0.03, o.hang, b.model + 5 + q, K.two ? 1.3 * K.lean : 0.9); s.fineFrom(m); }
-  const m = s.mark(); for (const q of [1, 2, 3]) if (!K.fr.includes(q)) { const F = sbFace(b, s, R, q); sbQ(F, 0.01, F.L - 0.01, -0.012, y, y + 0.22, hi); } s.fineFrom(m);
+  const { b, s, hi } = K, out = o.out ?? 0.14, faces = o.faces ?? K.fr; { const m = s.mark(); gnLawn(b, s, R, y, trees, o.h ?? 2.6, b.model); s.fineFrom(m + 6 + 78 * 2); }
+  for (const q of faces) { const F = sbFace(b, s, R, q); vsBar(F, 0, F.L, y - 0.3, y + 0.22, out, o.edge ?? hi, -0.2, "fetu"); vsLeafBand(F, 0.2, F.L - 0.2, y + 0.2, 0.36, -0.09); const m = s.mark(); gnHedge(F, 0.2, F.L - 0.2, y + 0.2, 0.6, -0.04, -0.7, b.model + q, K.two ? 1.6 * K.lean : 1.1); if (o.hang) gnHang(F, 0.3, F.L - 0.3, y + 0.2, Math.min(out, F.high) + 0.03, o.hang, b.model + 5 + q, K.two ? 1.3 * K.lean : 0.9); s.fineFrom(m); }
+  const m = s.mark(); for (const q of [1, 2, 3]) if (!faces.includes(q)) { const F = sbFace(b, s, R, q); sbQ(F, 0.01, F.L - 0.01, -0.018, y - 0.2, y + 0.22, hi); } s.fineFrom(m);   // (from under the wall's top, where the roof lies a little over it)
 }
 const vsGardenshop: SbDraw = (b, _g, s, rnd) => {
   const K = vsStart(b, s, rnd), { M, Mi, R, hi, fr, w } = K, k = Mi(1, 8), n = b.floors - 1, gh = 4.4, fh = 3.6, wood = b.mat === "wood" ? b.wall : lerpColor(VS_HONEY, b.wall, 0.25), c = lerpColor(b.wall, VS_WHITE, 0.4), D = R.n1 - R.n0, F0 = sbFace(b, s, R, 0), L = F0.L, rec = 0.45, y1 = SB_G + gh, top = y1 + n * fh;
   vsShopFloor(K, { gh, head: 3.55, row: { post: k % 2 ? "slim" : "pier", pw: k % 2 ? 0.2 : 0.3, pitch: 4, back: "glass", c: k % 2 ? hi : wood, mat: "stucco", railC: hi }, base: { pitch: 4.4, pier: 0.18, c: hi, fill: (i) => (i % 2 ? "lobby" : "shop") } });
-  const floor = (P: SbRect, y: number, h: number, skin: (F: SbFace) => void) => { sbBody(b, s, P, y, y + h, c, fr, rec + 0.035, FACADE.PUNCHED); for (const q of fr) { const F = sbFace(b, s, P, q); vsEnds(F, 0.16, 0.16, y, y + h, rec, hi); vsGlassy(K, F, 0.16, F.L - 0.16, y, h, -rec, hi); vsPast(F, 0.16, rec + 0.035, -rec - 0.013, y, y + h, hi); skin(F); } };
+  const floor = (P: SbRect, y: number, h: number, skin: (F: SbFace) => void) => { gnBody(b, s, P, y, y + h, c, fr, rec + 0.035, FACADE.PUNCHED); for (const q of fr) { const F = sbFace(b, s, P, q); vsEnds(F, 0.16, 0.16, y, y + h, rec, hi); vsGlassy(K, F, 0.16, F.L - 0.16, y, h, -rec, hi); vsPast(F, 0.16, rec + 0.035, -rec - 0.013, y, y + h, hi); skin(F); } };
   const slab = (P: SbRect, y: number, out = 0.35) => { for (const q of fr) { const F = sbFace(b, s, P, q); sbQ(F, 0.02, F.L - 0.02, Math.min(out, F.high) - 0.03, y - 0.17, y + 0.13, hi); vsBar(F, 0, F.L, y - 0.18, y + 0.14, out, hi, -rec); } };
   if (k === 0 || k === 5) {   // storeys of glass behind timber fins (5: only over part of the front, beside a green wall)
     for (let f = 0; f < n; f++) floor(R, y1 + fh * f, fh, () => {}); for (let f = 0; f < n; f++) slab(R, y1 + fh * f, 0.2);
     for (const F of vsFaces(K)) { if (!n) continue; if (k === 0) vsFins(K, F, 0, F.L, y1 + 0.14, top - 0.18, -0.05, 0.22, wood, 0.75 + M(2) * 0.3); else { const e = F.L * 0.36; vsFins(K, F, e, F.L, y1 + 0.14, top - 0.18, -0.05, 0.22, wood, 0.6); sbQ(F, 0.02, e, 0.02, y1 + 0.14, top - 0.18, 0x3a6a3c); gnCreeper(F, 0.05, e - 0.05, y1 + 0.14, top - 0.2, 0.05, b.model, 1.1); } }
     vsGreen(K, R, top + 0.14, sbRound(w / 5, 1, 4), { hang: k ? 1 : 0.6, out: 0.6 });
   } else if (k === 1) {   // terraces that step back, each with its garden
-    let P = R; for (let f = 0; f < n; f++) { const y = y1 + fh * f, back = Math.min(2.4, D * 0.17), Q = { ...P, n0: P.n0 + back }; vsGreen(K, { ...P, n1: Q.n0 }, y + 0.14, f ? 1 : sbRound(w / 7, 1, 3), { h: 2.2, hang: 0.9, out: 0.3, faces: [0] }); if (f && K.two) sbFlat(F0, P.a0 - R.a0, P.a1 - R.a0, R.n0 - Q.n0, R.n0 - P.n0, y + 0.12, shade(hi, 0.65), -1); P = Q; floor(P, y + 0.14, fh - 0.14, (F) => { if (F.which) vsBar(F, 0, F.L, y - 0.1, y + 0.16, 0.05, hi, -rec); }); } vsGreen(K, P, top + 0.14, sbRound(w / 6, 1, 3), { hang: 0.8, out: 0.6 });
+    let P = R; for (let f = 0; f < n; f++) { const y = y1 + fh * f, back = Math.min(2.4, D * 0.17), Q = { ...P, n0: P.n0 + back }; vsGreen(K, { ...P, n1: Q.n0 }, y + 0.14, f ? 1 : sbRound(w / 7, 1, 3), { h: 2.2, hang: 0.9, out: 0.3, faces: [0] }); if (f && K.two) sbFlat(F0, P.a0 - R.a0, P.a1 - R.a0, R.n0 - Q.n0, R.n0 - P.n0, y + 0.12, shade(hi, 0.65), -1); sbFlat(F0, 0.02, L - 0.02, R.n0 - Q.n0 - rec - 0.05, R.n0 - Q.n0 + 0.03, y + 0.17, hi); P = Q; floor(P, y, fh, (F) => { if (F.which) vsBar(F, 0, F.L, y - 0.1, y + 0.16, 0.05, hi, -rec); }); } vsGreen(K, P, top + 0.14, sbRound(w / 6, 1, 3), { hang: 0.8, out: 0.6 });
   } else if (k === 2 || k === 6) {   // a green wall that leans out (2) or back (6) over the shop
-    const h = Math.max(2.2, n * fh), o = Math.min(0.84, F0.high), y2 = y1 + h; sbBody(b, s, R, y1, y2, c, [0, ...fr.slice(1)], k === 6 ? 2.1 : 0.06); const F = F0, [oa, oz] = k === 2 ? [0, o] : [0, -2], g = 0x35683a;
+    const h = Math.max(2.2, n * fh), o = Math.min(0.84, F0.high), y2 = y1 + h; gnBody(b, s, R, y1, y2, c, [0, ...fr.slice(1)], k === 6 ? 2.1 : 0.06); const F = F0, [oa, oz] = k === 2 ? [0, o] : [0, -2], g = 0x35683a;
     sbSlope(F, [0.02, oa, y1], [L - 0.02, oa, y1], [L - 0.02, oz, y2], [0.02, oz, y2], [0, 1, 0], g); for (const [t, d] of [[0.02, -1], [L - 0.02, 1]]) sbSlope(F, [t, oa, y1], [t, oz, y2], [t, -2.2, y2], [t, -2.2, y1], [d, 0, 0], c);
     const cols = sbRound(L / 1.3, 3, 16), rows = Math.max(2, Math.round(h / 1.1)); for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const r = K.M(70 + i * 7 + j * 31); if (r < 0.25) continue; const m = s.mark(), a = 0.06 + (L - 0.12) * i / cols, z = a + (L - 0.12) / cols, u = j / rows, v = (j + 1) / rows, O = (e: number) => oa + (oz - oa) * e + 0.03, Y = (e: number) => y1 + h * e; sbTri(F, [a, O(u), Y(u)], [z, O(u), Y(u)], [a + (z - a) * r, O(v), Y(v)], [0, 1, 0], [0x3f9a48, 0x6cb84c, 0x2c7a4c, 0x8cc458][Math.floor(r * 97) % 4]); if ((i + j) % 3) s.fineFrom(m); }
     const slot = L * 0.3, t0 = L * (M(3) < 0.5 ? 0.12 : 0.58); if (n) for (let f = 0; f < n; f++) { const u = (fh * f + 0.8) / h, v = (fh * f + 2.6) / h, O = (e: number) => oa + (oz - oa) * e, bo = (k === 2 ? O(v) : O(u)) + 0.12; vsBlockOn(F, t0, t0 + slot, y1 + h * u, y1 + h * v, bo, bo - 1.2, hi); sbPic(F, t0 + 0.12, t0 + slot - 0.12, bo + 0.015, y1 + h * u + 0.12, y1 + h * v - 0.12, SB_GLASS, 0xffffff, K.cell + f); }
-    for (const q of fr) if (q) { const G = sbFace(b, s, R, q); sbQ(G, 0, G.L, 0, y1, y2, c); vsGlassy(K, G, 2.4, G.L - 0.6, y1 + 0.5, h - 1, 0.02, hi); if (k === 6) { const m = s.mark(); sbWall(G, G.L - 0.012, -2.16, G.L - 0.012, 0, 1, 0, y1, y2, c); sbTri(G, [0, -0.012, y1], [0, -0.012, y2], [2, -0.012, y2], [0, -1, 0], shade(c, 0.85)); s.fineFrom(m); } }
+    for (const q of fr) if (q) { const G = sbFace(b, s, R, q); sbSlope(G, [0, 0, y1], [G.L, 0, y1], [G.L, 0, y2], [k === 6 ? 2 : 0, 0, y2], [0, 1, 0], c); vsGlassy(K, G, 2.4, G.L - 0.6, y1 + 0.5, h - 1, 0.02, hi); if (k === 6) { const m = s.mark(); sbWall(G, G.L - 0.012, -2.16, G.L - 0.012, 0, 1, 0, y1, y2, c); s.fineFrom(m); } }
     const T = { ...R, n0: R.n0 + (k === 6 ? 2 : 0) }; vsGreen(K, T, y2, sbRound(w / 6, 1, 3), { hang: k === 2 ? 0.5 : 0 }); if (k === 2) { sbFlat(F, 0.02, L - 0.02, 0, o, y2 + 0.03, hi); vsBar(F, 0.03, L - 0.03, y2 - 0.12, y2 + 0.16, o + 0.02, hi, o - 0.1); }
   } else if (k === 3) {   // boxes pushed out and in, one over another
-    for (let f = 0; f < n; f++) { const y = y1 + fh * f, odd = f % 2 === 0, sh = L * 0.18, right = M(4) < 0.5, P = { ...R, n0: R.n0 + (odd ? 0 : 1.6), a0: R.a0 + (odd !== right ? 0 : sh), a1: R.a1 - (odd !== right ? sh : 0) }; const F = sbFace(b, s, P, 0); sbBody(b, s, P, y, y + fh, odd ? wood : c, [0], rec + 0.035); F.c0 = F.c1 = false; const col = odd ? wood : hi; if (f) sbFlat(F, 0, F.L, P.n0 - P.n1, 0, y, shade(col, 0.62), -1); vsSkin(F, 0, F.L, y, y + 0.35, col, odd ? "wood" : "stucco"); vsSkin(F, 0, F.L, y + fh - 0.35, y + fh, col, odd ? "wood" : "stucco"); vsEnds(F, 0.35, 0.35, y + 0.35, y + fh - 0.35, rec, col); vsGlassy(K, F, 0.35, F.L - 0.35, y + 0.35, fh - 0.7, -rec, col); sbFlat(F, 0.35, F.L - 0.35, -rec, 0, y + 0.35, col); sbFlat(F, 0.35, F.L - 0.35, -rec, 0, y + fh - 0.35, shade(col, 0.65), -1);
+    for (let f = 0; f < n; f++) { const y = y1 + fh * f, odd = f % 2 === 0, sh = L * 0.18, right = M(4) < 0.5, P = { ...R, n0: R.n0 + (odd ? 0 : 1.6), a0: R.a0 + (odd !== right ? 0 : sh), a1: R.a1 - (odd !== right ? sh : 0) }; const F = sbFace(b, s, P, 0); gnBody(b, s, P, y, y + fh, odd ? wood : c, [0], rec + 0.035); F.c0 = F.c1 = false; const col = odd ? wood : hi; if (f) sbFlat(F, 0, F.L, P.n0 - P.n1, 0, y, shade(col, 0.62), -1); vsSkin(F, 0, F.L, y, y + 0.35, col, odd ? "wood" : "stucco"); vsSkin(F, 0, F.L, y + fh - 0.35, y + fh, col, odd ? "wood" : "stucco"); vsEnds(F, 0.35, 0.35, y + 0.35, y + fh - 0.35, rec, col); { const m = s.mark(); for (const [t, d] of [[0.004, -1], [F.L - 0.004, 1]]) for (const u of [y, y + fh - 0.35]) sbWall(F, t, -rec - 0.05, t, 0, d, 0, u, u + 0.35, col); s.fineFrom(m); } vsGlassy(K, F, 0.35, F.L - 0.35, y + 0.35, fh - 0.7, -rec, col); sbFlat(F, 0.35, F.L - 0.35, -rec, 0, y + 0.35, col); sbFlat(F, 0.35, F.L - 0.35, -rec, 0, y + fh - 0.35, shade(col, 0.65), -1);
       const G = { ...R, n1: P.n0 + 3, a0: odd !== right ? P.a1 : R.a0, a1: odd !== right ? R.a1 : P.a0 }; vsFlatRoof(K, R, y, 0); if (f) sbFlat(F0, 0, L, -D, 0, y + 0.008, shade(hi, 0.62), -1); gnLawn(b, s, G, y, 1, 2.6, b.model + f); const H = sbFace(b, s, G, 0); H.c0 = H.c1 = false; vsBar(H, 0, H.L, y - 0.05, y + 0.3, 0.05, hi, -0.2, "febtu"); gnHang(H, 0.2, H.L - 0.2, y + 0.3, 0.08, 0.9, b.model + f); for (const q of fr) if (q) { const Q = sbFace(b, s, { ...P }, q); vsGlassy(K, Q, 0.4, Q.L - 0.4, y + 0.4, fh - 0.8, 0.03, col); } }
     const l = n ? (n - 1) % 2 === 0 : true, right = M(4) < 0.5; vsGreen(K, n ? { ...R, n0: R.n0 + (l ? 0 : 1.6), a0: R.a0 + (l !== right ? 0 : L * 0.18), a1: R.a1 - (l !== right ? L * 0.18 : 0) } : R, top + 0.02, sbRound(w / 5, 1, 4), { hang: 0.7, faces: [0] });
   } else {   // a lawn on a slope: one plane of green from low in front to high behind (4), or a folded one (7)
@@ -689,7 +692,7 @@ const vsWorkyard: SbDraw = (b, _g, s, rnd) => {
   const cut = k === 3 && L > 11, ca = L * 0.36, cw = Math.min(4, L * 0.26), parts: SbRect[] = cut ? [{ ...R, a1: R.a0 + ca }, { ...R, a0: R.a0 + ca + cw }] : [R];
   const ribs = (F: SbFace, t0: number, t1: number, y0: number, y2: number, col: number, every = 0.6) => { const m = s.mark(), q = sbRound((t1 - t0) / every, 2, 22); for (let i = 1; i < q; i++) { const t = t0 + (t1 - t0) * i / q; sbQ(F, t - 0.05, t + 0.05, 0.016, y0, y2, shade(col, 0.86)); } s.fineFrom(m); };
   parts.forEach((P, pi) => {
-    const own = fr.filter((q) => q === 0 || !cut || q === pi + 1), inner = cut ? [pi ? 1 : 2] : []; if (n) sbBody(b, s, P, y1, top, c, [...own, ...inner], rec + 0.035, FACADE.PUNCHED, n);
+    const own = fr.filter((q) => q === 0 || !cut || q === pi + 1), inner = cut ? [pi ? 1 : 2] : []; if (n) gnBody(b, s, P, y1, top, c, [...own, ...inner], rec + 0.035, FACADE.PUNCHED, n);
     for (const q of [...own, ...inner]) {
       const F: VsFace = sbFace(b, s, P, q), W = F.L; F.plain = K.two && q > 0; if (cut) { if (q === 0) { F.c0 = pi === 0 && F.c0; F.c1 = pi === 1 && F.c1; } } if (!n) continue; vsBar(F, 0, W, y1 - 0.12, y1 + 0.14, 0.08, hi, -rec, "ftu");
       for (let f = 0; f < n; f++) {
@@ -701,7 +704,7 @@ const vsWorkyard: SbDraw = (b, _g, s, rnd) => {
       }
     }
   });
-  if (cut) { const G = { ...R, a0: R.a0 + ca, a1: R.a0 + ca + cw, n1: R.n0 + D * 0.7 }; gnLawn(b, s, G, y1, 0, 2, b.model); const H = sbFace(b, s, G, 0); H.c0 = H.c1 = false; vsBar(H, 0, H.L, y1 - 0.1, y1 + 0.4, 0.05, hi, -0.2, "fetu"); gnHang(H, 0.1, H.L - 0.1, y1 + 0.4, 0.08, 0.9, b.model); gnTree(b, s, (G.a0 + G.a1) / 2, R.n0 + 2, y1, Math.min(6.5, 3 + n * 2), b.model); if (n) sbBody(b, s, { ...G, n0: G.n1, n1: R.n1 }, y1, top, c, []); vsFlatRoof(K, { ...G, n0: G.n1, n1: R.n1 }, top, 0); }
+  if (cut) { const G = { ...R, a0: R.a0 + ca, a1: R.a0 + ca + cw, n1: R.n0 + D * 0.7 }; gnLawn(b, s, G, y1, 0, 2, b.model); const H = sbFace(b, s, G, 0); H.c0 = H.c1 = false; vsBar(H, 0, H.L, y1 - 0.1, y1 + 0.4, 0.05, hi, -0.2, "fetu"); gnHang(H, 0.1, H.L - 0.1, y1 + 0.4, 0.08, 0.9, b.model); gnTree(b, s, (G.a0 + G.a1) / 2, R.n0 + 2, y1, Math.min(6.5, 3 + n * 2), b.model); if (n) gnBody(b, s, { ...G, n0: G.n1, n1: R.n1 }, y1, top, c, []); vsFlatRoof(K, { ...G, n0: G.n1, n1: R.n1 }, top, 0); }
   const yb = top - 0.02, edge = b.mat === "wood" ? hi : lerpColor(hi, ac, 0.1), roof = lerpColor(b.roof, metal, 0.4), o: VsRoof = { over: 0.55, th: 0.22, c: roof, edge, fill: c, step: VS_PANE };
   if (k === 0 || k === 4) {   // saw teeth, their glass to one side (4: the teeth run along the street, and show as steps of glass)
     if (k === 0) { const q = sbRound(L / 3.6, 2, 6), p = L / q, h = 1.9, P: [number, number][] = [], up = M(7) < 0.5; for (let i = 0; i < q; i++) if (up) P.push([p * i + 0.01, top + 0.2], [p * (i + 1) - 0.01, top + h]); else P.push([p * i + 0.01, top + h], [p * (i + 1) - 0.01, top + 0.2]); vsProfile(F0, D, P.map(([t, y], i) => [i && i < P.length - 1 ? Math.round(i / 2 - 0.01 + (i % 2 ? 0.5 : 0)) * p : t, y]), yb, o); }
@@ -711,7 +714,7 @@ const vsWorkyard: SbDraw = (b, _g, s, rnd) => {
   else if (k === 3) parts.forEach((P, i) => { const G = sbFace(b, s, P, 0), W = G.L; G.c0 = G.c1 = false; vsProfile(G, D, i ? [[0.01, top + 2], [W - 0.01, top + 0.3]] : [[0.01, top + 0.3], [W - 0.01, top + 2]], yb, o); });
   else if (k === 5) { vsFlatRoof(K, R, top, 0); vsGreen(K, R, top + 0.12, sbRound(w / 5, 1, 4), { hang: 0.8 }); }
   else if (k === 6) { const q = L * (M(8) < 0.5 ? 0.42 : 0.58); vsProfile(F0, D, [[0.01, top + 0.3], [q, top + 2.6], [q, top + 0.9], [L - 0.01, top + 0.3]], yb, { ...o, over: 0.8 }); }
-  else { vsFlatRoof(K, R, top, 0.5, c); const P = { a0: R.a0 + L * 0.2, a1: R.a1 - L * 0.2, n0: R.n0 + 2.4, n1: R.n1 - 1.5 }, G = sbFace(b, s, P, 0); G.c0 = G.c1 = true; sbBody(b, s, P, top, top + 2.7, c, [0]); vsGlassy(K, G, 0, G.L, top, 2.7, 0, wood); vsSlab(G, 0.021, G.L - 0.021, top + 2.7, top + 2.92, -(P.n1 - P.n0), 0.8, hi); gnHedge(F0, 0.3, L - 0.3, top + 0.45, 0.7, -0.04, -0.7, b.model); }   // a glass studio on the roof
+  else { vsFlatRoof(K, R, top, 0.5, c); const P = { a0: R.a0 + L * 0.2, a1: R.a1 - L * 0.2, n0: R.n0 + 2.4, n1: R.n1 - 1.5 }, G = sbFace(b, s, P, 0); G.c0 = G.c1 = true; gnBody(b, s, P, top, top + 2.7, c, [0]); vsGlassy(K, G, 0, G.L, top, 2.7, 0, wood); vsSlab(G, 0.021, G.L - 0.021, top + 2.7, top + 2.92, -(P.n1 - P.n0), 0.8, hi); gnHedge(F0, 0.3, L - 0.3, top + 0.45, 0.7, -0.04, -0.7, b.model); }   // a glass studio on the roof
 };
 
 const VS_WAY = (looks: number[], depths: number[]) => looks.flatMap((l, i) => depths.map((d) => ({ e: [ENTRY.recess, l, 0, d], w: i ? 1.2 : 2 })));

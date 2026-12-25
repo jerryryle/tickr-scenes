@@ -80,13 +80,21 @@ export function wlkInset(K: WlkKit, k: string, at: number, a: number, z: number,
   for (let i = 0; i < 9 && K.planes.some((q) => q.k === k && Math.abs(q.at - at - e) < 0.034 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, v) - Math.max(q.u, u) > 0.004); i++) e += s;
   K.planes.push({ k, at: at + e, a, z, u, v }); return e;
 }
+// How far a side of a box from y up reaches down behind a wall that ends there and stands level with it or a little outside it, so that no sky shows between them.
+const wlkTuck = (K: WlkKit, k: string, at: number, a: number, z: number, y: number, least = -0.035): number => {
+  const s = k === "f" || k === "l" ? 1 : -1; let d = 0; if (y > 0.7 && "fblr".includes(k)) for (const q of K.planes) { const g = (at - q.at) * s; if (q.k === k && g > least && g < 0.12 && q.v < y + 0.04 && q.v > y - 0.12 && Math.min(q.z, z) - Math.max(q.a, a) > 0.3) d = Math.max(d, 0.2 + 2 * Math.max(0, g) + y - q.v); } return d;
+};
+// A side of a solid from y up to v that reaches down behind the wall below it: `reach` gives how far for the plane it ends up in. Returns how far it steps in, as wlkInset does, and how far it reaches down.
+const wlkSink = (K: WlkKit, k: string, at: number, a: number, z: number, y: number, v: number, reach: (at: number) => number): [number, number] => {
+  let d = reach(at), e = wlkInset(K, k, at, a, z, y - d, v); for (let i = 0; i < 5 && reach(at + e) > d + 0.001; i++) { K.planes.pop(); d = reach(at + e); e += wlkInset(K, k, at + e, a, z, y - d, v); } return [e, d];
+};
 // A box. `parts`: "f" front, "b" back, "l" and "r" its ends at p0 and p1, "t" top, "u" underside.
 export function wlkBox(K: WlkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "fblrt", top = shade(c, 1.06)) {
   const F = K.F; n0 = wlkOut(K, y0, n0); p0 = wlkLo(K, p0, y0); p1 = wlkHi(K, p1, y0); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; wlkTop(K, y1);
-  const e = (k: string, at: number, a: number, z: number, u: number, v: number) => (parts.includes(k) ? at + wlkInset(K, k, at, a, z, u, v) : at), [P0, P1, N0, N1, Y0, Y1] = [p0, p1, n0, n1, y0, y1]; p0 = e("l", P0, N0, N1, Y0, Y1); p1 = e("r", P1, N0, N1, Y0, Y1); n0 = e("f", N0, P0, P1, Y0, Y1); n1 = e("b", N1, P0, P1, Y0, Y1); y0 = e("u", Y0, P0, P1, N0, N1); y1 = e("t", Y1, P0, P1, N0, N1);
+  const T: Record<string, number> = {}; const e = (k: string, at: number, a: number, z: number, u: number, v: number) => (parts.includes(k) ? at + wlkInset(K, k, at, a, z, u - (T[k] = wlkTuck(K, k, at, a, z, u)), v) : at), [P0, P1, N0, N1, Y0, Y1] = [p0, p1, n0, n1, y0, y1]; p0 = e("l", P0, N0, N1, Y0, Y1); p1 = e("r", P1, N0, N1, Y0, Y1); n0 = e("f", N0, P0, P1, Y0, Y1); n1 = e("b", N1, P0, P1, Y0, Y1); y0 = e("u", Y0, P0, P1, N0, N1); y1 = e("t", Y1, P0, P1, N0, N1);
   for (const q of parts) {
-    if (q === "f") sbQ(F, p0, p1, -n0, y0, y1, c); else if (q === "b") sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.94));
-    else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, y0, y1, shade(c, 0.95)); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, y0, y1, shade(c, 0.95));
+    if (q === "f") sbQ(F, p0, p1, -n0, y0 - T.f, y1, c); else if (q === "b") sbWall(F, p0, -n1, p1, -n1, 0, -1, y0 - T.b, y1, shade(c, 0.94));
+    else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, y0 - T.l, y1, shade(c, 0.95)); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, y0 - T.r, y1, shade(c, 0.95));
     else sbFlat(F, p0, p1, -n1, -n0, q === "t" ? y1 : y0, q === "t" ? top : shade(c, 0.7), q === "t" ? 1 : -1);
   }
 }
@@ -147,45 +155,46 @@ export function wlkPanes(K: WlkKit, fr: string, t0: number, t1: number, y0: numb
   return out;
 }
 export interface WlkSpec { k?: WlkSkin; fr?: string; sd?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number }
-// A solid with walls: its front's windows by `fr`, those of an end on a street by `sd`, and small ones on an end over a gap and on its back.
+// A solid with walls (one that steps in from the wall below it reaches down behind that wall, so no crack shows): its front's windows by `fr`, those of an end on a street by `sd`, and small ones on an end over a gap and on its back.
 export function wlkMass(K: WlkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: WlkSpec = {}) {
-  n0 = wlkOut(K, y0, n0); p0 = Math.max(0, p0); p1 = Math.min(K.w, p1); if (n0 < -0.01) { if (K.ends[0] !== "street") p0 = Math.max(p0, 0.05); if (K.ends[1] !== "street") p1 = Math.min(p1, K.w - 0.05); } if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; wlkTop(K, y1);
+  n0 = wlkOut(K, y0, n0); p0 = Math.max(0, p0); p1 = Math.min(K.w, p1); const was = [p0, p1]; if (n0 < -0.01) { if (K.ends[0] !== "street") p0 = Math.max(p0, 0.05); if (K.ends[1] !== "street") p1 = Math.min(p1, K.w - 0.05); } if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; wlkTop(K, y1);
   const k = o.k ?? K.skin, parts = o.parts ?? "fblr", tall = y1 - y0 > 2, tile = k === "stone" ? sbVar(FACADE.VICT_PLAIN, 2) : -1, F = K.F, rows = o.rows ?? 1;
   const all = (fr: string, t0: number, t1: number, door: boolean) => { const H: WlkPane[] = []; for (let r = 0; r < rows; r++) H.push(...wlkPanes(K, fr, t0, t1, y0 + (y1 - y0) * r / rows, y0 + (y1 - y0) * (r + 1) / rows, door && r === 0)); return H; };
-  const e0 = parts.includes("f") ? wlkInset(K, "f", n0, p0, p1, y0, y1) : 0; n0 += e0;
+  const T: Record<string, number> = {}, own = (k: string, at: number, u: number, v: number, from = at) => { const t = wlkTuck(K, k, at, u, v, y0, 0.004), [e, d] = wlkSink(K, k, at, u, v, y0, y1, (p) => (y0 < 1 ? 0 : p !== from ? Math.max(t, 0.1) : t)); T[k] = d; return e; }, e0 = parts.includes("f") ? own("f", n0, p0, p1) : 0; n0 += e0;
   if (parts.includes("f")) {
-    const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, H = all(o.fr ?? ".", p0, p1, door), holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H; sbQ(F, p0, p1, -n0, y0, y1, c, tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1));
+    const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, H = all(o.fr ?? ".", p0, p1, door), holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H; sbQ(F, p0, p1, -n0, y0 - T.f, y1, c, tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1));
     if (!o.bare) wlkClad(K, F, p0, p1, y0, y1, -n0, c, k, holes); for (const h of H) wlkPane(K, F, -n0, h, o.trim); if (!o.bare && k !== "plain" && k !== "stone" && tall) wlkFine(K, () => { for (const [t0, t1] of [[p0 + 0.01, p0 + 0.15], [p1 - 0.15, p1 - 0.01]]) if (!holes.some((h) => h.a - 0.2 < t1 && h.z + 0.2 > t0)) sbQ(F, t0, t1, -n0 + 0.036, y0, y1, o.trim ?? K.trim); });
   }
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
-    const S = wlkEnd(K, e), q = e ? p1 : p0, x = q + wlkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = K.ends[e], party = edge && fl === "party", len = n1 - n0;
+    const S = wlkEnd(K, e), q = e ? p1 : p0, x = q + own(e ? "r" : "l", q, n0, n1, was[e]), at = e ? x - K.w : -x, low = y0 - T[e ? "r" : "l"], edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = K.ends[e], party = edge && fl === "party", len = n1 - n0;
     const fr = !edge ? "." : fl === "street" ? o.sd ?? (tall ? "w".repeat(sbRound(len / 2.7, 1, 6)).split("").join(".") : ".") : !party && tall && len > 4 && !K.big ? ".w.w." : !party && tall && len > 4 ? "..w.." : ".", H = x === q ? all(fr, n0, n1, false) : [];
-    sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), tile, 0, sbRound(len / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (!party && !o.bare) wlkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") wlkPane(K, S, at, h, o.trim); else wlkFine(K, () => wlkPane(K, S, at, h, o.trim, true));
+    sbWall(S, n0, at, n1, at, 0, 1, low, y1, shade(c, 0.95), tile, 0, sbRound(len / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (!party && !o.bare) wlkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") wlkPane(K, S, at, h, o.trim); else wlkFine(K, () => wlkPane(K, S, at, h, o.trim, true));
   }
-  if (parts.includes("b")) { n1 += wlkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (tall) wlkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : K.many ? 5 : 3.8), 1, 4), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, WLK_LIGHT, 0xffffff, K.cell++); } }); }
+  if (parts.includes("b")) { n1 += own("b", n1, p0, p1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0 - T.b, y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (tall) wlkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : K.many ? 5 : 3.8), 1, 4), q = (p1 - p0) / m, x = Math.max(rows, Math.round((y1 - y0) / 3.4)), h = (y1 - y0) / x; for (let r = 0; r < x; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, WLK_LIGHT, 0xffffff, K.cell++); } }); }
   if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1, o.top);
 }
 
 // ---- roofs -------------------------------------------------------------------------------------------
-export interface WlkLid { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; k?: WlkSkin; wins?: WlkPane[]; riser?: number; glass?: boolean; lines?: "seam" | "rows" | "none"; patch?: number; trim?: number; base?: number; sag?: number; glaze?: boolean }
+export interface WlkLid { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; k?: WlkSkin; wins?: WlkPane[]; riser?: number; glass?: boolean; lines?: "seam" | "rows" | "none"; patch?: number; trim?: number; base?: number; sag?: number; glaze?: boolean; porch?: number; walls?: readonly [number, number] }
 // A profile without what would pass the lot: its ends are cut where the neighbours', the pavement's or the back's limits cross it.
 function wlkTrim(K: WlkKit, ax: "N" | "P", line: WlkLine): WlkLine {
   const end = line[line.length - 1], y0 = line[0][1] - 0.02, y1 = end[1] - 0.02, lo = ax === "N" ? wlkLo(K, line[0][0], y0) : wlkOut(K, y0, line[0][0]), hi = ax === "N" ? wlkHi(K, end[0], y1) : Math.min(end[0], K.rear); if (lo <= line[0][0] + 0.001 && hi >= end[0] - 0.001) return line;
   return [[lo, wlkAt(line, lo)], ...line.filter((q) => q[0] > lo + 0.03 && q[0] < hi - 0.03), [hi, wlkAt(line, hi)]];
 }
 // A roof whose profile is the points `line` ([x, the wall's top there]), drawn out from l0 to l1: along the depth ("N": x is p) or along the street ("P": x is n). A step straight up in the line is a wall, or glass (`glass`).
-// Its end walls reach down to `base`, or to its lower eave.
-// Its slopes run on past the line's two ends by e0 and e1, and past l0 and l1 by `fo` and `bo`. Its two ends are walls of colour `end` (null: open), with windows `wins` in the front one. `sag` lets the ridge hang that much between its ends, and `glaze` makes the slopes glass in white bars.
+// Its end walls reach down to `base`, or to its lower eave, and a wall closes the side whose eave stands above that.
+// Its slopes run on past the line's two ends by e0 and e1, and past l0 and l1 by `fo` and `bo`. Its two ends are walls of colour `end` (null: open), with windows `wins` in the front one. `sag` lets the ridge hang that much between its ends, and `glaze` makes the slopes glass in white bars. A roof that comes down over a porch before the wall at `porch` has its end walls there down to its eave alone, with an inner side too. `walls` is the stretch of the line that its end walls fill, where its eaves hang out past them.
 export function wlkRoof(K: WlkKit, ax: "N" | "P", line: WlkLine, l0: number, l1: number, o: WlkLid = {}) {
-  line = wlkTrim(K, ax, line);
-  const c = o.c ?? K.roof, edge = o.edge ?? K.trim, th = o.th ?? 0.18, m = line.length - 1, low = Math.min(...line.map((q) => q[1])), tall = Math.max(...line.map((q) => q[1])) - low || 1, hang = (l: number, y: number) => (o.sag ? o.sag * 4 * Math.max(0, (l - f) * (g - l)) / (g - f) ** 2 * (0.25 + 0.75 * Math.max(0, Math.min(1, (y - low) / tall))) : 0), P = (x: number, l: number, y: number): WlkPt => (ax === "N" ? [x, l, y - hang(l, y)] : [l, x, y - hang(l, y)]), yb = o.base ?? Math.min(line[0][1], line[m][1]), L = line.map((q) => [q[0], q[1]] as [number, number]), front = ax === "N";
+  const foot = Math.min(line[0][1], line[line.length - 1][1]); line = wlkTrim(K, ax, line);
+  const c = o.c ?? K.roof, edge = o.edge ?? K.trim, th = o.th ?? 0.18, m = line.length - 1, low = Math.min(...line.map((q) => q[1])), tall = Math.max(...line.map((q) => q[1])) - low || 1, hang = (l: number, y: number) => (o.sag ? o.sag * 4 * Math.max(0, (l - f) * (g - l)) / (g - f) ** 2 * (0.25 + 0.75 * Math.max(0, Math.min(1, (y - low) / tall))) : 0), P = (x: number, l: number, y: number): WlkPt => (ax === "N" ? [x, l, y - hang(l, y)] : [l, x, y - hang(l, y)]), yb = o.base ?? Math.min(foot, line[0][1], line[m][1]), L = line.map((q) => [q[0], q[1]] as [number, number]), front = ax === "N";
   const eave = Math.min(line[0][1], line[m][1]); let f = front ? wlkOut(K, eave - 0.2, l0 - (o.fo ?? 0.5)) : wlkLo(K, l0 - (o.fo ?? 0.35), eave), g = front ? Math.min(l1 + (o.bo ?? 0.25), K.rear) : wlkHi(K, l1 + (o.bo ?? 0.35), eave);
   for (const [i, j, e, k] of [[0, 1, o.e0 ?? 0.4, -1], [m, m - 1, o.e1 ?? 0.4, 1]]) { const [x, y] = line[i], s = (line[j][1] - y) / (line[j][0] - x || 1), x2 = front ? (k < 0 ? wlkLo(K, x - e, y - 0.3) : wlkHi(K, x + e, y - 0.3)) : k < 0 ? wlkOut(K, y - 0.3, x - e) : Math.min(x + e, K.rear); if (Math.abs(line[j][0] - x) > 0.02 && (x2 - x) * k > 0) L[i] = [x2, y + (x2 - x) * s]; }
   if (front && f < -K.room) for (const i of [0, m]) { const [x, y] = line[i], v = L[i][1]; if (v < SB_LOW && y > SB_LOW) L[i] = [x + (L[i][0] - x) * (y - SB_LOW) / (y - v), SB_LOW]; }   // (An eave over the pavement ends before it comes too low.)
   // (Its fasciae and its end walls keep out of the planes that other boards lie in.)
+  const drop = [0, 0];   // (An eave that does not hang over the wall below reaches down behind its top, so no sky shows between them.)
   { const lo = Math.min(...L.map((q) => q[1])), hi = Math.max(...L.map((q) => q[1])) + th; f += wlkInset(K, front ? "f" : "l", f, L[0][0], L[m][0], lo, hi); g += wlkInset(K, front ? "b" : "r", g, L[0][0], L[m][0], lo, hi);
-    for (const [i, k] of [[0, front ? "l" : "f"], [m, front ? "r" : "b"]] as const) { const [x, y] = L[i], j = i ? m - 1 : 1; if (Math.abs(line[j][0] - line[i][0]) < 0.02) continue; const e = wlkInset(K, k, x, f, g, y, y + th); L[i] = [x + e, y + e * (line[j][1] - line[i][1]) / (line[j][0] - line[i][0])]; } }
+    for (const [i, k] of [[0, front ? "l" : "f"], [m, front ? "r" : "b"]] as const) { const [x, y] = L[i], j = i ? m - 1 : 1; if (Math.abs(line[j][0] - line[i][0]) < 0.02) continue; const t = wlkTuck(K, k, x, f, g, y), [e, d] = wlkSink(K, k, x, f, g, y, y + th, (p) => (p === x ? t : Math.max(t, 0.1))); drop[i ? 1 : 0] = d; L[i] = [x + e, y + e * (line[j][1] - line[i][1]) / (line[j][0] - line[i][0])]; } }
   wlkTop(K, Math.max(...line.map((q) => q[1])) + th);
   const cells = o.sag ? 3 : 1, long = (x0: number, y0: number, x1: number, y1: number, h: WlkPt, col: number, tag?: number) => { for (let j = 0; j < cells; j++) { const u = f + (g - f) * j / cells, v = f + (g - f) * (j + 1) / cells; wlkQuad(K, P(x0, u, y0), P(x1, u, y1), P(x1, v, y1), P(x0, v, y0), h, col, tag); } };
   const deep = (i: number) => (front ? l0 - f > 0.65 : i === 0 && line[0][0] - L[0][0] > 0.65);   // (Under a deep eave over the street the sky would show from afar without the roof's underside, so it stays.)
@@ -204,11 +213,13 @@ export function wlkRoof(K: WlkKit, ax: "N" | "P", line: WlkLine, l0: number, l1:
       else { const n = sbRound(len / (K.many ? 1.5 : 1.1), 2, 5), e = 0.045 / len; for (let j = 1; j < n; j++) for (let q = 0; q < cells; q++) { const l = f + G * q / cells, l2 = f + G * (q + 1) / cells; wlkQuad(K, at(j / n - e, l, 0.02), at(j / n + e, l, 0.02), at(j / n + e, l2, 0.02), at(j / n - e, l2, 0.02), h, shade(col, 0.82)); } }
     });
   }
-  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; long(x, y, x, y + th, ax === "N" ? [k, 0, 0] : [0, k, 0], shade(edge, 0.96)); }
-  if (o.end === null) return; const end = o.end ?? K.wall;
+  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; long(x, y - drop[i ? 1 : 0], x, y + th, ax === "N" ? [k, 0, 0] : [0, k, 0], shade(edge, 0.96)); }
+  if (o.end === null) return; const end = o.end ?? K.wall, [w0, w1] = o.walls ?? [o.porch ?? -99, 999], clip = (q: readonly [number, number]): [number, number] => { const x = Math.max(w0, Math.min(w1, q[0])); return x === q[0] ? [x, q[1]] : [x, wlkAt(line, x)]; };
+  if (!o.walls) for (const [i, k] of [[0, -1], [m, 1]]) { const x = line[i][0] - k * 0.04, y = Math.max(line[i][1], L[i][1]); if (y - yb > 0.015 && (front || k < 0 || o.back !== false)) wlkQuad(K, P(x, l0, yb - 0.1), P(x, l1, yb - 0.1), P(x, l1, y), P(x, l0, y), P(k, 0, 0), shade(end, 0.95)); }
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
-    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + wlkInset(K, k, l, line[0][0], line[m][0], front ? yb : yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
-    for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) wlkTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) wlkTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
+    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), reach = (p: number) => (Math.abs(p - l) < 0.004 ? 0 : 0.1 + 2 * Math.abs(p - l)), [e, d0] = wlkSink(K, k, l, line[0][0], line[m][0], yb, hi, reach), at = q < 0 ? Math.max(l + e, f + 0.01) : Math.min(l + e, g - 0.01), d = Math.max(d0, reach(at)), col = shade(end, front && q < 0 ? 1 : 0.95), lo = yb - d + (d ? 0 : hang(at, yb) - (o.sag ? 0.0009 : 0));   // (It stays inside the roof's edge. Where it steps in from the wall below, it reaches down behind that wall, so no crack shows.)
+    for (let i = 0; i < m; i++) { const [x0, y0] = clip(line[i]), [x1, y1] = clip(line[i + 1]); if (x1 - x0 < 0.02) continue; if (y0 - lo > 0.01) wlkTri(K, P(x0, at, lo), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - lo > 0.01) wlkTri(K, P(x0, at, lo), P(x1, at, lo), P(x1, at, y1), P(0, q, 0), col); }
+    if (o.porch !== undefined) for (let i = 0; i < m; i++) { const x0 = line[i][0], x1 = Math.min(line[i + 1][0], o.porch), v = line[0][1] - 0.02; if (x1 - x0 < 0.02) break; const side = (n: number, k: -1 | 1, c: number) => wlkQuad(K, P(x0, n, v), P(x1, n, v), P(x1, n, wlkAt(line, x1)), P(x0, n, line[i][1]), P(0, k, 0), c); side(at, q, col); wlkFine(K, () => side(at - q * 0.02, q < 0 ? 1 : -1, shade(end, 0.8))); }
     if (front && q < 0) {
       const top = (t: number) => { for (let i = 0; i < m; i++) if (t <= line[i + 1][0] && line[i + 1][0] - line[i][0] > 0.02) return line[i][1] + (line[i + 1][1] - line[i][1]) * Math.max(0, t - line[i][0]) / (line[i + 1][0] - line[i][0]); return line[m][1]; };
       const span = (y: number): [number, number] => { let a = line[m][0], z = line[0][0]; for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1], cut = y0 === y1 ? x0 : x0 + (x1 - x0) * (y - y0) / (y1 - y0); for (const [x, v] of [[x0, y0], [x1, y1]]) if (v >= y) { a = Math.min(a, x); z = Math.max(z, x); } if ((y0 - y) * (y1 - y) < 0) { a = Math.min(a, cut); z = Math.max(z, cut); } } return [a + 0.03, z - 0.03]; };
@@ -253,7 +264,7 @@ export function wlkPostsAt(K: WlkKit, ps: readonly number[], th: number, y0: num
   const out: number[] = []; for (const q of ps) { let p = Math.max(th / 2 + 0.03, Math.min(K.w - th / 2 - 0.03, q)); const g = K.lane + 0.14 + th / 2; if (y0 < K.ky && Math.abs(p - K.pd) < g) p = p < K.pd ? K.pd - g : K.pd + g; if (p > th / 2 + 0.02 && p < K.w - th / 2 - 0.02 && !out.some((v) => Math.abs(v - p) < 0.6)) out.push(p); } return out;
 }
 export function wlkPost(K: WlkKit, p: number, n: number, y0: number, y1: number, th: number, c: number, turned = false) {
-  wlkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "flr" : "f"); wlkFine(K, () => { wlkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "b" : K.ends.includes("street") ? "lrb" : "lr"); if (turned) wlkBox(K, p - th / 2 - 0.045, p + th / 2 + 0.045, n - 0.045, n + th + 0.045, y0, y0 + 0.75, shade(c, 0.94), K.many ? "f" : "flr"); });
+  wlkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "flrb" : "f"); wlkFine(K, () => { if (th <= 0.24) wlkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, K.ends.includes("street") ? "lrb" : "lr"); if (turned) wlkBox(K, p - th / 2 - 0.045, p + th / 2 + 0.045, n - 0.045, n + th + 0.045, y0, y0 + 0.75, shade(c, 0.94), K.many ? "f" : "flr"); });
 }
 // A rail with its balusters at n, over p0..p1. Its top bar stays from afar. `x` crosses it with braces in place of balusters.
 export function wlkRail(K: WlkKit, p0: number, p1: number, n: number, y: number, c: number, x = false) {
@@ -309,12 +320,12 @@ export function wlkStack(K: WlkKit, p0: number, p1: number, n0: number, n1: numb
   wlkFine(K, () => { wlkBox(K, p0 - 0.1, p1 + 0.1, wlkOut(K, y1, n0 - 0.1), n1 + 0.1, y1, y1 + 0.2, o.cap ?? shade(c, 1.2), "blr"); for (let y = y1 - 0.42, i = 0; y > y0 + 0.3 && i < (K.many ? 1 : 2); y -= 0.95, i++) { sbQ(K.F, p0 + 0.03, p1 - 0.03, -n0 + 0.012, y, y + 0.22, shade(c, i % 2 ? 1.16 : 0.84)); } const m = K.big ? 1 : o.pots ?? 1; for (let i = 0; i < m; i++) { const [x, z] = sbPt(K.F, p0 + (p1 - p0) * (i + 0.5) / m, -(n0 + n1) / 2); K.s.tubeSeg(x, y1 + 0.42, z, 0.13, 0.46, 0x8a4a34, 5); } });
 }
 export function wlkPipe(K: WlkKit, p: number, n: number, y0: number, y1: number, r = 0.12) { const [x, z] = sbPt(K.F, p, -n); K.s.tubeSeg(x, (y0 + y1) / 2, z, r, y1 - y0, 0x5a5650, 5); wlkFine(K, () => K.s.cone(x, y1 + 0.16, z, r * 2.3, 0.22, 0x6a5a4c, 5)); wlkTop(K, y1); }
-// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house.
-export function wlkDrum(K: WlkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean; every?: boolean } = {}) {
+// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house. With `wall`, or a third number in one of `wins`, no window reaches behind the wall at that n.
+export function wlkDrum(K: WlkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number, number?])[]; r1?: number; hoops?: number; trim?: number; half?: boolean; every?: boolean; wall?: number } = {}) {
   const m = o.sides ?? 8, r1 = o.r1 ?? r, at = (i: number, q = 0, k = 0): WlkPt => { const f = (i + 0.5) / m * Math.PI * 2, R = r + (r1 - r) * k; return [p + Math.sin(f) * (R + q), n - Math.cos(f) * (R + q), y0 + (y1 - y0) * k]; }; wlkTop(K, y1);
   for (let i = 0; i < m; i++) { const f = i / m * Math.PI * 2, h: WlkPt = [Math.sin(f), -Math.cos(f), 0], face = -h[1]; if (o.half && face < -0.3) continue; const A = at(i - 1), B = at(i), C = at(i, 0, 1), D = at(i - 1, 0, 1), col = shade(c, 0.9 + 0.12 * Math.max(0, face)); wlkQuad(K, A, B, C, D, h, col);
     if (o.hoops && face > -0.8) wlkFine(K, () => { for (let j = 1; j <= o.hoops!; j++) { const k = j / (o.hoops! + 1), e = 0.045 / (y1 - y0), q = 0.02; const P = (s: number, t: number): WlkPt => { const v = at(s, q, t); return v; }; wlkQuad(K, P(i - 1, k - e), P(i, k - e), P(i, k + e), P(i - 1, k + e), h, 0x4a3a30); } });
-    for (const [u, v] of o.wins ?? []) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33); wlkPane(K, G, 0, { a: L / 2 - w, z: L / 2 + w, u, v, k: "w" }, o.trim, face < 0.9); } }
+    for (const [u, v, wall = o.wall] of o.wins ?? []) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33), far = (A[1] + B[1]) / 2 + Math.abs(B[1] - A[1]) * (w + 0.12) / L; if (wall === undefined || far < wall) wlkPane(K, G, 0, { a: L / 2 - w, z: L / 2 + w, u, v, k: "w" }, o.trim, face < 0.9); } }
 }
 // Its roof: a cone or, with `bell`, one that flares at the foot, with a dark underside and a spike.
 export function wlkCone(K: WlkKit, p: number, n: number, r: number, y: number, h: number, c: number, o: { sides?: number; bell?: boolean; spike?: number; under?: boolean } = {}) {
@@ -329,10 +340,10 @@ export function wlkLegs(K: WlkKit, lo: WlkQuadR, y0: number, hi: WlkQuadR, y1: n
   const V = (i: number, u: number): WlkPt => { const p = i === 0 || i === 3 ? 0 : 1, n = i < 2 ? 2 : 3; return [lo[p] + (hi[p] - lo[p]) * u, lo[n] + (hi[n] - lo[n]) * u, y0 + (y1 - y0) * u]; }, X = (i: number, j: number, u: number, v: number, e: number) => { const s = (q: WlkPt): WlkPt => (i + j === 1 ? [q[0], q[1] + e, q[2]] : [q[0] + e, q[1], q[2]]); wlkBar(K, s(V(i, u)), s(V(j, v)), th * 0.5, shade(c, 0.9)); };
   for (let i = 0; i < 4; i++) wlkBar(K, V(i, 0), V(i, 1), th, c); for (let t = 0; t < tiers; t++) { const u = t / tiers + 0.03, v = (t + 1) / tiers - 0.04; if (th > 0.15) { X(0, 1, u, v, 0); X(1, 0, u, v, 0.06); } wlkFine(K, () => { if (th <= 0.15) { X(0, 1, u, v, 0); X(1, 0, u, v, 0.06); } X(0, 3, u, v, 0); X(1, 2, u, v, 0); X(3, 0, u, v, 0.06); X(2, 1, u, v, 0.06); }); if (t) X(0, 1, t / tiers, t / tiers, -0.04); }
 }
-// A dormer on a front slope: its face at n, its foot at y, under a gable, a hood of one slope or a pair of slopes, back to n1.
-export function wlkDormer(K: WlkKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; back?: boolean; shed?: boolean; k?: string; rise?: number; roof?: number } = {}) {
-  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; wlkBox(K, a, z, n, n1, y, y + h, c, o.back ? "fblr" : "flr"); wlkPane(K, K.F, -n, { a: a + 0.22, z: z - 0.22, u: y + Math.min(0.42, h * 0.3), v: y + h - 0.2, k: o.k ?? "w" });
-  const r = o.rise ?? w * 0.42; if (o.shed) wlkRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { fo: 0.16, bo: 0.16, e0: 0.3, e1: 0, th: 0.13, c: o.roof, end: c, lines: "none" }); else wlkRoof(K, "N", wlkGable(a, z, y + h, r), n, n1, { fo: 0.26, bo: 0, e0: 0.18, e1: 0.18, th: 0.13, c: o.roof, end: c, k: "plain", back: !!o.back, lines: "none" });
+// A dormer on a front slope: its face at n, its foot at y, under a gable, a hood of one slope or a pair of slopes, back to n1, where a wall closes what stands over the slope.
+export function wlkDormer(K: WlkKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; k?: string; rise?: number; roof?: number } = {}) {
+  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; wlkBox(K, a, z, n, n1, y, y + h, c, "fblr"); wlkPane(K, K.F, -n, { a: a + 0.22, z: z - 0.22, u: y + Math.min(0.42, h * 0.3), v: y + h - 0.2, k: o.k ?? "w" });
+  const r = o.rise ?? w * 0.42; if (o.shed) wlkRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { fo: 0.16, bo: 0.16, e0: 0.3, e1: 0, th: 0.13, c: o.roof, end: c, lines: "none" }); else wlkRoof(K, "N", wlkGable(a, z, y + h, r), n, n1, { fo: 0.26, bo: 0, e0: 0.18, e1: 0.18, th: 0.13, c: o.roof, end: c, k: "plain", lines: "none" });
 }
 // A bay of three faces before the wall at n, `out` deep, from y0 to y1, under a little hipped roof. `rows` storeys of windows.
 export function wlkBay(K: WlkKit, p: number, w: number, n: number, out: number, y0: number, y1: number, c: number, rows = 1, roof = 0.55) {
@@ -356,7 +367,8 @@ export function wlkDoor(K: WlkKit, wall = K.wall, gap: readonly [number, number]
   else if (!K.open) { drawEntry(s, b, { stone, wood: K.trim, wall: shade(wall, 0.8), hood: !K.many }); s.fineFrom(m + 30); }
   else {
     lookDoor(s, { side: b.side, a: b.door, n: E.n, half: E.half, h: E.h, look: E.look, frame: K.trim, panel: b.accent } as KerbDoor, E.sill, DOOR_BACK); s.fineFrom(m + 30);
-    for (let k = 1; k < E.steps; k++) wlkBox(K, K.pd - E.lane + 0.01 * k, K.pd + E.lane - 0.01 * k, -k * SE_TREAD, 0, SB_G - 0.05, SB_G + SE_RISER * (E.steps - k), shade(stone, k % 2 ? 0.95 : 1.05), "ftlr"); wlkFine(K, () => { if (b.n0 - E.out > 0.4) sbFlat(F, K.pd - E.lane, K.pd + E.lane, E.out + 0.01, b.n0 - 0.05, SB_G + 0.022, shade(stone, 0.9)); });
+    for (let k = 1; k < E.steps; k++) wlkBox(K, K.pd - E.lane + 0.01 * k, K.pd + E.lane - 0.01 * k, -k * SE_TREAD, 0, SB_G - 0.05, SB_G + SE_RISER * (E.steps - k), shade(stone, k % 2 ? 0.95 : 1.05), "ftlr"); if (E.steps > 1) wlkBox(K, K.pd - E.lane + 0.01, K.pd + E.lane - 0.01, 0.02, K.N, SB_G - 0.05, K.sill - 0.012, shade(stone, 1.05), "flrt");   // (A landing joins the steps to a door that stands back, and a porch's deck covers it.)
+    wlkFine(K, () => { if (b.n0 - E.out > 0.4 || E.steps < 2) sbFlat(F, K.pd - E.lane, K.pd + E.lane, E.steps < 2 ? 0.02 - K.N : E.out + 0.01, b.n0 - 0.05, SB_G + 0.022, shade(stone, 0.9)); });
   }
   wlkFine(K, () => { const t = K.q0 - 0.22, o = -K.N, y = K.sill + 1.7; if (t < K.a + 0.2) return; K.s.aux.set(0, 0, -5); sbQ(F, t - 0.08, t + 0.08, o + 0.1, y, y + 0.3, 0xffd9a0, -5); K.s.aux.set(0, 0, -1); wlkBox(K, t - 0.12, t + 0.12, -o - 0.18, -o, y + 0.3, y + 0.38, 0x33302c, "ftu"); if (t > gap[0] - 0.1 && t < gap[1] + 0.1) wlkBox(K, t - 0.04, t + 0.04, -o - 0.08, -o, SB_G, y + 0.3, 0x33302c, "flr"); });
 }
@@ -367,7 +379,7 @@ export function wlkTiers(K: WlkKit, p0: number, p1: number, nw: number, no: numb
   if (f < 2) { const m = o.posts ?? sbRound((p1 - p0) / 2.6, 1, 9); for (const p of wlkPostsAt(K, Array.from({ length: m + 1 }, (_, i) => p0 + th / 2 + 0.05 + (p1 - p0 - th - 0.1) * i / m), th, foot)) { wlkPost(K, p, at, foot, top, th, c, o.turned); wlkKnees(K, p, at + th * 0.4, top, 0.6, c, p0, p1); } }
 }
 // A moulding round a many-sided tower.
-export const wlkRing = (K: WlkKit, p: number, n: number, r: number, y: number, c = K.trim, h = 0.22) => wlkFine(K, () => wlkDrum(K, p, n, r + 0.07, y - h / 2, y + h / 2, c, { half: true }));
+export const wlkRing = (K: WlkKit, p: number, n: number, r: number, y: number, c = K.trim, h = 0.22, sides = 8) => wlkFine(K, () => wlkDrum(K, p, n, r + 0.07, y - h / 2, y + h / 2, c, { half: true, sides }));
 
 // ---- soft roofs ----------------------------------------------------------------------------------------
 // Outlines of the town's own roofs over a wall from a to z whose top is y, to give to wlkRoof with e0 and e1 at 0: they hold their own eaves, `e` past the wall.
@@ -433,7 +445,7 @@ export function wlkBridge(K: WlkKit, c = K.lace) {
 export function wlkBoat(K: WlkKit, p: number, n: number, y: number, len: number, along: "P" | "N", c: number, flip = false) {
   const h = 0.5, w = 0.62, at = (u: number, v: number, e: number): WlkPt => { const f = flip ? h - e : e; return along === "P" ? [p + u * len / 2, n + v * w, y + f] : [p + v * w, n + u * len / 2, y + f]; }, L = [[-1, 0, 0.62], [-0.5, 0.85, 0.42], [0.35, 1, 0.42], [1, 0.1, 0.62]] as const;
   for (const k of [-1, 1]) for (let i = 1; i < 4; i++) { const [u0, v0, e0] = L[i - 1], [u1, v1, e1] = L[i], H: WlkPt = along === "P" ? [0, k, flip ? 0.4 : -0.3] : [k, 0, flip ? 0.4 : -0.3]; wlkQuad(K, at(u0, k * v0, e0), at(u1, k * v1, e1), at(u1 * 0.86, k * v1 * 0.45, 0), at(u0 * 0.86, k * v0 * 0.45, 0), H, shade(c, k < 0 ? 1 : 0.9)); }
-  wlkFine(K, () => { const [e, d] = flip ? [0, 1] : [0.3, 1]; wlkQuad(K, at(-0.5, -0.8, e), at(0.35, -0.95, e), at(0.35, 0.95, e), at(-0.5, 0.8, e), [0, 0, d], flip ? c : 0xb08a5c); if (!flip) wlkQuad(K, at(0.35, -0.95, e), at(0.95, -0.12, e), at(0.95, 0.12, e), at(0.35, 0.95, e), [0, 0, d], 0xb08a5c); });
+  wlkFine(K, () => { for (let i = 1; i < 4; i++) { const [P, Q, S, T] = ([[i - 1, -1], [i, -1], [i, 1], [i - 1, 1]] as const).map(([j, k]) => { const [u, v, e] = L[j]; return flip ? at(u * 0.86, k * v * 0.45, 0) : at(u * 0.99, k * v * 0.97, e - 0.03); }); wlkQuad(K, P, Q, S, T, [0, 0, 1], flip ? c : 0xb08a5c); } });   // (Its flat keel, or the boards inside it.)
 }
 // Canvas over a window, with a scalloped hem.
 export function wlkCanvas(K: WlkKit, p0: number, p1: number, n: number, y: number, out: number, c = K.hue) {

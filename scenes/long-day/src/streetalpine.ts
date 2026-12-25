@@ -21,7 +21,7 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { hash2 } from "./rng.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbTri, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSeam, sbTri, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type LgkSkin = "board" | "lap" | "shingle" | "rubble" | "ashlar" | "plain";
@@ -54,7 +54,7 @@ export function lgkStart(b: Building, s: Batch, rnd: Rand, o: { wrap?: boolean; 
   // (Street trees and what the city hangs on a wall ask where the walls are, as facadeBox would tell them.)
   const r = frontRect(b.side, R.a0, R.a1, R.n0, R.n1); for (const [x, z] of [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]]) PLACED.foot.push(...toTile(x, z)); WALLS.at = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, top: ky + 0.2 };
   const a = set(0), z = w - set(1), light = lgkLum(b.trim) > 0.5, rock = lerpColor(0x98948c, b.mat === "stone" ? b.wall : 0xa8a094, 0.6), wood = b.mat === "wood" ? b.wall : lerpColor(0x6a4a34, b.trim, light ? 0 : 0.3), big = o.big ?? w > 18;
-  return { b, s, M, Mi, R, F, w, d: b.d, rear: b.d + Math.min(0.3, Math.max(0.02, 13.95 - b.n0 - b.d)), cell: Math.floor(rnd() * 40), a, z, W: z - a, E, N: open ? E!.n - b.n0 : 0, open, G: open ? 0 : -Math.min(1.1, Math.max(0, room - 0.35)), po: open ? -Math.min(0.4, room) : -Math.min(1.9, room), pd: left ? door : w - door, q0, q1, lane: E?.lane ?? 0.7, sill: E ? E.sill : SB_G,
+  return { b, s, M, Mi, R, F, w, d: b.d, rear: b.d + Math.min(0.3, Math.max(0.036, 13.95 - b.n0 - b.d)), cell: Math.floor(rnd() * 40), a, z, W: z - a, E, N: open ? E!.n - b.n0 : 0, open, G: open ? 0 : -Math.min(1.1, Math.max(0, room - 0.35)), po: open ? -Math.min(0.4, room) : -Math.min(1.9, room), pd: left ? door : w - door, q0, q1, lane: E?.lane ?? 0.7, sill: E ? E.sill : SB_G,
     ky, h1: b.shop || o.high ? Math.max(ky + (b.shop ? 0.8 : 0.24), SB_LOW + 0.22) : ky + 0.24, fh: 2.85, ends, left, room, planes: [], big, many: b.floors * w > 19, skin: b.mat === "wood" ? (Mi(60, 3) ? "board" : "lap") : b.mat === "stone" ? "rubble" : "plain", shakes: b.year < 1950 || b.model % 3 === 0,
     wall: b.wall, trim: b.trim, hue: b.accent, roof: b.roof, wood, dark: lerpColor(wood, 0x3a2820, 0.62), rock, pale: b.mat === "stucco" ? b.wall : 0xeadfc4, border: lgkLum(b.wall) > 0.5 ? b.accent : 0xf0e4cc, post: light ? lerpColor(wood, 0x3a2820, 0.3) : b.trim, iron: 0x3a3c40 };
 }
@@ -82,6 +82,21 @@ export function lgkInset(K: LgkKit, k: string, at: number, a: number, z: number,
   for (let i = 0; i < 9 && K.planes.some((q) => q.k === k && Math.abs(q.at - at - e) < 0.034 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, v) - Math.max(q.u, u) > 0.004); i++) e += s;
   K.planes.push({ k, at: at + e, a, z, u, v }); return e;
 }
+// A level ledge at h from the wall face at `at` to e, over a..z, in the wall's colour and lit as the wall is, so that it shows no line across the wall. `k` is the wall's letter of lgkBox's `parts`.
+export const lgkLedge = (K: LgkKit, k: string, at: number, e: number, a: number, z: number, h: number, c: number) => lgkFine(K, () => {
+  const m = K.s.mark(), [p, q, r, s]: LgkPt[] = k === "b" ? [[a, at, h], [z, at, h], [z, e, h], [a, e, h]] : [[at, a, h], [e, a, h], [e, z, h], [at, z, h]]; lgkQuad(K, p, q, r, s, [0, 0, 1], shade(c, k === "b" ? 0.93 : 0.95));
+  const O = sbPt(K.F, 0, 0), H = k === "b" ? sbPt(K.F, 0, -1) : sbPt(K.F, k === "l" ? -1 : 1, 0), N = K.s["nrm"]; for (let i = m * 3; i < K.s.mark() * 3; i += 3) { N[i] = H[0] - O[0]; N[i + 1] = 0; N[i + 2] = H[1] - O[1]; }
+});
+// The height a wall over y starts at, to stand behind the top of the one under it: `dip` lower. Where another drawn before it lies in its own plane it starts at y, and the wall under it goes on a little past the joint, to keep daylight out of it. A narrow ledge covers the `off` m by which it stands in, once for each side and height.
+export function lgkFoot(K: LgkKit, k: string, at: number, a: number, z: number, y: number, c: number, dip = 0.12, off = 0) {
+  if (off > 0.004 && off < 0.5 && !K.planes.some((q) => q.k === k + "+" && Math.abs(q.at - at) < 0.15 && Math.abs(q.u - y) < 0.01 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004)) { K.planes.push({ k: k + "+", at, a, z, u: y, v: y }); lgkLedge(K, k, at, k === "l" ? at - off : at + off, k === "b" ? a : Math.max(a, -0.02), z, y - 0.006, c); }
+  const u = y - dip; if (K.planes.some((q) => q.k === k && Math.abs(q.at - at) < 0.012 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, y) - Math.max(q.u, u) > 0.004)) {
+    const F = K.F; if (k === "l" || k === "r") sbSeam(F, at, -a, at, -z, k === "l" ? -1 : 1, 0, y, 0.03); else if (k === "b") sbSeam(F, a, -at, z, -at, 0, -1, y, 0.03); return y;
+  }
+  K.planes.push({ k, at, a, z, u, v: y }); return u;
+}
+// The seam at the foot of a wall that stands on the one under it in the same plane: the lower one goes on a little behind it, so that no daylight shows between two edges whose ends differ.
+export const lgkLip = (K: LgkKit, k: string, at: number, a: number, z: number, y: number) => { if (y < 1.5) return; if (k === "f" || k === "b") sbSeam(K.F, a, -at, z, -at, 0, k === "f" ? 1 : -1, y, 0.03); else sbSeam(K.F, at, -a, at, -z, k === "l" ? -1 : 1, 0, y, 0.03); };
 // A box. `parts`: "f" front, "b" back, "l" and "r" its ends at p0 and p1, "t" top, "u" underside.
 export function lgkBox(K: LgkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "fblrt", top = shade(c, 1.06)) {
   const F = K.F; n0 = lgkOut(K, y0, n0); p0 = lgkLo(K, p0, y0); p1 = lgkHi(K, p1, y0); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; lgkTop(K, y1);
@@ -91,6 +106,11 @@ export function lgkBox(K: LgkKit, p0: number, p1: number, n0: number, n1: number
     else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, y0, y1, shade(c, 0.95)); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, y0, y1, shade(c, 0.95));
     else sbFlat(F, p0, p1, -n1, -n0, q === "t" ? y1 : y0, q === "t" ? top : shade(c, 0.7), q === "t" ? 1 : -1);
   }
+  // (A slab or a wall over most of a side that stops just short of a neighbour or of the back line reaches down behind the top of the wall under it, and leaves no slit there.)
+  if (y0 > 2 && n1 - n0 > K.d * 0.3) lgkFine(K, () => {
+    for (const [q, p, k, off] of [["l", p0, -1, p0], ["r", p1, 1, K.w - p1]] as const) if (parts.includes(q) && K.ends[k < 0 ? 0 : 1] !== "street" && off > 0.004 && off < 0.14) { const u = lgkFoot(K, q, p, n0, n1, y0, c, 0.12, off); if (u < y0) sbWall(F, p, -Math.max(n0, 0.06), p, -n1, k, 0, u, y0, shade(c, 0.95)); }
+    if (parts.includes("b") && K.d - n1 > 0.004 && K.d - n1 < 0.12) { const u = lgkFoot(K, "b", n1, p0, p1, y0, c, 0.12, K.d - n1); if (u < y0) sbWall(F, p0, -n1, p1, -n1, 0, -1, u, y0, shade(c, 0.94)); }
+  });
 }
 // What is left of t0..t1 without the holes that cross u..v.
 export function lgkLess(t0: number, t1: number, H: readonly LgkPane[], u: number, v: number): [number, number][] {
@@ -139,23 +159,28 @@ export function lgkPanes(K: LgkKit, fr: string, t0: number, t1: number, y0: numb
   }
   return out;
 }
-export interface LgkSpec { k?: LgkSkin; fr?: string; sd?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number }
+// (clear: stretches along the front, and from one height to another where they give it, that another part covers and that get no windows. blank: the letters of `parts` whose walls get none.)
+export type LgkGap = readonly [p0: number, p1: number, y0?: number, y1?: number];
+export interface LgkSpec { clear?: readonly LgkGap[]; blank?: string; k?: LgkSkin; fr?: string; sd?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number }
+// The panes H without those that a gap covers. A wall of glass keeps what stands clear of it.
+export const lgkUncover = (H: LgkPane[], gaps: readonly LgkGap[] = []): LgkPane[] => gaps.reduce((l, [p0, p1, y0 = 0, y1 = 99]) => l.flatMap((h) => (h.z < p0 - 0.1 || h.a > p1 + 0.1 || h.v < y0 || h.u > y1 ? [h] : h.k !== "g" && h.k !== "h" ? [] : lgkLess(h.a, h.z, [{ ...h, a: p0 - 0.2, z: p1 + 0.2 }], h.u, h.v).filter(([a, z]) => z - a > 0.7).map(([a, z]) => ({ ...h, a, z })))), H);
 // A solid with walls: its front's windows by `fr`, those of an end on a street by `sd`, and small ones on an end over a gap and on its back.
 export function lgkMass(K: LgkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: LgkSpec = {}) {
   n0 = lgkOut(K, y0, n0); p0 = Math.max(0, p0); p1 = Math.min(K.w, p1); if (n0 < -0.01) { if (K.ends[0] !== "street") p0 = Math.max(p0, 0.05); if (K.ends[1] !== "street") p1 = Math.min(p1, K.w - 0.05); } if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; lgkTop(K, y1);
   const k = o.k ?? K.skin, parts = o.parts ?? "fblr", tall = y1 - y0 > 2, tile = k === "rubble" || k === "ashlar" ? FACADE.VICT_PLAIN : -1, F = K.F, rows = o.rows ?? 1;
   const all = (fr: string, t0: number, t1: number, door: boolean) => { const H: LgkPane[] = []; for (let r = 0; r < rows; r++) H.push(...lgkPanes(K, fr, t0, t1, y0 + (y1 - y0) * r / rows, y0 + (y1 - y0) * (r + 1) / rows, door && r === 0)); return H; };
-  const e0 = parts.includes("f") ? lgkInset(K, "f", n0, p0, p1, y0, y1) : 0; n0 += e0;
+  // (A wall that stands a little in from the one under it starts lower, behind its top, and leaves no slit there.)
+  const foot = (e: number, off: number, k: string, at: number, a: number, z: number) => (e || (off > 0.004 && off < 0.13) ? lgkFoot(K, k, at, a, z, y0, c, 0.12, off < 0.13 ? off : 0) : (lgkLip(K, k, at, a, z, y0), y0)), e0 = parts.includes("f") ? lgkInset(K, "f", n0, p0, p1, y0, y1) : 0; n0 += e0;
   if (parts.includes("f")) {
-    const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, H = all(o.fr ?? ".", p0, p1, door), holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H; sbQ(F, p0, p1, -n0, y0, y1, c, tile, 0, sbRound((p1 - p0) / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1));
+    const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, H = lgkUncover(all(o.fr ?? ".", p0, p1, door), o.clear), holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H; sbQ(F, p0, p1, -n0, foot(e0, 0, "f", n0, p0, p1), y1, c, tile, 0, sbRound((p1 - p0) / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1));
     if (!o.bare) lgkClad(K, F, p0, p1, y0, y1, -n0, c, k, holes); for (const h of H) lgkPane(K, F, -n0, h, o.trim); if (!o.bare && (k === "board" || k === "lap" || k === "shingle") && tall) lgkFine(K, () => { for (const [t0, t1] of [[p0 + 0.01, p0 + 0.15], [p1 - 0.15, p1 - 0.01]]) if (!holes.some((h) => h.a - 0.2 < t1 && h.z + 0.2 > t0)) sbQ(F, t0, t1, -n0 + 0.036, y0, y1, o.trim ?? K.trim); });
   }
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
     const S = lgkEnd(K, e), q = e ? p1 : p0, x = q + lgkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = K.ends[e], party = edge && fl === "party", len = n1 - n0;
-    const fr = !edge ? "." : fl === "street" ? o.sd ?? (tall ? "w".repeat(sbRound(len / 2.7, 1, 6)).split("").join(".") : ".") : !party && tall && len > 4 && !K.big ? ".w.w." : !party && tall && len > 4 ? "..w.." : ".", H = x === q ? all(fr, n0, n1, false) : [];
-    sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), tile, 0, sbRound(len / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (!party && !o.bare) lgkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") lgkPane(K, S, at, h, o.trim); else lgkFine(K, () => lgkPane(K, S, at, h, o.trim, true));
+    const fr = !edge || o.blank?.includes(e ? "r" : "l") ? "." : fl === "street" ? o.sd ?? (tall ? "w".repeat(sbRound(len / 2.7, 1, 6)).split("").join(".") : ".") : !party && tall && len > 4 && !K.big ? ".w.w." : !party && tall && len > 4 ? "..w.." : ".", H = x === q ? all(fr, n0, n1, false) : [];
+    sbWall(S, n0, at, n1, at, 0, 1, foot(x - q, party ? (e ? K.w - q : q) : 0, e ? "r" : "l", x, n0, n1), y1, shade(c, 0.95), tile, 0, sbRound(len / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (!party && !o.bare) lgkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") lgkPane(K, S, at, h, o.trim); else lgkFine(K, () => lgkPane(K, S, at, h, o.trim, true));
   }
-  if (parts.includes("b")) { n1 += lgkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (tall) lgkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : 3.6), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, LGK_LIGHT, 0xffffff, K.cell++); } }); }
+  if (parts.includes("b")) { const e = lgkInset(K, "b", n1, p0, p1, y0, y1); n1 += e; sbWall(F, p0, -n1, p1, -n1, 0, -1, foot(e, K.d - n1, "b", n1, p0, p1), y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if ((y1 - y0) / rows > 2.3 && !o.blank?.includes("b")) lgkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : 3.6), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, LGK_LIGHT, 0xffffff, K.cell++); } }); }
   // ("L" and "R" are plain side walls, for an end that stands against a tower or a wing which is lower or less deep.)
   for (const [q, t, h] of [["L", p0 + 0.015, -1], ["R", p1 - 0.015, 1]] as const) if (parts.includes(q)) lgkQuad(K, [t, n0, y0], [t, n1, y0], [t, n1, y1], [t, n0, y1], [h, 0, 0], shade(c, 0.93));
   if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
@@ -191,11 +216,13 @@ export function lgkRoof(K: LgkKit, ax: "N" | "P", line: LgkLine, l0: number, l1:
       else { const n = sbRound(len / 1.05, 2, 5), e = 0.05 / len; for (let j = 1; j < n; j++) lgkQuad(K, at(j / n - e, f, 0.02), at(j / n + e, f, 0.02), at(j / n + e, g, 0.02), at(j / n - e, g, 0.02), h, shade(col, 0.8)); }
     });
   }
-  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; lgkQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
+  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i], off = !front ? (k > 0 ? K.d - x : 0) : K.ends[k < 0 ? 0 : 1] === "street" ? 0 : k < 0 ? x : K.w - x, w = (line[i][0] - x) * k > 0.004 ? line[i][1] : y, u = off > 0.004 && off < 0.2 ? lgkFoot(K, front ? (k < 0 ? "l" : "r") : "b", x, f, g, Math.min(w, y), o.end ?? K.wall, 0.12, off) : y; lgkQuad(K, P(x, f, u), P(x, g, u), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
+  // (An end wall stays under its roof: where the roof's edge had to move in, the wall follows it.)
   if (o.end === null) return; const end = o.end ?? K.wall;
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
-    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + lgkInset(K, k, l, line[0][0], line[m][0], front ? yb : yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
-    for (let i = 0; i < m; i++) { let [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (front && l < -0.01) { x0 = lgkLo(K, x0, 0); x1 = lgkHi(K, x1, 0); } if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) lgkTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) lgkTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
+    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at0 = l + lgkInset(K, k, l, line[0][0], line[m][0], yb, hi), at = q < 0 ? Math.max(at0, f + 0.036) : Math.min(at0, g - 0.036), col = shade(end, front && q < 0 ? 1 : 0.95);
+    const off = !front ? (q < 0 ? at : K.w - at) : q > 0 ? K.d - at : 0, u = at === l && !(off > 0.004 && off < 0.14) ? (lgkLip(K, k, at, line[0][0], line[m][0], yb), yb) : lgkFoot(K, k, at, line[0][0], line[m][0], yb, end, 0.25, off);
+    for (let i = 0; i < m; i++) { let [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (front && l < -0.01) { x0 = lgkLo(K, x0, 0); x1 = lgkHi(K, x1, 0); } if (x1 - x0 < 0.02) continue; if ((y0 < u) !== (y1 < u)) { const x = x0 + (x1 - x0) * (u - y0) / (y1 - y0); if (y0 < u) { x0 = x; y0 = u; } else { x1 = x; y1 = u; } } if (y0 - u > 0.01) lgkTri(K, P(x0, at, u), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - u > 0.01) lgkTri(K, P(x0, at, u), P(x1, at, u), P(x1, at, y1), P(0, q, 0), col); }
     if (front && q < 0) {
       const top = (t: number) => { for (let i = 0; i < m; i++) if (t <= line[i + 1][0] && line[i + 1][0] - line[i][0] > 0.02) return line[i][1] + (line[i + 1][1] - line[i][1]) * Math.max(0, t - line[i][0]) / (line[i + 1][0] - line[i][0]); return line[m][1]; };
       const span = (y: number): [number, number] => { let a = line[m][0], z = line[0][0]; for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1], cut = y0 === y1 ? x0 : x0 + (x1 - x0) * (y - y0) / (y1 - y0); for (const [x, v] of [[x0, y0], [x1, y1]]) if (v >= y) { a = Math.min(a, x); z = Math.max(z, x); } if ((y0 - y) * (y1 - y) < 0) { a = Math.min(a, cut); z = Math.max(z, cut); } } return [a + 0.03, z - 0.03]; };
@@ -285,12 +312,18 @@ export function lgkStack(K: LgkKit, p0: number, p1: number, n0: number, n1: numb
   const cap = o.cap ?? shade(c, 0.72); lgkBox(K, p0 - 0.12, p1 + 0.12, n0 - 0.12, n1 + 0.12, y1, y1 + 0.18, cap, "ft"); lgkFine(K, () => { lgkBox(K, p0 - 0.12, p1 + 0.12, n0 - 0.12, n1 + 0.12, y1, y1 + 0.18, cap, "blr"); for (let i = 0; i < (o.pots ?? 1); i++) { const [x, z] = sbPt(K.F, p0 + (p1 - p0) * (i + 0.5) / (o.pots ?? 1), -(n0 + n1) / 2); K.s.tubeSeg(x, y1 + 0.38, z, 0.13, 0.42, 0x6a4a3a, 5); } });
 }
 export function lgkPipe(K: LgkKit, p: number, n: number, y0: number, y1: number, r = 0.12) { const [x, z] = sbPt(K.F, p, -n); K.s.tubeSeg(x, (y0 + y1) / 2, z, r, y1 - y0, 0x5a5650, 5); lgkFine(K, () => K.s.cone(x, y1 + 0.16, z, r * 2.3, 0.22, 0x6a5a4c, 5)); lgkTop(K, y1); }
-// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house.
-export function lgkDrum(K: LgkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean; every?: boolean } = {}) {
-  const m = o.sides ?? 8, r1 = o.r1 ?? r, at = (i: number, q = 0, k = 0): LgkPt => { const f = (i + 0.5) / m * Math.PI * 2, R = r + (r1 - r) * k; return [p + Math.sin(f) * (R + q), n - Math.cos(f) * (R + q), y0 + (y1 - y0) * k]; }; lgkTop(K, y1);
+// The windows of a turret with its head at `y1`, where the edge of the roof it stands in meets it at `top`. Each one keeps clear of that edge: it ends 0.6 m under it, or is left out where that makes it too low.
+// A turret tall enough gets one window over the edge.
+function lgkTurretWins(wins: readonly (readonly [number, number])[], top: number, y1: number): (readonly [number, number])[] {
+  const over = wins.filter((q) => q[0] >= top + 0.5); if (!over.length && y1 - top > 1.7) over.push([top + 0.55, Math.min(y1 - 0.35, top + 2)]);
+  return [...wins.filter((q) => q[0] < top + 0.5).map((q) => [q[0], Math.min(q[1], top - 0.6)] as const).filter((q) => q[1] - q[0] > 0.8), ...over];
+}
+// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house. `wall` is the plane and the top of the wall it stands in: a window there keeps to the part of its side before that plane, and at any height on the hand `up` (1 or -1) on which a gable climbs past the drum.
+export function lgkDrum(K: LgkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean; every?: boolean; wall?: readonly [n: number, top: number, up?: number] } = {}) {
+  const m = o.sides ?? 8, r1 = o.r1 ?? r, at = (i: number, q = 0, k = 0): LgkPt => { const f = (i + 0.5) / m * Math.PI * 2, R = r + (r1 - r) * k; return [p + Math.sin(f) * (R + q), n - Math.cos(f) * (R + q), y0 + (y1 - y0) * k]; }, wins = o.wall ? lgkTurretWins(o.wins ?? [], o.wall[1], y1) : o.wins ?? []; lgkTop(K, y1);
   for (let i = 0; i < m; i++) { const f = i / m * Math.PI * 2, h: LgkPt = [Math.sin(f), -Math.cos(f), 0], face = -h[1]; if (o.half && face < -0.3) continue; const A = at(i - 1), B = at(i), C = at(i, 0, 1), D = at(i - 1, 0, 1), col = shade(c, 0.9 + 0.12 * Math.max(0, face)); lgkQuad(K, A, B, C, D, h, col);
     if (o.hoops && face > -0.8) lgkFine(K, () => { for (let j = 1; j <= o.hoops!; j++) { const k = j / (o.hoops! + 1), e = 0.045 / (y1 - y0), q = 0.02; const P = (s: number, t: number): LgkPt => { const v = at(s, q, t); return v; }; lgkQuad(K, P(i - 1, k - e), P(i, k - e), P(i, k + e), P(i - 1, k + e), h, 0x4a3a30); } });
-    for (const [u, v] of o.wins ?? []) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33); lgkPane(K, G, 0, { a: L / 2 - w, z: L / 2 + w, u, v, k: "w" }, o.trim, face < 0.9); } }
+    for (const [u, v] of wins) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33), dn = (B[1] - A[1]) / L, cut = o.wall && (u < o.wall[1] || h[0] * (o.wall[2] ?? 0) > 0.1) && Math.abs(dn) > 0.1 ? (o.wall[0] - 0.05 - A[1]) / dn : dn > 0 ? L : 0, t0 = dn < 0 ? Math.max(0, cut) : 0, t1 = dn > 0 ? Math.min(L, cut) : L, m = (t0 + t1) / 2; if (t1 - t0 > 2 * w + 0.24) lgkPane(K, G, 0, { a: m - w, z: m + w, u, v, k: "w" }, o.trim, face < 0.9); } }
 }
 // Its roof: a cone or, with `bell`, one that flares at the foot, with a dark underside and a spike.
 export function lgkCone(K: LgkKit, p: number, n: number, r: number, y: number, h: number, c: number, o: { sides?: number; bell?: boolean; spike?: number; under?: boolean } = {}) {
@@ -348,14 +381,16 @@ export function lgkPeak(K: LgkKit, o: LgkPeakSpec) {
   const L: LgkPt[] = clip ? [[a, f, ya], cl, top, back, [a, n1, ya]] : [[a, f, ya], top, back, [a, n1, ya]], R: LgkPt[] = clip ? [[z, f, yz], cr, top, back, [z, n1, yz]] : [[z, f, yz], top, back, [z, n1, yz]], only = clip ? [0, 3, 4] : [0, 2, 3];
   lgkSheet(K, L, hl, th, shade(c, 1.03), { edge: only, near: near.slice(0, 1), fascia: edge, glow: o.glow }); lgkSheet(K, R, hr, th, shade(c, 0.95), { edge: only, near: near.slice(0, 1), fascia: edge, glow: o.glow }); if (clip) lgkSheet(K, [cl, cr, top], [0, -1, 1], th, shade(c, 1.1), { edge: [0], fascia: edge });
   if (n) lgkFine(K, () => { for (const [q, s, h, v] of [[a, 1, hl, ya], [z, -1, hr, yz]] as const) for (let i = 1; i < n; i++) { const u = i / n, Y = v + (y + rise - v) * u, x = q + (m - q) * u, w = 0.05, sl = s > 0 ? s0 : s1, l = clip && Y > yc ? f + (Y - yc) * 0.75 : f + (g - f) * u; lgkQuad(K, [x, l, Y + th + 0.02], [x + s * w, l, Y + w * sl + th + 0.02], [x + s * w, n1, Y + w * sl + th + 0.02], [x, n1, Y + th + 0.02], h, shade(c, 0.76)); } });
+  // (Its eaves over a party side reach down behind the wall under them, as a roof's do.)
+  for (const [x, v, k, e] of [[a, ya, "l", 0], [z, yz, "r", 1]] as const) { const off = e ? K.w - x : x; if (K.ends[e] !== "street" && off > 0.004 && off < 0.12) { const u = lgkFoot(K, k, x, Math.max(f, 0.06), n1, Math.min(y, v), o.end ?? K.wall, 0.12, off); if (u < v) lgkFine(K, () => lgkQuad(K, [x, Math.max(f, 0.06), u], [x, n1, u], [x, n1, v], [x, Math.max(f, 0.06), v], [e ? 1 : -1, 0, 0], shade(edge, 0.96))); } }
   if (o.end === null) return; const end = o.end ?? K.wall, w0 = m - (y + rise - yc) / s0, w1 = m + (y + rise - yc) / s1, at = n0 + lgkInset(K, "f", n0, p0, p1, y, yc), ahead = at < (o.glass ? 0.08 : -0.01), e0 = ahead ? lgkLo(K, p0, 0) : p0, e1 = ahead ? lgkHi(K, p1, 0) : p1, P: LgkPt[] = clip ? [[e0, at, y], [e1, at, y], [w1, at, yc], [w0, at, yc]] : [[e0, at, y], [e1, at, y], [m, at, y + rise]], front: LgkPt = [0, -1, 0];
   // (Between a clipped gable's wall and the small hip that leans back over it, the wall goes on up to the hip's underside.)
   if (clip) { const yt = Math.min(y + rise - 0.02, yc + (at - f) / 0.75), u = (yt - yc) / (y + rise - yc); if (yt - yc > 0.03) lgkQuad(K, [w0, at, yc], [w1, at, yc], [w1 + (m - w1) * u, at, yt], [w0 + (m - w0) * u, at, yt], front, end); }
   if (o.glass) lgkGlass(K, P, front, { bars: o.glass, cross: 0.36 }); else {
-    for (let i = 1; i + 1 < P.length; i++) lgkTri(K, P[0], P[i], P[i + 1], front, end);
+    lgkLip(K, "f", at, e0, e1, y); for (let i = 1; i + 1 < P.length; i++) lgkTri(K, P[0], P[i], P[i + 1], front, end);
     const over = (t: number) => Math.min(yc, t < m ? y + (t - p0) * s0 : y + (p1 - t) * s1); lgkClad(K, K.F, p0, p1, y, yc, -at, end, o.k ?? K.skin, o.wins ?? [], over, (v) => [p0 + (v - y) / s0 + 0.05, p1 - (v - y) / s1 - 0.05]); for (const h of o.wins ?? []) lgkPane(K, K.F, -at, h);
   }
-  if (o.back !== false) { const nb = o.n1 + lgkInset(K, "b", o.n1, p0, p1, y, y + rise); lgkTri(K, [p0, nb, y], [p1, nb, y], [m, nb, y + rise], [0, 1, 0], shade(end, 0.93)); }
+  if (o.back !== false) { const nb = Math.min(o.n1 + lgkInset(K, "b", o.n1, p0, p1, y, y + rise), n1 - 0.036), off = K.d - nb, u = nb === o.n1 && !(off > 0.004 && off < 0.5) ? y : lgkFoot(K, "b", nb, p0, p1, y, end, 0.25, off < 0.09 ? off : 0); if (u < y) lgkQuad(K, [p0, nb, u], [p1, nb, u], [p1, nb, y], [p0, nb, y], [0, 1, 0], shade(end, 0.93)); else lgkLip(K, "b", nb, p0, p1, y); lgkTri(K, [p0, nb, y], [p1, nb, y], [m, nb, y + rise], [0, 1, 0], shade(end, 0.93)); }
 }
 // A steep lid over R: a hip that flares at its foot (`bell`), `rise` tall, stopped at the share `cut` of the way in to its ridge, with an iron spike or a crest on it. Returns its top's rectangle.
 export function lgkLid(K: LgkKit, R: LgkQuadR, y: number, rise: number, e: number, o: { c?: number; edge?: number; cut?: number; bell?: boolean; spike?: number; crest?: boolean } = {}): LgkQuadR {
@@ -366,9 +401,9 @@ export function lgkLid(K: LgkKit, R: LgkQuadR, y: number, rise: number, e: numbe
 }
 // A flared gable's line for lgkRoof: its foot runs out nearly level and its upper part is steep.
 export const lgkFlare = (a: number, z: number, y: number, rise: number, at = 0.5): LgkLine => { const m = a + (z - a) * at; return [[a, y], [a + (m - a) * 0.34, y + rise * 0.2], [m, y + rise], [z - (z - m) * 0.34, y + rise * 0.2], [z, y]]; };
-// A small house on a ridge that lets the steam out: louvres that glow under its own gable. It lies along the street (`P`) or along the depth (`N`).
+// A small house on a ridge that lets the steam out: louvres that glow under its own gable. It lies along the street (`P`) or along the depth (`N`), and its walls run on under y to meet the slopes.
 export function lgkVent(K: LgkKit, ax: "N" | "P", x: number, l0: number, l1: number, y: number, w: number, h: number, c = K.wood) {
-  const [p0, p1, n0, n1] = ax === "P" ? [l0, l1, x - w / 2, x + w / 2] : [x - w / 2, x + w / 2, l0, l1]; lgkBox(K, p0, p1, n0, n1, y, y + h, c, "fblr"); const m = sbRound((p1 - p0) / 1.4, 1, 8);
+  const [p0, p1, n0, n1] = ax === "P" ? [l0, l1, x - w / 2, x + w / 2] : [x - w / 2, x + w / 2, l0, l1]; lgkBox(K, p0, p1, n0, n1, y - w * 0.8, y + h, c, "fblr"); const m = sbRound((p1 - p0) / 1.4, 1, 8);
   lgkFine(K, () => { for (let i = 0; i < m; i++) { const q0 = p0 + (p1 - p0) * i / m + 0.1, q1 = p0 + (p1 - p0) * (i + 1) / m - 0.1; K.s.aux.set(0, 0, LGK_GLOW); sbQ(K.F, q0, q1, -n0 + 0.016, y + h * 0.42, y + h * 0.88, LGK_AMBER, LGK_GLOW); K.s.aux.set(0, 0, -1); sbQ(K.F, q0, q1, -n0 + 0.032, y + h * 0.6, y + h * 0.68, shade(c, 0.7)); } });
   if (ax === "P") lgkRoof(K, "P", lgkGable(n0, n1, y + h, w * 0.42), p0, p1, { e0: 0.3, e1: 0.3, fo: 0.25, bo: 0.25, th: 0.12, end: c, k: "plain", lines: "none" }); else lgkRoof(K, "N", lgkGable(p0, p1, y + h, w * 0.42), n0, n1, { e0: 0.3, e1: 0.3, fo: 0.25, bo: 0.2, th: 0.12, end: c, k: "plain", lines: "none" });
 }

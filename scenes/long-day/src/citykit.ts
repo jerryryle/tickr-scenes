@@ -4,6 +4,7 @@ import { pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { place } from "./contents.ts";
+import type { Recipe } from "./contents.ts";
 import type { Quad } from "./geom.ts";
 import type { DoorWay } from "./doorway.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
@@ -305,8 +306,15 @@ export const standBox = (L: StandLayout) => L.stand !== "container" ? { a0: 23.2
 // sign (no tree under it), in frontage `a` of block (bx, bz)'s side `side`.
 // `clear`: a stretch kept free of street trees and lights; `free`: of the bins and hydrants too
 // (where the truck's crew walks to a stand's counter).
-export interface Frontage { side: number; drive: [number, number] | null; sign: number | null; clear?: [number, number]; free?: boolean }
+export interface Frontage { side: number; drive: [number, number] | null; sign: number | null; clear?: [number, number]; free?: boolean; door?: [number, number] }   // (`door`: the width of its facility's own door)
 export const BLADE_A = 31.5;
+// Where each of a block's four blade signs hangs along its own side: where the city file puts it
+// (its bladeSigns recipe's `along`, set by tools/clearsigns.ts), or BLADE_A. It is null on a side the
+// file hangs none on (false there), as one whose whole front stands under a canopy.
+export function bladeAlong(r: Recipe | undefined, side: number): number | null {
+  const a = (r?.along as (number | null | false)[] | undefined)?.[side];
+  return a === false ? null : a ?? BLADE_A;
+}
 // The block side whose frontage ends at the corner where side i's begins. A dock's bay is near
 // that corner, and the side view of a truck working there looks back across it, so that side
 // keeps most of its length free of street trees and lights.
@@ -330,18 +338,19 @@ export function streetFrontage(plan: CityPlan, bx: number, bz: number, side: num
     const [d0, d1] = interchangeDrive(plan), drive: [number, number] = [d0 - off, d1 - off];
     return { side, drive: along && drive[1] > 0 && drive[0] < G.faceLen(f) ? drive : null, sign: null };
   }
-  if (L.kind === "kerb" && hasSign(facilityAt(plan, bx, bz))) return { side, drive: null, sign: BLADE_A };
+  const blade = bladeAlong(plan.contents?.blocks.get(blk.id)?.find((r) => r.k === "bladeSigns"), side);
+  if (L.kind === "kerb" && hasSign(facilityAt(plan, bx, bz))) return { side, drive: null, sign: blade };
   // (On the stand's own side, its sign moves along with it, as its clear stretch does: else, on an
   // anchored block, the post could stand in the stand's way.)
-  if (L.kind === "stand") { const b = standBox(L); return { side, drive: null, sign: L.side === side ? BLADE_A + dl : BLADE_A, clear: L.side === side ? mv([b.a0 - 1, b.a1 + 0.5]) : undefined, free: L.side === side }; }
+  if (L.kind === "stand") { const b = standBox(L); return { side, drive: null, sign: L.side === side && blade !== null ? blade + dl : blade, clear: L.side === side ? mv([b.a0 - 1, b.a1 + 0.5]) : undefined, free: L.side === side }; }
   return { side, drive: null, sign: null };
 }
 // Where a block side's blade sign hangs (its frontage a), or null: as buildStreet draws it.
 export function bladeSignA(plan: CityPlan, bx: number, bz: number, side: number): number | null { return streetFrontage(plan, bx, bz, side).sign; }
 
-// A double-sided blade sign over the sidewalk, hung from a post at the back of it.
-export function bladeSign(s: Batch, side: number, quads: Quad[], uv: ReturnType<SignAtlas["uv"]>) {
-  const a = BLADE_A, d = FRONT_NODE[side][2], [fx, fz] = FWD[d];
+// A double-sided blade sign over the sidewalk at `a` along side `side`, hung from a post at the back of it.
+export function bladeSign(s: Batch, side: number, a: number, quads: Quad[], uv: ReturnType<SignAtlas["uv"]>) {
+  const d = FRONT_NODE[side][2], [fx, fz] = FWD[d];
   const y0 = CURB_H + 4.15, y1 = y0 + 0.4;
   fspan(s, side, a - 0.07, a + 0.07, CURB_H, y1 + 0.25, -0.32, -0.18, C.pole);
   { const [px, pz] = frontPt(side, a, -0.25); pavementObstacle(px, pz, 0.12); }

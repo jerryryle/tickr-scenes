@@ -5,6 +5,7 @@
 // A building stands in its grid block's frame (docs/positions.md, "Block sides and the face frame"): on
 // block side `side`, from a0 to a1 along it, its front wall `n0` in from the back of the pavement and its back
 // wall at n0 + d. citykit.ts frontRect, fspan and shapes.ts frontPt draw in that frame.
+import { frontPt } from "./shapes.ts";
 import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { Recipe } from "./contents.ts";
@@ -141,12 +142,17 @@ export interface BuildingType {
 // (Every city's types share these names, so a name used twice would draw one city's buildings as another's.)
 function sbAllTypes(tables: Record<string, BuildingType>[]) {
   const all: Record<string, BuildingType> = {};
-  for (const [name, T] of tables.flatMap((t) => Object.entries(t))) { if (all[name]) throw new Error(`two building types are called ${name}`); all[name] = T; }
+  for (const [name, T] of tables.flatMap((t) => Object.entries(t))) { if (all[name]) throw new Error(`two building types are called ${name}`); all[name] = { ...T, draw: (b, g, s, rnd) => { const m = s.mark(); T.draw(b, g, s, rnd); s.closeSeams(m); } }; }
   return all;
 }
 export const BUILDING_TYPES = sbAllTypes([HOUSE_TYPES, SHOP_TYPES, BLOCK_TYPES, MILLHOUSE_TYPES, MILLTOWN_TYPES, METROHOUSE_TYPES, AVENUE_TYPES, METROTOWER_TYPES, LANTERN_TYPES, UPTOWN_TYPES, RAILROW_TYPES, TERMINAL_TYPES, FREIGHT_TYPES, DECOHOUSE_TYPES, DECOSHOP_TYPES, DECOTOWER_TYPES, GARDENHOUSE_TYPES, GARDENSHOP_TYPES, GARDENTOWER_TYPES, OASISHOUSE_TYPES, OASISSHOP_TYPES, OASISTOWER_TYPES, EARTHHOUSE_TYPES, EARTHSHOP_TYPES, EARTHTOWER_TYPES, ROADHOUSE_TYPES, ROADSHOP_TYPES, ROADTOWER_TYPES, ROCKHOUSE_TYPES, ROCKSHOP_TYPES, ROCKTOWER_TYPES, SILVERHOUSE_TYPES, SILVERSHOP_TYPES, SILVERTOWER_TYPES, CLAYHOUSE_TYPES, CLAYSHOP_TYPES, CLAYTOWER_TYPES, FORGEHOUSE_TYPES, FORGESHOP_TYPES, FORGETOWER_TYPES, SPINDLEHOUSE_TYPES, SPINDLESHOP_TYPES, SPINDLETOWER_TYPES, GIRDERHOUSE_TYPES, GIRDERSHOP_TYPES, GIRDERTOWER_TYPES, SHINGLEHOUSE_TYPES, SHINGLESHOP_TYPES, SHINGLETOWER_TYPES, HARVESTHOUSE_TYPES, HARVESTSHOP_TYPES, HARVESTTOWER_TYPES, CABLEHOUSE_TYPES, CABLESHOP_TYPES, CABLETOWER_TYPES, WHITEHOUSE_TYPES, WHITESHOP_TYPES, WHITETOWER_TYPES, LOGHOUSE_TYPES, LOGSHOP_TYPES, LOGTOWER_TYPES, COLLEGEHOUSE_TYPES, COLLEGESHOP_TYPES, COLLEGETOWER_TYPES, GREYBOARDHOUSE_TYPES, GREYBOARDSHOP_TYPES, GREYBOARDTOWER_TYPES, SPACEAGEHOUSE_TYPES, SPACEAGESHOP_TYPES, SPACEAGETOWER_TYPES, ALPINEHOUSE_TYPES, ALPINESHOP_TYPES, ALPINETOWER_TYPES, WILLOWHOUSE_TYPES, WILLOWSHOP_TYPES, WILLOWTOWER_TYPES, CHERRYHOUSE_TYPES, CHERRYSHOP_TYPES, CHERRYTOWER_TYPES, MOSSHOUSE_TYPES, MOSSSHOP_TYPES, MOSSTOWER_TYPES, BOXTOWNHOUSE_TYPES, BOXTOWNSHOP_TYPES, BOXTOWNTOWER_TYPES, HARBORHOUSE_TYPES, HARBORSHOP_TYPES, HARBORTOWER_TYPES]);
 
-DRAW.bldg = (R: Recipe, g, s, rnd) => {
-  const b = { shop: 0, done: [], ...R } as unknown as Building;
+// Draws a building of the contents file. The drawers mark what faces the yard as fine, but the back of a gable
+// or a cupola shows over the roofs from afar, so its larger faces are drawn at every distance.
+const SB_BACK = 0.6;   // m
+export const drawBuilding: BuildingDrawer = (R, g, s, rnd) => {
+  const b = { ...R, shop: R.shop ?? 0, done: R.done ?? [] }, m = s.mark(), O = frontPt(b.side, 0, 0), N = frontPt(b.side, 0, 1);
   BUILDING_TYPES[b.type].draw(b, g, s, rnd);
+  s.coarseToward(m, N[0] - O[0], N[1] - O[1], SB_BACK);
 };
+DRAW.bldg = (R: Recipe, g, s, rnd) => drawBuilding(R as unknown as Building, g, s, rnd);

@@ -169,11 +169,13 @@ function uwFascia(F: SbFace, y0: number, y1: number, c: number) { const m = F.s.
 function uwShell(K: UwKit, y1: number, top: number, c: number, rec: number, up: number, win: number) {
   sbGround(K.b, K.s, K.R, SB_G, y1, c, K.fr, rec + 0.06, win); if (top > y1 + 0.1) sbBody(K.b, K.s, K.R, y1, top, c, K.fr, up + 0.06, win, K.b.floors - 1);
 }
-// The flat roof behind a front `rec` deep, what is on it, and a storey added over it.
-function uwRoof(K: UwKit, top: number, rec: number, c: number, o: { house?: boolean; units?: number } = {}) {
+// The flat roof behind a front `rec` deep, what is on it, and a storey added over it. What is on it starts `from` metres back.
+function uwRoof(K: UwKit, top: number, rec: number, c: number, o: { house?: boolean; units?: number; tank?: boolean } = {}, from = 0) {
   const { b, s } = K, B = sbBehind(b, K.R, rec + 0.06), m = s.mark(); sbRoof(b, s, B, top, 0.5, c); s.fineFrom(m + 6);
-  const T = b.done.includes("storey") ? sbAdded(b, s, K.R, top) : { R: B, y: top }; sbRoofTop(b, s, T.R, T.y, K.rnd, { units: 1, tank: true, ...o, house: o.house && !b.done.includes("storey") });
+  const T = b.done.includes("storey") ? sbAdded(b, s, K.R, top) : { R: B, y: top }; sbRoofTop(b, s, { ...T.R, n0: Math.max(T.R.n0, K.R.n0 + from) }, T.y, K.rnd, { units: 1, tank: true, ...o, house: o.house && !b.done.includes("storey") });
 }
+// Whether a roof has room for a works chimney: it takes the place of the stair house and the plant.
+const uwOpen = (b: Building) => !b.done.includes("storey") && !b.done.includes("solar");
 // A works chimney standing `h` over a roof at y, near the back.
 function uwStack(K: UwKit, y: number, h: number, u: number, c: number) {
   const F = sbFace(K.b, K.s, K.R, 0), [x, z] = sbPt(F, 1.4 + (K.w - 2.8) * u, -Math.min(K.b.d - 1.5, 9)); K.s.tubeSeg(x, y + h / 2, z, 0.72, h, c, 7); K.s.cyl(x, y + h + 0.2, z, 0.95, 0.5, shade(c, 0.82), 7);
@@ -249,7 +251,7 @@ const uwWorkshop: SbDraw = (b, _g, s, rnd) => {
     if (form === "laundry" && !side) { uwDisc(F, L / 2, top + ph * 0.55, 0.42, 0.03, stone); uwDisc(F, L / 2, top + ph * 0.55, 0.27, 0.042, b.accent, 6); }
     if (form === "hoist" && !side) uwDisc(F, L / 2, top + ph * 0.6, 0.34, 0.03, 0x2f3c4a);
   }
-  uwRoof(K, top, rec, b.wall); if ((form === "laundry" || M(10) < 0.2) && !b.done.includes("storey")) uwStack(K, top, 5 + M(11) * 2.5, M(12), shade(b.wall, 0.85));
+  const stack = (form === "laundry" || M(10) < 0.2) && uwOpen(b); uwRoof(K, top, rec, b.wall, stack ? { units: 0, tank: false } : {}); if (stack) uwStack(K, top, 5 + M(11) * 2.5, M(12), shade(b.wall, 0.85));
 };
 
 // ---- clothing and piano works ------------------------------------------------------------------------------
@@ -290,7 +292,7 @@ const uwClothworks: SbDraw = (b, _g, s, rnd) => {
       else { sbBlock(b, s, H.a0, H.a1, H.n0, H.n1, yt, yt + 0.35, stone); const [x, zz] = sbPt(G, m, -1.6); s.cyl(x, yt + 1.7, zz, Math.min(1.3, tw * 0.42), 2.4, 0x7d6248, 9); s.cone(x, yt + 3.35, zz, Math.min(1.45, tw * 0.46), 0.9, UW_SLATE, 9); }
     }
   }
-  uwRoof(K, top, rec, b.wall, { house: form !== "tower" }); if (M(16) < 0.4) uwStack(K, top, 7 + M(17) * 3, right ? 0.2 : 0.8, dark);
+  const stack = M(16) < 0.4 && uwOpen(b); uwRoof(K, top, rec, b.wall, stack ? { units: 0, tank: false } : { house: form !== "tower" }, form === "tower" ? 3.6 : 0); if (stack) uwStack(K, top, 7 + M(17) * 3, right ? 0.2 : 0.8, dark);
 };
 
 // ---- works made into homes -----------------------------------------------------------------------------------
@@ -381,7 +383,8 @@ const uwStoopshop: SbDraw = (b, _g, s, rnd) => {
     for (let i = 0; i < 2; i++) { const t = L * (0.28 + 0.44 * i); sbQ(F, t - 0.6, t + 0.6, -0.06, y + 0.25, y + 1.85, cor); sbPic(F, t - 0.42, t + 0.42, -0.04, y + 0.35, y + 1.75, SB_SASH, 0xffffff, K.cell + i); for (const k of [-1, 1]) { sbWall(F, t + k * 0.6, -inn, t + k * 0.6, -0.06, k, 0, y + 0.25, y + 1.85, shade(cor, 0.85)); sbSlope(F, [t + k * 0.72, 0, y + 1.8], [t, 0, y + 2.35], [t, -inn, y + 2.35], [t + k * 0.72, -inn, y + 1.8], [k, 0, 1], shade(slate, 0.85)); } sbTri(F, [t - 0.6, -0.06, y + 1.85], [t + 0.6, -0.06, y + 1.85], [t, -0.06, y + 2.3], [0, 1, 0], cor); }
     sbRoof(b, s, T, y + h, 0, b.wall); sbRoofTop(b, s, T, y + h, rnd, { units: 0 });
   } else { const m = s.mark(); sbRoof(b, s, R, top, 0.4, b.wall); s.fineFrom(m + 6); const T = b.done.includes("storey") ? sbAdded(b, s, R, top) : { R, y: top }; sbRoofTop(b, s, T.R, T.y, rnd, { units: 1 }); }
-  const cs = M(17) < 0.5 ? R.a0 + 0.06 : R.a1 - 0.96; const mc = s.mark(); sbBlock(b, s, cs, cs + 0.9, R.n0 + 3.2, R.n0 + 4.2, top, top + (mansard ? 2.6 : 1.9), shade(b.wall, 0.75)); s.fineFrom(mc);
+  // The chimney stands at one end. A mansard slopes away over a street, so there it takes the other end.
+  const left = mansard && b.flank[0] === "street" ? false : mansard && b.flank[1] === "street" ? true : M(17) < 0.5, cs = left ? R.a0 + 0.06 : R.a1 - 0.96; const mc = s.mark(); const cn = R.n0 + (b.done.includes("storey") ? 0.95 : 3.2); sbBlock(b, s, cs, cs + 0.9, cn, cn + 1, top, top + (mansard ? 2.6 : 1.9), shade(b.wall, 0.75)); s.fineFrom(mc);
 };
 
 // ---- avenue apartment houses -----------------------------------------------------------------------------------
@@ -499,8 +502,8 @@ const uwCivichall: SbDraw = (b, _g, s, rnd) => {
       const n = side ? sbRound(L / 3, 2, 6) : (sbRound(L / 3, 3, 5) | 1), p = L / n, h = Math.min(0.95, p * 0.33), yt = top - 0.75;
       const l = Array.from({ length: n }, (_, i): UwHole => ({ t0: p * (i + 0.5) - h, t1: p * (i + 0.5) + h, y0: y1 + 0.75, y1: yt, rise: h, crop: SB_CASE, cell: K.cell + i })); uwHoles(F, 0, L, y1, top, l, c, b.mat, rec, 6); for (const o of l) uwRing(F, (o.t0 + o.t1) / 2, yt - h, h, h, 0.28, 0.025, stone, 6);
       const m = s.mark(); for (const o of l) { sbQ(F, o.t0 - 0.28, o.t0, 0.025, y1 + 0.75, yt - h, stone); sbQ(F, o.t1, o.t1 + 0.28, 0.025, y1 + 0.75, yt - h, stone); sbQ(F, (o.t0 + o.t1) / 2 - 0.14, (o.t0 + o.t1) / 2 + 0.14, 0.04, yt - 0.03, yt + 0.42, shade(stone, 1.05)); } if (up > 1) for (const o of l) sbQ(F, o.t0, o.t1, -rec + 0.03, y1 + fh - 0.3, y1 + fh + 0.5, shade(stone, 0.8)); uwTop(F, m); uwEnds(F, SB_G, top, rec, c);
-      avCornice(F, top + 0.4, 0.7, 0.7, stone); if (M(4) >= 0.65) continue; if (M(4) < 0.35) uwCrest(F, uwLine(side ? "flat" : "raised", 0.015, L - 0.015, top + 0.4, side ? 1.6 : 1.5), top + 0.4, stone, stone, 0.42);
-      else { uwBar(F, 0, L, top, top + 0.62, 0, stone, -0.3, "fetk"); uwBar(F, 0, L, top + 1.2, top + 1.38, 0.05, stone, -0.3, "fetuk"); const m = s.mark(), k = sbRound(L / 0.8, 8, 16); for (let i = 0; i <= k; i++) sbQ(F, 0.05 + (L - 0.3) * i / k, 0.25 + (L - 0.3) * i / k, -0.08, top + 0.62, top + 1.2, stone); uwTop(F, m); }
+      avCornice(F, top + 0.4, 0.7, 0.7, stone); if (M(4) >= 0.65) continue; avLid(F, top + 0.01, rec, c); if (M(4) < 0.35) uwCrest(F, uwLine(side ? "flat" : "raised", 0.015, L - 0.015, top + 0.4, side ? 1.6 : 1.5), top + 0.4, stone, stone, 0.42);
+      else { uwBar(F, 0, L, top, top + 0.62, 0, stone, -0.3, "fetk"); uwBar(F, 0, L, top + 1.2, top + 1.38, 0.05, stone, -0.3, "fetuk"); const m = s.mark(), k = sbRound(L / 0.8, 8, 16); for (let i = 0; i <= k; i++) { const t = 0.05 + (L - 0.3) * i / k; sbQ(F, t, t + 0.2, -0.08, top + 0.62, top + 1.2, stone); sbWall(F, t, -0.08, t + 0.2, -0.08, 0, -1, top + 0.62, top + 1.2, shade(stone, 0.85)); } uwTop(F, m); }   // (Its posts show from behind too, under their rail.)
     } else if (hall) {
       const hw = side ? 0 : Math.min(L * 0.3, 3.6), a = mid - hw, z = mid + hw, r = hw - 0.75, yt = top + 0.55;
       if (side) uwSkin(F, 0, L, y1, top, 0, c, b.mat); else for (const [p, u] of [[0, a], [z, L]]) uwSkin(F, p, u, y1, top, 0, c, b.mat);
@@ -525,7 +528,7 @@ const uwCivichall: SbDraw = (b, _g, s, rnd) => {
   if (form === "library" && M(4) >= 0.65) { const h = 2 + M(8) * 1.2, T = sbBehind(b, R, 0.1); sbBody(b, s, T, top, top + 0.4, c, []); sbHip(b, s, T, top + 0.4, h, M(9) < 0.5 ? UW_COPPER : lerpColor(b.roof, UW_SLATE, 0.4), 0.6); }
   else if (form === "school") {
     const h = 2.6 + M(8), B = { ...R, n0: R.n0 + 0.1 }, y = top + 0.3, slate = lerpColor(b.roof, UW_SLATE, 0.5); sbBody(b, s, B, top, y, c, []); sbHip(b, s, B, y, h, slate, 0.42); if (b.d > 0) { const F = sbFace(b, s, R, 0), [x, z] = sbPt(F, w / 2, -b.d / 2), t = y + h; s.box(x, t + 0.5, z, 1.5, 1.1, 1.5, stone); s.tubeSeg(x, t + 1.7, z, 0.6, 1.4, lerpColor(stone, 0x2c3b52, 0.45), 8); s.cone(x, t + 3, z, 0.9, 1.3, UW_COPPER, 8); }
-  } else uwRoof(K, top, rec, c);
+  } else uwRoof(K, top, rec, c, {}, hall ? 5 : 0);
 };
 
 // ---- infill of our own time ----------------------------------------------------------------------------------------
@@ -593,8 +596,8 @@ const uwGaragerow: SbDraw = (b, _g, s, rnd) => {
     const o = Mi(10, 3), up = shape === "ends" || shape === "scoop" ? 0.2 : 0.52, y = top + h * up; if (o === 0 && up > 0.5) { uwDisc(F, L / 2, y, 0.55, 0.026, band); uwDisc(F, L / 2, y, 0.38, 0.04, b.accent, 8); } else if (o === 1 || up < 0.5) { sbQ(F, L * 0.3, L * 0.7, 0.026, top + 0.12, top + 0.12 + h * 0.36 * (up > 0.5 ? 1.3 : 0.5), band); sbQ(F, L * 0.3 + 0.12, L * 0.7 - 0.12, 0.038, top + 0.22, top + h * 0.36 * (up > 0.5 ? 1.3 : 0.5), dark); }
     if (o === 2 || form === "motor") for (const t of [0.03, L - 0.615]) { uwBar(F, t, t + 0.585, y1 - (two ? -0.12 : 1), top + h * 0.5 + 0.5, 0.16, b.wall, -0.4, "fet"); uwBar(F, t, t + 0.585, top + h * 0.5 + 0.5, top + h * 0.5 + 0.75, 0.22, band, -0.45); avBack(F, top, top + h * 0.5 + 0.75, shade(b.wall, 0.8), -0.45, t, t + 0.585); }
   }
-  uwRoof(K, top, rec, b.wall);
-  if (form !== "stable" && b.d > 9 && !b.done.includes("storey") && !b.done.includes("deck")) { const F = sbFace(b, s, R, 0), a = w * 0.25, z = w * 0.75, n0 = -4.5, n1 = -b.d + 2, y = top, m = (a + z) / 2, P = s.mark(); for (const [t, k] of [[a, -1], [z, 1]]) sbSlope(F, [t, n0, y + 0.3], [t, n1, y + 0.3], [m, n1, y + 1.5], [m, n0, y + 1.5], [k, 0, 1], 0x8fb0bd); sbTri(F, [a, n0, y + 0.3], [z, n0, y + 0.3], [m, n0, y + 1.5], [0, 1, 0], 0x5a6166); sbTri(F, [a, n1, y + 0.3], [z, n1, y + 0.3], [m, n1, y + 1.5], [0, -1, 0], 0x5a6166); sbQ(F, a, z, n0, y, y + 0.3, 0x5a6166); sbWall(F, a, n1, z, n1, 0, -1, y, y + 0.3, 0x5a6166); for (const [t, k] of [[a, -1], [z, 1]]) sbWall(F, t, n0, t, n1, k, 0, y, y + 0.3, 0x5a6166); s.fineFrom(P); }   // a skylight
+  const sky = form !== "stable" && b.d > 9 && uwOpen(b) && !b.done.includes("deck"); uwRoof(K, top, rec, b.wall, sky ? { units: 0 } : {});
+  if (sky) { const F = sbFace(b, s, R, 0), a = w * 0.25, z = w * 0.75, n0 = -4.5, n1 = -b.d + 2, y = top, m = (a + z) / 2, P = s.mark(); for (const [t, k] of [[a, -1], [z, 1]]) sbSlope(F, [t, n0, y + 0.3], [t, n1, y + 0.3], [m, n1, y + 1.5], [m, n0, y + 1.5], [k, 0, 1], 0x8fb0bd); sbTri(F, [a, n0, y + 0.3], [z, n0, y + 0.3], [m, n0, y + 1.5], [0, 1, 0], 0x5a6166); sbTri(F, [a, n1, y + 0.3], [z, n1, y + 0.3], [m, n1, y + 1.5], [0, -1, 0], 0x5a6166); sbQ(F, a, z, n0, y, y + 0.3, 0x5a6166); sbWall(F, a, n1, z, n1, 0, -1, y, y + 0.3, 0x5a6166); for (const [t, k] of [[a, -1], [z, 1]]) sbWall(F, t, n0, t, n1, k, 0, y, y + 0.3, 0x5a6166); s.fineFrom(P); }   // a skylight
 };
 
 const UW_WORK_DOORS = [{ e: [ENTRY.flush, 6], w: 3 }, { e: [ENTRY.flush, 0], w: 3 }, { e: [ENTRY.flush, 2], w: 2 }, { e: [ENTRY.stoop, 0, 1, 0.35], w: 1 }, { e: [ENTRY.recess, 2, 1, 0.8], w: 1 }];

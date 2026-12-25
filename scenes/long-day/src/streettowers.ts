@@ -24,7 +24,7 @@ const MT_LEAF = 0x4d7a40, MT_COPPER = 0x5f8f7c, MT_SLATE = 0x474c56, MT_BRONZE =
 // windows on some.
 function mtParty(b: Building, F: SbFace, y0: number, n: number, fh: number, c: number, mat: Material) {
   const { M } = sbModel(b), old = b.year < 1946, col = old && mat !== "brick" ? lerpColor(c, 0x8d6a55, 0.55) : shade(c, 0.9);
-  sbSkin(F, y0, y0 + n * fh, col, old ? "brick" : mat, -0.025);
+  sbSkin(F, y0 < SB_G + 7 ? y0 - 0.1 : y0, y0 + n * fh, col, old ? "brick" : mat, -0.025);   // (on the ground floor it starts under that wall's top)
   if (n > 2 && M(60 + F.which) < 0.6) { const t = F.L * (0.25 + 0.5 * M(62 + F.which)); sbStrip(F, t - 0.7, t + 0.7, -0.005, y0, fh, n, old ? FACADE.BRICK : FACADE.PUNCHED, 36, 92, col, F.which * 5); }
 }
 // `n` storeys over R from y0: the solid box, `skin` on each face with windows and a party wall on the others. It returns its top.
@@ -131,6 +131,7 @@ export const mtZiggurat: SbDraw = (b, _g, s, rnd) => {
   } else {   // two shoulders and a court
     const c = w * (0.29 + 0.05 * M(12)), deep = d * 0.46;
     for (const k of [0, 1]) { const W: SbRect = { ...R, ...(k ? { a0: R.a1 - c } : { a1: R.a0 + c }), n1: R.n0 + deep }, h = k === +flip ? 0.42 : 0.3; blocks.push([W, p, at(h)], [{ ...W, n0: W.n0 + 1.7, a0: W.a0 + (k ? 1.2 : 0), a1: W.a1 - (k ? 0 : 1.2) }, at(h), at(h + 0.2)]); }
+    for (const q of [1, 2]) if (b.flank[q - 1] !== "street") sbSkin(sbFace(b, s, R, q), y1 + p * fh, y1 + at(q - 1 === +flip ? 0.42 : 0.3) * fh, b.mat !== "brick" ? lerpColor(b.wall, 0x8d6a55, 0.55) : shade(b.wall, 0.9), "brick", -0.01, deep - 0.3, deep + 0.05);   // (over the seam where a shoulder meets the back)
     blocks.push([{ ...R, n0: R.n0 + deep, n1: R.n1 - 0.8 }, p, at(0.76)], [{ a0: R.a0 + w * 0.17, a1: R.a1 - w * 0.17, n0: R.n0 + deep + 1.2, n1: R.n1 - 1.6 }, at(0.76), n]);
   }
   let P = R, top = 0;
@@ -238,7 +239,10 @@ export const mtGothicOffice: SbDraw = (b, _g, s, rnd) => {
   // (A pinnacle, its foot at y.)
   const pin = (F: SbFace, t: number, o: number, y: number, h: number, r = 0.42) => { const [x, z] = sbPt(F, t, o), c = shade(cream, 0.96); s.boxOpen(3, x, y + h * 0.2, z, r * 1.5, h * 0.4, r * 1.5, c); s.cone(x, y + h * 0.7, z, r, h * 0.6, c, 4, 0, Math.PI / 4); };
   const y = top + 0.5, F0 = sbFace(b, s, R, 0), kp = sbRound(w / 4.4, 2, 4), green = cu;
-  const dormers = (F: SbFace, k: number, y0: number, h: number, set: number) => { for (let i = 0; i < k; i++) { const t = F.L * (i + 0.5) / k, r = Math.min(1.1, F.L / k * 0.32), dn = -h * 0.42 - set; mtFacet(F, [t - r, -set, y0], [t + r, -set, y0], [t + r, -set, y0 + h * 0.55], [t - r, -set, y0 + h * 0.55], [0, 1, 0], cream); sbPic(F, t - r * 0.6, t + r * 0.6, -set + 0.02, y0 + 0.35, y0 + h * 0.5, SB_ARCHED, cream, i); sbTri(F, [t - r - 0.1, -set + 0.01, y0 + h * 0.55], [t + r + 0.1, -set + 0.01, y0 + h * 0.55], [t, -set + 0.01, y0 + h * 0.55 + r * 1.7], [0, 1, 0], cream); for (const e of [-1, 1]) { sbSlope(F, [t + e * (r + 0.1), -set, y0 + h * 0.55], [t, -set, y0 + h * 0.55 + r * 1.7], [t, dn - 1, y0 + h * 0.55 + r * 1.7], [t + e * (r + 0.1), dn - 1, y0 + h * 0.55], [e, 0, 0.6], shade(green, 0.85)); sbWall(F, t + e * r, -set, t + e * r, dn, e, 0, y0, y0 + h * 0.55, shade(cream, 0.9)); }
+  const dormers = (F: SbFace, k: number, y0: number, h: number, set: number, taken = [0, 0]) => {   // (none stands in the stretch that a turret has taken)
+    const r = Math.min(1.1, F.L / k * 0.32), m = Math.max(F.L * 0.16 + r + 0.1, F.L * 0.29 * (0.55 + r * 1.7 / h));   // (how near the hip one may stand and still end inside the roof)
+    if (k > 1) k = Math.min(k, 1 + Math.max(0, Math.floor((F.L - 2 * m) / (2 * r + 0.3))));
+    for (let i = 0; i < k; i++) { const t = k > 1 ? m + (F.L - 2 * m) * i / (k - 1) : F.L / 2, dn = -h * 0.42 - set; if (t + r + 0.2 > taken[0] && t - r - 0.2 < taken[1]) continue; mtFacet(F, [t - r, -set, y0], [t + r, -set, y0], [t + r, -set, y0 + h * 0.55], [t - r, -set, y0 + h * 0.55], [0, 1, 0], cream); sbPic(F, t - r * 0.6, t + r * 0.6, -set + 0.02, y0 + 0.35, y0 + h * 0.5, SB_ARCHED, cream, i); sbTri(F, [t - r - 0.1, -set + 0.01, y0 + h * 0.55], [t + r + 0.1, -set + 0.01, y0 + h * 0.55], [t, -set + 0.01, y0 + h * 0.55 + r * 1.7], [0, 1, 0], cream); for (const e of [-1, 1]) { sbSlope(F, [t + e * (r + 0.1), -set, y0 + h * 0.55], [t, -set, y0 + h * 0.55 + r * 1.7], [t, dn - 1, y0 + h * 0.55 + r * 1.7], [t + e * (r + 0.1), dn - 1, y0 + h * 0.55], [e, 0, 0.6], shade(green, 0.85)); sbWall(F, t + e * r, -set, t + e * r, dn, e, 0, y0, y0 + h * 0.55, shade(cream, 0.9)); }
     sbWall(F, t - r, dn, t + r, dn, 0, -1, y0, y0 + h * 0.55, shade(cream, 0.8)); sbTri(F, [t - r - 0.1, dn - 1, y0 + h * 0.55], [t + r + 0.1, dn - 1, y0 + h * 0.55], [t, dn - 1, y0 + h * 0.55 + r * 1.7], [0, -1, 0], shade(cream, 0.8)); sbFlat(F, t - r - 0.1, t + r + 0.1, dn - 1, dn, y0 + h * 0.55, shade(cream, 0.7), -1); } };
   const parapet = () => { for (const q of open) if (fr.includes(q)) { const F = sbFace(b, s, R, q), k = q ? 3 : kp; sbBar(F, 0, F.L, y, y + 0.75, 0.05, cream, -0.24, "ftb"); for (let i = 0; i <= k; i++) pin(F, Math.max(0.5, Math.min(F.L - 0.5, F.L * i / k)), -0.4, y, i % k ? 2.6 : 3.8); } };
   if (kind === 0) {   // a pierced parapet, its middle raised in a gable
@@ -246,10 +250,11 @@ export const mtGothicOffice: SbDraw = (b, _g, s, rnd) => {
     sbRoofTop(b, s, sbIn(R, 1, 0.5), y, rnd, { house: true, tank: true });
   } else if (kind === 1 || kind === 4) {   // a steep roof cut off flat, with dormers
     const h = Math.min(9, Math.min(w, d) * 0.62) * (kind === 4 ? 0.8 : 1), T = sbIn(R, 0.5, 0.35); sbFlat(F0, 0, w, -d, 0, y, b.roof); sbHip(b, s, T, y, h, green, 0.42);
-    for (const q of open) if (q !== 3) { const F = sbFace(b, s, T, q); dormers(F, q ? 2 : kp, y, h, 0.35); }
+    const right = b.flank[1] === "street" || (b.flank[0] !== "street" && b.door < (R.a0 + R.a1) / 2), tw = Math.min(5.4, w * 0.3), T2: SbRect = { a0: right ? R.a1 - tw - 0.05 : R.a0 + 0.05, a1: right ? R.a1 - 0.05 : R.a0 + tw + 0.05, n0: R.n0 + 0.02, n1: R.n0 + tw + 0.02 };
+    for (const q of open) if (q !== 3) { const F = sbFace(b, s, T, q); dormers(F, q ? 2 : kp, y, h, 0.35, kind !== 4 ? [0, 0] : q === 0 ? [T2.a0 - T.a0, T2.a1 - T.a0] : q === (right ? 2 : 1) ? [0, T2.n1 - T.n0] : [0, 0]); }
     for (const e of [0, 1]) pin(F0, e ? w - 0.6 : 0.6, -0.6, y, 3.4); const C = sbIn(T, h * 0.3 + d * 0.08, w * 0.31); sbBlock(b, s, C.a0, C.a1, C.n0, C.n1, y + h * 0.7, y + h + 0.5, shade(green, 0.8));
     if (kind === 4) {   // a turret on the corner, or at the end away from the door
-      const right = b.flank[1] === "street" || (b.flank[0] !== "street" && b.door < (R.a0 + R.a1) / 2), tw = Math.min(5.4, w * 0.3), T2: SbRect = { a0: right ? R.a1 - tw - 0.05 : R.a0 + 0.05, a1: right ? R.a1 - 0.05 : R.a0 + tw + 0.05, n0: R.n0 + 0.02, n1: R.n0 + tw + 0.02 }, th = 7.6;
+      const th = 7.6;
       sbBlock(b, s, T2.a0, T2.a1, T2.n0, T2.n1, y, y + th, stone); for (const F of mtFaces(b, s, T2)) for (const i of [0, 1]) sbPic(F, F.L * (0.14 + 0.4 * i), F.L * (0.46 + 0.4 * i), 0.03, y + 1.4, y + th - 1, SB_ARCHED, stone, i);
       sbBlock(b, s, T2.a0 - 0.01, T2.a1 + 0.01, T2.n0 - 0.2, T2.n1 + 0.2, y + th, y + th + 0.5, cream); sbHip(b, s, T2, y + th + 0.5, tw * 1.9, green); const G = sbFace(b, s, T2, 0); for (const [t, o] of [[0.45, -0.45], [tw - 0.45, -0.45], [0.45, 0.45 - tw], [tw - 0.45, 0.45 - tw]]) pin(G, t, o, y + th + 0.5, 3);
     }
@@ -405,12 +410,13 @@ export const mtTheatreTower: SbDraw = (b, _g, s, rnd) => {
   sbRoof(b, s, R, py, 0.9, shade(pod, 0.9));
   const T = mtIn(b, R, Math.min(4, 1.8 + M(6) * 2.4, d - 9.5), 1, Math.max(1.4, w * (0.05 + 0.05 * M(7)))), [tw, td] = mtSpan(T), C = sbIn(T, 1.8, 2, 0.8), form = Mi(8, 4), flip = M(9) < 0.5, F = sbFace(b, s, T, 0);
   mtTier(b, s, C, py, 1, waist, SB_DARK, b.mat, (E) => sbTiled(E, 0, E.L, 0, py, waist, 1, sbVar(FACADE.CURTAIN, 3), 0xffffff, sbRound(E.L / 4, 1), cell));
-  const posts = sbRound(tw / 6.5, 2, 6); for (let i = 0; i <= posts; i++) sbBlock(b, s, T.a0 + 0.3 + (tw - 1.5) * i / posts, T.a0 + 1.2 + (tw - 1.5) * i / posts, T.n0 + 0.9, T.n0 + 1.8, py, y2, wall);
+  const posts = sbRound(tw / 6.5, 2, 6); const past = form === 2 ? tw * (0.5 + (M(11) - 0.5) * 0.14) : flip ? tw : 0;   // (of two slabs, the one in front stands on them)
+  for (let i = 0; i <= posts; i++) if (flip ? (tw - 1.5) * i / posts + 1.2 < past + 0.01 || past === tw : (tw - 1.5) * i / posts + 0.3 > past) sbBlock(b, s, T.a0 + 0.3 + (tw - 1.5) * i / posts, T.a0 + 1.2 + (tw - 1.5) * i / posts, T.n0 + 0.9, T.n0 + 1.8, py, y2, wall);
   const under = (Q: SbRect) => { const E = sbFace(b, s, Q, 0); sbFlat(E, 0, E.L, -(Q.n1 - Q.n0), 0, y2, shade(wall, 0.8), -1); }, plant = (Q: SbRect, y: number) => { const [a, e] = mtSpan(Q); sbBlock(b, s, Q.a0 + a * 0.18, Q.a1 - a * 0.18, Q.n0 + e * 0.25, Q.n1 - e * 0.15, y, y + 3.4, shade(wall, 0.72)); };
   if (form === 0) {   // a sawtooth of angled bays, each looking up the street
-    const z = 1, B = { ...T, n0: T.n0 + z }, k = sbRound(tw / 3.7, 4, 10); under(T); sbFlat(F, 0, tw, -z, 0, y2 + 0.01, shade(wall, 0.9)); const tile = sbVar(FACADE.PUNCHED, 3);
+    const z = 1, B = { ...T, n0: T.n0 + z }, k = sbRound(tw / 3.7, 4, 10); under(B); const tile = sbVar(FACADE.PUNCHED, 3);
     mtTier(b, s, B, y2, n, fh, wall, b.mat, (E) => { if (E.which) { sbSkin(E, y2, top + 1.4, wall, "concrete"); if (E.which === 3) sbTiled(E, 0, E.L, 0.02, y2, fh, n, tile, wall, k, cell); else sbStrip(E, E.L * 0.4, E.L * 0.6, 0.02, y2, fh, n, sbVar(FACADE.OFFICE, 0), 10, 118, wall, cell); } });
-    for (let i = 0; i < k; i++) { const p = tw * i / k, q = tw * (i + 1) / k, [t0, t1] = flip ? [p, q] : [q, p]; sbWall(F, t0, -z, t1, 0, 0, 1, y2, top, wall, sbVar(FACADE.OFFICE, Mi(10, 4)), cell + i, 1, 0, n); sbWall(F, t1, 0, t1, -z, t1 - t0, 0, y2, top + 1.4, shade(wall, 1.08)); sbWall(F, t0, -z, t1, 0, 0, 1, top, top + 1.4, wall); sbTri(F, [t0, -z, top + 1.38], [t1, 0, top + 1.38], [t1, -z, top + 1.38], [0, 0, 1], b.roof); }
+    for (let i = 0; i < k; i++) { const p = tw * i / k, q = tw * (i + 1) / k, [t0, t1] = flip ? [p, q] : [q, p]; sbWall(F, t0, -z, t1, 0, 0, 1, y2, top, wall, sbVar(FACADE.OFFICE, Mi(10, 4)), cell + i, 1, 0, n); sbWall(F, t1, 0, t1, -z, t1 - t0, 0, y2, top + 1.4, shade(wall, 1.08)); sbWall(F, t0, -z, t1, 0, 0, 1, top, top + 1.4, wall); sbTri(F, [t0, -z, top + 1.38], [t1, 0, top + 1.38], [t1, -z, top + 1.38], [0, 0, 1], b.roof); sbTri(F, [t0, -z, y2], [t1, 0, y2], [t1, -z, y2], [0, 0, -1], shade(wall, 0.8)); }
     sbRoof(b, s, B, top + 1.38, 0, wall); plant(B, top + 1.38);
   } else if (form === 1) {   // ribbons round curved corners
     const r = Math.min(3, td * 0.3), P: [number, number][] = []; for (const [ct, co, a] of [[tw - r, -r, 0], [tw - r, r - td, 1], [r, r - td, 2], [r, -r, 3]]) for (let i = 0; i < 4; i++) { const e = Math.PI / 2 * (1 - a - i / 3); P.push([ct + Math.cos(e) * r, co + Math.sin(e) * r]); }

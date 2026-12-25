@@ -19,7 +19,8 @@ import { lerpColor, shade } from "./colour.ts";
 import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
-import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { seamRing } from "./streetcablehouses.ts";
+import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSeam, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 // (Tags of faces that shine after dark, facade.ts aux.z: in their own colour, and as lamplit glass.)
 const WHT_SHINE = -6, WHT_LAMP = -5;
@@ -44,6 +45,7 @@ interface WhtKit {
   R: SbRect; G: SbFace; F: SbFace;   // the lot, its front from a0, and the same front from the design's own end
   w: number; d: number; fr: number[]; cell: number; flip: boolean;
   fl: Flank[]; e: number[];          // what stands at t = 0 and at t = w, and how far a piece high up may pass each
+  stairs: number[][];                // [side, t0, t1]: where a flight of steps stands against a side of the mass being drawn, so that no window goes behind it
   mat: WhtMat; wall: number; white: number; dark: number; roof: number; base: number; two: number; dome: number; wash: number; deck: number; tiled: boolean;   // (`white`: the paint of the edges. `dark`: window frames and iron. `base`: the stone foot. `two`: the doors and shutters. `dome`: the domes' blue. `wash`: the walls in the shade of a loggia. `deck`: a terrace. `tiled`: whether its sloping roofs are of red tile)
 }
 const whtGrey = (c: number) => (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
@@ -58,7 +60,7 @@ function whtStart(b: Building, s: Batch, rnd: Rand): WhtKit {
   const mat: WhtMat = b.mat === "stone" ? "stone" : "plain", blue = (c: number) => (c & 255) > (c >> 16 & 255) + 40 && whtGrey(c) < 160, dome = blue(b.trim) ? b.trim : blue(b.accent) ? b.accent : [0x1f5fae, 0x2f86c8][Mi(97, 2)];
   const white = lerpColor(0xfffaf0, b.wall, 0.1), two = whtGrey(b.trim) < 165 ? b.trim : dome, pale = whtGrey(b.wall) > 235 && mat === "plain", wash = pale ? lerpColor(b.wall, [0xf2c890, 0x9cc8e0, 0xeca890, 0xd8ccb0][Mi(96, 4)], 0.55) : lerpColor(b.wall, 0x8a5a40, 0.14);
   return {
-    b, s, M, Mi, R, G, F: flip ? { ...G, a: R.a1, da: -1, c0: G.c1, c1: G.c0 } : G, w: R.a1 - R.a0, d: b.d - 0.04, fr: sbFronts(b), cell: Math.floor(rnd() * 40), flip, fl,
+    b, s, M, Mi, R, G, stairs: [], F: flip ? { ...G, a: R.a1, da: -1, c0: G.c1, c1: G.c0 } : G, w: R.a1 - R.a0, d: b.d - 0.04, fr: sbFronts(b), cell: Math.floor(rnd() * 40), flip, fl,
     e: fl.map((f) => (f === "street" ? SB_OVER - 0.03 : f === "gap" ? 0.08 : -0.02)), mat, wall: b.wall, white, dark: lerpColor(shade(two, 0.6), 0x2b3338, 0.4), roof: b.roof, tiled: (b.roof & 255) < 110, base: mat === "stone" ? shade(b.wall, 0.86) : lerpColor(0xc8b89c, b.wall, 0.4), two, dome, wash,
     deck: lerpColor(0xe2d6c0, b.wall, 0.25),
   };
@@ -78,6 +80,8 @@ function whtSide(K: WhtKit, A: WhtR, q: number): SbFace {
   return { ...F, a: F.a + F.da * (q === 1 ? t0 : t1), n: F.n - o1, da: 0, dn: 1, oa: q === 1 ? -F.da : F.da, on: 0, L: o1 - o0, which: K.flip ? 3 - q : q, high: room + K.e[q - 1], low: room + 0.03, c0: true, c1: false };
 }
 const whtFull = (K: WhtKit, F: SbFace) => F.which === 0 || K.fr.includes(F.which);
+// Whether t0..t1 of a face is clear of the steps against it.
+const whtClear = (K: WhtKit, F: SbFace, t0: number, t1: number) => !K.stairs.some(([k, a, z]) => k === F.which && t1 > a && t0 < z);
 // Whether a plan's end k (0 at t0, 1 at t1) stands against a neighbour.
 const whtParty = (K: WhtKit, A: WhtR, k: number) => K.fl[k] === "party" && (k ? A[1] > K.w - 0.3 : A[0] < 0.3);
 // Where a tower at the design's own end begins, or how far past w one at the other end stops: out past the wall of a street or a gap, over all that is on it, and 10 cm in from a neighbour.
@@ -253,9 +257,10 @@ function whtMass(K: WhtKit, A: WhtR, y0: number, n: number, fh: number, c: numbe
   for (const k of skins) {
     const F = whtSide(K, A, k), hid = k ? whtClamp(Math.ceil((show[k - 1]! - y0 - 0.6) / fh), 0, n) : 0;
     if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
-    if (k) whtFine(K.s, () => sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, shade(c, 0.84)));   // (the skin's end at the back, past the solid behind it)
+    if (k) whtFine(K.s, () => sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, c));   // (the skin's end at the back, past the solid behind it)
   }
-  return y;
+  for (const k of [1, 2]) if (!skins.includes(k)) sbWall(K.F, A[k - 1], A[3] - 0.06, A[k - 1], A[3], k > 1 ? 1 : -1, 0, y0, y, c);   // (the front skin's ends at a neighbour)
+  seamRing(K.F, A[0], A[1], A[2], A[3], y); return y;
 }
 // A wall with a column of windows to a bay. `n`: how many columns the front has, between `in` and `out` from its ends, or either side of a middle `gap`. `back`: the colour of what stands behind each sash
 // close by: shutters, or (`lintel`) a stone lintel and sill. `at`: the front's columns, one by one. `cut`: how much of each side, from the front back, a tower stands over. `corner`: boards or quoins down its ends. `belt`: a band between storeys. `pier`: piers of that width between bays.
@@ -273,7 +278,7 @@ const whtSash = (K: WhtKit, F: SbFace, t: number, x: number, y: number, h: numbe
 };
 const whtWalls = (K: WhtKit, W: WhtWall): WhtSkin => (F, y0, n, fh, c, seed) => {
   const L = F.L, top = y0 + n * fh, full = whtFull(K, F), front = F.which === 0, mat = W.mat ?? K.mat, w = W.win; whtCover(F, 0, L, y0, top, c, mat);
-  const cut = whtCut(K, F, W.cut), cols = full ? whtCols(L, W, front, cut) : whtCols(L, { win: w, pitch: 5 }, false, cut), p = Math.min(L, ...cols.slice(1).map((t, i) => t - cols[i])), at = W.pair && full && p > 2 * w.w + 0.9 ? cols.flatMap((t) => [t - W.pair! / 2, t + W.pair! / 2]) : cols, x = Math.min(w.w, p * 0.8);
+  const cut = whtCut(K, F, W.cut), cols = (full ? whtCols(L, W, front, cut) : whtCols(L, { win: w, pitch: 5 }, false, cut)).filter((t) => whtClear(K, F, t - w.w / 2 - 0.1, t + w.w / 2 + 0.1)), p = Math.min(L, ...cols.slice(1).map((t, i) => t - cols[i])), at = W.pair && full && p > 2 * w.w + 0.9 ? cols.flatMap((t) => [t - W.pair! / 2, t + W.pair! / 2]) : cols, x = Math.min(w.w, p * 0.8);
   at.forEach((t, i) => sbQ(F, t - x / 2, t + x / 2, 0.026, y0, top, c, w.tile, K.cell + i + seed + w.x0 / 128, (w.x1 - w.x0) / 128, 0, n));
   if (W.corner !== undefined) for (const t of [0.2, L - 0.2]) if (full || t < 1) sbQ(F, t - 0.18, t + 0.18, 0.062, y0, top, W.corner);
   if (!full) return;
@@ -324,6 +329,7 @@ function whtEdge(K: WhtKit, p: WhtPt, q: WhtPt, turn: number): SbFace {
 function whtPoly(K: WhtKit, P: WhtPt[], y0: number, n: number, fh: number, c: number, skin: WhtSkin, q: { seed?: number; lid?: number; mat?: WhtMat } = {}): number {
   const y = y0 + n * fh, turn = whtTurn(P);
   P.forEach((p, i) => { const r = P[(i + 1) % P.length]; if (Math.hypot(p[0] - r[0], p[1] - r[1]) < 0.05) return; const F = whtEdge(K, p, r, turn); if (F.which === 4) whtCover(F, 0, F.L, y0, y, c, q.mat ?? K.mat); else skin(F, y0, n, fh, c, (q.seed ?? 0) + i * 3); });
+  whtSwell(P, -0.05).forEach((p, i, Q) => { const r = Q[(i + 1) % Q.length]; if (Math.hypot(p[0] - r[0], p[1] - r[1]) < 1) return; const F = whtEdge(K, p, r, turn); sbSeam(F, 0, 0, F.L, 0, 0, 1, y, 0.03); });   // (the seam under the roof, as seamRing)
   whtDeck(K.F, P, y + 0.012, q.lid ?? K.deck); return y;
 }
 // A parapet round an outline.
@@ -356,7 +362,7 @@ const whtParasol = (K: WhtKit, t: number, o: number, y: number, r: number, c: nu
 // A wall of colour with windows of two widths scattered over it.
 const whtHoles = (K: WhtKit): WhtSkin => (F, y0, n, fh, c, seed) => {
   const L = F.L; whtCover(F, 0, L, y0, y0 + n * fh, c, K.mat); if (!whtFull(K, F) && L < 3) return; const m = sbRound(L / (whtFull(K, F) ? 3.3 : 6), 1, 6), p = L / m;
-  whtEach(n, (f) => whtEach(m, (i) => { const u = K.M(200 + seed * 3 + f * 7 + i); if (m > 1 && u < 0.24) return; const x = Math.min(u < 0.62 ? 1.1 : 2.2, p * 0.8) / 2, t = whtClamp(p * (i + 0.3 + 0.4 * K.M(300 + f * 5 + i)), x + 0.2, L - x - 0.2), a = y0 + f * fh + (u > 0.8 ? 0.35 : 0.85), z = y0 + (f + 1) * fh - 0.55; whtFine(F.s, () => sbQ(F, t - x - 0.09, t + x + 0.09, 0.026, a - 0.09, z + 0.09, K.white)); sbPic(F, t - x, t + x, 0.04, a, z, x < 0.8 ? WHT_LONE : WHT_STEEL, 0xffffff, K.cell + f * 3 + i + seed, f); }));
+  whtEach(n, (f) => whtEach(m, (i) => { const u = K.M(200 + seed * 3 + f * 7 + i); if (m > 1 && u < 0.24) return; const x = Math.min(u < 0.62 ? 1.1 : 2.2, p * 0.8) / 2, t = whtClamp(p * (i + 0.3 + 0.4 * K.M(300 + f * 5 + i)), x + 0.2, L - x - 0.2), a = y0 + f * fh + (u > 0.8 ? 0.35 : 0.85), z = y0 + (f + 1) * fh - 0.55; if (!whtClear(K, F, t - x - 0.1, t + x + 0.1)) return; whtFine(F.s, () => sbQ(F, t - x - 0.09, t + x + 0.09, 0.026, a - 0.09, z + 0.09, K.white)); sbPic(F, t - x, t + x, 0.04, a, z, x < 0.8 ? WHT_LONE : WHT_STEEL, 0xffffff, K.cell + f * 3 + i + seed, f); }));
 };
 
 // The solid of a ground floor behind its skins. The two blocks either side of a recessed entrance go from afar.
@@ -402,11 +408,11 @@ function whtGround(K: WhtKit, A: WhtGround): number {
     if (shop) { shopBay(F, 0, t0, 1); shopBay(F, t1, w, 31); whtFine(s, () => { sbWall(F, t0, -rec, t0, 0, -1, 0, SB_G, yh, dim); sbWall(F, t1, -rec, t1, 0, 1, 0, SB_G, yh, dim); }); sbQ(F, 0, w, 0, yh, y1, band); }
     else { plain(F, 0, t0); plain(F, t1, w); cols.forEach((t, i) => { if (t < k0 - 0.3 - win.w / 2 || t > k1 + 0.3 + win.w / 2) sash(F, t, i); }); }
     if (E) drawEntry(s, b, { hood: E.kind === ENTRY.flush, wall: dim, wood: K.white, stone: K.base }); else { sbQ(F, D - 0.8, D + 0.8, 0.012, SB_G, SB_G + 2.6, K.white); sbPic(F, D - 0.68, D + 0.68, 0.024, SB_G, SB_G + 2.45, [FACADE.DOOR, 40, 20, 88, 128], b.accent); }
-    for (const q of fr) if (q) { const H = sbFace(b, s, R, q); whtFine(s, () => sbWall(H, H.L, shop ? -rec - 0.06 : -0.06, H.L, 0, 1, 0, SB_G, y1, shade(c, 0.84))); if (shop) { shopBay(H, 0, H.L, 60 + q); sbQ(H, 0, H.L, 0, yh, y1, band); } else { plain(H, 0, H.L); whtCols(H.L, { win, pitch: 3 }, false).forEach((t, i) => sash(H, t, 20 + i)); } }
+    for (const q of fr) if (q) { const H = sbFace(b, s, R, q); whtFine(s, () => { for (const [u, v, q] of [[SB_G, yh, c], [yh, y1, band]]) sbWall(H, H.L, shop ? -rec - 0.06 : -0.06, H.L, 0, 1, 0, u, v, q); }); if (shop) { shopBay(H, 0, H.L, 60 + q); sbQ(H, 0, H.L, 0, yh, y1, band); } else { plain(H, 0, H.L); whtCols(H.L, { win, pitch: 3 }, false).forEach((t, i) => sash(H, t, 20 + i)); } }
     if (shop) for (const [t, h, k] of [[0, -1, 1], [w, 1, 2]] as const) if (!fr.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, h, 0, SB_G, y1, shade(c, 0.92));
   }
   if (b.shop || deep) for (const q of fr) sbBar(q ? sbFace(b, s, R, q) : F, 0, q ? R.n1 - R.n0 : w, y1 - 0.2, y1 - 0.02, 0.14, K.white, 0, "ftu");
-  whtLid(K.F, [0, w, -K.d, 0], y1 + 0.004, K.deck); return y1;
+  whtLid(K.F, [0.025, w - 0.025, 0.025 - K.d, -0.025], y1 + 0.004, K.deck); seamRing(K.F, 0, w, -K.d, 0, y1, 0); return y1;
 }
 // ---- arches, domes and vaults -------------------------------------------------------------------------------------
 // One tier of an arcade on a face, from t0 to t1 and y0 to y1: `n` openings between piers `pier` wide, cut through a wall `th` thick. `shape`: "round", "broad" (a low curve) or "point". `rail`: 0 none,
@@ -495,10 +501,11 @@ function whtLive(K: WhtKit, A: WhtR, y: number, kind: number, c = K.wall, ph = 0
   if (d > 6.5 && w > 5) { if (kind === 3) { whtHead(K, A[0] + w * 0.3, back, v, c); whtDome(K, A[0] + w * 0.3, back, 1.12, v + 2.4, 0, {}); } else whtHead(K, A[0] + w * 0.68, back, v, c); whtFine(K.s, () => { for (const u of [kind === 3 ? 0.9 : 0.14]) whtChimney(K, A[0] + w * u, back - 0.3, v); }); }
 }
 // Buildings of one front side by side, each with its own height and its own place back from the front: a side shows over a lower neighbour, and past one that stands further back.
-interface WhtSeg { t0: number; t1: number; n: number; o?: number; c?: number }
+// (`steps`: [side, o] of each flight that climbs to it, 1 m wide behind o.)
+interface WhtSeg { t0: number; t1: number; n: number; o?: number; c?: number; steps?: number[][] }
 function whtRow(K: WhtKit, y0: number, S: WhtSeg[], fh: number, skin: (i: number) => WhtSkin, top: (P: WhtR, y: number, i: number) => void) {
   S.forEach((g, i) => {
-    const o = g.o ?? 0, P: WhtR = [g.t0, g.t1, -K.d + 0.045 * (i % 3), o - 0.045 * (i % 2)], side = (e?: WhtSeg) => (!e ? undefined : (e.o ?? 0) < o - 0.25 ? y0 : e.n < g.n ? y0 + e.n * fh : undefined); if (g.n < 1) return; top(P, whtMass(K, P, y0, g.n, fh, g.c ?? K.wall, skin(i), { l: side(S[i - 1]), r: side(S[i + 1]), seed: i * 9 }), i);
+    const o = g.o ?? 0, P: WhtR = [g.t0, g.t1, -K.d + 0.045 * (i % 3), o - 0.045 * (i % 2)], side = (e?: WhtSeg) => (!e ? undefined : (e.o ?? 0) < o - 0.25 ? y0 : e.n < g.n ? y0 + e.n * fh : undefined); if (g.n < 1) return; K.stairs = (g.steps ?? []).map(([q, at]) => [K.flip ? 3 - q : q, P[3] - at, P[3] - at + 1]); top(P, whtMass(K, P, y0, g.n, fh, g.c ?? K.wall, skin(i), { l: side(S[i - 1]), r: side(S[i + 1]), seed: i * 9 }), i); K.stairs = [];
     if (o < -0.2) whtLid(K.F, [g.t0, g.t1, P[3], 0], y0 + 0.012, K.deck); else if (o > 0.1) whtFine(K.s, () => whtLid(K.F, [g.t0, g.t1, 0, P[3]], y0 + 0.012, shade(K.white, 0.6), -1));
   });
 }
@@ -517,8 +524,9 @@ function whtRooms(K: WhtKit, F: SbFace, t0: number, t1: number, o: number, y0: n
 // Storeys of sea glass from `sill` to `head` under the next, over a wall of colour c, with white posts close by.
 const whtSea = (K: WhtKit, q: { sill?: number; head?: number; m?: number; post?: number; gap?: number; wide?: number } = {}): WhtSkin => (F, y0, n, fh, c, seed) => {
   const L = F.L, full = whtFull(K, F), m = Math.min(q.m ?? 0.25, L * 0.1); if (!full || L < 0.8) { whtWalls(K, { win: WHT_SIX, pitch: 4 })(F, y0, n, fh, c, seed); return; } sbQ(F, 0, L, 0, y0, y0 + n * fh, c);
-  whtEach(n, (f) => whtRooms(K, F, m, L - m, 0.026, y0 + f * fh + (q.sill ?? 0.35), y0 + (f + 1) * fh - (q.head ?? 0.4), seed + f * 4, L > 20 ? L / 4 : q.wide ?? 5));
-  whtFine(F.s, () => { const k = sbRound((L - 2 * m) / (q.gap ?? 1.9), 1, 13); for (let i = 1; i < k; i++) { const t = m + (L - 2 * m) * i / k; sbQ(F, t - 0.045, t + 0.045, 0.05, y0 + 0.02, y0 + n * fh - 0.02, q.post ?? K.white); } });
+  const steps = K.stairs.find(([k]) => k === F.which), parts = steps ? [[m, steps[1] - 0.2], [steps[2] + 0.2, L - m]].filter(([a, z]) => z - a > 0.8) : [[m, L - m]];
+  for (const [a, z] of parts) whtEach(n, (f) => whtRooms(K, F, a, z, 0.026, y0 + f * fh + (q.sill ?? 0.35), y0 + (f + 1) * fh - (q.head ?? 0.4), seed + f * 4, L > 20 ? L / 4 : q.wide ?? 5));
+  whtFine(F.s, () => { const k = sbRound((L - 2 * m) / (q.gap ?? 1.9), 1, 13); for (let i = 1; i < k; i++) { const t = m + (L - 2 * m) * i / k; if (whtClear(K, F, t - 0.3, t + 0.3)) sbQ(F, t - 0.045, t + 0.045, 0.05, y0 + 0.02, y0 + n * fh - 0.02, q.post ?? K.white); } });
 };
 
 // ---- 1842 to 1926: harbour stoas ----------------------------------------------------------------------------------
@@ -609,8 +617,10 @@ export const whtCubes: SbDraw = (b, _g, s, rnd) => {
   if (kind < 4) {
     const m = kind === 2 ? sbRound(w / 5.6, 3, 5) | 1 : sbRound(w / 5.4, kind === 1 ? 4 : 3, 5), x = w / m, mid = (m - 1) / 2, S = Array.from({ length: m }, (_, i): WhtSeg => {
       const u = kind === 0 ? 1 - i / (m - 1) : kind === 1 ? Math.abs(i - mid) / mid : 1 - Math.abs(i - mid) / mid, n = kind === 3 ? sbRound(up * (0.35 + 0.65 * ((i * 5 + Mi(6, 5)) % 7) / 6), 1, up) : sbRound(1 + (up - 1) * u, 1, up); return { t0: x * i, t1: x * (i + 1), n, o: kind === 3 ? [0, -1.3, 0.3, -0.7][(i + Mi(7, 4)) % 4] : -0.9 * (kind === 1 ? 1 - u : 0) - (i % 2) * 0.55, c: tone(i) }; });
-    if (kind === 3 && !S.some((g) => g.n === up)) S[Mi(8, m)].n = up; whtRow(K, y1, S, fh, skin, live);
-    whtFine(s, () => S.forEach((g, i) => { const h = S[i + 1]; if (!h || g.n === h.n || Math.abs(g.n - h.n) > 1 || x < 3.2) return; const lowR = h.n < g.n, q = lowR ? h : g, y = y1 + q.n * fh, o = (q.o ?? 0) - 3.6; if (d + o < 2.4) return; const [t, z] = lowR ? [h.t0 + Math.min(x - 0.5, 3), h.t0] : [g.t1 - Math.min(x - 0.5, 3), g.t1]; whtFlight(K, t, y + 0.03, z, y + fh, o - 1, o, c); }));   // (a stair from one terrace up to the next)
+    if (kind === 3 && !S.some((g) => g.n === up)) S[Mi(8, m)].n = up;
+    // (Steps climb from one terrace up to the next where the two are one storey apart.)
+    const flights: (() => void)[] = []; S.forEach((g, i) => { const h = S[i + 1]; if (!h || g.n === h.n || Math.abs(g.n - h.n) > 1 || x < 3.2) return; const lowR = h.n < g.n, q = lowR ? h : g, y = y1 + q.n * fh, o = (q.o ?? 0) - 3.6; if (d + o < 2.4) return; const [t, z] = lowR ? [h.t0 + Math.min(x - 0.5, 3), h.t0] : [g.t1 - Math.min(x - 0.5, 3), g.t1]; const tall = lowR ? g : h; (tall.steps ??= []).push([lowR ? 2 : 1, o]); flights.push(() => whtFlight(K, t, y + 0.03, z, y + fh, o - 1, o, c)); });
+    whtRow(K, y1, S, fh, skin, live); whtFine(s, () => { for (const f of flights) f(); });
     if (kind === 2) whtDome(K, w / 2, -d * 0.62, Math.min(1.7, x * 0.32), y1 + up * fh + 0.03, 1.1); if (kind === 1 && x > 2.6) { const g = S[m >> 1]; whtPool(K, [g.t0 + 0.4, g.t1 - 0.4, (g.o ?? 0) - 3, (g.o ?? 0) - 0.5], y1 + g.n * fh + 0.03); }
   } else if (kind === 4) {
     const back = Math.max(0.5, Math.min(1.7, (d - 5.5) / up)), side = K.fl[1] === "party" ? 0 : 1; let y = y1; whtEach(up, (f) => { const x = f * Math.min(1.5, w * 0.05), P: WhtR = [f ? 0.03 * f : 0, w - (side || f ? Math.max(x, 0.04 * f) : 0), -K.d + 0.03 * f, -f * back]; const v = whtMass(K, P, y, 1, fh, tone(f), f % 2 ? whtSea(K, { m: 0.8, sill: 0.25, head: 0.55 }) : whtTierSkin(K), { l: y, r: y, seed: f * 5 }); if (f < up - 1) { whtFlat(K, P, v, 0.8, tone(f)); if (f % 2 < 1) whtFine(s, () => whtBox(F, [P[0] + 0.4, P[1] - 0.4, P[3] - 0.7, P[3] - 0.28], v + 0.5, v + 1.05, WHT_LEAF, "fbt")); else whtFine(s, () => whtBox(F, [P[0] + 0.4, P[1] - 0.4, P[3] - 0.7, P[3] - 0.28], v + 0.5, v + 1.05, WHT_BLOOM, "fbt")); y = v + 0.012; } else live(P, v, 0); });
@@ -660,7 +670,7 @@ export const whtBrise: SbDraw = (b, _g, s, rnd) => {
   } else if (kind === 5) {
     const y = whtMass(K, B, y1, up, fh, c, glass), m = sbRound(w / 3.4, 3, 9), x = (w - 0.24) / m, o = 0.1; whtLid(F, [0, w, -deep, 0], y1 + 0.012, K.deck); for (let i = 0; i <= m; i++) { const t = 0.12 + x * i; whtBox(F, [t - 0.11, t + 0.11, -deep, o], y1 + 0.013, y + 0.3, T, "f"); sbWall(F, t - 0.11, -deep, t - 0.11, o, -1, 0, y1 + 0.013, y, shade(lerpColor(T, pop[(i + Mi(5, 4)) % 4], 0.75), 0.95)); sbWall(F, t + 0.11, -deep, t + 0.11, o, 1, 0, y1 + 0.013, y, shade(lerpColor(T, pop[(i + Mi(5, 4)) % 4], 0.5), 0.95)); }
     for (let f = 1; f <= up; f++) { whtBox(F, [0.24, w - 0.24, -deep, o - 0.04], y1 + f * fh - 0.13, y1 + f * fh + 0.12, T, f === up ? "ft" : "f"); whtFine(s, () => { whtWarm(F, [0.24, w - 0.24, -deep, o - 0.05], y1 + f * fh - 0.13); if (f < up) whtLid(F, [0.24, w - 0.24, -deep, o - 0.05], y1 + f * fh + 0.12, K.deck); }); } whtFine(s, () => whtEach(up, (f) => whtEach(m, (i) => { const k = K.M(200 + f * 11 + i); if (k < 0.55) sbQ(F, 0.24 + x * i, x * (i + 1), o - 0.12, y1 + f * fh + 0.12, y1 + f * fh + 0.95, k < 0.2 ? pop[(i + f) % 4] : shade(T, 0.96)); })));
-    whtFlat(K, B, y + 0.002, 0.5, c); const k = sbRound(w / 4.4, 2, 6), z = w / k; whtEach(k, (i) => { const P: WhtR = [z * i + 0.15, z * (i + 1) - 0.15, -d * 0.6, -0.3]; whtVault(K, P, y + 2.3, z * 0.2, T); whtFine(s, () => { for (const t of [P[0] + 0.12, P[1] - 0.12]) for (const q of [P[3] - 0.4, P[2] + 0.4]) whtBox(F, [t - 0.08, t + 0.08, q - 0.08, q + 0.08], y, y + 2.32, T, "flr"); }); });
+    whtFlat(K, B, y + 0.002, 0.5, c); const k = sbRound(w / 4.4, 2, 6), z = w / k; whtEach(k, (i) => { const P: WhtR = [z * i + 0.15, z * (i + 1) - 0.15, -d * 0.6, -0.3]; whtVault(K, P, y + 2.3, z * 0.2, T); for (const t of [P[0] + 0.12, P[1] - 0.12]) for (const q of [P[3] - 0.4, P[2] + 0.4]) whtBox(F, [t - 0.08, t + 0.08, q - 0.08, q + 0.08], y, y + 2.32, T, "flr"); });
   } else {
     const y = whtMass(K, B, y1, up, fh, c, glass), n0 = sbRound(w / 6, 1, 4); whtLid(F, [0, w, -deep, 0], y1 + 0.012, K.deck); for (const k of [1, 2]) { const E = whtSide(K, [0, w, -deep, 0], k); sbQ(E, 0, E.L, 0, y1, y, c); whtFine(s, () => sbWall(F, k < 2 ? 0.03 : w - 0.03, -deep, k < 2 ? 0.03 : w - 0.03, -0.02, k < 2 ? 1 : -1, 0, y1 + 0.012, y, shade(c, 0.86))); }
     whtEach(up, (f) => { const n = Math.min(7, n0 + ((f + 1) >> 1)); whtArches(K, F, 0, w, y1 + f * fh, y1 + (f + 1) * fh, { n, pier: 0.3, shape: "broad", over: 0.2, seg: n > 4 ? 4 : 6, lean: true, rail: f ? 1 : 0, c: f % 2 ? lerpColor(c, T, 0.5) : c }); whtFine(s, () => { whtWarm(F, [0.02, w - 0.02, -deep + 0.01, -0.02], y1 + (f + 1) * fh - 0.1); if (f) whtLid(F, [0.02, w - 0.02, -deep, -0.02], y1 + f * fh + 0.03, K.deck); }); });
@@ -707,7 +717,7 @@ export const whtCliff: SbDraw = (b, _g, s, rnd) => {
     whtArches(K, F, 0, w, y1, y + 0.9, { n: m, pier: 0.8, over: 0.7, seg: 6, shape: one ? "round" : "point", rail: 0, c }); for (const k of [1, 2]) { const E = whtSide(K, [0, w, -g, 0], k); sbQ(E, 0, E.L, 0, y1, y, c); sbWall(E, 0, 0, 0.4, 0, 0, 1, y, y + 0.9, c); } sbWall(F, 0, -0.4, w, -0.4, 0, -1, y, y + 0.9, shade(c, 0.8)); whtLid(F, [0, w, -0.4, 0], y + 0.9, c); whtLid(F, [0, w, -g, -0.4], y + 0.02, K.deck); whtLid(F, [0, w, -g, -0.41], y + 0.008, shade(c, 0.62), -1); sbQ(F, 0, w, -0.41, y + 0.008, y + 0.22, shade(c, 0.7)); whtFine(s, () => { whtEach(up, (f) => { if (f) whtBox(F, [0.5, w - 0.5, -g + 0.01, -0.62], y1 + f * fh - 0.1, y1 + f * fh + 0.14, T, "ftu"); }); whtEach(m, (i) => { const [px, pz] = sbPt(F, x * (i + 0.5), -0.75); s.ico(px, y1 + 0.75, pz, 0.62, i % 2 ? WHT_BLOOM : WHT_LEAF); }); }); whtLive(K, [0, w, -K.d, -g], y + 0.001, 1, c, 0.5);
   } else {
     const n = Math.max(1, up - 2), y = whtMass(K, A, y1, n, fh, c, glass), rise = (up - n) * fh + 1, a = y + 0.7, z = y + 0.7 + rise, E: WhtR = [0, w, -K.d, 0], H = (t: number) => a + (z - a) * (1 - t / w), Q = (A2: WhtR, dy: number): SbP3[] => [[A2[0], A2[3], H(A2[0]) + dy], [A2[1], A2[3], H(A2[1]) + dy], [A2[1], A2[2], H(A2[1]) + dy], [A2[0], A2[2], H(A2[0]) + dy]]; whtFine(s, () => sbBar(F, 0.02, w - 0.02, y - 0.12, y + 0.14, 0.16, T));
-    const m = sbRound(w / 4.5, 2, 6); whtEach(m, (i) => { const t = w * i / m, u = w * (i + 1) / m; whtQuad(F, [t, 0, y], [u, 0, y], [u, 0, H(u)], [t, 0, H(t)], [0, 1, 0], lerpColor(0x4f9fb4, 0x86c8c4, K.M(130 + i)), i % 3 === 1 ? WHT_LAMP : -1); sbSlope(F, [t, -K.d, y], [u, -K.d, y], [u, -K.d, H(u)], [t, -K.d, H(t)], [0, -1, 0], shade(c, 0.85)); whtFine(s, () => { if (i) whtStick(F, [t, y + 0.14], [t, H(t)], 0.16, 0.12, 0.1, T); }); }); for (const [t, k] of [[0, -1], [w, 1]]) sbWall(F, t, -K.d, t, 0, k, 0, y, H(t), c);
+    const m = sbRound(w / 4.5, 2, 6); whtEach(m, (i) => { const t = w * i / m, u = w * (i + 1) / m; whtQuad(F, [t, 0, y], [u, 0, y], [u, 0, H(u)], [t, 0, H(t)], [0, 1, 0], lerpColor(0x4f9fb4, 0x86c8c4, K.M(130 + i)), i % 3 === 1 ? WHT_LAMP : -1); sbSlope(F, [t, -K.d, y], [u, -K.d, y], [u, -K.d, H(u)], [t, -K.d, H(t)], [0, -1, 0], shade(c, 0.85)); whtFine(s, () => { if (i) whtStick(F, [t, y + 0.14], [t, H(t)], 0.16, 0.12, 0.1, T); }); }); for (const [t, k] of [[0, -1], [w, 1]]) { sbWall(F, t, -K.d, t, 0, k, 0, y, H(t), c); sbWall(F, t - k * 0.05, -K.d + 0.05, t - k * 0.05, -0.05, k, 0, H(t) - 0.12, H(t) + 0.03, c); }
     const R = whtFit(K, whtGrow(E, 0.6, 0.72)), up2 = Q(R, 0.36), dn = Q(R, 0); sbSlope(F, up2[0], up2[1], up2[2], up2[3], [0, 0, 1], T); sbSlope(F, dn[0], dn[1], dn[2], dn[3], [0, 0, -1], shade(T, 0.6)); whtEach(4, (i) => { const j = (i + 1) % 4; sbSlope(F, dn[i], dn[j], up2[j], up2[i], ([[0, 1, 0], [1, 0, 0], [0, -1, 0], [-1, 0, 0]] as SbP3[])[i], shade(T, [1, 0.9, 0.82, 0.94][i])); });
     whtEach(3, (i) => { const u = w * (0.2 + 0.26 * i), x = Math.min(2.4, w * 0.13), k = H(u) + 0.36; const P: WhtR = [u - x / 2, u + x / 2, -d * 0.62, -d * 0.36]; whtBox(F, P, H(P[1]) + 0.3, k + 0.75, T, "fblr"); whtQuad(F, [P[0], P[2], k + 0.75], [P[1], P[2], k + 0.75], [P[1], P[3], k + 0.75], [P[0], P[3], k + 0.75], [0, 0, 1], 0x7fc4c4, i % 2 ? WHT_LAMP : -1); });
   }

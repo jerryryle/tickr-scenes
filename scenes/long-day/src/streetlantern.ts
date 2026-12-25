@@ -52,13 +52,15 @@ function lqBar(F: SbFace, t0: number, t1: number, y0: number, y1: number, out: n
 function lqDeck(b: Building, s: Batch, R: SbRect, y: number, ph: number, c: number) { const m = s.mark() + 6; sbRoof(b, s, R, y, ph, c); s.fineFrom(m); }
 // The ends of a skin that stands `rec` proud of its box, where they show over a neighbour or a gap.
 function lqEnds(F: SbFace, y0: number, y1: number, rec: number, c: number) {
-  const m = F.s.mark(); if (!F.c0) sbWall(F, 0.004, -rec, 0.004, 0, -1, 0, y0, y1, c);
-  if (!F.c1) sbWall(F, F.L - 0.004, -rec, F.L - 0.004, 0, 1, 0, y0, y1, c); F.s.fineFrom(m);
+  const m = F.s.mark(); if (!F.c0) sbWall(F, 0.004, -rec - 0.1, 0.004, 0, -1, 0, y0, y1, c);
+  if (!F.c1) sbWall(F, F.L - 0.004, -rec - 0.1, F.L - 0.004, 0, 1, 0, y0, y1, c); F.s.fineFrom(m);
 }
 // The same for a ground floor of sbBase's, which draws them itself up to its openings' heads unless the door's bay is at that end.
 function lqBaseEnds(b: Building, F: SbFace, head: number, y1: number, rec: number, c: number) {
   const E = entryOf(b), k0 = (E ? E.keep[0] - 0.1 : b.door - 1.25) - F.a, k1 = (E ? E.keep[1] + 0.1 : b.door + 1.25) - F.a, y = SB_G + head, at = (door: boolean) => (door && !F.which ? SB_G : y);
   lqEnds({ ...F, c1: true }, at(k0 < 1.5), y1, rec, c); lqEnds({ ...F, c0: true }, at(F.L - k1 < 1.5), y1, rec, c);
+  // (sbBase's own ends stop at its glass, a little before the box, which a strip closes.)
+  if (!F.which) for (const [on, t, k] of [[F.c0 || k0 < 1.5, 0.004, -1], [F.c1 || F.L - k1 < 1.5, F.L - 0.004, 1]] as const) if (!on) sbWall(F, t, -rec - 0.1, t, -rec + 0.08, k, 0, SB_G, y, c);
 }
 // A wall from y0 to y1 with one opening through it, t0..t1 and h0..h1, and its reveals `deep`.
 function lqHole(F: SbFace, a: number, z: number, y0: number, y1: number, t0: number, t1: number, h0: number, h1: number, c: number, mat: Material, deep: number) {
@@ -133,7 +135,7 @@ function lqEave(F: SbFace, t0: number, t1: number, y: number, c: number, wood: n
   for (const [e, k] of [[0, -1], [1, 1]] as const) if (!(e ? F.c1 && t1 > F.L - 0.02 : F.c0 && t0 < 0.02)) {
     const i = e * 3, x = at(0, e); sbTri(F, P(i, 0, -0.13), P(i, 1), [x, 0, y - 0.13], [k, 0, 0], wood); sbTri(F, P(i, 1), P(i, 2), [x, 0, y - 0.13], [k, 0, 0], wood); sbTri(F, [x, 0, y - 0.13], P(i, 2), [x, -back, y - 0.13], [k, 0, 0], wood);
   }
-  lqBar(F, t0, t1, y + h - 0.04, y + h + 0.16, -back + 0.12, shade(c, 0.85), -back - 0.14, "fte"); sbWall(F, at(0, 0), -back - 0.02, at(0, 1), -back - 0.02, 0, -1, y - 0.1, y + h, wood);
+  lqBar(F, t0, t1, y + h - 0.04, y + h + 0.16, -back + 0.12, shade(c, 0.85), -back - 0.14, "fte"); avBack(F, y + h - 0.04, y + h + 0.16, shade(c, 0.7), -back - 0.14, t0, t1); sbWall(F, at(0, 0), -back, at(0, 1), -back, 0, -1, y - 0.1, y + h, wood);
   const n = sbRound((t1 - t0) / 0.8, 4, 20), x0 = at(0, 0) + 0.2, x1 = at(0, 1) - 0.2;   // the rolls of the tiles
   for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n; for (let k = 0; k < 2; k++) { const [o0, h0] = prof[k], [o1, h1] = prof[k + 1]; sbSlope(F, [t - 0.05, o0, y + h0 + 0.045], [t + 0.05, o0, y + h0 + 0.045], [t + 0.05, o1, y + h1 + 0.045], [t - 0.05, o1, y + h1 + 0.045], [0, 1, 1], shade(c, 0.8)); } }
   s.fineFrom(m);
@@ -153,11 +155,12 @@ function lqHip(b: Building, s: Batch, R: SbRect, y: number, h: number, over: num
 }
 // A pitched roof whose ridge runs along the street, `D` deep, with its gables at the ends, 12 cm over the wall's top. The flat roof behind it is the caller's.
 function lqPitch(b: Building, s: Batch, R: SbRect, y: number, D: number, h: number, c: number, wall: number) {
-  const F = sbFace(b, s, R, 0), L = F.L, o = 0.3, a = F.c0 ? -0.25 : 0.015, z = F.c1 ? L + 0.25 : L - 0.015, k = h / (D / 2);
+  const F = sbFace(b, s, R, 0), L = F.L, o = 0.3, a = F.c0 ? -0.25 : 0, z = F.c1 ? L + 0.25 : L, k = h / (D / 2);
   sbSlope(F, [a, o, y - o * k + 0.06], [z, o, y - o * k + 0.06], [z, -D / 2, y + h + 0.06], [a, -D / 2, y + h + 0.06], [0, 1, 1], c); sbSlope(F, [a, -D, y + 0.06], [z, -D, y + 0.06], [z, -D / 2, y + h + 0.06], [a, -D / 2, y + h + 0.06], [0, -1, 1], c);
-  lqBar(F, a, z, y - o * k - 0.1, y - o * k + 0.06, o, b.trim, 0, "fu"); lqBar(F, a, z, y + h - 0.02, y + h + 0.2, -D / 2 + 0.14, shade(c, 0.8), -D / 2 - 0.14, "ft");
-  for (const [t, q] of [[0.004, -1], [L - 0.004, 1]] as const) { sbTri(F, [t, 0, y], [t, -D, y], [t, -D / 2, y + h], [q, 0, 0], shade(wall, 0.92)); sbWall(F, t, 0, t, -D, q, 0, y - 0.12, y, shade(wall, 0.92)); }
-  sbQ(F, 0, L, 0, y - 0.12, y, wall); sbWall(F, 0, -D, L, -D, 0, -1, y - 0.12, y, wall);
+  lqBar(F, a, z, y - o * k - 0.1, y - o * k + 0.06, o, b.trim, 0, "fu"); { const m = s.mark(); sbBlock(b, s, R.a0 + a, R.a0 + z, R.n0 + D / 2 - 0.14, R.n0 + D / 2 + 0.14, y + h - 0.02, y + h + 0.2, shade(c, 0.8)); s.fineFrom(m); }   // (the ridge's cap)
+ 
+  for (const [t, q] of [[-0.003, -1], [L + 0.003, 1]] as const) { sbTri(F, [t, 0, y + 0.06], [t, -D, y + 0.06], [t, -D / 2, y + h + 0.06], [q, 0, 0], shade(wall, 0.92)); sbWall(F, t, 0, t, -D, q, 0, y - 0.16, y + 0.06, shade(wall, 0.92)); }   // (up to the slopes)
+  sbQ(F, 0, L, 0, y - 0.12, y + 0.06, wall); sbWall(F, 0, -D, L, -D, 0, -1, y - 0.12, y + 0.06, wall);
   const m = s.mark(), n = sbRound(L / 0.8, 5, 18); for (let i = 0; i <= n; i++) { const t = 0.15 + (L - 0.3) * i / n; sbSlope(F, [t - 0.05, o, y - o * k + 0.1], [t + 0.05, o, y - o * k + 0.1], [t + 0.05, -D / 2, y + h + 0.1], [t - 0.05, -D / 2, y + h + 0.1], [0, 1, 1], shade(c, 0.84)); } s.fineFrom(m);
 }
 // A parapet by its outline, points [t, y] from left to right over yb. Two points at one t are a step.
@@ -184,7 +187,7 @@ function lqTop(K: LqKit, F: SbFace, kind: LqTop, y: number, c = K.b.wall, mat = 
   else if (kind === "raised") { const e = Math.min(1.1, L * 0.14), t = M(71) < 0.5; lqCrest(F, t ? [[a, y + 0.5 + h], [a + e, y + 0.5 + h], [a + e, y + 0.6], [z - e, y + 0.6], [z - e, y + 0.5 + h], [z, y + 0.5 + h]] : [[a, y + 0.5], [mid(0.24), y + 0.5], [mid(0.24), y + 0.5 + h], [mid(0.76), y + 0.5 + h], [mid(0.76), y + 0.5], [z, y + 0.5]], y, c, trim, mat); }
   else if (kind === "bow") { const P: [number, number][] = [[a, y + 0.55], [mid(0.2), y + 0.55]]; for (let i = 0; i <= 6; i++) P.push([mid(0.2 + 0.1 * i), y + 0.75 + h * (1 - (i / 3 - 1) ** 2)]); P.push([mid(0.8), y + 0.55], [z, y + 0.55]); lqCrest(F, P, y, c, trim, mat); }
   else if (kind === "corbel") { lqCrest(F, [[a, y + 0.95], [z, y + 0.95]], y, c, shade(c, 0.72), mat); const m = s.mark(), n = sbRound(L / 0.55, 5, 18); for (let i = 0; i < n; i++) lqBar(F, mid((i + 0.25) / n), mid((i + 0.75) / n), y + 0.1, y + 0.5, 0.12, shade(c, 0.84), 0, "feu"); s.fineFrom(m); lqBar(F, 0, L, y + 0.5, y + 0.62, 0.14, shade(c, 0.9), 0, "ftu"); }
-  else if (kind === "eave") lqEave(F, 0, L, y + 0.12, K.tile, shade(b.accent, 0.8), { h: 1.05 + M(72) * 0.35 });
+  else if (kind === "eave") lqEave(F, 0, L, y + 0.12, K.tile, shade(b.accent, 0.8), { h: 1.05 + M(72) * 0.35 }), avLid(F, y + 0.01, 0.36, c);
   else lqCrest(F, [[a, y + 0.6 + M(73) * 0.4], [z, y + 0.6 + M(73) * 0.4]], y, c, trim, mat);
 }
 // The flat roof behind such a top, and what stands on it.
@@ -403,7 +406,7 @@ const lqLanternbank: SbDraw = (b, _g, s, rnd) => {
       for (let i = 0; i < n; i++) { const t = p * (i + 0.5); sbQ(F, t - w / 2 - 0.12, t + w / 2 + 0.12, 0.014, a - 0.12, z + 0.12, b.trim); sbStrip(F, t - w / 2, t + w / 2, 0.028, a, (z - a) / up, up, sbVar(FACADE.OFFICE, 3), 6, 122, b.trim, K.cell++); for (let f = 1; f < up; f++) sbQ(F, t - w / 2, t + w / 2, 0.042, a + (z - a) * f / up - 0.28, a + (z - a) * f / up + 0.28, red); }
       for (let i = 0; i <= n; i++) { const t = Math.max(0.02, Math.min(L - 0.4, p * i - 0.19)); lqBar({ ...F, c0: false, c1: false }, t, t + 0.38, y1 + 0.1, top - 0.55, 0.14, red, 0, "fe"); } lqBar(F, 0, L, top - 0.55, top - 0.1, 0.18, red, 0, "fu"); }
     else if (kind === "slab") { const c = lerpColor(stone, b.trim, 0.3), g = y1 + 1.15; sbQ(F, 0, L, -rec, y1 + 0.1, g, SB_DARK); lqGlass(K, F, 0, L, y1 + 0.1, g, -rec + 0.012, sbRound(L / 1.9, 4, 8), SB_FOUR, metal); lqSkin(F, 0, L, g, top + 0.8, c, "stone"); sbFlat(F, 0, L, -rec, 0, g, shade(c, 0.6), -1); const w = 1 + M(5) * 0.8, k = M(6) < 0.5 ? L * 0.16 : L * 0.84 - w; if (!q) { sbQ(F, k - 0.12, k + w + 0.12, 0.014, g + 0.5, top + 0.2, red); sbStrip(F, k, k + w, 0.03, g + 0.62, (top - g - 0.54) / up, up, sbVar(FACADE.OFFICE, 2), 6, 122, metal, K.cell); } const m = s.mark(), v = sbRound(L / 1.9, 4, 8); for (let i = 1; i < v; i++) sbQ(F, L * i / v - 0.02, L * i / v + 0.02, 0.012, g, top + 0.8, shade(c, 0.82)); s.fineFrom(m); }
-    else { const n = sbRound(L / 2.5, 3, 7), yt = top - 0.3; sbQ(F, 0, L, -rec + 0.01, y1 + 0.1, yt, metal); for (let i = 0; i < n; i++) sbStrip(F, L * i / n + 0.06, L * (i + 1) / n - 0.06, -rec + 0.025, y1 + 0.1, (yt - y1 - 0.1) / up, up, sbVar(FACADE.OFFICE, 2), 6, 122, metal, K.cell++); sbFlat(F, 0, L, -rec, 0, y1 + 0.1, shade(stone, 0.9)); for (const [on, t] of [[F.c0, 0.02], [F.c1, L - rec]] as const) if (on) sbWall(F, t, -rec - 0.01, t + rec - 0.02, -rec - 0.01, 0, -1, y1 + 0.1, yt, metal); for (let i = 0; i <= n; i++) { const t = Math.max(0.05, Math.min(L - 0.33, L * i / n - 0.14)); lqBar({ ...F, c0: false, c1: false }, t, t + 0.28, y1 + 0.1, yt, 0, b.trim, -0.3, "fe"); } lqBar(F, 0, L, yt, top + 0.35, 0.6, b.trim, -rec); }
+    else { const n = sbRound(L / 2.5, 3, 7), yt = top - 0.3; sbQ(F, 0, L, -rec + 0.01, y1 + 0.1, yt, metal); for (let i = 0; i < n; i++) sbStrip(F, L * i / n + 0.06, L * (i + 1) / n - 0.06, -rec + 0.025, y1 + 0.1, (yt - y1 - 0.1) / up, up, sbVar(FACADE.OFFICE, 2), 6, 122, metal, K.cell++); sbFlat(F, 0, L, -rec, 0, y1 + 0.1, shade(stone, 0.9)); for (const [on, t] of [[F.c0, 0.02], [F.c1, L - rec]] as const) if (on) sbWall(F, t, -rec - 0.01, t + rec - 0.02, -rec - 0.01, 0, -1, y1 + 0.1, yt, metal); for (let i = 0; i <= n; i++) { const t = Math.max(0.05, Math.min(L - 0.33, L * i / n - 0.14)); lqBar({ ...F, c0: false, c1: false }, t, t + 0.28, y1 + 0.1, yt, 0, b.trim, -0.3, "fe"); } lqBar(F, 0, L, yt, top + 0.37, 0.6, b.trim, -rec - 0.1); avBack(F, top - 0.2, top + 0.37, shade(b.trim, 0.8), -rec - 0.1); }
     // (The hall's own roof turns every corner; the rest end in a cornice, an eave or a plain edge.)
     if (kind === "brick") lqTop(K, F, "eave", top); else if (kind === "piers") lqTop(K, F, M(7) < 0.35 ? "eave" : "cornice", top, stone, "stone"); else if (kind === "arch") lqTop(K, F, M(7) < 0.4 ? "step" : "coped", top, stone, "stone", 1.1); else if (kind === "slab") { lqBar(F, 0, L, top + 0.78, top + 0.95, 0.06, metal, -0.42); avBack(F, top, top + 0.95, shade(stone, 0.8), -0.42); }
   }

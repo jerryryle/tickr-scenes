@@ -123,3 +123,16 @@ export function drawEntry(s: Batch, b: Building, ink: EntryInk = {}) {
   if (E.kind !== ENTRY.side && b.n0 - E.out > 0.4) box(D - L, D + L, Y - 0.03, Y + 0.025, 0.05, b.n0 - E.out - 0.004, shade(stone, 0.86), "T");
   return s.mark() - m;
 }
+
+// What is left of t0..t1 along a front outside the stretches in `gaps`, and where in it something r wide to each side of
+// t stands clear of them: at t, or in the middle of the longest piece left (null where none is long enough).
+export function besides(t0: number, t1: number, gaps: readonly (readonly [number, number])[]): [number, number][] {
+  let left: [number, number][] = [[t0, t1]];
+  for (const [g0, g1] of gaps) left = left.flatMap(([a, e]): [number, number][] => (g1 <= a || g0 >= e ? [[a, e]] : [[a, g0], [g1, e]])).filter(([a, e]) => e > a);
+  return left;
+}
+export function standClear(t: number, r: number, left: readonly (readonly [number, number])[]): number | null {
+  if (left.some(([a, e]) => t - r >= a - 1e-6 && t + r <= e + 1e-6)) return t;
+  const [a, e] = left.reduce((x, y) => (y[1] - y[0] > x[1] - x[0] ? y : x), [0, 0] as const);
+  return e - a >= 2 * r ? (a + e) / 2 : null;
+}

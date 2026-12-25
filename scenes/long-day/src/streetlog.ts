@@ -20,7 +20,7 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { hash2 } from "./rng.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSeam, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type LdkSkin = "batten" | "lap" | "iron" | "shingle" | "log" | "brick" | "stone" | "plain";
@@ -52,7 +52,7 @@ export function ldkStart(b: Building, s: Batch, rnd: Rand, wrap = false): LdkKit
   // (Street trees and what the city hangs on a wall ask where the walls are, as facadeBox would tell them.)
   const r = frontRect(b.side, R.a0, R.a1, R.n0, R.n1); for (const [x, z] of [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]]) PLACED.foot.push(...toTile(x, z)); WALLS.at = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, top: ky + 0.2 };
   const a = set(0), z = w - set(1), pale = ldkLum(b.wall) > 0.55, N = open ? E!.n - b.n0 : 0, metal = b.mat === "metal";
-  return { b, s, M, Mi, R, F, w, d: b.d, rear: b.d + Math.min(0.3, Math.max(0.02, 13.95 - b.n0 - b.d)), cell: Math.floor(rnd() * 40), a, z, W: z - a, E, N, open, G: open ? 0 : -Math.min(1.1, Math.max(0, room - 0.35)), po: open ? -Math.min(0.4, room) : -Math.min(1.9, room), pd: left ? door : w - door, q0, q1, lane: E?.lane ?? 0.7, sill: E ? E.sill : SB_G, deep: open ? N > 0.8 : room > 0.75,
+  return { b, s, M, Mi, R, F, w, d: b.d, rear: b.d + Math.min(0.3, Math.max(0.036, 13.95 - b.n0 - b.d)), cell: Math.floor(rnd() * 40), a, z, W: z - a, E, N, open, G: open ? 0 : -Math.min(1.1, Math.max(0, room - 0.35)), po: open ? -Math.min(0.4, room) : -Math.min(1.9, room), pd: left ? door : w - door, q0, q1, lane: E?.lane ?? 0.7, sill: E ? E.sill : SB_G, deep: open ? N > 0.8 : room > 0.75,
     ky, h1: ky + 0.24, fh: 2.85, ends, left, room, planes: [], big: flats, many: b.floors * w > 24, skin: metal ? "iron" : b.mat === "brick" ? "brick" : b.mat === "stone" ? "stone" : b.mat === "shingle" ? "shingle" : (["batten", "lap", "batten"] as const)[Mi(60, 3)], shakes: b.year < 1930 || M(61) < 0.5,
     wall: b.wall, trim: b.trim, hue: b.accent, roof: b.roof, alt: lerpColor(b.wall, b.accent, pale ? 0.42 : 0.3), dark: lerpColor(b.wall, 0x4a3626, 0.72), post: ldkLum(b.wall) > 0.42 ? lerpColor(b.trim, 0x5a3f2a, 0.7) : LDK_PEEL, stone: [0x9a9488, 0xa89c84, 0x8a8a84][Mi(62, 3)], log: lerpColor(b.wall, 0x9a6a40, 0.62), iron: 0x8d9296, rust: 0xa05634 };
 }
@@ -83,6 +83,21 @@ export function ldkInset(K: LdkKit, k: string, at: number, a: number, z: number,
   for (let i = 0; i < 9 && K.planes.some((q) => q.k === k && Math.abs(q.at - at - e) < 0.034 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, v) - Math.max(q.u, u) > 0.004); i++) e += s;
   K.planes.push({ k, at: at + e, a, z, u, v }); return e;
 }
+// A level ledge at h from the wall face at `at` to e, over a..z, in the wall's colour and lit as the wall is, so that it shows no line across the wall. `k` is the wall's letter of ldkBox's `parts`.
+export const ldkLedge = (K: LdkKit, k: string, at: number, e: number, a: number, z: number, h: number, c: number) => ldkFine(K, () => {
+  const m = K.s.mark(), [p, q, r, s]: LdkPt[] = k === "b" ? [[a, at, h], [z, at, h], [z, e, h], [a, e, h]] : [[at, a, h], [e, a, h], [e, z, h], [at, z, h]]; ldkQuad(K, p, q, r, s, [0, 0, 1], shade(c, k === "b" ? 0.93 : 0.95));
+  const O = sbPt(K.F, 0, 0), H = k === "b" ? sbPt(K.F, 0, -1) : sbPt(K.F, k === "l" ? -1 : 1, 0), N = K.s["nrm"]; for (let i = m * 3; i < K.s.mark() * 3; i += 3) { N[i] = H[0] - O[0]; N[i + 1] = 0; N[i + 2] = H[1] - O[1]; }
+});
+// The height a wall over y starts at, to stand behind the top of the one under it: `dip` lower. Where another drawn before it lies in its own plane it starts at y, and the wall under it goes on a little past the joint, to keep daylight out of it. A narrow ledge covers the `off` m by which it stands in, once for each side and height.
+export function ldkFoot(K: LdkKit, k: string, at: number, a: number, z: number, y: number, c: number, dip = 0.12, off = 0) {
+  if (off > 0.004 && off < 0.2 && !K.planes.some((q) => q.k === k + "+" && Math.abs(q.at - at) < 0.15 && Math.abs(q.u - y) < 0.01 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004)) { K.planes.push({ k: k + "+", at, a, z, u: y, v: y }); ldkLedge(K, k, at, k === "l" ? at - off : at + off, k === "b" ? a : Math.max(a, -0.02), z, y - 0.006, c); }
+  const u = y - dip; if (K.planes.some((q) => q.k === k && Math.abs(q.at - at) < 0.012 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, y) - Math.max(q.u, u) > 0.004)) {
+    const F = K.F; if (k === "l" || k === "r") sbSeam(F, at, -a, at, -z, k === "l" ? -1 : 1, 0, y, 0.03); else if (k === "b") sbSeam(F, a, -at, z, -at, 0, -1, y, 0.03); return y;
+  }
+  K.planes.push({ k, at, a, z, u, v: y }); return u;
+}
+// The seam at the foot of a wall that stands on the one under it in the same plane: the lower one goes on a little behind it, so that no daylight shows between two edges whose ends differ.
+export const ldkLip = (K: LdkKit, k: string, at: number, a: number, z: number, y: number) => { if (y < 1.5) return; if (k === "f" || k === "b") sbSeam(K.F, a, -at, z, -at, 0, k === "f" ? 1 : -1, y, 0.03); else sbSeam(K.F, at, -a, at, -z, k === "l" ? -1 : 1, 0, y, 0.03); };
 // A box. `parts`: "f" front, "b" back, "l" and "r" its ends at p0 and p1, "t" top, "u" underside.
 export function ldkBox(K: LdkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "fblrt", top = shade(c, 1.06)) {
   const F = K.F; n0 = ldkOut(K, y0, n0); p0 = ldkLo(K, p0, y0); p1 = ldkHi(K, p1, y0); if (n0 < -0.01) [p0, p1] = ldkClear(K, p0, p1); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; ldkTop(K, y1);
@@ -92,6 +107,11 @@ export function ldkBox(K: LdkKit, p0: number, p1: number, n0: number, n1: number
     else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, y0, y1, shade(c, 0.95)); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, y0, y1, shade(c, 0.95));
     else sbFlat(F, p0, p1, -n1, -n0, q === "t" ? y1 : y0, q === "t" ? top : shade(c, 0.7), q === "t" ? 1 : -1);
   }
+  // (A slab over a whole building that stops just short of a neighbour or of the back line reaches down behind the top of the wall under it, and leaves no slit there.)
+  if (y0 > 2 && n1 - n0 > K.d * 0.6) ldkFine(K, () => {
+    for (const [q, p, k, off] of [["l", p0, -1, p0], ["r", p1, 1, K.w - p1]] as const) if (parts.includes(q) && K.ends[k < 0 ? 0 : 1] !== "street" && off > 0.004 && off < 0.14) { const u = ldkFoot(K, q, p, n0, n1, y0, c, 0.12, off); if (u < y0) sbWall(F, p, -Math.max(n0, 0.06), p, -n1, k, 0, u, y0, shade(c, 0.95)); }
+    if (parts.includes("b") && K.d - n1 > 0.004 && K.d - n1 < 0.12) { const u = ldkFoot(K, "b", n1, p0, p1, y0, c, 0.12, K.d - n1); if (u < y0) sbWall(F, p0, -n1, p1, -n1, 0, -1, u, y0, shade(c, 0.94)); }
+  });
 }
 // What is left of t0..t1 without the holes that cross u..v.
 export function ldkLess(t0: number, t1: number, H: readonly LdkPane[], u: number, v: number): [number, number][] {
@@ -138,23 +158,29 @@ export function ldkPanes(K: LdkKit, fr: string, t0: number, t1: number, y0: numb
   }
   return out;
 }
-export interface LdkSpec { k?: LdkSkin; fr?: string; sd?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number }
+// (clear: stretches along the front, and from one height to another where they give it, that another part covers and that get no windows. blank: the letters of `parts` whose walls get none.)
+export type LdkGap = readonly [p0: number, p1: number, y0?: number, y1?: number];
+export interface LdkSpec { clear?: readonly LdkGap[]; blank?: string; k?: LdkSkin; fr?: string; sd?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number }
+// The panes H without those that a gap covers. A wall of glass keeps what stands clear of it.
+export const ldkUncover = (H: LdkPane[], gaps: readonly LdkGap[] = []): LdkPane[] => gaps.reduce((l, [p0, p1, y0 = 0, y1 = 99]) => l.flatMap((h) => (h.z < p0 - 0.1 || h.a > p1 + 0.1 || h.v < y0 || h.u > y1 ? [h] : h.k !== "g" && h.k !== "h" ? [] : ldkLess(h.a, h.z, [{ ...h, a: p0 - 0.2, z: p1 + 0.2 }], h.u, h.v).filter(([a, z]) => z - a > 0.7).map(([a, z]) => ({ ...h, a, z })))), H);
 // A solid with walls: its front's windows by `fr`, those of an end on a street by `sd`, and small ones on an end over a gap and on its back.
 export function ldkMass(K: LdkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: LdkSpec = {}) {
   n0 = ldkOut(K, y0, n0); p0 = Math.max(0, p0); p1 = Math.min(K.w, p1); if (n0 < -0.01) { if (K.ends[0] !== "street") p0 = Math.max(p0, 0.05); if (K.ends[1] !== "street") p1 = Math.min(p1, K.w - 0.05); } if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; ldkTop(K, y1);
   const k = o.k ?? K.skin, parts = o.parts ?? "fblr", tall = y1 - y0 > 2, tile = k === "brick" ? FACADE.VICT_PLAIN : k === "stone" ? sbVar(FACADE.VICT_PLAIN, 2) : -1, F = K.F, rows = o.rows ?? 1;
   const all = (fr: string, t0: number, t1: number, door: boolean) => { const H: LdkPane[] = []; for (let r = 0; r < rows; r++) H.push(...ldkPanes(K, fr, t0, t1, y0 + (y1 - y0) * r / rows, y0 + (y1 - y0) * (r + 1) / rows, door && r === 0)); return H; };
-  const e0 = parts.includes("f") ? ldkInset(K, "f", n0, p0, p1, y0, y1) : 0; n0 += e0;
+  // (A wall that stands a little in from the one under it starts lower, behind its top, and leaves no slit there.)
+  // (A front that stands back over a balcony starts a little under the balcony's floor.)
+  const foot = (e: number, off: number, k: string, at: number, a: number, z: number) => (e || (off > 0.004 && off < 0.09) ? ldkFoot(K, k, at, a, z, y0, c, 0.12, off < 0.09 ? off : 0) : (ldkLip(K, k, at, a, z, y0), k === "f" && at > 0.3 && y0 > 1.5 ? y0 - 0.06 : y0)), e0 = parts.includes("f") ? ldkInset(K, "f", n0, p0, p1, y0, y1) : 0; n0 += e0;
   if (parts.includes("f")) {
-    const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, H = all(o.fr ?? ".", p0 + (k === "log" ? 0.32 : 0), p1 - (k === "log" ? 0.32 : 0), door), holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H; sbQ(F, p0, p1, -n0, y0, y1, c, tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1));
+    const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, H = ldkUncover(all(o.fr ?? ".", p0 + (k === "log" ? 0.32 : 0), p1 - (k === "log" ? 0.32 : 0), door), o.clear), holes = door ? [...H, { a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }] : H; sbQ(F, p0, p1, -n0, foot(e0, 0, "f", n0, p0, p1), y1, c, tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1));
     if (!o.bare) ldkClad(K, F, p0, p1, y0, y1, -n0, c, k, holes); for (const h of H) ldkPane(K, F, -n0, h, o.trim); if (!o.bare && (k === "batten" || k === "lap" || k === "shingle") && tall) ldkFine(K, () => { for (const [t0, t1] of [[p0 + 0.01, p0 + 0.15], [p1 - 0.15, p1 - 0.01]]) if (!holes.some((h) => h.a - 0.2 < t1 && h.z + 0.2 > t0)) sbQ(F, t0, t1, -n0 + 0.036, y0, y1, o.trim ?? K.trim); });
   }
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
     const S = ldkEnd(K, e), q = e ? p1 : p0, x = q + ldkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = K.ends[e], party = edge && (fl === "party" || (fl === "gap" && (e ? K.w - q : q) < 0.15)), len = n1 - n0;
-    const fr = !edge ? "." : fl === "street" ? o.sd ?? (tall ? "w".repeat(sbRound(len / 2.7, 1, 6)).split("").join(".") : ".") : !party && tall && len > 4 && !K.big ? ".w.w." : !party && tall && len > 4 ? "..w.." : ".", H = x === q ? all(fr, n0, n1, false) : [];
-    sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), tile, 0, sbRound(len / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (!party && !o.bare) ldkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") ldkPane(K, S, at, h, o.trim); else ldkFine(K, () => ldkPane(K, S, at, h, o.trim, true));
+    const fr = !edge || o.blank?.includes(e ? "r" : "l") ? "." : fl === "street" ? o.sd ?? (tall ? "w".repeat(sbRound(len / 2.7, 1, 6)).split("").join(".") : ".") : !party && tall && len > 4 && !K.big ? ".w.w." : !party && tall && len > 4 ? "..w.." : ".", H = x === q ? all(fr, n0, n1, false) : [];
+    sbWall(S, n0, at, n1, at, 0, 1, foot(x - q, party ? (e ? K.w - q : q) : 0, e ? "r" : "l", x, n0, n1), y1, shade(c, 0.95), tile, 0, sbRound(len / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (!party && !o.bare) ldkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") ldkPane(K, S, at, h, o.trim); else ldkFine(K, () => ldkPane(K, S, at, h, o.trim, true));
   }
-  if (parts.includes("b")) { n1 += ldkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (tall) ldkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : 3.6), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = K.big ? rows - 1 : 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; if (q < 1.5) continue; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, LDK_LIGHT, 0xffffff, K.cell++); } }); }
+  if (parts.includes("b")) { const e = ldkInset(K, "b", n1, p0, p1, y0, y1); n1 += e; sbWall(F, p0, -n1, p1, -n1, 0, -1, foot(e, K.d - n1, "b", n1, p0, p1), y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 3.4, 1), 0, sbRound((y1 - y0) / 3.4, 1)); if (tall && !o.blank?.includes("b")) ldkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : 3.6), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = K.big ? rows - 1 : 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; if (q < 1.5) continue; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, LDK_LIGHT, 0xffffff, K.cell++); } }); }
   if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1, o.top);
 }
@@ -167,7 +193,7 @@ export interface LdkLid { fo?: number; bo?: number; e0?: number; e1?: number; th
 export function ldkRoof(K: LdkKit, ax: "N" | "P", line: LdkLine, l0: number, l1: number, o: LdkLid = {}) {
   const c = o.c ?? K.roof, edge = o.edge ?? K.trim, th = o.th ?? 0.18, P = (x: number, l: number, y: number): LdkPt => (ax === "N" ? [x, l, y] : [l, x, y]), m = line.length - 1, yb = o.base ?? Math.min(line[0][1], line[m][1]), L = line.map((q) => [q[0], q[1]] as [number, number]), front = ax === "N";
   const eave = Math.min(line[0][1], line[m][1]); let f = front ? ldkOut(K, eave - 0.2, l0 - (o.fo ?? 0.5)) : ldkLo(K, l0 - (o.fo ?? 0.35), eave), g = front ? Math.min(l1 + (o.bo ?? 0.25), K.rear) : ldkHi(K, l1 + (o.bo ?? 0.35), eave);
-  for (const [i, j, e, k] of [[0, 1, o.e0 ?? 0.4, -1], [m, m - 1, o.e1 ?? 0.4, 1]]) { const [x, y] = line[i], s = (line[j][1] - y) / (line[j][0] - x || 1), x2 = front ? (k < 0 ? ldkLo(K, x - e, y - 0.3) : ldkHi(K, x + e, y - 0.3)) : k < 0 ? ldkOut(K, y - 0.3, x - e) : Math.min(x + e, K.rear); if (Math.abs(line[j][0] - x) > 0.02 && ((x2 - x) * k > 0 || (front && e > 0 && Math.abs(x2 - x) > 0.001 && Math.abs(x2 - x) < 0.06))) L[i] = [x2, y + (x2 - x) * s]; }
+  for (const [i, j, e, k] of [[0, 1, o.e0 ?? 0.4, -1], [m, m - 1, o.e1 ?? 0.4, 1]]) { const [x, y] = line[i], s = (line[j][1] - y) / (line[j][0] - x || 1), x2 = front ? (k < 0 ? ldkLo(K, x - e, y - 0.3) : ldkHi(K, x + e, y - 0.3)) : k < 0 ? ldkOut(K, y - 0.3, x - e) : Math.min(x + e, K.rear); if (Math.abs(line[j][0] - x) > 0.02 && ((x2 - x) * k > 0 || (front && Math.abs(x2 - x) > 0.001 && Math.abs(x2 - x) < 0.06))) L[i] = [x2, y + (x2 - x) * s]; }
   // (Its fasciae and its end walls keep out of the planes that other boards lie in.)
   { const lo = Math.min(...L.map((q) => q[1])), hi = Math.max(...L.map((q) => q[1])) + th; f += ldkInset(K, front ? "f" : "l", f, L[0][0], L[m][0], lo, hi); g += ldkInset(K, front ? "b" : "r", g, L[0][0], L[m][0], lo, hi);
     for (const [i, k] of [[0, front ? "l" : "f"], [m, front ? "r" : "b"]] as const) { const [x, y] = L[i], j = i ? m - 1 : 1; if (Math.abs(line[j][0] - line[i][0]) < 0.02) continue; const e = ldkInset(K, k, x, f, g, y, y + th); L[i] = [x + e, y + e * (line[j][1] - line[i][1]) / (line[j][0] - line[i][0])]; } }
@@ -187,11 +213,12 @@ export function ldkRoof(K: LdkKit, ax: "N" | "P", line: LdkLine, l0: number, l1:
       else { const n = sbRound(len / 0.75, 2, 7), e = 0.045 / len; for (let j = 1; j < n; j++) ldkQuad(K, at(j / n - e, f, 0.02), at(j / n + e, f, 0.02), at(j / n + e, g, 0.02), at(j / n - e, g, 0.02), h, shade(col, 0.8)); }
     });
   }
-  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; ldkQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
+  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i], off = !front ? (k > 0 ? K.d - x : 0) : K.ends[k < 0 ? 0 : 1] === "street" ? (k < 0 ? x - K.a : K.z - x) : k < 0 ? x : K.w - x, w = (line[i][0] - x) * k > 0.004 ? line[i][1] : y, u = off > 0.004 && off < 0.2 ? ldkFoot(K, front ? (k < 0 ? "l" : "r") : "b", x, f, g, Math.min(w, y), o.end ?? K.wall, 0.12, off) : y; ldkQuad(K, P(x, f, u), P(x, g, u), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
+  // (An end wall stays under its roof: where the roof's edge had to move in, the wall follows it.)
   if (o.end === null) return; const end = o.end ?? K.wall;
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
-    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + ldkInset(K, k, l, line[0][0], line[m][0], front ? yb : yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
-    for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) ldkTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) ldkTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
+    if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at0 = l + ldkInset(K, k, l, line[0][0], line[m][0], yb, hi), at = q < 0 ? Math.max(at0, f + 0.036) : Math.min(at0, g - 0.036), col = shade(end, front && q < 0 ? 1 : 0.95);
+    const off = !front ? (q < 0 ? at : K.w - at) : q > 0 ? K.d - at : 0, u = at === l && !(off > 0.004 && off < 0.14) ? (ldkLip(K, k, at, line[0][0], line[m][0], yb), yb) : ldkFoot(K, k, at, line[0][0], line[m][0], yb, end, 0.25, off); for (let i = 0; i < m; i++) { let [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if ((y0 < u) !== (y1 < u)) { const x = x0 + (x1 - x0) * (u - y0) / (y1 - y0); if (y0 < u) { x0 = x; y0 = u; } else { x1 = x; y1 = u; } } if (y0 - u > 0.01) ldkTri(K, P(x0, at, u), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - u > 0.01) ldkTri(K, P(x0, at, u), P(x1, at, u), P(x1, at, y1), P(0, q, 0), col); }
     if (front && q < 0) {
       const top = (t: number) => { for (let i = 0; i < m; i++) if (t <= line[i + 1][0] && line[i + 1][0] - line[i][0] > 0.02) return line[i][1] + (line[i + 1][1] - line[i][1]) * Math.max(0, t - line[i][0]) / (line[i + 1][0] - line[i][0]); return line[m][1]; };
       const span = (y: number): [number, number] => { let a = line[m][0], z = line[0][0]; for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1], cut = y0 === y1 ? x0 : x0 + (x1 - x0) * (y - y0) / (y1 - y0); for (const [x, v] of [[x0, y0], [x1, y1]]) if (v >= y) { a = Math.min(a, x); z = Math.max(z, x); } if ((y0 - y) * (y1 - y) < 0) { a = Math.min(a, cut); z = Math.max(z, cut); } } if (top((a + z) / 2) < y) return [a, a]; return [Math.max(a + 0.03, K.ends[0] === "street" ? -9 : 0.055), Math.min(z - 0.03, K.ends[1] === "street" ? 99 : K.w - 0.055)]; };
@@ -292,12 +319,18 @@ export function ldkStack(K: LdkKit, p0: number, p1: number, n0: number, n1: numb
   ldkFine(K, () => { ldkBox(K, p0 - 0.1, p1 + 0.1, ldkOut(K, y1, n0 - 0.1), n1 + 0.1, y1, y1 + 0.2, o.cap ?? shade(c, 1.2), "blr"); for (let y = y1 - 0.42, i = 0; y > y0 + 0.3 && i < (K.big ? 1 : 3); y -= 0.95, i++) { sbQ(K.F, p0 + 0.03, p1 - 0.03, -n0 + 0.012, y, y + 0.22, shade(c, i % 2 ? 1.16 : 0.84)); } const m = K.big ? 1 : o.pots ?? 1; for (let i = 0; i < m; i++) { const [x, z] = sbPt(K.F, p0 + (p1 - p0) * (i + 0.5) / m, -(n0 + n1) / 2); K.s.tubeSeg(x, y1 + 0.42, z, 0.13, 0.46, 0x8a4a34, 5); } });
 }
 export function ldkPipe(K: LdkKit, p: number, n: number, y0: number, y1: number, r = 0.12) { const [x, z] = sbPt(K.F, p, -n); K.s.tubeSeg(x, (y0 + y1) / 2, z, r, y1 - y0, 0x5a5650, 5); ldkFine(K, () => K.s.cone(x, y1 + 0.16, z, r * 2.3, 0.22, 0x6a5a4c, 5)); ldkTop(K, y1); }
-// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house.
-export function ldkDrum(K: LdkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean | number; every?: boolean } = {}) {
-  const m = o.sides ?? 8, r1 = o.r1 ?? r, at = (i: number, q = 0, k = 0): LdkPt => { const f = (i + 0.5) / m * Math.PI * 2, R = r + (r1 - r) * k; return [p + Math.sin(f) * (R + q), n - Math.cos(f) * (R + q), y0 + (y1 - y0) * k]; }; ldkTop(K, y1);
+// The windows of a turret with its head at `y1`, where the edge of the roof it stands in meets it at `top`. Each one keeps clear of that edge: it ends 0.6 m under it, or is left out where that makes it too low.
+// A turret tall enough gets one window over the edge.
+function ldkTurretWins(wins: readonly (readonly [number, number])[], top: number, y1: number): (readonly [number, number])[] {
+  const over = wins.filter((q) => q[0] >= top + 0.5); if (!over.length && y1 - top > 1.7) over.push([top + 0.55, Math.min(y1 - 0.35, top + 2)]);
+  return [...wins.filter((q) => q[0] < top + 0.5).map((q) => [q[0], Math.min(q[1], top - 0.6)] as const).filter((q) => q[1] - q[0] > 0.8), ...over];
+}
+// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house. `wall` is the plane and the top of the wall it stands in: a window there keeps to the part of its side before that plane.
+export function ldkDrum(K: LdkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean | number; every?: boolean; wall?: readonly [n: number, top: number] } = {}) {
+  const m = o.sides ?? 8, r1 = o.r1 ?? r, at = (i: number, q = 0, k = 0): LdkPt => { const f = (i + 0.5) / m * Math.PI * 2, R = r + (r1 - r) * k; return [p + Math.sin(f) * (R + q), n - Math.cos(f) * (R + q), y0 + (y1 - y0) * k]; }, wins = o.wall ? ldkTurretWins(o.wins ?? [], o.wall[1], y1) : o.wins ?? []; ldkTop(K, y1);
   for (let i = 0; i < m; i++) { const f = i / m * Math.PI * 2, h: LdkPt = [Math.sin(f), -Math.cos(f), 0], face = -h[1]; if (o.half === true && face < -0.3) continue; const e = typeof o.half === "number" && face < -0.3 ? (o.half - y0) / (y1 - y0) : 0, A = at(i - 1, 0, e), B = at(i, 0, e), C = at(i, 0, 1), D = at(i - 1, 0, 1), col = shade(c, 0.9 + 0.12 * Math.max(0, face)); ldkQuad(K, A, B, C, D, h, col);
     if (o.hoops && face > -0.8) ldkFine(K, () => { for (let j = 1; j <= o.hoops!; j++) { const k = j / (o.hoops! + 1), e = 0.045 / (y1 - y0), q = 0.02; const P = (s: number, t: number): LdkPt => { const v = at(s, q, t); return v; }; ldkQuad(K, P(i - 1, k - e), P(i, k - e), P(i, k + e), P(i - 1, k + e), h, 0x4a3a30); } });
-    for (const [u, v] of o.wins ?? []) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33); ldkPane(K, G, 0, { a: L / 2 - w, z: L / 2 + w, u, v, k: "w" }, o.trim, face < 0.9); } }
+    for (const [u, v] of wins) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33), dn = (B[1] - A[1]) / L, cut = o.wall && u < o.wall[1] && Math.abs(dn) > 0.1 ? (o.wall[0] - 0.05 - A[1]) / dn : dn > 0 ? L : 0, t0 = dn < 0 ? Math.max(0, cut) : 0, t1 = dn > 0 ? Math.min(L, cut) : L, m = (t0 + t1) / 2; if (t1 - t0 > 2 * w + 0.24) ldkPane(K, G, 0, { a: m - w, z: m + w, u, v, k: "w" }, o.trim, face < 0.9); } }
 }
 // Its roof: a cone with a dark underside and a spike.
 export function ldkCone(K: LdkKit, p: number, n: number, r: number, y: number, h: number, c: number, o: { sides?: number; spike?: number; under?: boolean } = {}) {
@@ -408,10 +441,10 @@ export function ldkCross(K: LdkKit, a: number, z: number, n: number, y0: number,
 // A wheel of a railway carriage, facing the front.
 export function ldkWheel(K: LdkKit, p: number, n: number, y: number, r: number, c = 0x2c2a28) { const P = Array.from({ length: 8 }, (_, i): LdkPt => [p + Math.cos(i * Math.PI / 4 + 0.39) * r, n, y + Math.sin(i * Math.PI / 4 + 0.39) * r]); for (let i = 1; i < 7; i++) ldkTri(K, P[0], P[i], P[i + 1], [0, -1, 0], c); ldkFine(K, () => sbQ(K.F, p - r * 0.32, p + r * 0.32, -n + 0.014, y - r * 0.32, y + r * 0.32, 0x8a4a34)); }
 // A railway carriage along the street from p0 to p1 and n0 to n1, its floor at y: painted below and above a strip of `win` m wide windows, under a round roof with a clerestory (`deck`) or a caboose's cupola (`cupola`, its middle as a share of the length). `wheels` hangs its trucks under it.
-export interface LdkCarSpec { c: number; band?: number; roof?: number; h?: number; deck?: boolean; cupola?: number; wheels?: boolean; win?: number; door?: number; steps?: boolean }
+export interface LdkCarSpec { blank?: string; c: number; band?: number; roof?: number; h?: number; deck?: boolean; cupola?: number; wheels?: boolean; win?: number; door?: number; steps?: boolean }
 export function ldkCar(K: LdkKit, p0: number, p1: number, n0: number, n1: number, y: number, o: LdkCarSpec) {
   const h = o.h ?? 2.5, L = p1 - p0, D = n1 - n0, c = o.c, band = o.band ?? shade(c, 0.8), roof = o.roof ?? 0x4a4640, top = y + h, F = K.F, u = y + h * 0.42, v = y + h * 0.78;
-  ldkMass(K, p0, p1, n0, n1, y, top, c, { k: "plain", bare: true, fr: ".", sd: "w" }); const holes: LdkPane[] = n0 <= K.N + 0.2 && y < 2 ? [{ a: K.q0 - 0.02, z: K.q1 + 0.02, u: 0, v: 9, k: "" }] : [];
+  ldkMass(K, p0, p1, n0, n1, y, top, c, { k: "plain", bare: true, fr: ".", sd: "w", blank: o.blank }); const holes: LdkPane[] = n0 <= K.N + 0.2 && y < 2 ? [{ a: K.q0 - 0.02, z: K.q1 + 0.02, u: 0, v: 9, k: "" }] : [];
   for (const [a, z] of ldkLess(p0 + 0.1, p1 - 0.1, holes, y, top)) { sbQ(F, a, z, -n0 + 0.02, y + 0.12, u - 0.18, band); const m = sbRound((z - a) / (o.win ?? 1.15), 1, 14), q = (z - a) / m; for (let i = 0; i < m; i++) { const x = a + q * i; sbPic(F, x + q * 0.14, x + q * 0.86, -n0 + 0.03, u, v, LDK_LIGHT, 0xffffff, K.cell++); } ldkFine(K, () => { sbQ(F, a, z, -n0 + 0.02, u - 0.1, v + 0.12, shade(c, 1.18)); }); }
   ldkFine(K, () => { for (const [a, z] of ldkLess(p0, p1, holes, y, top)) { ldkBox(K, a, z, n0 - 0.05, n0, Math.max(SB_G, y - 0.1), y + 0.1, 0x33302c, "ftu"); sbQ(F, a + 0.05, z - 0.05, -n0 + 0.024, v + 0.2, v + 0.3, lerpColor(band, 0xf0d890, 0.6)); } });
   if (o.deck) { ldkRoof(K, "P", [[n0, top], [n0 + D * 0.24, top + 0.5], [n1 - D * 0.24, top + 0.5], [n1, top]], p0, p1, { fo: 0.25, bo: 0.25, e0: 0.16, e1: 0.16, th: 0.1, c: roof, end: c, lines: "none", edge: shade(roof, 0.8) }); const a = p0 + 0.35, z = p1 - 0.35, f = n0 + D * 0.27, g = n1 - D * 0.27, t = top + 0.6; ldkBox(K, a, z, f, g, t, t + 0.5, band, "fblr"); const m = sbRound(L / 1.6, 2, 12), q = (z - a) / m; for (let i = 0; i < m; i++) sbPic(F, a + q * (i + 0.15), a + q * (i + 0.85), -f + 0.014, t + 0.12, t + 0.42, LDK_LIGHT, 0xffffff, K.cell++); ldkRoof(K, "P", [[f, t + 0.5], [(f + g) / 2, t + 0.68], [g, t + 0.5]], a, z, { fo: 0.2, bo: 0.2, e0: 0.15, e1: 0.15, th: 0.08, c: shade(roof, 1.12), end: null, lines: "none", edge: shade(roof, 0.8) }); }

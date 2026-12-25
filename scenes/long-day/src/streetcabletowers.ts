@@ -19,7 +19,8 @@ import { lerpColor, shade } from "./colour.ts";
 import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
-import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { seamRing } from "./streetcablehouses.ts";
+import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSeam, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 // (Tags of faces that shine after dark, facade.ts aux.z: in their own colour, and as lamplit glass.)
 const CBT_SHINE = -6, CBT_LAMP = -5;
@@ -330,7 +331,8 @@ function cbtMass(K: CbtKit, A: CbtR, y0: number, n: number, fh: number, c: numbe
     const F = cbtSide(K, A, k), hid = k ? cbtClamp(Math.ceil((show[k - 1]! - y0 - 0.6) / fh), 0, n) : 0;
     if (k) cbtHeel(K.F, k > 1 ? A[1] - 0.06 : A[0], k > 1 ? A[1] : A[0] + 0.06, A[2], y0, y, c); if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
   }
-  return y;
+  for (const k of [1, 2]) if (!skins.includes(k)) sbWall(K.F, A[k - 1], A[3] - 0.06, A[k - 1], A[3], k > 1 ? 1 : -1, 0, y0, y, c);   // (the front skin's ends at a neighbour)
+  seamRing(K.F, A[0], A[1], A[2], A[3], y); return y;
 }
 // A wall with a column of windows to a bay. `n`: how many columns the front has, between `in` and `out` from its ends, or either side of a middle `gap`. `back`: the colour of what stands behind each sash
 // close by: shutters, or (`lintel`) a stone lintel and sill. `at`: the front's columns, one by one. `cut`: how much of each side, from the front back, a tower stands over. `corner`: boards or quoins down its ends. `belt`: a band between storeys. `pier`: piers of that width between bays.
@@ -443,6 +445,7 @@ function cbtEdge(K: CbtKit, p: CbtPt, q: CbtPt, turn: number): SbFace {
 function cbtPoly(K: CbtKit, P: CbtPt[], y0: number, n: number, fh: number, c: number, skin: CbtSkin, q: { seed?: number; lid?: number; mat?: CbtMat } = {}): number {
   const y = y0 + n * fh, turn = cbtTurn(P);
   P.forEach((p, i) => { const r = P[(i + 1) % P.length]; if (Math.hypot(p[0] - r[0], p[1] - r[1]) < 0.05) return; const F = cbtEdge(K, p, r, turn); if (F.which === 4) cbtCover(F, 0, F.L, y0, y, c, q.mat ?? K.mat); else skin(F, y0, n, fh, c, (q.seed ?? 0) + i * 3); });
+  cbtSwell(P, -0.05).forEach((p, i, Q) => { const r = Q[(i + 1) % Q.length]; if (Math.hypot(p[0] - r[0], p[1] - r[1]) < 1) return; const F = cbtEdge(K, p, r, turn); sbSeam(F, 0, 0, F.L, 0, 0, 1, y, 0.03); });   // (the seam under the roof, as seamRing)
   cbtDeck(K.F, P, y + 0.012, q.lid ?? K.deck); return y;
 }
 // A parapet round an outline.
@@ -640,7 +643,7 @@ function cbtGround(K: CbtKit, A: CbtGround): number {
   }
   if (b.shop || deep) for (const q of fr) sbBar(q ? sbFace(b, s, R, q) : F, 0, q ? R.n1 - R.n0 : w, y1 - 0.2, y1 - 0.02, 0.14, K.white, 0, "ftu");
   { const x = b.shop && !deep ? rec + 0.06 : 0.06; for (const q of fr) if (q) { const t = q > 1 ? w - x : 0, o = R.n0 - R.n1; cbtHeel(F, t, t + x, o, SB_G, y1, c); if (x > 0.1) cbtFine(F.s, () => sbQ(F, t, t + x, o + 0.02, SB_G, y1, shade(c, 0.8))); } }
-  cbtLid(K.F, [0, w, -K.d, 0], y1 + 0.004, K.deck); return y1;
+  cbtLid(K.F, [0.025, w - 0.025, 0.025 - K.d, -0.025], y1 + 0.004, K.deck); seamRing(K.F, 0, w, -K.d, 0, y1, 0); return y1;
 }
 
 // ---- 1852 to 1916: customs blocks ---------------------------------------------------------------------------------
@@ -891,7 +894,7 @@ export const cbtHall: SbDraw = (b, _g, s, rnd) => {
     cbtCross(K, H, y, h, { shape: "round", side: 0.12, eave: 0.4, rake: 0.6, end: two }); const x = m * 0.31; cbtArch(K, F, w / 2 - x, w / 2 + x, y + 0.5, y + 0.55, h * 0.68, { o: 0.445, keep: true, n: 7 }); cbtLantern(K, w / 2, -d * 0.35, Math.min(1, m * 0.08), y + h + 0.1, 1.3, "dome", two, 6);
   } else if (kind === 1) {
     const y = cbtMass(K, A, y1, up, fh, c, cbtWalls(K, W)), T: CbtR = [cbtCorner(K), cbtCorner(K) + tw, -tw + e, e], v = cbtMass(K, T, y1, up + 1, fh, c, cbtWalls(K, { win: W.win, pitch: 3, n: 1, corner: trim, belt: W.belt }), { l: y, r: y, seed: 40 }), P = cbtGrow(T, -0.2); cbtFine(s, () => cbtLid(F, T, y1 + 0.012, shade(trim, 0.6), -1)); cbtHip(K, A, y, Math.min(4.4, d * 0.3), K.roof, { eave: 0.6 });
-    cbtBox(F, cbtFit(K, cbtGrow(T, 0.12)), v, v + 0.3, trim); cbtBox(F, P, v + 0.3, v + 2.5, two, "fblr"); cbtClock(F, (T[0] + T[1]) / 2, v + 1.4, tw * 0.26, trim, P[3]); cbtCap(K, P, cbtBelfry(K, P, v + 2.5, 2, { c: trim }), tw * 0.9, M(5) < 0.5 ? "bell" : "flare", K.roof, 0.42); const k = sbRound((w - tw) / 5, 1, 4); cbtEach(k, (i) => cbtDormer(K, tw + 0.6 + (w - tw - 0.8) * (i + 0.5) / k, 1.5, -1, y + 0.55, 1.4, 1.8, { wall: two, cell: i, kind: "round" }));
+    cbtBox(F, cbtFit(K, cbtGrow(T, 0.12)), v, v + 0.3, trim); cbtBox(F, P, v + 0.3, v + 2.5, two, "fblr"); cbtClock(F, (T[0] + T[1]) / 2, v + 1.4, tw * 0.26, trim, P[3]); cbtCap(K, P, cbtBelfry(K, P, v + 2.5, 2, { c: trim }), tw * 0.9, M(5) < 0.5 ? "bell" : "flare", K.roof, 0.42); const k = sbRound((w - tw) / 5, 1, 4); cbtEach(k, (i) => cbtDormer(K, tw + 0.6 + (w - tw - 0.8) * (i + 0.5) / k, 1.5, -1, y + 1.1, 1.2, 3, { wall: two, cell: i, kind: "round" }));
   } else if (kind === 2) {
     const m = Math.min(w * 0.5, 9), t = (w - m) / 2, y = cbtMass(K, A, y1, up, fh, c, cbtGreat(K, { h: up, pitch: 3, corner: trim })), r = Math.min(m * 0.5, d * 0.34), o = -d * 0.48; cbtFlat(K, A, y, 1, trim); cbtCornice(K, A, y + 0.12, 0.6, 0.4, trim); cbtBox(F, [t, w - t, -0.9, 0.05], y + 0.5, y + 1.6, c); cbtFine(s, () => { for (const u of [0.25, 0.5, 0.75]) cbtDisc(F, t + m * u, 0.07, y + 1.05, 0.34, two); });
     const D = cbtNgon(w / 2, o, r, 10), v = cbtPoly(K, D, y + 0.02, 1, 2.9, trim, cbtWalls(K, { win: CBT_ROUND, pitch: 1.8, mat: "plain" })); cbtSlab(K, cbtNgon(w / 2, o, r + 0.35, 10), v, v + 0.3, trim); cbtRings(F, w / 2, o, ([[1, 0], [0.93, 0.36], [0.72, 0.68], [0.3, 0.94]] as CbtPt[]).map(([u, k]): CbtPt => [u * r, v + 0.3 + k * r * 0.9]), (j) => (j % 2 ? shade(two, 1.12) : two), 10); cbtLantern(K, w / 2, o, r * 0.24, v + 0.25 + r * 0.84, 1.3, "dome", two, 6);
@@ -903,7 +906,7 @@ export const cbtHall: SbDraw = (b, _g, s, rnd) => {
     cbtLid(F, [x, w - x, -g, 0], y1 + 0.012, K.deck); cbtGallery(K, x + 0.02, w - x - 0.02, -g, -0.1, y1, up, fh, { posts: sbRound((w - 2 * x) / 2.2, 3, 9), r: 0.13, c: trim, arch: true }); cbtLong(K, [x, w - x, B[2], -0.25], v, Math.min(2.8, d * 0.2), { side: -0.02, eave: 0.2 }); for (const Q of [L, R]) { cbtCross(K, Q, y, x * 0.5, { side: 0.2, eave: 0.42, end: two }); cbtFine(s, () => cbtDisc(F, (Q[0] + Q[1]) / 2, Q[3] + 0.44, y + 0.3 + x * 0.17, x * 0.09, trim)); }
     cbtLantern(K, w / 2, -d * 0.55, 1.2, v + Math.min(2.8, d * 0.2), 1.9, "bell", K.roof, 6);
   } else if (kind === 5) {
-    const m = cbtClamp(w * 0.5, 6, 11), a = K.fl[0] === "street" ? 0 : (w - m) / 2, H: CbtR = [a, a + m, -K.d, 0], y = cbtMass(K, H, y1, up, fh, c, cbtWalls(K, { ...W, pitch: 2.5 }), { l: a ? y1 : undefined, r: y1 }), h = m * 0.44, t = a + m / 2; for (const [p, q] of [[0, a], [a + m, w]]) if (q - p > 1) { const Q: CbtR = [p, q, -K.d + 0.05 + 0.03 * (p ? 1 : 0), -0.4], v = cbtMass(K, Q, y1, Math.max(1, up - 1), fh * (up > 1 ? 1 : 0.7), two, cbtWalls(K, { win: CBT_SIX, pitch: 2.4 }), { seed: 9 }); cbtLong(K, Q, v, 1.6, { at: 0.8, side: 0, eave: 0.4 }); }
+    const m = cbtClamp(w * 0.5, 6, 11), a = K.fl[0] === "street" ? 0 : (w - m) / 2, H: CbtR = [a, a + m, -K.d, 0], over = y1 + Math.max(1, up - 1) * fh * (up > 1 ? 1 : 0.7) + CBT_EAVE + 1.6, y = cbtMass(K, H, y1, up, fh, c, cbtWalls(K, { ...W, pitch: 2.5 }), { l: a ? over : undefined, r: over }), h = m * 0.44, t = a + m / 2; for (const [p, q] of [[0, a], [a + m, w]]) if (q - p > 1) { const Q: CbtR = [p, q, -K.d + 0.05 + 0.03 * (p ? 1 : 0), -0.4], v = cbtMass(K, Q, y1, Math.max(1, up - 1), fh * (up > 1 ? 1 : 0.7), two, cbtWalls(K, { win: CBT_SIX, pitch: 2.4 }), { seed: 9 }); cbtLong(K, Q, v, 1.6, { at: 0.8, side: 0, eave: 0.4 }); }
     const r = m * 0.235; cbtBox(F, [H[0], H[1], -K.d, -1.6], y, y + 2.4, c, "fblr"); for (const k of [a + 0.35, a + m - 0.35]) cbtBox(F, [k - 0.33, k + 0.33, -1.61, 0], y, y + 2.4, trim, "flr"); cbtLid(F, H, y + 0.01, K.deck); const v = y + 2.4; cbtCross(K, H, v, h, { side: 0.4, eave: 0.45, end: c, rake: 0.4 }); cbtFine(s, () => cbtWarm(F, [a + 0.7, a + m - 0.7, -1.58, -0.02], v - 0.01));
     const yc = y + 0.25 + r; cbtWheel(K, t, -0.55, yc, r, two, trim); cbtFine(s, () => { for (const k of [-1, 1]) cbtStick(F, [t + k * r, yc], [t + k * r * 1.02, v + 0.2], 0.08, -0.5, K.dark, -0.58); }); cbtArch(K, F, t - m * 0.1, t + m * 0.1, v + 0.6, v + 0.7 + h * 0.12, m * 0.1, { o: 0.485, keep: true, n: 2 }); cbtFlag(K, t, 0.1, v + h, 2.8, two);
   } else if (kind === 6) {

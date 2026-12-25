@@ -12,13 +12,16 @@ const ercFine = (s: Batch, f: () => void) => { const m = s.mark(); f(); s.fineFr
 
 // A mass of earth over R from y0 to y1, its top inside a parapet `ph` tall, with its upper edge and its free corners worn soft by `r`. A corner is free at the
 // front and at the back where the end is not a party wall. `faces` (0 front, 1 and 2 the ends, 3 the back) are the walls it draws. About 50 triangles, 34 of them afar.
-export function ercMass(b: Building, s: Batch, R: SbRect, y0: number, y1: number, c: number, roof: number, o: { r?: number; ph?: number; faces?: number[] } = {}) {
+// `square` says which ends have a sharp corner at the back, where another mass carries the back wall on, and `butt` which ends stand against the wall of a taller one.
+export function ercMass(b: Building, s: Batch, R: SbRect, y0: number, y1: number, c: number, roof: number, o: { r?: number; ph?: number; faces?: number[]; square?: readonly [boolean, boolean]; butt?: readonly [boolean, boolean] } = {}) {
   const r = o.r ?? 0.24, ph = o.ph ?? 0.5, top = y1 - r, th = 0.32, lid = shade(c, 1.06), tag = o.faces ?? [0, 1, 2, 3];
-  const free = [1, 2].map((q) => (b.flank[q - 1] !== "party" || Math.abs(q === 1 ? R.a0 - b.a0 : b.a1 - R.a1) > 0.3 ? r : 0));
+  const free = [1, 2].map((q) => (!o.butt?.[q - 1] && (b.flank[q - 1] !== "party" || Math.abs(q === 1 ? R.a0 - b.a0 : b.a1 - R.a1) > 0.3) ? r : 0));
   for (const q of tag) {
-    const F = sbFace(b, s, R, q), front = q === 0 || q === 3, i0 = front ? free[0] : free[q - 1], i1 = front ? free[1] : free[q - 1], L = F.L, k = front ? r : free[q - 1];
+    const sq = (e: number) => q === 3 && !!o.square?.[e], F = sbFace(b, s, R, q), front = q === 0 || q === 3, i0 = front ? (sq(0) ? 0 : free[0]) : free[q - 1], i1 = front ? (sq(1) ? 0 : free[1]) : free[q - 1], L = F.L, k = front ? r : free[q - 1];
     if (!front && !k) { sbQ(F, 0, L, 0, y0, y1, c); continue; }
-    sbQ(F, i0, L - i1, 0, y0, top, c);
+    sbQ(F, i0, front || !o.square?.[q - 1] ? L - i1 : L, 0, y0, top, c);
+    // (The sharp end of a back wall's worn edge, closed toward the front and to the side.)
+    for (const e of [0, 1]) if (sq(e) && free[e]) { const t = e ? L : 0, v = e ? L - free[e] : free[e]; sbTri(F, [t, -r, top], [t, -r, y1], [v, -r, y1], [0, -1, 0], lid); sbTri(F, [t, 0, top], [t, -r, top], [t, -r, y1], [e ? 1 : -1, 0, 0], lid); }
     sbSlope(F, [i0, 0, top], [L - i1, 0, top], [L - i1, -r, y1], [i0, -r, y1], [0, 1, 1], lid);
     if (front) for (const [e, i] of [[0, i0], [1, i1]] as const) if (i) {
       const u = (t: number) => (e ? L - t : t), h = e ? 1 : -1;

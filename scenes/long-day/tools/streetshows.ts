@@ -1,7 +1,7 @@
 // What Midtown's shows put on its streets once the buildings stand (tools/streets.ts): the marquees and signs on its playhouses, theatre towers and
 // sign walls, the red carpets, the stars in the junctions between them, and the searchlights on the roofs.
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
-import { BLADE_A } from "../src/citykit.ts";
+import { bladeAlong } from "../src/citykit.ts";
 import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { CURB_H } from "../src/grid.ts";
@@ -27,7 +27,8 @@ export function streetShows(F: CityFile, C: CityFileContents) {
     let top = 0; const p = meshOf(h), T = [w * 0.25, w * 0.5, w * 0.75].map((u) => { let y = 0; for (let k = 0; k < p.length; k += 3) if (Math.abs(out(h.ox + p[k], h.oz + p[k + 2])) < 0.12) { const q = uOf(h.ox + p[k], h.oz + p[k + 2]); if (Math.abs(q - u) < w * 0.5) y = Math.max(y, p[k + 1]); } return y; });
     top = sfCm(kind === 1 ? avSignTop(b) : Math.min(...T) - CURB_H);
     const E = entryOf(b), [dx, dz] = frontPt(b.side, b.door, E ? E.n : b.n0), du = sfCm(uOf(h.ox + dx, h.oz + dz)), half = E ? E.half : 0.9, clear = sfCm(E && kind === 0 ? (E.keep[1] - E.keep[0]) / 2 + 2.3 : half);   // (a playhouse has glass doors either side of its own)
-    const posts = C.blocks[h.block].some((q) => q[0] === "bladeSigns") && BLADE_A > b.a0 - 0.4 && BLADE_A < b.a1 + 0.4 ? [sfCm(uOf(...(([px, pz]) => [h.ox + px, h.oz + pz] as [number, number])(frontPt(b.side, BLADE_A, -0.25))))] : [];
+    const hung = C.blocks[h.block].find((q) => q[0] === "bladeSigns"), blade = hung ? bladeAlong(recipeOf(hung), b.side) : null;
+    const posts = blade !== null && blade > b.a0 - 0.4 && blade < b.a1 + 0.4 ? [sfCm(uOf(...(([px, pz]) => [h.ox + px, h.oz + pz] as [number, number])(frontPt(b.side, blade, -0.25))))] : [];
     // The title whose nearest copy is furthest off.
     const far = (t: number) => Math.min(1e4, ...shows.filter((q) => q.kind !== 1 && q.t === t).map((q) => Math.hypot(q.x - x, q.z - z))), t = [0, 1, 2, 3].map((k) => (k + i) % 4).sort((p2, q) => far(q) - far(p2))[0];
     const by = trees.filter((q) => { const o = out(q.x, q.z), u = uOf(q.x, q.z); return o > -0.5 && o < 4 && u > -1.2 && u < w + 1.2; });

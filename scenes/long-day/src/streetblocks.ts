@@ -39,7 +39,7 @@ export type SbCrop = readonly [tile: number, x0: number, y0: number, x1: number,
 export const sbVar = (kind: number, v: number) => kind + FACADE_KINDS * v;
 // The windows' crops: panes of small steel lights, dark-framed glass in two, three and four lights, pale casements
 // and sashes, an arched sash, shop windows and doors.
-export const SB_STEEL: SbCrop = [FACADE.VICT_MILL, 24, 28, 104, 100], SB_TWO: SbCrop = [FACADE.OFFICE, 6, 10, 122, 94], SB_THREE: SbCrop = [sbVar(FACADE.OFFICE, 2), 6, 10, 122, 94];
+export const SB_STEEL: SbCrop = [FACADE.VICT_MILL, 24, 38, 104, 100], SB_TWO: SbCrop = [FACADE.OFFICE, 6, 10, 122, 94], SB_THREE: SbCrop = [sbVar(FACADE.OFFICE, 2), 6, 10, 122, 94];
 export const SB_FOUR: SbCrop = [sbVar(FACADE.OFFICE, 3), 6, 10, 122, 102], SB_CASE: SbCrop = [sbVar(FACADE.PUNCHED, 3), 32, 20, 96, 92], SB_SASH: SbCrop = [FACADE.VICT_SASH, 41, 21, 87, 106];
 export const SB_ARCHED: SbCrop = [sbVar(FACADE.VICT_GRAND, 2), 38, 10, 90, 113], SB_GLASS: SbCrop = [sbVar(FACADE.CURTAIN, 3), 0, 0, 128, 104], SB_GLASS4: SbCrop = [sbVar(FACADE.CURTAIN, 1), 0, 0, 128, 104];
 export const SB_LOBBY: SbCrop = [FACADE.LOBBY, 34, 30, 94, 128];
@@ -77,6 +77,13 @@ export function sbWall(F: SbFace, t0: number, o0: number, t1: number, o1: number
   const [mx, mz] = sbPt(F, t0 + ht, o0 + ho);
   if (-(qz - pz) * (mx - px) + (qx - px) * (mz - pz) < 0) [px, pz, qx, qz] = [qx, qz, px, pz];
   F.s.wall(px, pz, qx, qz, y0, y1, c, tile, u0, uLen, v0, vLen);
+}
+// Closes the slit between the top of a wall and the roof or the storey that starts a little over it: the wall itself goes on `up` past its top
+// (Batch.closeSeams, once the whole building is drawn). The line from (t0, o0) to (t1, o1) lies at the wall, which faces (ht, ho) and whose top is
+// at y0 at its one end and at y1 at the other. Its top is tucked in by `tuck`, a depth that no trim of the kit shares, so the two do not flicker.
+export function sbSeam(F: SbFace, t0: number, o0: number, t1: number, o1: number, ht: number, ho: number, y0: number, up: number, y1 = y0, tuck = 0.0236) {
+  const [ax, az] = sbPt(F, t0, o0), [bx, bz] = sbPt(F, t1, o1), [mx, mz] = sbPt(F, t0 + ht, o0 + ho), l = Math.hypot(ht, ho);
+  if (Math.hypot(bx - ax, bz - az) > 0.05) F.s.seams.push({ at: [ax, az, bx, bz], nx: (mx - ax) / l, nz: (mz - az) / l, ya: y0, yb: y1, up, tuck });
 }
 export const sbQ = (F: SbFace, t0: number, t1: number, o: number, y0: number, y1: number, c: number, tile = -1, u0 = 0, uLen = 0, v0 = 0, vLen = 0) => sbWall(F, t0, o, t1, o, 0, 1, y0, y1, c, tile, u0, uLen, v0, vLen);
 // A crop on it. (`cell` moves it to another room of the tile, which is lit after dark or not by its own number.)
@@ -132,6 +139,8 @@ export function sbBody(b: Building, s: Batch, R: SbRect, y0: number, y1: number,
   if (b.flank[0] === "gap" && !skins.includes(1)) tiles[(a1 + 2) % 4] = win;
   if (b.flank[1] === "gap" && !skins.includes(2)) tiles[a1] = win;
   facadeBox(s, r.x0, r.z0, r.x1, r.z1, y0, [{ tile: tiles, floors, floorH: (y1 - y0) / floors }], c);
+  // (A strip at the back closes what lies between a side street's skin and the box. A deeper recess has a pier there, which this meets. A piece at the front alone, such as the one beside a recessed corner door, has the skin going on past it and gets none. It stands 3 cm in, behind the ends that some skins draw there themselves.)
+  if (rec > 0.02 && !skins.includes(3) && R.n1 > b.n0 + b.d / 2) { const F = sbFace(b, s, R, 3), e = rec < 0.6 ? 0 : rec - 0.1; for (const k of [1, 2]) if (skins.includes(k)) sbWall(F, k === 1 ? e : F.L - rec, -0.0335, k === 1 ? rec : F.L - e, -0.0335, 0, 1, y0, y1, c); }
 }
 // sbBody for a ground floor. A recessed entrance (streetdoors.ts) deeper than `rec` parts it into what stands either
 // side of the recess and what is behind it. The front's skin and the floor above close it over the recess.
@@ -149,11 +158,11 @@ export function sbBlock(b: Building, s: Batch, a0: number, a1: number, n0: numbe
 }
 // A flat roof on R at y inside a parapet `ph` tall (none: the roof alone).
 export function sbRoof(b: Building, s: Batch, R: SbRect, y: number, ph: number, c: number) {
-  const F0 = sbFace(b, s, R, 0), cap = shade(c, 0.86);
-  sbFlat(F0, 0, F0.L, -(R.n1 - R.n0), 0, y + 0.02, b.roof);
+  const F0 = sbFace(b, s, R, 0), cap = shade(c, 0.86), i = ph ? 0.012 : 0;
+  sbFlat(F0, i, F0.L - i, -(R.n1 - R.n0) + i, -i, ph ? y + 0.02 : y - 0.004, b.roof);   // (Its edge stays behind the parapet's face, or lies a hair under the walls' tops.)
   if (ph) for (let k = 0; k < 4; k++) {
-    const F = sbFace(b, s, R, k), e = k % 3 ? 0.012 : 0;   // (The sides stand a hair in: their caps cross the front's and the back's.)
-    sbQ(F, e, F.L - e, -e, y, y + ph, c); sbWall(F, 0.25, -0.25, F.L - 0.25, -0.25, 0, -1, y, y + ph, shade(c, 0.8)); sbFlat(F, e, F.L - e, -0.25, -e, y + ph - e, cap);
+    const F = sbFace(b, s, R, k), e = [0, 0.009, 0.009, 0.006][k];   // (The sides and the back stand a hair in, for their caps cross, and start under the wall's top to leave no slit.)
+    sbQ(F, e, F.L - e, -e, e ? y - 0.1 : y, y + ph, c); sbWall(F, 0.25, -0.25, F.L - 0.25, -0.25, 0, -1, y, y + ph, shade(c, 0.8)); sbFlat(F, e, F.L - e, -0.25, 0, y + ph - e, cap);
   }
   DC.roofs.push({ r: frontRect(b.side, R.a0, R.a1, R.n0, R.n1), top: y });
 }
@@ -167,8 +176,8 @@ export function sbRoofTop(b: Building, s: Batch, R: SbRect, y: number, rnd: Rand
     const r = frontRect(b.side, R.a0, R.a1, R.n0, R.n1), th = CS.tankHeights ?? [12, 22];
     if (y - CURB_H > th[0]) DC.tankRoofs.push({ pts: [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]], spot: [r.x0 + 2.4, y, r.z1 - 2.4], rolled: rnd() < CS.waterTanks * Math.min(1, (y - CURB_H - th[0]) / (th[1] - th[0])) });
   }
-  const from = s.mark(), at = R.n0 + (deck ? 7 : 2);
-  if (!solar) for (let i = 0; i < (o.units ?? 0) && at < R.n1 - 3; i++) { const a = R.a0 + 1 + rnd() * (w - 3.5), n = at + rnd() * Math.max(0, R.n1 - 3 - at), wide = 1.2 + rnd() * 1.1, tall = 0.9 + rnd() * 0.5; if (!o.house || a + wide < ha - 0.2 || a > ha + 3.7 || n + 1.5 < hn - 0.2 || n > hn + 4.2) sbBlock(b, s, a, a + wide, n, n + 1.5, y, y + tall, SB_METAL); }
+  const from = s.mark(), at = R.n0 + (deck ? 7 : 2), units: number[][] = o.house ? [[ha, ha + 3.5, hn, hn + 4]] : [];   // (what stands on the roof: a unit that would touch it is left out)
+  if (!solar) for (let i = 0; i < (o.units ?? 0) && at < R.n1 - 3; i++) { const a = R.a0 + 1 + rnd() * (w - 3.5), n = at + rnd() * Math.max(0, R.n1 - 3 - at), wide = 1.2 + rnd() * 1.1, tall = 0.9 + rnd() * 0.5; if (units.every(([a0, a1, n0, n1]) => a + wide < a0 - 0.2 || a > a1 + 0.2 || n + 1.5 < n0 - 0.2 || n > n1 + 0.2)) { units.push([a, a + wide, n, n + 1.5]); sbBlock(b, s, a, a + wide, n, n + 1.5, y, y + tall, SB_METAL); } }
   s.fineFrom(from);
   const F = sbFace(b, s, { ...R, n0: R.n0 }, 0);
   if (solar) {   // rows of panels tilted to the street
@@ -182,10 +191,11 @@ export function sbRoofTop(b: Building, s: Batch, R: SbRect, y: number, rnd: Rand
     s.cone(x, y + 2.5, z, 1.5, 0.7, b.accent, 6); s.tubeSeg(x, y + 1.2, z, 0.05, 2.4, 0xd8d4c8, 3);
   }
 }
-// A thin roof on F's box, `D` deep and `out` past its front: its top in `c` at y1, and a rim `h` tall in `rim` that turns a corner with it.
+// A thin roof on F's box, `D` deep and `out` past its front: its top in `c` at y1, and a rim `h` tall in `rim`. It is as wide as the box, whose sides have no overhang.
 function sbLid(F: SbFace, D: number, y1: number, h: number, out: number, c: number, rim: number) {
-  sbFlat(F, 0, F.L, -D, out, y1, c); sbBar(F, 0, F.L, y1 - h, y1, out, rim, 0, "feu"); out = Math.min(out, F.high);
-  for (const [on, t0, t1] of [[F.c0, -out, 0], [F.c1, F.L, F.L + out]] as const) if (on) { sbFlat(F, t0, t1, 0, out, y1, c); sbWall(F, t0, 0, t1, 0, 0, -1, y1 - h, y1, rim); }
+  out = Math.min(out, F.high);
+  sbFlat(F, -0.01, F.L + 0.01, -D - 0.01, out, y1, c); sbBar({ ...F, c0: false, c1: false }, 0, F.L, y1 - h, y1, out, rim, 0, "feu");
+  sbWall(F, -0.01, -D, -0.01, 0, -1, 0, y1 - h, y1, rim); sbWall(F, F.L + 0.01, -D, F.L + 0.01, 0, 1, 0, y1 - h, y1, rim); sbWall(F, 0, -D - 0.01, F.L, -D - 0.01, 0, -1, y1 - h, y1, rim);   // (its edges at the sides and the back)
 }
 // A storey added on top, set back from the front, in metal and glass. It returns the box it stands on.
 export function sbAdded(b: Building, s: Batch, R: SbRect, y: number): { R: SbRect; y: number } {
@@ -236,6 +246,7 @@ export function sbReface(b: Building, F: SbFace, y0: number, fh: number, floors:
 // A cornice of `h` up to y: a deep upper member on a shallower one.
 export function sbCornice(F: SbFace, y: number, h: number, out: number, c: number) {
   sbBar(F, 0, F.L, y - h, y - h * 0.42, out * 0.5, shade(c, 0.92), 0, "feu"); sbBar(F, 0, F.L, y - h * 0.42, y, out, c);
+  sbWall(F, 0.015, -0.003, F.L - 0.015, -0.003, 0, -1, y - 0.16, y, shade(c, 0.8));   // (its back, over a lower parapet)
 }
 // Brackets under one.
 export function sbBrackets(F: SbFace, y: number, h: number, out: number, n: number, c: number) {
@@ -302,20 +313,18 @@ export function sbBase(b: Building, F: SbFace, K: SbBase) {
     if (d0 <= 0 && !F.c0) sbWall(F, 0, o, 0, 0, -1, 0, SB_G, K.y1, K.c); if (d1 >= F.L && !F.c1) sbWall(F, F.L, o, F.L, 0, 1, 0, SB_G, K.y1, K.c);   // (the end of a bay beside a neighbour)
     if (d0 > 0) sbWall(F, d0, o, d0, 0, -1, 0, SB_G, yh, K.c); if (d1 < F.L) sbWall(F, d1, o, d1, 0, 1, 0, SB_G, yh, K.c);
   }
-  // (Glass set further back than a corner's pier is wide shows its back to the other front.)
-  if (K.rec > K.pier + 0.1) for (const [on, t0, t1] of [[F.c0, 0.02, K.rec], [F.c1, F.L - K.rec, F.L - 0.02]] as const) if (on) sbWall(F, t0, o - 0.015, t1, o - 0.015, 0, -1, SB_G, yh, shade(K.c, 0.8));
   segs.forEach(([s0, s1], si) => {
-    const len = s1 - s0, n = sbRound(len / K.pitch, 1, K.arch ? 6 : 8), p = len / n, pw = Math.min(K.pier, p * 0.4), byDoor0 = s0 > 0, byDoor1 = s1 < F.L;
+    const len = s1 - s0, n = sbRound(len / K.pitch, 1, K.arch ? 6 : 8), p = len / n, pw = Math.min(K.pier, p * 0.4), byDoor0 = s0 > 0, byDoor1 = s1 < F.L, solid = K.rec > K.pier + 0.1 ? Math.min(K.rec, p - 0.2) : 0, w0 = F.c0 ? Math.max(pw, solid) : pw, w1 = F.c1 ? Math.max(pw, solid) : pw;   // (Glass set further back than its corner pier is wide would cross the other front's, so there the pier is as wide as the glass is deep.)
     sbQ(F, s0, s1, 0, K.arch ? yh + 0.001 : yh, K.y1, K.c, sbPlain(K.mat ?? b.mat), 0, Math.max(1, Math.round(len / 3.4)), 0, 0.4);
     if (!K.arch) sbFlat(F, s0, s1, o, 0, yh, shade(K.c, 0.6), -1);
     for (let i = 0; i <= n; i++) {   // the piers (the door's bay is one where it stands beside)
       if ((i === 0 && byDoor0) || (i === n && byDoor1)) continue;
-      const m = s0 + p * i, t0 = i === 0 ? s0 : m - pw / 2, t1 = i === n ? s1 : m + pw / 2;
+      const m = s0 + p * i, t0 = i === 0 ? s0 : i === n && w1 > pw ? s1 - w1 : m - pw / 2, t1 = i === n ? s1 : i === 0 && w0 > pw ? s0 + w0 : m + pw / 2;
       sbQ(F, t0, t1, 0, SB_G, yh, K.c); sbWall(F, t0, o, t0, 0, -1, 0, SB_G, t0 <= 0 && !F.c0 ? K.y1 : yh, K.c); sbWall(F, t1, o, t1, 0, 1, 0, SB_G, t1 >= F.L && !F.c1 ? K.y1 : yh, K.c);   // (an end that turns no corner closes the wall over the openings too)
-      if (i === 0 && F.c0) sbQ(F, t1, s0 + pw, o, SB_G, yh, shade(K.c, 0.9)); if (i === n && F.c1) sbQ(F, s1 - pw, t0, o, SB_G, yh, shade(K.c, 0.9));   // (beside a corner's pier the glass starts further in)
+      if (i === 0 && t1 < s0 + pw) sbQ(F, t1, s0 + pw, o, SB_G, yh, shade(K.c, 0.9)); if (i === n && t0 > s1 - pw) sbQ(F, s1 - pw, t0, o, SB_G, yh, shade(K.c, 0.9));   // (beside an end's pier the glass starts further in)
     }
     for (let i = 0; i < n; i++) {
-      const t0 = s0 + p * i + (i === 0 && byDoor0 ? 0 : i ? pw / 2 : pw), t1 = s0 + p * (i + 1) - (i === n - 1 ? (byDoor1 ? 0 : pw) : pw / 2), fill = K.fill(i, n, si), cell = i + si * 7;
+      const t0 = s0 + p * i + (i === 0 && byDoor0 ? 0 : i ? pw / 2 : w0), t1 = s0 + p * (i + 1) - (i === n - 1 ? (byDoor1 ? 0 : w1) : pw / 2), fill = K.fill(i, n, si), cell = i + si * 7;
       const cut = Math.max(F.which ? 99 : 0, b.door - F.a), clear = (t: number) => Math.abs(t - cut) > 2.6;
       if (K.arch) sbArch(F, t0, t1, yh - (t1 - t0) * 0.42, (t1 - t0) * 0.42, yh, 0, K.c, F.which ? 4 : 6);
       if (fill === "shop" || fill === "oldshop") {
@@ -335,10 +344,10 @@ export function sbBase(b: Building, F: SbFace, K: SbBase) {
       else for (let i = 0; i < n; i++) if (K.fill(i, n, si) === "shop") sbBar(F, s0 + p * (i + 0.22), s0 + p * (i + 0.78), yh + 0.1, h1, 0.09, (i >> 1) + si & 1 ? 0xe8e4da : b.accent, 0, "ftu");
       F.s.fineFrom(m);
     }
-    if (b.done.includes("awning") && len > 3 && K.head >= 3 && !K.arch) for (let i = 0; i < n; i++) {   // canvas over each window
-      const t0 = s0 + p * i + 0.3, t1 = s0 + p * (i + 1) - 0.3, y = Math.max(SB_LOW, yh), out = Math.min(1.1, F.high);
-      sbSlope(F, [t0, out, y], [t1, out, y], [t1, 0.03, y + 0.75], [t0, 0.03, y + 0.75], [0, 1, 1], si ? shade(b.accent, 1.25) : b.accent);
-      sbSlope(F, [t0, out, y], [t1, out, y], [t1, 0.03, y + 0.72], [t0, 0.03, y + 0.72], [0, -1, -1], shade(b.accent, 0.55));
+    if (b.done.includes("awning") && len > 3 && K.head >= 3 && !K.arch) for (let i = 0; i < n; i++) {   // canvas over each window, where there is room for it under the next floor
+      const t0 = s0 + p * i + 0.3, t1 = s0 + p * (i + 1) - 0.3, y = Math.max(SB_LOW, yh), out = Math.min(1.1, F.high), up = Math.min(0.75, K.y1 - 0.17 - y); if (up < 0.3) break;
+      sbSlope(F, [t0, out, y], [t1, out, y], [t1, 0.03, y + up], [t0, 0.03, y + up], [0, 1, 1], si ? shade(b.accent, 1.25) : b.accent);
+      sbSlope(F, [t0, out, y], [t1, out, y], [t1, 0.03, y + up - 0.03], [t0, 0.03, y + up - 0.03], [0, -1, -1], shade(b.accent, 0.55));
     }
   });
 }
@@ -386,7 +395,7 @@ export const sbWalkup: SbDraw = (b, _g, s, rnd) => {
   if (style === "well") {
     sbBody(b, s, parts[2], y1, top, b.wall, fr, 0.06, back, up);
     parts.slice(0, 2).forEach((P, i) => {
-      sbBody(b, s, P, y1, top, b.wall, [0, ...(fr.includes(i + 1) ? [i + 1] : [])]);
+      sbBody(b, s, { ...P, n1: P.n1 + 0.06 }, y1, top, b.wall, [0, ...(fr.includes(i + 1) ? [i + 1] : [])]);   // (as far as the range's box, which stands back behind its skin)
       const W = sbFace(b, s, P, 2 - i); sbColumns(b, { ...W, which: 3 }, 0, W.L, wl > 6 ? 2 : 1, 0.02, y1, fh, up, win, b.wall, rnd);   // the windows on the well
     });
     const W = { ...sbFace(b, s, parts[2], 0), which: 3 }; sbSkin(W, y1, top, b.wall, b.mat, 0, m0 - R.a0, m0 - R.a0 + wd); sbColumns(b, W, m0 - R.a0, m0 - R.a0 + wd, 1, 0.02, y1, fh, up, win, b.wall, rnd);
@@ -419,7 +428,7 @@ export const sbWalkup: SbDraw = (b, _g, s, rnd) => {
       const F = sbFace(b, s, P, q); if (style === "well" && q === 0) { F.c0 = wi === 0 && F.c0; F.c1 = wi === 1 && F.c1; }
       if (re) return;
       if (style === "tiled") sbSkirt(F, 0, F.L, top + 0.1, 1.15, 0.8, SB_TILE);
-      else { const h = 0.7 + M(17) * 0.6, o = 0.45 + M(18) * 0.4, out = style === "bays" && Math.abs(o - 0.79) < 0.03 ? 0.83 : o; sbCornice(F, top + 0.45, h, out, M(19) < 0.6 ? b.trim : shade(b.wall, 0.7)); if (M(20) < 0.5 && !q) sbBrackets(F, top + 0.45 - h * 0.42, h * 0.5, out * 0.5 + 0.12, sbRound(F.L / 2, 3, 8), b.trim); }
+      else { const h = 0.65 + M(17) * 0.2, o = 0.45 + M(18) * 0.4, out = style === "bays" ? 0.83 : o; /* (its foot stays over the top windows' heads) */ sbCornice(F, top + 0.45, h, out, M(19) < 0.6 ? b.trim : shade(b.wall, 0.7)); if (M(20) < 0.5 && !q) sbBrackets(F, top + 0.45 - h * 0.42, h * 0.5, out * 0.5 + 0.12, sbRound(F.L / 2, 3, 8), b.trim); }
     });
   }
   let T = { R: style === "well" ? parts[2] : R, y: top };
@@ -448,7 +457,7 @@ export const sbCourt: SbDraw = (b, g, s, rnd) => {
   const door = b.door - R.a0, inCourt = E ? door > c0 && door < c1 : door > c0 - 0.6 && door < c1 + 0.6, wainscot = shade(b.wall, 0.8), skirt = M(9) < 0.7 ? SB_TILE : b.roof;
   for (const B of boxes) {
     const P = B.R, own = E && B.wing && !inCourt && b.door > P.a0 && b.door < P.a1 ? E : null;   // (the wing whose front has the entrance)
-    if (own?.kind === ENTRY.recess) { sbGround(b, s, P, SB_G, y1, b.wall, B.skins, 0.06, FACADE.PUNCHED); sbBody(b, s, P, y1, top, b.wall, B.skins, 0.06, FACADE.PUNCHED, up); } else sbBody(b, s, P, SB_G, top, b.wall, B.skins, 0.06, FACADE.PUNCHED, b.floors);
+    if (own?.kind === ENTRY.recess) { sbGround(b, s, { ...P, n1: P.n1 + 0.06 }, SB_G, y1, b.wall, B.skins, 0.06, FACADE.PUNCHED); sbBody(b, s, { ...P, n1: P.n1 + 0.06 }, y1, top, b.wall, B.skins, 0.06, FACADE.PUNCHED, up); } else sbBody(b, s, B.wing ? { ...P, n1: P.n1 + 0.06 } : P, SB_G, top, b.wall, B.skins, 0.06, FACADE.PUNCHED, b.floors);
     for (const q of B.skins) {
       const F = sbFace(b, s, P, q), court = (B.wing === 1 && q === 2) || (B.wing === 2 && q === 1) || (!B.wing && q === 0);
       if (court) F.which = 3; if (B.wing) { F.c0 = q === 0 ? B.wing === 2 || F.c0 : true; F.c1 = q === 0 && (B.wing === 1 || F.c1); }
@@ -505,7 +514,8 @@ export const sbDeco: SbDraw = (b, _g, s, rnd) => {
     if (stream) {
       // Bands of wall and window wrap the corners, with a plain middle and a fin over the door.
       const e = Math.min(4.6, L * 0.32), ft = q ? L * 0.5 : Math.max(e + 1, Math.min(L - e - 1, b.door - F.a));
-      sbSkin(F, y1, top, b.wall, "stucco"); sbColumns(b, F, e, L - e, Math.max(1, sbRound((L - 2 * e) / 3.2, 1)), 0.02, y1, fh, mainF, SB_SMOOTH_WIN[1], b.wall, rnd);
+      sbSkin(F, y1, top, b.wall, "stucco"); const cw = Math.floor(rnd() * 40), W = SB_SMOOTH_WIN[1];
+      for (const [t0, t1, c] of [[e - 0.1, ft - 0.5, cw], [ft + 0.5, L - e + 0.1, cw + 5]]) for (let i = 0, m = sbRound((t1 - t0) / 3.2, 1), p = (t1 - t0) / m; i < m; i++) { const hw = Math.min(W[3], p * 0.88) / 2; if (hw > 0.5) sbStrip(F, t0 + p * (i + 0.5) - hw, t0 + p * (i + 0.5) + hw, 0.02, y1, fh, mainF, W[0], W[1], W[2], b.wall, c + i); }   // (clear of the fin)
       for (let f = 0; f < mainF; f++) { const y = y1 + f * fh; for (const [t0, t1] of [[0.02, e - 0.3], [L - e + 0.3, L - 0.02]]) sbPic(F, t0, t1, 0.02, y + 0.95, y + 2.45, SB_FOUR, 0xffffff, f * 3 + q, f); for (const h of [0.72, 2.55]) sbBar(F, 0, L, y + h, y + h + 0.13, 0.1, pc, 0, "ftu"); }
       sbBar(F, ft - 0.4, ft + 0.4, y1 + 0.1, top + 2.6, 0.6, M(6) < 0.45 ? shade(b.trim, 0.95) : sp, -0.02, "fetb"); sbQ(F, 0.02, L - 0.02, 0.02, top, top + 0.62, pc); sbWall(F, 0.02, -rec, 0.02, 0, -1, 0, y1, top + 0.6, b.wall); sbWall(F, L - 0.02, -rec, L - 0.02, 0, 1, 0, y1, top + 0.6, b.wall);
       sbFlat(F, 0.02, L - 0.02, -rec, 0.02, top + 0.62, pc); sbWall(F, 0.02, -rec, L - 0.02, -rec, 0, -1, top, top + 0.62, shade(pc, 0.8));
@@ -517,7 +527,7 @@ export const sbDeco: SbDraw = (b, _g, s, rnd) => {
       const far = Math.min(Math.abs(i - mid), Math.abs(i - mid - 1)), big = far <= wide && k > 3, h = big ? 1.9 : far === wide + 1 ? 1.15 : 0.65, pw = i === 0 || i === k ? 1.1 : big ? 0.8 : 0.55;
       const t0 = i === 0 ? 0.015 : i === k ? L - pw : p * i - pw / 2, t1 = i === k ? L - 0.015 : t0 + pw; sbBar(F, t0, t1, y1, top + h, big ? 0.12 : 0, pc, -rec, "fetb");
     }
-    for (let i = 0; i < k; i++) { const far = Math.abs(i - mid), h = far <= wide ? 1.35 : far === wide + 1 ? 0.8 : 0.35; sbBar(F, i || F.c0 ? p * i : 0.027, i < k - 1 || F.c1 ? p * (i + 1) : L - 0.027, top - 0.45, top + h, -0.08, far <= wide ? sp : shade(b.wall, 0.95), -rec - 0.3, far === wide || far === wide + 1 || i === 0 || i === k - 1 ? "fetub" : "ftub"); }   // (its ends show where it steps)
+    for (let i = 0; i < k; i++) { const far = Math.abs(i - mid), h = far <= wide ? 1.35 : far === wide + 1 ? 0.8 : 0.35; sbBar(F, i || F.c0 ? p * i : 0.027, i < k - 1 || F.c1 ? p * (i + 1) : L - 0.027, top - 0.18, top + h, -0.08, far <= wide ? sp : shade(b.wall, 0.95), -rec - 0.3, far === wide || far === wide + 1 || i === 0 || i === k - 1 ? "fetub" : "ftub"); }   // (its ends show where it steps)
   }
   if (set) {
     const T: SbRect = { a0: R.a0 + 2.2, a1: R.a1 - 2.2, n0: R.n0 + 2.6, n1: R.n1 - 2 }, y2 = top + set * fh; sbBody(b, s, T, top, y2, b.wall, [0, 1, 2, 3]);
@@ -530,7 +540,7 @@ export const sbDeco: SbDraw = (b, _g, s, rnd) => {
 // Its model picks brick with flat or arched heads or a concrete frame, the bays, the parapet and what the roof carries.
 export const sbLoft: SbDraw = (b, _g, s, rnd) => {
   const { M, Mi } = sbModel(b), R = sbLot(b), w = R.a1 - R.a0, fr = sbFronts(b), shop = b.shop > 0, frame = b.mat === "concrete", gh = 4.7, fh = 3.7 + M(1) * 0.5, up = b.floors - 1, y1 = SB_G + gh, top = y1 + up * fh, rec = 0.38;
-  const arched = !frame && M(2) < 0.35, re = b.done.includes("reface"), pw = frame ? 0.55 : 0.85 + M(3) * 0.3, pitch = arched ? 3.9 : 4.6 + M(4) * 1.2, span = frame ? shade(b.wall, 0.88) : b.wall, band = M(5) < 0.5 ? b.trim : shade(b.wall, 0.75);
+  const arched = !frame && M(2) < 0.35, re = b.done.includes("reface"), pw = frame ? 0.55 : 0.85 + M(3) * 0.3, pitch = arched ? 3.9 : 4.6 + M(4) * 1.2, span = frame ? shade(b.wall, 0.88) : b.wall, yb = top - (frame ? 0.24 : 0.32), band = M(5) < 0.5 ? b.trim : shade(b.wall, 0.75);
   sbGround(b, s, R, SB_G, y1, b.wall, fr, rec + 0.06, FACADE.PUNCHED); sbBody(b, s, R, y1, top, b.wall, fr, rec + 0.02, sbVar(FACADE.VICT_MILL, 0), up);
   const T0 = { R, y: top }, painted = M(6) < 0.45;
   for (const q of fr) {
@@ -546,11 +556,11 @@ export const sbLoft: SbDraw = (b, _g, s, rnd) => {
         if (fill) sbQ(F, t0, t1, -rec + 0.03, y + 0.75, y + fh - 0.4, shade(b.wall, 0.84)); else sbPic(F, t0 + 0.05, t1 - 0.05, -rec + 0.02, y + (frame ? 0.6 : 0.8), y + fh - (frame ? 0.25 : 0.45), M(10) < 0.75 ? SB_STEEL : SB_GLASS4, 0xffffff, cell + i, f);
       }
     }
-    for (let i = 0; i <= n; i++) { const t0 = i === 0 ? 0.015 : i === n ? L - pw : p * i - pw / 2; sbBar(F, t0, i === n ? L - 0.015 : t0 + pw, y1, top - 0.3, 0, b.wall, -rec, "fe"); }
-    if (frame) for (let f = 0; f <= up; f++) sbBar(F, 0.02, L - 0.02, y1 + fh * f - 0.28, y1 + fh * f + 0.1, -0.05, shade(b.wall, 1.06), -rec, "ftu"); else sbBar(F, 0, L, y1 - 0.1, y1 + 0.2, 0.1, band, 0, "ftu");
+    for (let i = 0; i <= n; i++) { const t0 = i === 0 ? 0.015 : i === n ? L - pw : p * i - pw / 2; sbBar(F, t0, i === n ? L - 0.015 : t0 + pw, y1, yb + 0.02, 0, b.wall, -rec, "fe"); }
+    if (frame) for (let f = 0; f < up; f++) sbBar(F, 0.02, L - 0.02, y1 + fh * f - 0.28, y1 + fh * f + 0.1, -0.05, shade(b.wall, 1.06), -rec, "ftu"); else sbBar(F, 0, L, y1 - 0.1, y1 + 0.2, 0.1, band, 0, "ftu");
     // The head of the wall: a deep band, corbelled out or stepped up over the middle, perhaps with a painted name.
-    const h = 0.9 + M(11) * 0.6; sbQ(F, 0.015, L - 0.015, 0, top - 0.32, top + h, b.wall); sbFlat(F, 0.02, L - 0.02, -rec, 0, top - 0.32, SB_DARK, -1); sbFlat(F, 0.02, L - 0.02, -0.3, 0, top + h, shade(b.wall, 0.8)); sbWall(F, 0.3, -0.3, L - 0.3, -0.3, 0, -1, top, top + h, shade(b.wall, 0.8));
-    for (const [t, d] of [[0.015, -1], [L - 0.015, 1]]) sbWall(F, t, -rec - 0.1, t, 0, d, 0, top - 0.32, top + h, b.wall);
+    const h = 0.9 + M(11) * 0.6; sbQ(F, 0.015, L - 0.015, 0, yb, top + h, b.wall); sbFlat(F, 0.02, L - 0.02, -rec, 0, yb, SB_DARK, -1); sbFlat(F, 0.02, L - 0.02, -0.3, 0, top + h, shade(b.wall, 0.8)); sbWall(F, 0.3, -0.3, L - 0.3, -0.3, 0, -1, top, top + h, shade(b.wall, 0.8));
+    for (const [t, d] of [[0.015, -1], [L - 0.015, 1]]) sbWall(F, t, -rec - 0.1, t, 0, d, 0, yb, top + h, b.wall);
     if (painted && q === 0) sbQ(F, L * 0.12, L * 0.88, 0.012, top - 0.12, top + h - 0.25, M(12) < 0.5 ? b.trim : b.accent); else sbBar(F, 0, L, top + h - 0.35, top + h + 0.04, 0.22, band);
     if (M(13) < 0.4 && !painted) { sbBar(F, L * 0.34, L * 0.66, top + h, top + h + 1, 0.02, b.wall, -0.3, "feb"); sbBar(F, L * 0.33, L * 0.67, top + h + 1, top + h + 1.2, 0.16, band, -0.35, "fetub"); }
   }
@@ -571,15 +581,16 @@ export const sbSlab: SbDraw = (b, _g, s, rnd) => {
     const F = sbFace(b, s, R, q), L = F.L, n = sbRound(L / (3.4 + M(5) * 0.6), 2), p = L / n, cell = Math.floor(rnd() * 40), gr = b.door - R.a0 < F.L / 2 ? L : 0;
     sbBase(b, F, { y1, head: gh - 0.45, pitch: park ? 3.2 : 4.6, pier: 0.35, rec: brec, c: b.wall, entry: "glass", mat: "concrete", hw: 1.6, fill: (i, _n, g) => (park && !(q && i < 1) ? ((i + g + b.model) % 5 === 0 ? "roller" : "carport") : "lobby") });
     if (deep) {
-      const gal = kind === "gallery", tw = gal ? 3.4 : 0, t0 = gal && gr === 0 ? tw : 0, t1 = gal && gr ? L - tw : L, m = sbRound((t1 - t0) / 3.6, 1), pp = (t1 - t0) / m, solid = M(6) < 0.6;
-      sbTiled(F, t0, t1, -rec, y1, fh, up, gal ? sbVar(FACADE.APARTMENT, 3) : [FACADE.CURTAIN, sbVar(FACADE.OFFICE, 3), sbVar(FACADE.OFFICE, 0)][Mi(7, 3)], b.wall, m, cell);
+      const gal = kind === "gallery", tw = gal ? 3.4 : 0, D = b.door - R.a0, w = R.a1 - R.a0, next0 = q === 0 ? D >= b.d / 2 : q === 1 ? D >= w / 2 : D < w / 2;   // (whether the other front's stair tower stands at this one's t = 0)
+      const t0 = gal && gr === 0 ? tw : gal && F.c0 && next0 ? rec + 1 : 0, t1 = gal && gr ? L - tw : gal && F.c1 && D >= b.d / 2 ? L - rec - 1 : L, g0 = F.c0 && t0 === 0 ? rec : t0, g1 = F.c1 && t1 === L ? L - rec : t1, m = sbRound((g1 - g0) / 3.6, 1), pp = (g1 - g0) / m, solid = M(6) < 0.6;   // (A corner without one is solid as deep as the balconies.)
+      sbTiled(F, g0, g1, -rec, y1, fh, up, gal ? sbVar(FACADE.APARTMENT, 3) : [FACADE.CURTAIN, sbVar(FACADE.OFFICE, 3), sbVar(FACADE.OFFICE, 0)][Mi(7, 3)], b.wall, m, cell);
       for (let f = 0; f < up; f++) {
-        const y = y1 + fh * f; sbFlat(F, t0, t1, -rec, 0, y - 0.18, shade(b.wall, 0.62), -1);
+        const y = y1 + fh * f; sbFlat(F, t0, t1, -rec, 0, y - 0.18, shade(b.wall, 0.62), -1); if (!f) sbFlat(F, t0, t1, -rec, 0, y + 0.02, shade(b.wall, 0.8));   // (the lowest one's floor, which shows from above)
         if (solid) sbQ(F, t0, t1, 0.012, y - 0.18, y + 0.92, (f + Mi(8, 2)) % 2 && M(9) < 0.35 ? tone : slab); else { sbQ(F, t0, t1, 0.012, y - 0.18, y + 0.12, slab); sbQ(F, t0, t1, -0.03, y + 0.12, y + 0.95, gal ? SB_METAL : shade(tone, 0.8)); }
       }
-      sbBar(F, t0, t1, top - 0.18, top + 0.5, 0, slab, -rec, "fetub"); if (F.c0) sbWall(F, 0.02, -rec - 0.02, rec, -rec - 0.02, 0, -1, y1, top, b.wall); if (F.c1) sbWall(F, L - rec, -rec - 0.02, L - 0.02, -rec - 0.02, 0, -1, y1, top, b.wall);   // (the wall behind the balconies runs on to the corner, where the other front shows its back)
+      sbBar(F, t0, t1, top - 0.18, top + 0.5, 0, slab, -rec, "fetub");
       const fins = gal ? 1 : M(10) < 0.5 ? 1 : 2;
-      for (let i = 0; i <= m; i += fins) { const t = i === 0 ? t0 + 0.02 : i + fins > m ? t1 - 0.24 : t0 + pp * i - 0.1; sbBar(F, t, t + 0.22, y1 - 0.18, top, 0.02, b.wall, -rec, "fe"); }
+      for (let i = 0; i <= m; i += fins) { const p0 = i === 0 ? t0 + 0.02 : i + fins > m ? Math.min(g1 - 0.012, t1 - 0.24) : g0 + pp * i - 0.1, p1 = i === 0 ? Math.max(g0 + 0.012, t0 + 0.24) : i + fins > m ? t1 - 0.02 : p0 + 0.22; sbBar(F, p0, p1, y1 - 0.18, top, 0.02, b.wall, -rec - 0.1, "fe"); }
       if (gal) { const a = gr ? L - tw : 0.02; sbBar(F, a, a + tw - 0.02, y1 - 0.2, top + 2.4, 0.03, shade(b.wall, 0.9), -rec - 1, "fetub"); sbStrip(F, a + tw * 0.36, a + tw * 0.64, 0.05, y1, fh, up, sbVar(FACADE.BRUTALIST, 1), 24, 54, tone, cell); }
     } else if (kind === "scatter") {
       sbSkin(F, y1, top, b.wall, b.mat); const win = SB_SMOOTH_WIN[[4, 2, 1][Mi(7, 3)]];
@@ -605,14 +616,14 @@ export const sbCondo: SbDraw = (b, _g, s, rnd) => {
   sbGround(b, s, R, SB_G, y1, b.wall, fr, 0.36, FACADE.PUNCHED);
   const k = sbRound(w / (6 + M(2) * 3), 2, 4), cut = [0]; for (let i = 0; i < k; i++) cut.push(cut[i] + 0.7 + M(10 + i) * 0.8); for (let i = 1; i <= k; i++) cut[i] *= w / cut[k];
   const two = [b.wall, SB_CLAD[Mi(3, 6)], M(4) < 0.5 ? b.trim : SB_CLAD[Mi(5, 6)]], glass = [SB_GLASS, SB_TWO, SB_FOUR, SB_THREE][Mi(6, 4)], bal = Mi(7, 3);
-  const back: SbRect = { ...R, n0: R.n0 + 2.4 }; sbFlat(sbFace(b, s, R, 0), 0, w, -2.4, 0, y1 + 0.01, b.roof);   // (the ground floor's roof before the planes that stand back)
+  const back: SbRect = { ...R, n0: R.n0 + 2.4 }; sbFlat(sbFace(b, s, R, 0), 0, w, -2.4, 0, y1 - 0.004, b.roof);   // (the ground floor's roof before the planes that stand back)
   sbBody(b, s, back, y1, top, b.wall, fr.slice(1), 0.06, sbVar(FACADE.APARTMENT, 2), up); sbRoof(b, s, back, top, 0, b.wall);
   for (const q of fr) { const F = sbFace(b, s, R, q); sbBase(b, F, { y1, head: gh - 0.75, pitch: shop ? 4.4 : 3.6, pier: 0.4, rec: 0.3, c: M(8) < 0.5 ? two[1] : shade(b.wall, 0.75), entry: "glass", sign: shop, mat: "stucco", fill: (i, n, g) => (shop ? "shop" : g === 1 && i === n - 1 && q === 0 ? "roller" : i % 2 ? "window" : "lobby") }); if (M(9) < 0.5) sbBar(F, 0, F.L, y1 - 0.05, y1 + 0.2, 0.5, two[2]); }
   for (let i = 0; i < k; i++) {
     const kind = (i + Mi(20, 3)) % 3, off = [0, 0.7, 1.5][(i * (1 + Mi(21, 2)) + Mi(22, 3)) % 3], more = kind === 0 ? 1.1 : kind === 1 ? 0.5 : 0, c = two[kind], P: SbRect = { ...R, a0: R.a0 + cut[i], a1: R.a0 + cut[i + 1], n0: R.n0 + off, n1: R.n0 + 2.4 };
     sbBody(b, s, P, y1, top + more, c, [0]);
     const F = sbFace(b, s, P, 0), L = F.L, n = kind === 2 ? 1 : sbRound(L / 3.2, 1), p = L / n, cell = Math.floor(rnd() * 40); F.c0 &&= i === 0; F.c1 &&= i === k - 1;
-    sbQ(F, 0, L, 0, y1, top + more, c); sbFlat(F, 0, L, -(P.n1 - P.n0), 0, top + more + 0.01, shade(c, 0.8));
+    sbQ(F, 0, L, 0, y1, top + more, c); sbFlat(F, 0, L, -(P.n1 - P.n0), 0, top + more - 0.004, shade(c, 0.8));
     for (let f = 0; f < up; f++) {
       const y = y1 + fh * f;
       if (kind === 2) sbPic(F, 0.35, L - 0.35, 0.02, y + 0.2, y + fh - 0.25, glass, 0xffffff, cell, f);
@@ -647,12 +658,12 @@ export const sbOffice: SbDraw = (b, _g, s, rnd) => {
     if (wide) for (let i = 0; i < n; i++) for (let f = 0; f < shaft; f++) sbPic(F, p * i + pier / 2 + 0.05, p * (i + 1) - pier / 2 - 0.05, -0.12, y1 + fh * f + 0.75, y1 + fh * (f + 1) - 0.4, [SB_FOUR, SB_THREE, SB_TWO][Mi(10, 3)], 0xffffff, cell + i, f);
     else sbColumns(b, F, 0, L, n, -0.12, y1, fh, shaft, win, b.wall, rnd, p > 3.5 && win[3] < 1.9 ? Math.min(1.9, win[3] * 0.98) : 0);
     // Piers run up the shaft, broader at the ends.
-    const every = M(11) < 0.3 ? n : 1;
-    for (let i = 0; i <= n; i += every) { const pw = i === 0 || i === n ? Math.min(1.1, pier) : Math.min(0.7, pier * 0.6); const t0 = i === 0 ? 0.015 : i === n ? L - pw : p * i - pw / 2; sbBar(F, t0, i === n ? L - 0.015 : t0 + pw, y1 + 0.3, y2, 0, b.wall, -0.14, "fe"); }
+    const every = M(11) < 0.3 ? n : 1, ww = wide ? 0 : p > 3.5 && win[3] < 1.9 ? Math.min(1.9, win[3] * 0.98) + win[3] : Math.min(win[3], p * 0.92), end = wide ? 9 : Math.max(0.12, (p - ww) / 2 - 0.05);   // (and an end one stops short of the first window)
+    for (let i = 0; i <= n; i += every) { const pw = i === 0 || i === n ? Math.min(1.1, pier, end) : Math.min(0.7, pier * 0.6, end * 2); const t0 = i === 0 ? 0.015 : i === n ? L - pw : p * i - pw / 2; sbBar(F, t0, i === n ? L - 0.015 : t0 + pw, y1 + 0.3, y2, 0, b.wall, -0.14, "fe"); }
     sbBar(F, 0, L, y2 - 0.1, y2 + 0.22, 0.2, b.trim, -0.14, "ftu"); for (const [t, d] of [[0.02, -1], [L - 0.02, 1]]) sbWall(F, t, -0.2, t, 0, d, 0, y1, top, b.wall);
     const kinds: SbWin[] = [[SB_ARCHED[0], 30, 98, 2.1], [sbVar(FACADE.VICT_GRAND, 1), 26, 102, 2.2], [sbVar(FACADE.PUNCHED, 2), 14, 114, 3]], cw = kinds[Mi(12, 3)], cn = wide ? n * 2 : p > 3.5 && win[3] < 1.9 ? n * 2 : n;
     for (let f = 0; f < cap; f++) sbColumns(b, F, 0, L, cn, 0.02, y2 + 0.15 + f * (ch - 0.4), ch - 0.4, 1, [cw[0], cw[1], cw[2], Math.min(cw[3], L / cn * 0.85)], crown, rnd);
-    const h = 1.1 + M(13) * 0.6; sbCornice(F, top + 0.7, h, 0.86, M(14) < 0.6 ? b.trim : shade(b.wall, 0.78)); if (M(15) < 0.6 && !q) sbBrackets(F, top + 0.7 - h * 0.42, h * 0.55, 0.62, sbRound(L / 1.8, 4, 10), shade(b.trim, 0.9));
+    const h = Math.min(1.1 + M(13) * 0.6, [1.2, 1.3, 1.6][Mi(12, 3)]); /* (its foot stays over these windows' heads) */ sbCornice(F, top + 0.7, h, 0.86, M(14) < 0.6 ? b.trim : shade(b.wall, 0.78)); if (M(15) < 0.6 && !q) sbBrackets(F, top + 0.7 - h * 0.42, h * 0.55, 0.62, sbRound(L / 1.8, 4, 10), shade(b.trim, 0.9));
   }
   sbRoof(b, s, R, top, 0.6, b.wall);
   const T = b.done.includes("storey") ? sbAdded(b, s, R, top) : { R, y: top }; sbRoofTop(b, s, T.R, T.y, rnd, { house: !b.done.includes("storey"), units: 1, tank: true });
@@ -693,13 +704,13 @@ export const sbStepped: SbDraw = (b, _g, s, rnd) => {
   const { M, Mi } = sbModel(b), R = sbLot(b), w = R.a1 - R.a0, fr = sbFronts(b), gh = 5.4, y1 = SB_G + gh, rest = b.floors - 1, pf = sbRound(2 + M(1) * 3, 2, Math.floor(rest * 0.4)), fh = sbStorey(3.5, y1, rest, 80);
   const v = [0, 1, 3, 2][Mi(2, 4)], pc = M(3) < 0.55 ? b.trim : shade(b.wall, 1.1), dark = M(4) < 0.3 ? shade(lerpColor(b.accent, b.wall, 0.55), 0.8) : shade(b.wall, 0.86), rec = 0.32, bay = v === 2 ? 3.6 : 2.7, cell = Math.floor(rnd() * 40);
   const skin = (y0: number, n: number, end: number, every: number) => (F: SbFace) => {
-    const k = sbRound(F.L / bay, 2), y = y0 + n * fh; sbTiled(F, 0, F.L, 0, y0, fh, n, sbVar(FACADE.DECO, v), dark, k, cell + F.which * 11);
+    const ew = F.which === 3 ? 0 : Math.min(1.6, F.L * 0.13), e = ew && ew - 0.15, k = sbRound((F.L - 2 * e) / bay, 2), y = y0 + n * fh; sbTiled(F, e, F.L - e, 0, y0, fh, n, sbVar(FACADE.DECO, v), dark, k, cell + F.which * 11);
     if (F.which === 3) return;
     // (Only the lowest tier's piers have sides: the others are too high up for them to show.)
-    const ew = Math.min(1.6, F.L * 0.13), part = y0 === y1 ? "fetb" : "ftb", step = Math.max(every, Math.ceil(k / 6), F.which ? k >> 1 : 1);
+    const part = y0 === y1 ? "fetb" : "ftb", step = Math.max(every, Math.ceil(k / 6), F.which ? k >> 1 : 1);
     for (const t of [0.015, F.L - ew]) sbBar(F, t, t + ew - 0.015, y0, y + end, 0.16, pc, 0, part);
-    for (let i = step; i < k; i += step) sbBar(F, F.L * i / k - 0.22, F.L * i / k + 0.22, y0, y + end * 0.6, 0.16, pc, 0, part);
-    sbBar(F, ew, F.L - ew, y - 0.5, y + 0.45, 0.06, shade(b.wall, 0.92), -0.3, "ftb");
+    for (let i = step; i < k; i += step) sbBar(F, e + (F.L - 2 * e) * i / k - 0.22, e + (F.L - 2 * e) * i / k + 0.22, y0, y + end * 0.6, 0.16, pc, 0, part);
+    sbBar(F, ew, F.L - ew, y - 0.18, y + 0.45, 0.06, shade(b.wall, 0.92), -0.3, "ftb");
   };
   sbGround(b, s, R, SB_G, y1, b.wall, fr, rec + 0.06);
   for (const q of fr) { const F = sbFace(b, s, R, q); sbBase(b, F, { y1, head: 4.4, pitch: 5, pier: 1, rec, c: M(5) < 0.5 ? pc : shade(b.wall, 0.75), entry: "deco", hw: 1.9, sign: b.shop > 0, mat: "stone", fill: (i) => (b.shop && i % 3 !== 1 ? "shop" : "lobby") }); sbBar(F, 0, F.L, y1 - 0.15, y1 + 0.25, 0.16, pc); }
@@ -736,8 +747,9 @@ export const sbModern: SbDraw = (b, g, s, rnd) => {
     else {
       sbTiled(F, 0, L, 0, y1, fh, n, tile, tone, k, cell + q * 9);
       if (q !== 3 && !re) {
-        if (kind === 2) { const m = Math.min(k, 9); for (let i = 0; i <= m; i++) { const t = 0.12 + (L - 0.24) * i / m; sbBar(F, t - 0.1, t + 0.1, y1, top, 0.3, metal, 0, "fe"); } }
-        else if (kind === 1 || kind === 3) { const m = sbRound(L / (bay * 2), 2, 5); for (let i = 0; i <= m; i++) { const t = 0.35 + (L - 0.7) * i / m; sbBar(F, t - 0.34, t + 0.34, y1, top, 0.35, shade(b.wall, 1.08), 0, gable && i % m === 0 ? "feb" : "fe"); } }   // (one at a corner stands out past a blank side)
+        const at = (m: number, i: number, e: number) => e + (L - 2 * e) * Math.round(k * i / m) / k;   // (each pier or mullion stands where two bays of the tile meet)
+        if (kind === 2) { const m = k > 9 ? k >> 1 : k; for (let i = 0; i <= m; i++) { const t = at(m, i, 0.12); sbBar(F, t - 0.1, t + 0.1, y1, top, 0.3, metal, 0, "fe"); } }
+        else if (kind === 1 || kind === 3) { const m = sbRound(L / (bay * 2), 2, 5); for (let i = 0; i <= m; i++) { const t = at(m, i, 0.35); sbBar(F, t - 0.34, t + 0.34, y1, top, 0.35, shade(b.wall, 1.08), 0, gable && i % m === 0 ? "feb" : "fe"); } }   // (one at a corner stands out past a blank side)
         else for (const t of [0.015, L - 0.5]) sbBar(F, t, t + 0.485, y1, top, 0.14, shade(b.wall, 1.05), 0, gable ? "feb" : "fe");
       }
     }
@@ -774,11 +786,12 @@ export const sbPostmodern: SbDraw = (b, _g, s, rnd) => {
   const v = Mi(2, 3), tile = [FACADE.PUNCHED, sbVar(FACADE.PUNCHED, 2), sbVar(FACADE.BRUTALIST, 0)][v], bay = [2.5, 3.6, 3][v], mid = M(3) < 0.75, stripes = M(4) < 0.4;
   sbGround(b, s, R, SB_G, y1, b.wall, fr, rec + 0.06);
   for (const q of fr) { const F = sbFace(b, s, R, q); sbBase(b, F, { y1, head: gh - 1.3, pitch: 5.2, pier: 1.3, rec, c: M(5) < 0.6 ? two : shade(b.wall, 0.82), arch: M(6) < 0.45, entry: "glass", hw: 2.1, mat: "stone", fill: () => "tall" }); sbBar(F, 0, F.L, y1 - 0.35, y1 + 0.35, 0.3, two, 0, "fetub"); if (q === 0) { const t = b.door - R.a0; sbPic(F, t - 1.3, t + 1.3, 0.02, SB_G + 4.4, y1 - 1.1, SB_FOUR, 0xffffff, 1); } }
-  { const F = sbFace(b, s, R, 0); sbFlat(F, 0, w, -b.d, 0, y1 + 0.01, b.roof); }
+  { const F = sbFace(b, s, R, 0); sbFlat(F, 0, w, -b.d, 0, y1 - 0.004, b.roof); }
   const inA = Math.max(1.5, w * 0.07), nk = 1.4 + M(7), T = sbIn(R, 0.8 + M(8) * 1.6, inA, b.d > 24 ? 3 : 1.2), notch = Math.max(2, Math.floor(n * (0.5 + M(9) * 0.25))), yn = y1 + notch * fh, U = sbIn(T, nk, nk, nk);
   const skin = (y0: number, k: number) => (F: SbFace) => {
-    const L = F.L, m = sbRound(L / bay, 2); sbTiled(F, 0, L, 0, y0, fh, k, tile, b.wall, m, cell + F.which * 7); if (F.which === 3) return;
-    if (mid && L > 9) { const mw = L * (0.24 + M(10) * 0.14), c = L / 2; sbTiled(F, c - mw / 2, c + mw / 2, 0.03, y0, fh, k, sbVar(FACADE.OFFICE, [0, 2, 3][Mi(11, 3)]), two, sbRound(mw / 2.6, 1), cell + 3); for (const e of [-1, 1]) sbBar(F, c + e * (mw / 2 + 0.3) - 0.3, c + e * (mw / 2 + 0.3) + 0.3, y0, y0 + k * fh, 0.22, two, 0, "fe"); }
+    const L = F.L, glazed = mid && L > 9 && F.which !== 3, mw = L * (0.24 + M(10) * 0.14), c = L / 2, side = glazed ? c - mw / 2 - 0.5 : L, m = sbRound(side / bay, glazed ? 1 : 2);
+    for (const t of glazed ? [0, L - side] : [0]) sbTiled(F, t, t + side, 0, y0, fh, k, tile, b.wall, m, cell + F.which * 7 + (t ? m : 0)); if (F.which === 3) return;
+    if (glazed) { sbTiled(F, c - mw / 2, c + mw / 2, 0.03, y0, fh, k, sbVar(FACADE.OFFICE, [0, 2, 3][Mi(11, 3)]), two, sbRound(mw / 2.6, 1), cell + 3); for (const e of [-1, 1]) sbBar(F, c + e * (mw / 2 + 0.3) - 0.3, c + e * (mw / 2 + 0.3) + 0.3, y0, y0 + k * fh, 0.22, two, 0, "fe"); }
     if (stripes) for (let f = 2; f < k; f += 3) { const y = y0 + f * fh; sbBar(F, 0, L, y - 0.3, y + 0.25, 0.05, two, 0, "f"); }
   };
   const flat = Mi(12, 5);

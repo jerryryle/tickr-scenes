@@ -12,7 +12,7 @@ import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { Building, BuildingType, Material } from "./streetbuild.ts";
 import type { Entry, EntryInk } from "./streetdoors.ts";
-import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER } from "./streetdoors.ts";
+import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER, besides, standClear } from "./streetdoors.ts";
 import { hash2 } from "./rng.ts";
 import { CURB_H } from "./grid.ts";
 import { FACE_OF, frontRect } from "./citykit.ts";
@@ -46,6 +46,7 @@ interface ShKit {
   m: (salt: number, n: number) => number;   // the model's choice of n
   p: (salt: number, odds: number) => boolean;
   room: number; win: number;                // tells this house's lit rooms from its neighbours', and counts its windows
+  drives: [number, number][];               // the stretches before its garage doors, which the front garden keeps open
   plain: boolean;                           // its front was redone: aluminium windows and no ornament
   sides: number[];                          // its flanks on a street
 }
@@ -210,7 +211,7 @@ function shBeside(K: ShKit, dir: 1 | -1, off: number, y: number, w: number, h: n
 }
 // A garage door, w by h, its middle at t: boards or panels in colour c.
 function shGarage(K: ShKit, t: number, w: number, h: number, c: number, lit = false) {
-  const { s, F } = K, y = CURB_H;
+  const { s, F } = K, y = CURB_H; K.drives.push([Math.max(0.02, t - w / 2 - 0.15), Math.min(K.w - 0.02, t + w / 2 + 0.15)]);
   shPl(s, F, t - w / 2 - 0.12, t + w / 2 + 0.12, y, y + h + 0.12, 0.014, shade(K.plain ? K.W : K.T, 0.8));
   shPl(s, F, t - w / 2, t + w / 2, y, y + h, 0.026, c, FACADE.SIDING + 2 * FACADE_KINDS, 0.02, 0.26, 0, 0.75);
   shPl(s, F, t - w / 2, t + w / 2, y + h - 0.16, y + h, 0.034, shade(c, 0.45));   // (the lintel's shadow)
@@ -242,22 +243,23 @@ function shGround(K: ShKit, q: { garage?: boolean; gc?: number; gw?: number; gh?
 
 // ---- roofs --------------------------------------------------------------------------------------
 // A gable roof over t0..t1 of face F, its ridge running back from it, its eaves at y and its ridge h higher. It starts
-// `over` out from the face and ends at o1 (below 0). Its front triangle is in `fill`, its verge boards in `trim`.
-function shGable(K: ShKit, F: ShFace, t0: number, t1: number, y: number, h: number, over: number, o1: number, roof: number, trim: number, fill: number, o = 0) {
+// `over` out from the face and ends at o1 (below 0), where its ridge stops `lean` short, so that its back slopes too. Its front triangle
+// is in `fill`, its verge boards in `trim`.
+function shGable(K: ShKit, F: ShFace, t0: number, t1: number, y: number, h: number, over: number, o1: number, roof: number, trim: number, fill: number, o = 0, lean = 0) {
   const { s } = K, tm = (t0 + t1) / 2, up = F.out, b = Math.min(0.3, h * 0.2), P = (t: number, oo: number, yy: number) => shAt(F, t, oo, yy);
   s.tri(...P(t0, o + 0.005, y), ...P(t1, o + 0.005, y), ...P(tm, o + 0.005, y + h), fill, up);
-  s.tri(...P(t0, o1, y), ...P(t1, o1, y), ...P(tm, o1, y + h), shade(K.S, 0.95), [-up[0], 0, -up[2]]);
+  s.tri(...P(t0, o1, y), ...P(t1, o1, y), ...P(tm, o1 + lean, y + h), lean ? roof : shade(K.S, 0.95), [-up[0], 0, -up[2]]);
   for (const t of [t0, t1]) {
-    shQuad(s, P(t, over, y), P(tm, over, y + h), P(tm, o1 - 0.02, y + h), P(t, o1 - 0.02, y), roof);
+    shQuad(s, P(t, over, y), P(tm, over, y + h), P(tm, o1 + lean - 0.02, y + h), P(t, o1 - 0.02, y), roof);
     shQuad(s, P(t, over + 0.005, y - b * 0.2), P(tm, over + 0.005, y + h), P(tm, over + 0.005, y + h - b * 1.4), P(t + Math.sign(tm - t) * b * 0.8, over + 0.005, y - b * 0.2), trim, up);
     if (over - o > 0.15) shQuad(s, P(t, over, y - 0.02), P(tm, over, y + h - 0.02), P(tm, o, y + h - 0.02), P(t, o, y - 0.02), shade(trim, 0.6), SH_DOWN);
   }
 }
 // A hipped roof over the whole house, from `over` before its front to its back, its eaves at y. They hang over a side street, and stop
 // at the line of a neighbour's lot.
-function shHip(K: ShKit, y: number, h: number, over: number, roof: number, trim: number) {
+function shHip(K: ShKit, y: number, h: number, over: number, roof: number, trim: number, side = 0.25) {
   const { s, F, w } = K, d = K.b.d, r = Math.min(w / 2, d / 2) * 0.9, P = (t: number, o: number, yy: number) => shAt(F, t, o, yy);
-  const e0 = K.b.flank[0] === "street" ? -0.25 : 0.01, e1 = K.b.flank[1] === "street" ? w + 0.25 : w - 0.01, fy = 0.2;
+  const e0 = K.b.flank[0] === "street" ? -side : 0, e1 = K.b.flank[1] === "street" ? w + side : w, fy = 0.2;
   const A = P(e0, over, y + fy), B = P(e1, over, y + fy), C = P(e1, -d, y + fy), D = P(e0, -d, y + fy), R0 = P(w / 2, over - r, y + fy + h), R1 = P(w / 2, -d + r, y + fy + h);
   s.tri(...A, ...B, ...R0, roof); s.tri(...C, ...D, ...R1, roof); shQuad(s, A, R0, R1, D, roof); shQuad(s, B, R0, R1, C, roof);
   shPl(s, F, e0, e1, y, y + fy, over, trim);
@@ -266,36 +268,56 @@ function shHip(K: ShKit, y: number, h: number, over: number, roof: number, trim:
   shRear(s, F, e0, e1, y, y + fy, -d, trim);
   for (const i of K.sides) shFlat(s, F, i ? [[w, -d], [e1, -d], [e1, 0], [w, 0]] : [[e0, -d], [0, -d], [0, 0], [e0, 0]], y, shade(trim, 0.55), SH_DOWN);
 }
-// A dormer on a front slope: a window under a small gable, its face at `o`, its foot at y.
-function shDormer(K: ShKit, t: number, w: number, y: number, h: number, o: number, deep: number, roof: number) {
+// A lean-to roof over t0..t1 of the front, from y0 at its edge, o0 out, up to y1 at o1, with its open ends closed.
+function shLeanTo(K: ShKit, t0: number, t1: number, o0: number, y0: number, o1: number, y1: number, roof: number) {
+  const { s, F } = K;
+  shQuad(s, shAt(F, t0, o0, y0), shAt(F, t1, o0, y0), shAt(F, t1, o1, y1), shAt(F, t0, o1, y1), roof);
+  for (const [t, i] of [[t0, 0], [t1, 1]] as const) s.tri(...shAt(F, t, o0, y0), ...shAt(F, t, o1, y0), ...shAt(F, t, o1, y1), K.T, shFlank(K.b, i).out);
+}
+// A dormer on a front slope: a window under a small gable `rise` high, its face at `o`, its foot at y.
+function shDormer(K: ShKit, t: number, w: number, y: number, h: number, o: number, deep: number, roof: number, rise: number) {
   const { s, F } = K, a = t - w / 2, b = t + w / 2;
   shPl(s, F, a, b, y, y + h, o, K.W);
-  shWin(K, shSeg(F, a, o, b, o), w / 2, y + 0.25, w - 0.55, h - 0.45);
+  shWin(K, shSeg(F, a, o, b, o), w / 2, y + 0.3, w - 0.55, h - 0.5);
   for (const [e, i] of [[a, 0], [b, 1]] as const) shQuad(s, shAt(F, e, o, y), shAt(F, e, o, y + h), shAt(F, e, o - deep, y + h), shAt(F, e, o - deep, y), shade(K.W, 0.85), shFlank(K.b, i).out);
-  shGable(K, F, a - 0.15, b + 0.15, y + h, w * 0.4, o + 0.18, o - deep, roof, K.T, K.W, o);
+  shGable(K, F, a - 0.15, b + 0.15, y + h, rise, o + 0.18, o - deep, roof, K.T, K.W, o);
 }
 // A flat roof's covering, and what stands on it: a skylight or a vent or two.
 function shRoof(K: ShKit, y = K.top, o0 = 0) {
   const { s, F, w, rnd } = K, d = K.b.d, m = s.mark();
-  shFlat(s, F, [[0.01, o0 - 0.01], [w - 0.01, o0 - 0.01], [w - 0.01, 0.01 - d], [0.01, 0.01 - d]], y, K.b.roof);
+  shFlat(s, F, [[0, o0 - 0.01], [w, o0 - 0.01], [w, -d], [0, -d]], y - 0.004, K.b.roof);   // (out to the walls and a hair under their tops, which leaves no slit along its edge)
   const f = s.mark();
-  for (let i = Math.floor(rnd() * 3); i > 0; i--) shBox(s, F, w * (0.15 + 0.3 * i), w * (0.15 + 0.3 * i) + 0.4 + rnd() * 0.7, y, y + 0.35 + rnd() * 0.5, -d * (0.55 + 0.3 * rnd()) - 0.5, -d * 0.5, rnd() < 0.5 ? 0x8d9296 : 0x6d5a4c, "foot");
+  for (let i = Math.floor(rnd() * 3); i > 0; i--) {
+    const t = w * (0.15 + 0.3 * i), e = t + 0.4 + rnd() * 0.7, h = 0.35 + rnd() * 0.5, o = -d * (0.55 + 0.3 * rnd()) - 0.5, c = rnd() < 0.5 ? 0x8d9296 : 0x6d5a4c;
+    if (!shHas(K, "solar")) shBox(s, F, t, e, y, y + h, o, -d * 0.5, c, "foot");   // (the panels take their place)
+  }
   s.fineFrom(f); return m;
 }
 
 // ---- what owners have done since -------------------------------------------------------------------
-// A floor added on top, `back` in from the front, from y up by h.
-function shAdded(K: ShKit, y: number, h: number, back: number) {
+// The edge of a thin roof slab from y to y1 over t0..t1, back from o0 to o1: its two ends and its back.
+function shEdge(K: ShKit, t0: number, t1: number, o0: number, o1: number, y: number, y1: number, c: number) {
+  for (const [t, i] of [[t0, 0], [t1, 1]] as const) shQuad(K.s, shAt(K.F, t, o0, y), shAt(K.F, t, o0, y1), shAt(K.F, t, o1, y1), shAt(K.F, t, o1, y), c, shFlank(K.b, i).out);
+  shRear(K.s, K.F, t0, t1, y, y1, o1, c);
+}
+// A floor added on top, `back` in from the front, from y up by h. `over` is how high over y the old roof before it reaches at t: its
+// windows stand clear of that, and one with no room left is not made.
+function shAdded(K: ShKit, y: number, h: number, back: number, over: (t: number) => number = () => 0) {
   const { s, b, F, w } = K, c = [0x4c5358, 0xd9d6cc, 0x8a6a4c, K.W][K.m(61, 4)], e = 0.25, front = -back;
   const r = frontRect(b.side, b.a0 + e, b.a1 - e, b.n0 + back, b.n0 + b.d - 0.4);
   facadeBox(s, r.x0, r.z0, r.x1, r.z1, y, [{ tile: -1, floors: 1, floorH: h }], shade(c, 0.95));
-  const G = shSeg(F, e, front, w - e, front), dark = 0x2e3236, n = Math.max(2, Math.round(G.len / 1.7)), sill = Math.max(0.35, h - 2.25);
-  shPl(s, G, 0.3, G.len - 0.3, y + sill, y + h - 0.25, 0.02, dark);
-  for (let i = 0; i < n; i++) { const p = (G.len - 0.7) / n; shGlass(K, G, 0.38 + p * i, 0.32 + p * (i + 1), y + sill + 0.08, y + h - 0.33, 0.035, "pane"); }
+  const G = shSeg(F, e, front, w - e, front), dark = 0x2e3236, n = Math.max(2, Math.round(G.len / 1.7)), p = (G.len - 0.7) / n;
+  for (let i = 0; i < n; i++) {
+    const t0 = 0.3 + p * i + (i ? 0.05 : 0), t1 = 0.35 + p * (i + 1) + (i < n - 1 ? 0 : 0.05), sill = Math.max(0.35, h - 2.25, ...[t0, (t0 + t1) / 2, t1].map((t) => over(e + t) + 0.25));
+    if (h - 0.25 - sill < 0.6) { K.win++; K.rnd(); continue; }
+    shPl(s, G, t0, t1, y + sill, y + h - 0.25, 0.02, dark); shGlass(K, G, 0.38 + p * i, 0.32 + p * (i + 1), y + sill + 0.08, y + h - 0.33, 0.035, "pane");
+  }
   shFlat(s, F, [[0.05, front + 0.6], [w - 0.05, front + 0.6], [w - 0.05, 0.35 - b.d], [0.05, 0.35 - b.d]], y + h + 0.2, K.b.roof);
-  shPl(s, F, 0.05, w - 0.05, y + h, y + h + 0.2, front + 0.6, dark);
+  shPl(s, F, 0.05, w - 0.05, y + h, y + h + 0.2, front + 0.6, dark); shEdge(K, 0.05, w - 0.05, front + 0.6, 0.35 - b.d, y + h, y + h + 0.2, dark);
   shFlat(s, F, [[0.05, front + 0.6], [w - 0.05, front + 0.6], [w - 0.05, front], [0.05, front]], y + h, 0x6c6a64, SH_DOWN);
 }
+// How high a gable or a hipped roof h high stands over its eaves at t of the front, `back` behind its edge where it is hipped.
+const shOver = (K: ShKit, h: number, back = 99) => (t: number) => h * Math.max(0, Math.min(1 - Math.abs((2 * t) / K.w - 1), back / (Math.min(K.w, K.b.d) * 0.45)));
 // A deck on a flat roof at y, behind the front, with its rail, a table's parasol or planters.
 function shDeck(K: ShKit, y: number, o0: number, deep: number) {
   const { s, F, w } = K, m = s.mark(), glass = K.p(63, 0.5);
@@ -351,7 +373,7 @@ function shStart(b: Building, g: Batch, s: Batch, rnd: Rand, hs: number[], q: { 
   const S = [shade(W, 0.86), lerpColor(W, 0xa39e94, 0.6), lerpColor(W, 0x8b857c, 0.45)][Math.floor(h01(90) * 3)];
   const K: ShKit = { b, g, s, rnd, F, w: b.a1 - b.a0, door: b.door - b.a0, y, top, W, E, k0: E ? E.keep[0] - b.a0 : 0, k1: E ? E.keep[1] - b.a0 : 0,
     C: cut && { t0: cut.a0 - b.a0, t1: cut.a1 - b.a0, y1: cut.y1, d: cut.d }, T: lerpColor(b.trim, W, q.tone ?? 0), S, m: (k, n) => Math.floor(h01(k) * n), p: (k, o) => h01(k) < o,
-    room: Math.floor(rnd() * 90), win: 0, plain, sides: ([0, 1] as const).filter((i) => b.flank[i] === "street") };
+    room: Math.floor(rnd() * 90), win: 0, drives: [], plain, sides: ([0, 1] as const).filter((i) => b.flank[i] === "street") };
   // (The body stands 3 cm behind the faces that carry a surface of their own.)
   const a0 = b.a0 + (b.flank[0] === "street" ? 0.03 : 0), a1 = b.a1 - (b.flank[1] === "street" ? 0.03 : 0), nb = cut ? b.n0 + cut.d + 0.02 : b.n0 + 0.03, r = frontRect(b.side, a0, a1, nb, b.n0 + b.d);
   // (Its back, and a side on a gap, show the stock tiles' windows. facadeBox's sides are +z, +x, -z, -x.)
@@ -381,22 +403,34 @@ function shSideWindows(K: ShKit, i: number, every: number, w: number, h: number,
   for (let f = j0; f + 1 < K.y.length; f++) shRow(K, G, from, K.b.d - 0.6, n, K.y[f] + sill, w, h, q);
 }
 // The front garden of a house set back from the pavement: grass, a path to the door, and by model a low wall, a
-// hedge or pickets along it, open at the path.
-function shGarden(K: ShKit) {
+// hedge or pickets along it, open at the path and before a garage, and clear of a bay `bay` out.
+function shGarden(K: ShKit, bay = 0) {
   const { g, s, F, w, rnd } = K, n0 = K.b.n0, y = CURB_H;
   if (n0 < 1.2) return;
   const o = n0 - 0.05, P = (t0: number, t1: number, o0: number, o1: number, yy: number, c: number) => shFlat(g, F, [[t0, o0], [t1, o0], [t1, o1], [t0, o1]], yy, c);
   const grass = [0x6f8a4e, 0x7d8f52, 0x8a8a5a][K.m(70, 3)], E = K.E, side = E?.kind === ENTRY.side, p0 = Math.max(0.02, side ? K.k0 : K.door - (E ? E.lane : 0.7)), p1 = Math.min(w - 0.02, side ? K.k1 : K.door + (E ? E.lane : 0.7));
   // (Side by side at one height, under the top of the doorstep that doors.ts lays.)
-  P(0.02, p0, 0.01, o, y + 0.02, grass); P(p1, w - 0.02, 0.01, o, y + 0.02, grass);
+  for (const [e0, e1] of [[0.02, p0], [p1, w - 0.02]]) {
+    for (const [t0, t1] of besides(e0, e1, K.drives)) P(t0, t1, 0.01, o, y + 0.02, grass);
+    for (const [t0, t1] of K.drives) if (Math.min(t1, e1) > Math.max(t0, e0)) P(Math.max(t0, e0), Math.min(t1, e1), 0.01, o, y + 0.02, 0xa8a49a);
+  }
   if (!E || side || n0 - E.out <= 0.4) P(p0, p1, 0.01, o, y + 0.02, 0xb9b2a4);   // (else drawEntry lays the path)
   const kind = K.m(71, 4), f0 = s.mark();
   for (const [t0, t1] of [[0.05, E ? Math.min(K.door - 1.18, K.k0 - 0.1) : K.door - 1.18], [E ? Math.max(K.door + 1.18, K.k1 + 0.1) : K.door + 1.18, w - 0.05]]) {
     if (t1 - t0 < 0.3) continue;
-    if (kind === 0) shBox(s, F, t0, t1, y, y + 0.55, o - 0.3, o - 0.05, 0xa9a396, "foot");
-    else if (kind === 1) shBox(s, F, t0, t1, y, y + 0.95, o - 0.6, o - 0.08, 0x3f6238, "foot");
-    else if (kind === 2) shPl(s, F, t0, t1, y, y + 0.9, o - 0.1, lerpColor(K.T, 0xffffff, 0.2), FACADE.INDUSTRIAL, 0, (t1 - t0) / 1.6, 0.1, 0.3), shRear(s, F, t0, t1, y, y + 0.9, o - 0.1, lerpColor(K.T, 0x9a948a, 0.3));
-    for (let i = rnd() < 0.7 ? 1 : 2; i > 0; i--) { const r = 0.4 + rnd() * 0.35, t = t0 + r + rnd() * Math.max(0, t1 - t0 - 2 * r); if (t1 - t0 > 2 * r) s.ico(...shAt(F, t, Math.min(0.75, o - r - 0.2), y + r * 0.7), r, [0x4c7440, 0x6b8a48, 0x7a5a74, 0x3e5f3c][Math.floor(rnd() * 4)], 0.9, rnd() * 3); }
+    const left = besides(t0, t1, K.drives);
+    for (const [a, e] of left) {
+      if (e - a < (K.drives.length ? 1.6 : 0.3)) continue;   // (no stub beside a drive)
+      if (kind === 0) shBox(s, F, a, e, y, y + 0.55, o - 0.3, o - 0.05, 0xa9a396, "foot");
+      else if (kind === 1) shBox(s, F, a, e, y, y + 0.95, Math.max(o - 0.6, bay), o - 0.08, 0x3f6238, "foot");
+      else if (kind === 2) shPl(s, F, a, e, y, y + 0.9, o - 0.1, lerpColor(K.T, 0xffffff, 0.2), FACADE.INDUSTRIAL, 0, (e - a) / 1.6, 0.1, 0.3), shRear(s, F, a, e, y, y + 0.9, o - 0.1, lerpColor(K.T, 0x9a948a, 0.3));
+    }
+    for (let i = rnd() < 0.7 ? 1 : 2; i > 0; i--) {
+      const r = 0.4 + rnd() * 0.35, t = t0 + r + rnd() * Math.max(0, t1 - t0 - 2 * r);
+      if (t1 - t0 <= 2 * r) continue;
+      const c = [0x4c7440, 0x6b8a48, 0x7a5a74, 0x3e5f3c][Math.floor(rnd() * 4)], turn = rnd() * 3, at = standClear(t, r, left);
+      if (at !== null) s.ico(...shAt(F, at, Math.min(0.75, o - r - 0.2), y + r * 0.7), r, c, 0.9, turn);
+    }
   }
   s.fineFrom(f0);
 }
@@ -459,7 +493,9 @@ function shTurret(K: ShKit, t: number, o: number, R: number, y0: number, y1: num
     const G = shSeg(F, a[0], a[1], d[0], d[1]);
     shSkin(s, G, 0, G.len, y0, y1 + 0.02, 0, c, K.b.mat);
     shPl(s, G, 0, G.len, y1 - 0.3, y1, 0.02, K.T);
-    if (!K.plain || i % 2) for (const e of at) shWin(K, G, G.len / 2, e.y, G.len - 0.5, e.h, { frame: 0.1, keep: true });
+    // (A side that runs into the house has no window, and no window reaches under the turret's foot.)
+    const free = [a, d].every(([u, v]) => v > 0.05 || u < -0.05 || u > K.w + 0.05);
+    if (!K.plain || i % 2) for (const e of at) { const y = Math.max(e.y, y0 + 0.2); if (free) shWin(K, G, G.len / 2, y, G.len - 0.5, e.y + e.h - y, { frame: 0.1, keep: true }); else { K.win++; K.rnd(); } }
   }
   const [x, z] = F.pt(t, o), rot = Math.PI / 8;
   s.cone(x, y1 + h / 2, z, R + 0.24, h, K.b.roof, 8, 0, rot);
@@ -469,18 +505,18 @@ function shTurret(K: ShKit, t: number, o: number, R: number, y0: number, y1: num
 // Whether a house may put its own porch before its front door: over an entrance at the pavement's level that is no porch itself.
 const shOwnPorch = (K: ShKit) => !K.E || (!K.E.steps && (K.E.kind === ENTRY.flush || K.E.kind === ENTRY.recess));
 
-// A late Victorian house under a steep roof: a shingled gable to the street over a bay, or a hipped roof with a smaller gable to one side,
-// or a turret at a corner.
+// A late Victorian house under a steep roof: a shingled gable to the street over a bay, or a hipped roof with a smaller gable to one side
+// and, on some, a turret at the other.
 const shQueenAnne: ShDraw = (b, g, s, rnd) => {
   const K = shStart(b, g, s, rnd, shStoreys(b.floors, 3.75, 3.25), { tone: hash2(b.model, 2, 3, 3) < 0.35 ? 0.5 : 0 }), { F, w, y, top } = K, n = b.floors;
-  const street = K.sides.length > 0, turret = street || K.p(20, 0.3), hip = turret ? K.p(21, 0.5) : K.p(21, 0.35), left = street ? K.sides[0] === 1 : K.door > w / 2 !== K.p(22, 0.2);   // (left: the bay's side; a turret stands at the other)
+  const street = K.sides.length > 0, turret = street || K.p(20, 0.3), hip = turret || K.p(21, 0.35), left = street ? K.sides[0] === 1 : K.door > w / 2 !== K.p(22, 0.2);   // (left: the bay's side; a turret stands at the other)
   const fill = K.plain ? shade(K.W, 0.94) : [shade(K.W, 0.72), lerpColor(K.W, b.accent, 0.4), lerpColor(K.W, K.T, 0.5), lerpColor(b.accent, 0x8a8478, 0.45)][K.m(23, 4)];
   const bw = shBayW(K, Math.min(3.3, w * 0.42), left, 0.35), bt = left ? 0.35 : w - 0.35 - bw, up = y[0] + 3.62;
   shDoor(K, { h: 2.4, light: 0.4, ink: { hood: K.p(80, 0.5) } });
   // The bay, from the ground where the house stands back and the door is clear of it.
   const clear = left ? bt + bw < shL(K, 1.1) : bt > shR(K, 1.1), low = b.n0 > 0.5 && clear, y0 = low ? CURB_H : up, square = K.p(24, 0.3), out = shOut(K, square ? 0.6 : 0.8, y0), gable = Math.max(0.35, Math.min(out + 0.3, b.n0 + 0.85));
   if (!low) shGround(K, { w: 1, h: 1.75, sill: 1.05, max: 2 });
-  shBay(K, F, bt, bt + bw, out, y0, shLevels(K, low ? 0 : 1, n, 0.75, 1.85), { shape: square ? "square" : "cant", y1: top - (hip ? 0 : 0.02), panes: 2, cap: undefined });
+  shBay(K, F, bt, bt + bw, out, y0, shLevels(K, low ? 0 : 1, n, 0.75, 1.85), { shape: square ? "square" : "cant", y1: top - (hip ? 0 : 0.02), panes: 2, cap: hip ? undefined : b.roof });
   if (!K.plain && !square) for (let i = 1; i < n; i++) shBand(K, bt, bt + bw, out, Math.max(y[i], y0) - 0.02, 0.4, fill);
   if (!K.plain) shPl(s, F, 0.01, w - 0.01, y[1] - 0.12, y[1] + 0.16, 0.014, K.T);   // (the band between the storeys)
   const o0 = left ? bt + bw + 0.1 : 0.2, o1 = left ? w - 0.2 : bt - 0.1, R = Math.min(1.55, w * 0.2), tt = left ? w - (street ? 0.75 : R + 0.27) : street ? 0.75 : R + 0.27;
@@ -493,32 +529,29 @@ const shQueenAnne: ShDraw = (b, g, s, rnd) => {
   const po = Math.min(1.5, b.n0 - 0.08);
   if (po > 0.7 && clear && shOwnPorch(K)) {
     const a = left ? Math.max(o0, K.door - 1.35) : 0.05, d = left ? w - 0.05 : Math.min(o1, K.door + 1.35), yy = CURB_H + 3.02;
-    shBox(s, F, a, d, yy, yy + 0.25, 0, po, K.T); shQuad(s, shAt(F, a, po + 0.03, yy + 0.25), shAt(F, d, po + 0.03, yy + 0.25), shAt(F, d, 0.01, yy + 0.62), shAt(F, a, 0.01, yy + 0.62), b.roof);
+    shBox(s, F, a, d, yy, yy + 0.25, 0, po, K.T); shLeanTo(K, a, d, po + 0.03, yy + 0.25, 0.01, yy + 0.62, b.roof);
     for (const t of [a + 0.06, d - 0.2]) if (K.E ? shClear(K, t, t + 0.14) : Math.abs(t + 0.07 - K.door) > 1.2) shBox(s, F, t, t + 0.14, CURB_H, yy, po - 0.18, po - 0.04, K.T, "foot");
   }
   // The roofs.
   const steep = 0.5 + 0.09 * K.m(28, 3), ph = w * steep * (n > 2 ? 0.85 : 1);
   if (hip) {
-    shHip(K, top, Math.min(3.4, w * 0.42), Math.min(0.35, b.n0 + 0.8), b.roof, K.T);
+    shHip(K, top, Math.min(3.4, w * 0.42), Math.min(turret ? 0.1 : 0.35, b.n0 + 0.8), b.roof, K.T, turret ? 0.1 : 0.25);   // (its corner stays inside a turret)
     const gw = bw + 0.6, gt = left ? 0.05 : w - 0.05 - gw, gh = gw * 0.62;
-    shGable(K, F, gt, gt + gw, top + 0.1, gh, gable, -gw * 0.75, b.roof, K.T, fill, out);
+    shGable(K, F, gt, gt + gw, top + 0.1, gh, gable, -gw * 0.75, b.roof, K.T, fill, out, gh); shFlat(s, F, [[gt, 0], [gt + gw, 0], [gt + gw, out], [gt, out]], top + 0.09, shade(K.T, 0.55), SH_DOWN);
     shWin(K, shSeg(F, gt, out, gt + gw, out), gw / 2, top + 0.45, 0.7, 0.85, { kind: "lite" });
   } else {
-    // (The gable's face stands over the bay, on brackets of its own where the bay is slanted.)
-    const fo = 0;
-    shGable(K, F, 0.01, w - 0.01, top, ph, gable, -b.d, b.roof, K.T, fill, fo);
-    const lit = K.m(29, 3);
-    if (lit === 0) shRow(K, F, w / 2 - 1.1, w / 2 + 1.1, 2, top + 0.75, 0.75, 1.35);
-    else if (lit === 1) shRow(K, F, w / 2 - 1.35, w / 2 + 1.35, 3, top + 0.7, 0.62, 1.15);
-    else { shWin(K, F, w / 2, top + 0.7, 1.15, 1.6, { kind: "lite" }); if (!K.plain) shPl(s, F, w * 0.24, w * 0.76, top + ph * 0.52 + 0.45, top + ph * 0.52 + 0.6, 0.02, K.T); }
-    shPl(s, F, 0.01, w - 0.01, top - 0.02, top + 0.24, 0.04, K.T);
-    // (The bay's head, where it stands out from the gable's foot.)
-    if (!K.plain) shFlat(s, F, [[bt, 0], [bt + bw, 0], [bt + bw, out + 0.1], [bt, out + 0.1]], top + 0.22, b.roof);
+    shGable(K, F, 0, w, top, ph, gable, -b.d, b.roof, K.T, fill);
+    // (`fit`: the height of a window over a sill at y whose group reaches e to each side of the ridge, `h` or what the slopes leave.)
+    const lit = K.m(29, 3), fit = (y: number, e: number, h: number) => Math.min(h, ph * (1 - (2 * (e + 0.15)) / w) - y - 0.14);
+    if (lit === 0) shRow(K, F, w / 2 - 1.1, w / 2 + 1.1, 2, top + 0.7, 0.75, fit(0.7, 1.07, 1.35));
+    else if (lit === 1) shRow(K, F, w / 2 - 1.35, w / 2 + 1.35, 3, top + 0.55, 0.62, fit(0.55, 1.35, 1.15));
+    else { const h = fit(0.7, 0.72, 1.6), y = 0.84 + h, e = (w / 2) * (1 - (y + 0.3) / ph); shWin(K, F, w / 2, top + 0.7, 1.15, h, { kind: "lite" }); if (!K.plain && e > 0.8) shPl(s, F, w / 2 - e, w / 2 + e, top + y, top + y + 0.15, 0.02, K.T); }
+    { const e = 0.03 + (0.24 * w) / (2 * ph); shPl(s, F, e, w - e, top - 0.02, top + 0.24, 0.04, K.T); }   // (inside the slopes' feet)
     if (shHas(K, "solar")) shSolar(K, 0, [shAt(F, w, -2, top), shAt(F, w, -b.d, top), shAt(F, w / 2, -b.d, top + ph), shAt(F, w / 2, -2, top + ph)]);
   }
   for (const i of K.sides) shSideWindows(K, i, 4.6, 1, 1.75, 0.85, {}, 2.4);
-  if (shHas(K, "storey")) shAdded(K, top, Math.max(2.8, (hip ? Math.min(3.4, w * 0.42) : ph) * 0.95), Math.min(4.2, b.d * 0.35));
-  shGarden(K);
+  if (shHas(K, "storey")) { const h = hip ? Math.min(3.4, w * 0.42) + 0.2 : ph, back = Math.min(4.2, b.d * 0.35); shAdded(K, top, Math.max(2.8, h + 0.1), back, shOver(K, h, hip ? back : 99)); }
+  shGarden(K, low ? out + 0.05 : 0);
 };
 
 // A small house of one or two storeys, low under a broad roof: hipped, a wide gable to the street, or a gable along it with a dormer.
@@ -527,42 +560,46 @@ const shCottage: ShDraw = (b, g, s, rnd) => {
   const bungalow = b.year > 1908, fill = K.plain ? shade(K.W, 0.93) : K.p(31, 0.5) ? shade(K.W, 0.78) : K.W;
   shDoor(K, { h: 2.1, light: bungalow ? 0 : 0.35 });
   const wide = bungalow || K.p(32, 0.4), q: ShWin = { kind: bungalow ? "lite" : "sash", frame: 0.15 };
+  const po = Math.min(2, b.n0 - 0.5), porch = po > 0.9 && shOwnPorch(K), low = n === 1, gar = shHas(K, "garage") ? shGarageAt(K, 2.3) : null;
   // The ground floor: a group of three on the wider side of the door, a single one on the other.
   const L = K.door > w / 2, a0 = L ? 0.35 : shR(K, 0.95), a1 = L ? shL(K, 0.95) : w - 0.35, sill = 0.85;
-  if (shHas(K, "garage") && shGarageAt(K, 2.3) !== null) shGround(K, { w: 1, h: 1.4, sill, garage: true, gw: 2.3, gh: 2.15, win: q });
+  if (gar) shGround(K, { w: 1, h: 1.4, sill, garage: true, gw: 2.3, gh: 2.15, win: q });
   else {
     const c0 = L ? shR(K, 0.85) : 0.25, c1 = L ? w - 0.25 : shL(K, 0.85), even = K.E && c1 - c0 > (a1 - a0) * 0.7;   // (a door near the middle: both sides are alike)
     for (const [p0, p1] of even ? [[a0, a1], [L ? c0 : 0.35, L ? w - 0.35 : c1]] : [[a0, a1]]) if (wide && p1 - p0 > 2.2) { const gw = Math.min(3, p1 - p0 - 0.2), m = (p0 + p1) / 2; shWin(K, F, m, y[0] + sill, gw * 0.46, 1.5, { kind: "pane", frame: 0.12 }); for (const e of [-1, 1]) shWin(K, F, m + e * gw * 0.39, y[0] + sill, gw * 0.2, 1.5, { ...q, frame: 0.12 }); }
     else shRow(K, F, p0, p1, p1 - p0 > 2.6 ? 2 : 1, y[0] + sill, 0.95, 1.6, q);
     if (!even && c1 - c0 > 0.9) shWin(K, F, (c0 + c1) / 2, y[0] + sill + 0.1, Math.min(0.95, c1 - c0 - 0.35), 1.4, q);
   }
-  for (let i = 1; i < n; i++) shRow(K, F, 0.4, w - 0.4, w > 7.6 ? 3 : 2, y[i] + 0.75, K.p(33, 0.5) ? 1.3 : 0.95, 1.4, q);
-  // The porch: a roof on two stout posts, in front of the wall where the house stands back.
-  const po = Math.min(2, b.n0 - 0.5), yy = CURB_H + 3.02, pw = K.p(34, 0.5) ? w - 0.3 : Math.min(w - 0.3, 3.6);
-  if (po > 0.9 && shOwnPorch(K)) {
+  for (let i = 1; i < n; i++) shRow(K, F, 0.4, w - 0.4, w > 7.6 ? 3 : 2, y[i] + (porch ? 0.95 : 0.75), K.p(33, 0.5) ? 1.3 : 0.95, 1.4, q);
+  // The porch: a roof on two stout posts, in front of the wall where the house stands back. A one-storey house's is under its eaves, and
+  // a taller one's stays below the windows over it.
+  const yy = low ? Math.min(CURB_H + 3.02, top - 0.425) : CURB_H + 3.02, pw = K.p(34, 0.5) && !gar ? w - 0.3 : Math.min(w - 0.3, 3.6);
+  if (porch) {
     const pa = pw > w - 0.5 ? 0.15 : K.E ? Math.max(0.15, Math.min(w - 0.15 - pw, K.door - pw / 2)) : L ? w - 0.15 - pw : 0.15, pb = pa + pw, gabled = n === 1 ? false : K.p(35, 0.6);
     shBox(s, F, pa, pb, yy, yy + 0.22, 0, po, K.T);
-    if (n > 1 || roof) { if (gabled) shGable(K, F, pa - 0.1, pb + 0.1, yy + 0.22, pw * 0.2, po + 0.15, 0, b.roof, K.T, fill, po); else shQuad(s, shAt(F, pa - 0.1, po + 0.12, yy + 0.23), shAt(F, pb + 0.1, po + 0.12, yy + 0.23), shAt(F, pb + 0.1, 0.01, yy + 0.75), shAt(F, pa - 0.1, 0.01, yy + 0.75), b.roof); }
-    for (const t of [pa + 0.05, pb - 0.4]) if (K.E ? shClear(K, t, t + 0.35) : Math.abs(t + 0.17 - K.door) > 1.3) { shBox(s, F, t, t + 0.35, CURB_H, CURB_H + 1.15, po - 0.42, po - 0.07, bungalow ? 0x9a8a78 : K.T, "foot"); shBox(s, F, t + 0.08, t + 0.27, CURB_H + 1.15, yy, po - 0.34, po - 0.15, K.T, "foot"); }
+    if (gabled) shGable(K, F, pa - 0.1, pb + 0.1, yy + 0.22, Math.min(pw * 0.2, y[1] + 0.7 - yy - 0.22), po + 0.15, 0, b.roof, K.T, fill, po);
+    else if (!low || roof) shLeanTo(K, pa - 0.1, pb + 0.1, po + 0.12, yy + 0.23, low && roof === 2 ? over : 0.01, low ? top + (roof === 2 ? 0.02 : -0.04) : yy + 0.7, b.roof);
+    for (const t of [pa + 0.05, pb - 0.4]) if ((!gar || Math.abs(t + 0.17 - gar[0]) > gar[1] / 2 + 0.25) && (K.E ? shClear(K, t, t + 0.35) : Math.abs(t + 0.17 - K.door) > 1.3)) { shBox(s, F, t, t + 0.35, CURB_H, CURB_H + 1.15, po - 0.42, po - 0.07, bungalow ? 0x9a8a78 : K.T, "foot"); shBox(s, F, t + 0.08, t + 0.27, CURB_H + 1.15, yy, po - 0.34, po - 0.15, K.T, "foot"); }
   }
-  const st = shHas(K, "storey");
-  if (roof === 0) shHip(K, top, w * (0.24 + 0.05 * K.m(36, 3)), over, b.roof, K.T);
+  const st = shHas(K, "storey"), back = Math.min(3.4, d * 0.35), hh = roof === 0 ? w * (0.24 + 0.05 * K.m(36, 3)) : roof === 1 ? w * (0.25 + 0.06 * K.m(36, 3)) : Math.min(3.2, d * 0.3);
+  if (roof === 0) shHip(K, top, hh, over, b.roof, K.T);
   else if (roof === 1) {
-    const h = w * (0.25 + 0.06 * K.m(36, 3));
-    shGable(K, F, 0.01, w - 0.01, top, h, over, -d, b.roof, K.T, fill);
-    shWin(K, F, w / 2, top + 0.35, bungalow ? 1.5 : 0.8, Math.min(1, h * 0.42), { kind: "lite", frame: 0.1 });
+    const h = hh;
+    shGable(K, F, 0, w, top, h, over, -d, b.roof, K.T, fill);
+    { const ww = bungalow ? 1.5 : 0.8; shWin(K, F, w / 2, top + 0.35, ww, Math.min(1, h * 0.42, h * (1 - (ww + 0.4) / w) - 0.45), { kind: "lite", frame: 0.1 }); }
     if (shHas(K, "solar")) shSolar(K, 0, [shAt(F, w, -2, top), shAt(F, w, -d, top), shAt(F, w / 2, -d, top + h), shAt(F, w / 2, -2, top + h)]);
   } else {
     // The ridge runs along the street; its slopes fall to the front and the back.
-    const h = Math.min(3.2, d * 0.3), P = (t: number, o: number, yo: number) => shAt(F, t, o, yo), e = 0.01, m = -d * 0.5;
+    const h = hh, P = (t: number, o: number, yo: number) => shAt(F, t, o, yo), e = 0, m = -d * 0.5;
     shQuad(s, P(e, over, top), P(w - e, over, top), P(w - e, m, top + h), P(e, m, top + h), b.roof); shQuad(s, P(e, -d, top), P(w - e, -d, top), P(w - e, m, top + h), P(e, m, top + h), b.roof);
-    for (const i of [0, 1] as const) { const t = i ? w - e : e; s.tri(...P(t, over, top - 0.01), ...P(t, -d, top - 0.01), ...P(t, m, top + h - 0.01), b.flank[i] === "street" ? fill : K.S, shFlank(b, i).out); }
+    for (const i of [0, 1] as const) { const t = i ? w - e : e; s.tri(...P(t, over, top), ...P(t, -d, top), ...P(t, m, top + h + 0.03), b.flank[i] === "street" ? fill : K.S, shFlank(b, i).out); }
     shPl(s, F, e, w - e, top - 0.2, top + 0.02, over, K.T); shFlat(s, F, [[e, 0], [w - e, 0], [w - e, over], [e, over]], top - 0.19, shade(K.T, 0.55), SH_DOWN);
-    const dw = K.p(37, 0.5) ? 2.6 : 1.7; if (!st) shDormer(K, K.p(38, 0.5) ? w / 2 : L ? w * 0.33 : w * 0.67, dw, top + 0.55, 1.35, -0.55, 2.4, b.roof);
-    if (shHas(K, "solar")) shSolar(K, 0, [P(w, over, top), P(0, over, top), P(0, m, top + h), P(w, m, top + h)]);
+    const dw = K.p(37, 0.5) ? 2.6 : 1.7, rise = Math.max(0.2, Math.min(dw * 0.4, h - 2.05));   // (its ridge runs back into the slope)
+    if (!st) shDormer(K, K.p(38, 0.5) ? w / 2 : L ? w * 0.33 : w * 0.67, dw, top + 0.55, 1.35, -0.55, ((1.9 + rise) / h) * (d / 2 + over) - over - 0.5, b.roof, rise);
+    if (shHas(K, "solar")) shSolar(K, 0, [P(0, -d, top), P(w, -d, top), P(w, m, top + h), P(0, m, top + h)]);   // (on the back slope, clear of the dormer)
   }
-  if (st) shAdded(K, top, 3, Math.min(3.4, d * 0.35));
-  if (shHas(K, "awning") && !shHas(K, "garage")) shAwning(K, F, (a0 + a1) / 2, Math.min(3, a1 - a0 - 0.5), y[0] + sill + 1.75, b.accent);
+  if (st) { const at = roof === 2 ? (hh * (back + over)) / (d / 2 + over) : 0; shAdded(K, top, Math.max(3, hh + 0.15 + (roof ? 0 : 0.2)), back, roof === 2 ? () => at : shOver(K, hh + (roof ? 0 : 0.2), roof ? 99 : back + over)); }
+  if (shHas(K, "awning") && !shHas(K, "garage") && !porch) shAwning(K, F, (a0 + a1) / 2, Math.min(3, a1 - a0 - 0.5), y[0] + sill + 1.75, b.accent);
   for (const i of K.sides) shSideWindows(K, i, 3.4, 1, 1.35, 0.95, q, 1);
   if (K.p(39, 0.5)) { const c = s.mark(), t = K.p(40, 0.5) ? 0.5 : w - 1.1; shBox(s, F, t, t + 0.6, top, top + (roof === 2 ? 3.6 : w * 0.3 + 0.6), -d * 0.55, -d * 0.5, 0x8a5a48, "foot"); s.fineFrom(c); }
   shGarden(K);
@@ -589,7 +626,7 @@ const shEdwardian: ShDraw = (b, g, s, rnd) => {
   } else if (lay === 3) {   // one bay, the other side flat
     const left = K.p(15, 0.5), t = left ? 0.25 : w - 0.25 - bw - 0.4;
     shBay(K, F, t, t + bw + 0.4, out, y0, at, { shape, y1, kind, panes: 2 });
-    for (let i = 1; i < n; i++) shRow(K, F, left ? t + bw + 0.4 : 0.2, left ? w - 0.2 : t, 2, y[i] + 0.75, 0.95, 1.75);
+    for (let i = 1; i < n; i++) shRow(K, F, left ? t + bw + 0.4 : 0.2, left ? w - 0.2 : t, 2, y[i] + 0.75, 0.85, 1.75);
   } else {   // one broad bay in the middle
     const e = w * 0.24;
     shBay(K, F, e, w - e, out, y0, at, { shape: shape === "square" ? "cant" : shape, y1, kind, panes: 3 });
@@ -606,7 +643,7 @@ const shEdwardian: ShDraw = (b, g, s, rnd) => {
     shBay(K, G, c - 1.35, c + 1.35, 0.6, y0, at, { shape: "cant", y1, kind });
     for (let j = 1; j < n; j++) shRow(K, G, c + 1.6, b.d - 0.4, b.d > 14 ? 2 : 1, y[j] + 0.75, 1, 1.75);
     shPl(s, G, 0, b.d, CURB_H, y[1] - 0.05, 0.008, base); shRow(K, G, 0.8, b.d - 0.8, 2, y[0] + 1.3, 1.1, 1.3);
-    shParapet(K, G, 0.32, b.d, top, ph - 0.02, K.T, "stucco"); shBox(s, G, 0, b.d, top + 0.06, top + 0.41, 0, 0.8, K.T);
+    shParapet(K, G, 0.32, b.d, top, ph - 0.02, K.T, "stucco"); shBox(s, G, 0.01 - proj, b.d, top + 0.06, top + 0.41, 0, 0.8, K.T);
   }
   shRoof(K); shOnTop(K);
 };
@@ -649,14 +686,15 @@ const shMarina: ShDraw = (b, g, s, rnd) => {
     for (let k = 0; k < N; k++) { const [a, ya] = A(k), [c, yc] = A(k + 1); s.tri(...P(w / 2, 0, top + 0.35), ...P(a, 0, ya), ...P(c, 0, yc), shade(C, 0.96), F.out); shQuad(s, P(a, 0.1, ya), P(c, 0.1, yc), P(c, -0.3, yc + 0.0), P(a, -0.3, ya), K.T); const [a2, y2] = A(k, 0.87), [c2, z2] = A(k + 1, 0.87); shQuad(s, P(a, 0.1, ya), P(c, 0.1, yc), P(c2, 0.1, z2), P(a2, 0.1, y2), K.T, F.out); if (k) s.tri(...P(...rearAt(0)), ...P(...rearAt(k)), ...P(...rearAt(k + 1)), shade(C, 0.8), [-F.out[0], 0, -F.out[2]]); }
     for (const [a, d] of [[0.02, w * 0.18], [w * 0.82, w - 0.02]]) coping(a, d, top + 0.35, 0.1, -0.3, 0.07, K.T);
   } else if (cap === 3) {   // a small tiled gable over the broad window, a plain parapet beside it
-    shParapet(K, F, 0, w, top, 0.4, C); const e = 0.3, o = Math.min(0.35, shOut(K, 0.35, top));
-    shGable(K, F, Math.max(0.02, bt - e), Math.min(w - 0.02, bt + bw + e), top + 0.2, bw * 0.36, o, -3, clay, K.T, C, 0.02);
+    shParapet(K, F, 0, w, top, 0.4, C); const e = 0.3, o = Math.min(0.35, shOut(K, 0.35, top)), g0 = L ? 0.02 : bt - e, g1 = L ? bt + bw + e : w - 0.02;
+    shGable(K, F, g0, g1, top + 0.4, bw * 0.36, o, -3, clay, K.T, C, 0.02);
+    for (const [t, i] of [[g0, 0], [g1, 1]] as const) shQuad(s, P(t, -0.3, top), P(t, -0.3, top + 0.4), P(t, -3, top + 0.4), P(t, -3, top), shade(C, 0.85), shFlank(b, i).out); shRear(s, F, g0, g1, top, top + 0.4, -3, shade(C, 0.8));
     coping(L ? bt + bw + e : 0.02, L ? w - 0.02 : bt - e, top + 0.4, 0.12, -0.3, 0.08, clay);
   } else if (cap === 4) {   // a plain wall with a tiled coping over the middle
     shParapet(K, F, 0, w, top, 0.75, C); coping(0.02, w - 0.02, top + 0.74, 0.16, -0.32, 0.12, clay); shPl(s, F, w * 0.36, w * 0.64, top - 0.12, top + 0.45, 0.02, shade(C, 0.78));
   } else {   // the moderne: bands along the wall's head and a fin over the door
     shParapet(K, F, 0, w, top, 0.7, C); for (const k of [0, 1, 2]) shPl(s, F, 0.01, w - 0.01, top - 0.05 + k * 0.24, top + 0.05 + k * 0.24, 0.05, k === 1 ? b.accent : K.T);
-    const c = L ? w - 0.75 : 0.75; shBox(s, F, c - 0.2, c + 0.2, y[1] + 0.6 + 1.9, top + 1.0, -0.25, Math.min(0.25, shOut(K, 0.25, 9)), lerpColor(K.T, K.W, 0.4)); shRear(s, F, c - 0.2, c + 0.2, top - 0.05, top + 1.0, -0.31, lerpColor(K.T, K.W, 0.3));
+    const c = L ? w - 0.75 : 0.75; shBox(s, F, c - 0.2, c + 0.2, y[n - 1] + 2.5, top + 1.0, -0.25, Math.min(0.25, shOut(K, 0.25, 9)), lerpColor(K.T, K.W, 0.4)); shRear(s, F, c - 0.2, c + 0.2, top - 0.05, top + 1.0, -0.31, lerpColor(K.T, K.W, 0.3));
   }
   for (const i of K.sides) { shSideWindows(K, i, 3.6, 1.1, 1.35, 0.95, { kind: "lite" }, 1, 1); shParapet(K, shFlank(b, i), 0.32, b.d, top, 0.4, C, "stucco"); }
   shRoof(K); shOnTop(K);
@@ -690,7 +728,7 @@ const shStuccoBox: ShDraw = (b, g, s, rnd) => {
       if (bal === c || (look === 1 && cols > 3 && c === cols - 1 - bal)) {   // a balcony before a glass door
         const o = i === 1 && Math.abs(t - K.door) < cw / 2 + 1.1 ? 0 : shOut(K, 0.95, y[i] - 0.12);
         shWin(K, F, t, y[i] + 0.15, Math.min(2.2, cw - 0.7), 2, { kind: "slide", frame: 0.07, c: alu });
-        if (o > 0.3) { shBox(s, F, t - cw / 2 + 0.12, t + cw / 2 - 0.12, y[i] - 0.12, y[i] + 0.06, 0, o, K.T); shPl(s, F, t - cw / 2 + 0.12, t + cw / 2 - 0.12, y[i] + 0.2, y[i] + 1.05, o - 0.02, panel); shRear(s, F, t - cw / 2 + 0.12, t + cw / 2 - 0.12, y[i] + 0.2, y[i] + 1.05, o - 0.03, shade(panel, 0.8)); }
+        if (o > 0.3) { shBox(s, F, t - cw / 2 + 0.12, t + cw / 2 - 0.12, y[i] - 0.12, y[i] + 0.06, 0, o, K.T); for (const [G, L] of [[F, 0], [shSeg(F, t - cw / 2 + 0.12, 0, t - cw / 2 + 0.12, o - 0.02), o - 0.02], [shSeg(F, t + cw / 2 - 0.12, o - 0.02, t + cw / 2 - 0.12, 0), o - 0.02]] as const) { const [p0, p1, q] = L ? [0, L, 0] : [t - cw / 2 + 0.12, t + cw / 2 - 0.12, o - 0.02]; shPl(s, G, p0, p1, y[i] + 0.06, y[i] + 1.05, q, panel); shRear(s, G, p0, p1, y[i] + 0.06, y[i] + 1.05, q - 0.01, shade(panel, 0.8)); } }
         else { shPl(s, F, t - cw / 2 + 0.2, t + cw / 2 - 0.2, y[i] + 0.12, y[i] + 1.05, 0.045, panel); }
       } else shWin(K, F, t, y[i] + (big ? 0.85 : 1.1), big ? Math.min(2.4, cw - 0.9) : Math.min(1.2, cw - 1), big ? 1.3 : 1.05, { kind: "slide", frame: 0.06, c: alu });
       if (shHas(K, "awning") && big && bal !== c && i === n - 1) shAwning(K, F, t, Math.min(2.6, cw - 0.6), y[i] + 2.25, b.accent);
@@ -699,12 +737,12 @@ const shStuccoBox: ShDraw = (b, g, s, rnd) => {
   // The lip the flats end in over the cars, and the roof's thin edge.
   { const c = look === 3 ? panel : shade(K.W, 0.88), yl = y0 - 0.35; for (const [t0, t1, yy] of K.E ? [[0.01, K.k0, yl], [K.k0, K.k1, y0 - 0.12], [K.k1, w - 0.01, yl]] : [[0.01, w - 0.01, yl]]) shPl(s, F, t0, t1, yy, y0 - 0.02, 0.03, c); }   // (thin over an entrance)
   const eave = Math.min(K.p(17, 0.5) ? 0.55 : 0.12, b.n0 + 0.85); shBox(s, F, 0.01, w - 0.01, top - 0.02, top + 0.26, -0.3, eave, K.p(18, 0.5) ? K.T : shade(K.b.roof, 0.8)); shRear(s, F, 0.01, w - 0.01, top - 0.02, top + 0.26, -0.3, shade(K.b.roof, 0.7)); if (eave > 0.3) shPl(s, F, 0.01, w - 0.01, top - 0.3, top - 0.02, 0.024, shade(K.W, 0.7));
-  if (look === 0 && !K.plain) { const c = K.p(19, 0.5) ? w * 0.28 : w * 0.72, m = s.mark(); for (const k of [0, 1]) shBox(s, F, c - 0.5 + k * 0.7, c - 0.2 + k * 0.7, top - 0.95, top - 0.45, 0, 0.06, K.T); s.fineFrom(m); }
+  if (look === 0 && !K.plain) { const c = 0.2 + cw * (K.p(19, 0.5) ? 1 : cols - 1), m = s.mark(); for (const k of [0, 1]) shBox(s, F, c - 0.35 + k * 0.4, c - 0.05 + k * 0.4, top - 0.95, top - 0.45, 0, 0.06, K.T); s.fineFrom(m); }
   for (const i of K.sides) {
     const G = shFlank(b, i), step = (b.d - 1) / 3;
     shSideWindows(K, i, 4, 1.8, 1.2, 0.95, { kind: "slide", frame: 0.06, c: alu }, 0.8, 1);
     for (let f = 1; f < n; f++) shPl(s, G, 0.02, b.d - 0.02, y[f] - 0.1, y[f] + 0.08, 0.03, K.T);
-    shPl(s, G, 0.6, 0.6 + step * 2, CURB_H, y0 - 0.35, 0.012, dark); shBox(s, G, 0, b.d, top - 0.03, top + 0.25, -0.3, 0.12, shade(K.b.roof, 0.8)); shRear(s, G, 0.3, b.d, top - 0.03, top + 0.25, -0.3, shade(K.b.roof, 0.7));
+    shPl(s, G, 0.6, 0.6 + step * 2, CURB_H, y0 - 0.35, 0.012, dark); shBox(s, G, 0.01 - eave, b.d, top - 0.03, top + 0.25, -0.3, 0.12, shade(K.b.roof, 0.8)); shRear(s, G, 0.3, b.d, top - 0.03, top + 0.25, -0.3, shade(K.b.roof, 0.7));
   }
   if (b.flank.includes("gap") && !K.sides.length) {   // the stair to the flats, up the side over the gap
     const i = b.flank[0] === "gap" ? 0 : 1, G = shFlank(b, i);
@@ -753,9 +791,9 @@ const shInfill: ShDraw = (b, g, s, rnd) => {
   shParapet(K, F, 0, w, top, ph, look === 3 ? K.W : look === 2 ? K.T : K.W); shBox(s, F, 0.01, w - 0.01, top + ph - 0.02, top + ph + 0.08, -0.32, 0.05, dark); shRear(s, F, 0.01, w - 0.01, top + ph - 0.02, top + ph + 0.08, -0.32, dark);
   if (back) {   // the top floor, set back
     const e = 0.02, bk = 2.2, r = frontRect(b.side, b.a0 + e, b.a1 - e, b.n0 + bk, b.n0 + b.d - 0.02), h = 2.9, c = shade(second, 0.95), G = shSeg(F, 0.3, -bk, w - 0.3, -bk), o = -bk + 0.7;
-    facadeBox(s, r.x0, r.z0, r.x1, r.z1, top, [{ tile: -1, floors: 1, floorH: h }], c);
+    facadeBox(s, r.x0, r.z0, r.x1, r.z1, top - 0.1, [{ tile: -1, floors: 1, floorH: h + 0.1 }], c);   // (its foot inside the walls below)
     shPl(s, G, 0.1, G.len - 0.1, top + 0.15, top + h - 0.35, 0.02, dark); for (const [u, v] of [[0.03, 0.5], [0.52, 0.97]]) shGlass(K, G, G.len * u, G.len * v, top + 0.2, top + h - 0.42, 0.035, "pane");
-    shFlat(s, F, [[0.03, o], [w - 0.03, o], [w - 0.03, -b.d], [0.03, -b.d]], top + h + 0.18, b.roof); shPl(s, F, 0.03, w - 0.03, top + h, top + h + 0.18, o, dark); shFlat(s, F, [[0.03, o], [w - 0.03, o], [w - 0.03, -bk], [0.03, -bk]], top + h, 0x7a6a58, SH_DOWN);
+    shFlat(s, F, [[0.03, o], [w - 0.03, o], [w - 0.03, -b.d], [0.03, -b.d]], top + h + 0.18, b.roof); shPl(s, F, 0.03, w - 0.03, top + h, top + h + 0.18, o, dark); shEdge(K, 0.03, w - 0.03, o, -b.d, top + h - 0.05, top + h + 0.18, dark); shFlat(s, F, [[0.03, o], [w - 0.03, o], [w - 0.03, -bk], [0.03, -bk]], top + h, 0x7a6a58, SH_DOWN);
     shPl(s, F, 0.2, w - 0.2, top + 0.45, top + 1.05, -0.15, 0x9fb4bc); shRear(s, F, 0.2, w - 0.2, top + 0.45, top + 1.05, -0.16, 0x8da2aa);
     shFlat(s, F, [[0.01, -0.31], [w - 0.01, -0.31], [w - 0.01, -bk], [0.01, -bk]], top + 0.02, 0x9a7a58);
     if (shHas(K, "solar")) shSolar(K, top + h + 0.2);

@@ -102,8 +102,9 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
   // Tile i sits at column i % cols, row i / cols from the top of the image (flipY puts row 0 at the top of v).
   vec2 cell = vec2(mod(tileId, GRID), ROWS - 1.0 - floor(tileId / GRID));
-  // Keep half a texel inside the tile so filtering never picks up the neighbour.
-  const float INSET = 0.5 / TILE;
+  // Keep half a texel inside the tile so filtering never picks up the neighbour. A wall drawn small
+  // is read from a smaller mip level, whose texels cover up to twice the pixel's share of the tile.
+  float INSET = clamp(max(length(du), length(dv)), 0.5 / TILE, 0.25);
   vec4 msk = vec4(0.0), fac = vec4(1.0);
   // The room behind this window, whose number sets its light after dark, its blind or curtains, and the
   // sky in its glass: one to each window of a tile that has a number of them (FACADE_PANES), else one to a bay

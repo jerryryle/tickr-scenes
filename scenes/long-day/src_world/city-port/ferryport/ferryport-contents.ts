@@ -21,7 +21,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-240, -720, 0], 0, 32.04, 38.79, 6.75, 1.92, 0, 0],
       ["tree", [-240, -720, 0], 0, 54.06, 39.78, 7.61, 1.92, 0, 1],
       ["shed", [-240, -720, 0], 0, 11573370, 39, 39],
-      ["bladeSigns", [-240, -720, 0], 0],
+      ["bladeSigns", [-240, -720, 0], 0, [null, 31, null, null]],
     ],
     1: [
       ["asphalt", [-180, -720, 0], 0],
@@ -173,7 +173,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [540, -720, 0], 0, 40.94, 40.22, 6.53, 1.87, 0, 0],
       ["tree", [540, -720, 0], 0, 42.26, 40.3, 5.79, 2.07, 0, 1],
       ["shed", [540, -720, 0], 0, 7309948, 39.49, 39],
-      ["bladeSigns", [540, -720, 0], 0],
+      ["bladeSigns", [540, -720, 0], 0, [null, 31.25, null, null]],
     ],
     8: [
       ["asphalt", [600, -720, 0], 0],
@@ -243,7 +243,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-660, -660, 0], 0, 37.54, 39.75, 7.38, 1.7, 0, 2],
       ["tree", [-660, -660, 0], 0, 42.08, 38.99, 7.9, 1.4, 0, 2],
       ["tree", [-660, -660, 0], 0, 44.47, 39.27, 6.02, 2.09, 0, 0],
-      ["bladeSigns", [-660, -660, 0], 0],
+      ["bladeSigns", [-660, -660, 0], 0, [29.75, 31.25, 35, null]],
     ],
     12: [
       ["asphalt", [-600, -660, 0], 0],
@@ -664,7 +664,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [660, -660, 0], 0, 34.52, 42.17, 6.67, 2.01, 0, 1],
       ["tree", [660, -660, 0], 0, 39.9, 35.48, 6.2, 1.82, 0, 2],
       ["shed", [660, -660, 0], 0, 7309948, 39.32, 39],
-      ["bladeSigns", [660, -660, 0], 0],
+      ["bladeSigns", [660, -660, 0], 0, [null, 31, null, null]],
     ],
     34: [
       ["asphalt", [-720, -600, 0], 0],
@@ -686,7 +686,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-720, -600, 0], 0, 41.08, 38.4, 5.45, 2.08, 0, 1],
       ["tree", [-720, -600, 0], 0, 34.09, 36.46, 6.65, 2.02, 0, 2],
       ["tree", [-720, -600, 0], 0, 41, 41.19, 7.57, 1.51, 0, 2],
-      ["bladeSigns", [-720, -600, 0], 0],
+      ["bladeSigns", [-720, -600, 0], 0, [null, 29.25, 35, 31.25]],
     ],
     35: [
       ["asphalt", [-660, -600, 0], 0],
@@ -706,7 +706,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-660, -600, 0], 0, 38.92, 38.18, 6.94, 1.87, 0, 0],
       ["tree", [-660, -600, 0], 0, 38.34, 42.65, 6.25, 1.41, 0, 1],
       ["shed", [-660, -600, 0], 0, 8030868, 39.69, 39],
-      ["bladeSigns", [-660, -600, 0], 0],
+      ["bladeSigns", [-660, -600, 0], 0, [null, 29.75, null, null]],
     ],
     36: [
       ["asphalt", [-600, -600, 0], 0],
@@ -1100,7 +1100,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [-660, -540, 0], 0, 3, 32.7, 0.4, 2.3, 0.8, 5, 13777452, 2058848],
       ["tree", [-660, -540, 0], 0, 39.44, 40.54, 6.36, 1.68, 0, 2],
       ["tree", [-660, -540, 0], 0, 35.45, 36.82, 6.55, 2.05, 0, 1],
-      ["bladeSigns", [-660, -540, 0], 0],
+      ["bladeSigns", [-660, -540, 0], 0, [null, null, null, 31.25]],
     ],
     59: [
       ["asphalt", [-600, -540, 0], 0],
@@ -2888,7 +2888,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [0, -300, 0], 0, 3, 21.14, 2.9, 2.35, 0.85, 4, 8042696, 13777452, [1.8, 0, 1.8, 0.29, 0, 1.07]],
       ["tree", [0, -300, 0], 0, 41.17, 42.55, 7.96, 1.57, 0, 2],
       ["tree", [0, -300, 0], 0, 39.44, 42.8, 5.45, 1.53, 0, 2],
-      ["bladeSigns", [0, -300, 0], 0],
+      ["bladeSigns", [0, -300, 0], 0, [null, 31.25, null, null]],
     ],
     159: [
       ["ground", [60, -300, 0], 0, [[59.98, 18.02], [59.98, 59.98], [18.02, 59.98], [18.02, 18.02]], 0.12000000000000001, "pavers"],
@@ -3089,7 +3089,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-660, -240, 0], 0, 33.9, 44.93, 6.09, 1.63, 0, 1],
       ["tree", [-660, -240, 0], 0, 37.72, 38.77, 7.21, 1.54, 0, 1],
       ["shed", [-660, -240, 0], 0, 7309948, 39, 38.67],
-      ["bladeSigns", [-660, -240, 0], 0],
+      ["bladeSigns", [-660, -240, 0], 0, [null, 31, null, null]],
     ],
     170: [
       ["asphalt", [-600, -240, 0], 0],
@@ -3709,7 +3709,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [0, -180, 0], 0, 3, 30.01, 1.1, 2.3, 0.8, 5, 2051962, 2047834, [0.7, 0, 0.7, 0.29, 0, 1.02]],
       ["tree", [0, -180, 0], 0, 36.74, 34.58, 5.02, 1.71, 0, 1],
       ["tree", [0, -180, 0], 0, 35.26, 36.97, 6.76, 1.43, 0, 0],
-      ["bladeSigns", [0, -180, 0], 0],
+      ["bladeSigns", [0, -180, 0], 0, [35, 28.5, null, null]],
     ],
     203: [
       ["ground", [60, -180, 0], 0, [[59.98, 18.02], [59.98, 59.98], [18.02, 59.98], [18.02, 18.02]], 0.12000000000000001, "pavers"],
@@ -3907,7 +3907,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [-660, -120, 0], 0, 3, 19.36, 1.2, 2.2, 0.55, 2, 15233082, 15777840, [0.4, 0.17, 0.4, 0.29, 1, 0.77]],
       ["tree", [-660, -120, 0], 0, 40.52, 38.77, 7.54, 1.77, 0, 0],
       ["tree", [-660, -120, 0], 0, 34.4, 45.83, 6.83, 1.65, 0, 0],
-      ["bladeSigns", [-660, -120, 0], 0],
+      ["bladeSigns", [-660, -120, 0], 0, [null, 27.75, 30.25, null]],
     ],
     214: [
       ["asphalt", [-600, -120, 0], 0],
@@ -4110,7 +4110,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [0, -120, 0], 0, 37.59, 32.09, 7.8, 1.55, 0, 0],
       ["tree", [0, -120, 0], 0, 40.76, 24.77, 7.03, 2.06, 0, 1],
       ["shed", [0, -120, 0], 0, 11573370, 39.5, 39],
-      ["bladeSigns", [0, -120, 0], 0],
+      ["bladeSigns", [0, -120, 0], 0, [null, null, 32.5, null]],
     ],
     225: [
       ["ground", [60, -120, 0], 0, [[59.98, 18.02], [59.98, 59.98], [18.02, 59.98], [18.02, 18.02]], 0.12000000000000001, "pavers"],
@@ -5726,7 +5726,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-720, 180, 0], 0, 36.19, 37.43, 7.96, 1.68, 0, 1],
       ["tree", [-720, 180, 0], 0, 37.74, 40.91, 6.44, 1.83, 0, 1],
       ["tree", [-720, 180, 0], 0, 38.29, 44.33, 6.16, 1.44, 0, 0],
-      ["bladeSigns", [-720, 180, 0], 0],
+      ["bladeSigns", [-720, 180, 0], 0, [null, 28.5, null, null]],
     ],
     325: [
       ["asphalt", [-660, 180, 0], 0],
@@ -6800,7 +6800,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-120, 300, 0], 0, 43.99, 41.65, 6.9, 2.09, 0, 0],
       ["tree", [-120, 300, 0], 0, 44.48, 40.59, 6.17, 1.42, 0, 0],
       ["tree", [-120, 300, 0], 0, 37.56, 37.3, 7.64, 1.71, 0, 2],
-      ["bladeSigns", [-120, 300, 0], 0],
+      ["bladeSigns", [-120, 300, 0], 0, [null, 31.25, null, 31.25]],
     ],
     383: [
       ["asphalt", [-60, 300, 0], 0],
@@ -6821,7 +6821,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [-60, 300, 0], 0, 3, 32.8, 1.1],
       ["tree", [-60, 300, 0], 0, 44.07, 42.77, 6.67, 2, 0, 1],
       ["tree", [-60, 300, 0], 0, 35.53, 37.25, 6.35, 1.92, 0, 2],
-      ["bladeSigns", [-60, 300, 0], 0],
+      ["bladeSigns", [-60, 300, 0], 0, [null, 31, 31.75, 31]],
     ],
     384: [
       ["asphalt", [0, 300, 0], 0],
@@ -7308,7 +7308,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [-120, 360, 0], 0, 3, 30.2, 1.1],
       ["tree", [-120, 360, 0], 0, 38.17, 36.22, 6.6, 2.09, 0, 0],
       ["tree", [-120, 360, 0], 0, 34.71, 36.93, 5.16, 1.46, 0, 1],
-      ["bladeSigns", [-120, 360, 0], 0],
+      ["bladeSigns", [-120, 360, 0], 0, [null, null, null, 32]],
     ],
     407: [
       ["asphalt", [-60, 360, 0], 0],
@@ -7354,7 +7354,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [0, 360, 0], 0, 43.11, 42.98, 7.24, 1.99, 0, 1],
       ["tree", [0, 360, 0], 0, 43.72, 40.43, 5.73, 2.08, 0, 1],
       ["tree", [0, 360, 0], 0, 43.58, 40.46, 5.83, 2.07, 0, 2],
-      ["bladeSigns", [0, 360, 0], 0],
+      ["bladeSigns", [0, 360, 0], 0, [null, 31.25, null, null]],
     ],
     409: [
       ["asphalt", [60, 360, 0], 0],
@@ -7568,7 +7568,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [660, 360, 0], 0, 3, 33.11, 1.57],
       ["tree", [660, 360, 0], 0, 34.87, 37.67, 6.88, 1.93, 0, 1],
       ["tree", [660, 360, 0], 0, 34.58, 34.79, 5.63, 1.64, 0, 2],
-      ["bladeSigns", [660, 360, 0], 0],
+      ["bladeSigns", [660, 360, 0], 0, [null, null, 31.25, 31.25]],
     ],
     420: [
       ["asphalt", [-720, 420, 0], 0],
@@ -7674,7 +7674,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-480, 420, 0], 0, 43.31, 39.53, 5.34, 1.98, 0, 1],
       ["tree", [-480, 420, 0], 0, 42.45, 40.77, 6.05, 1.67, 0, 0],
       ["shed", [-480, 420, 0], 0, 10122576, 39.51, 39],
-      ["bladeSigns", [-480, 420, 0], 0],
+      ["bladeSigns", [-480, 420, 0], 0, [null, 32.5, 31.25, null]],
     ],
     425: [
       ["asphalt", [-420, 420, 0], 0],
@@ -7694,7 +7694,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-420, 420, 0], 0, 37.98, 40.65, 5.51, 1.41, 0, 1],
       ["tree", [-420, 420, 0], 0, 41.79, 37.89, 6.51, 1.59, 0, 2],
       ["shed", [-420, 420, 0], 0, 11045474, 38.59, 39],
-      ["bladeSigns", [-420, 420, 0], 0],
+      ["bladeSigns", [-420, 420, 0], 0, [null, null, 31.25, null]],
     ],
     426: [
       ["asphalt", [-360, 420, 0], 0],
@@ -7714,7 +7714,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-360, 420, 0], 0, 43.26, 41.94, 7.39, 1.46, 0, 0],
       ["tree", [-360, 420, 0], 0, 36.37, 37.2, 6.42, 1.5, 0, 2],
       ["shed", [-360, 420, 0], 0, 11045474, 38.92, 39],
-      ["bladeSigns", [-360, 420, 0], 0],
+      ["bladeSigns", [-360, 420, 0], 0, [null, 34.25, 31.25, null]],
     ],
     427: [
       ["asphalt", [-300, 420, 0], 0],
@@ -7731,7 +7731,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [-300, 420, 0], 0, 3, 27.8, 1.8, 2.3, 0.8, 5, 8042696, 16184556, [0.7, 0, 0.7, 0.29, 0, 1.02]],
       ["tree", [-300, 420, 0], 0, 34.32, 35.45, 6.88, 1.66, 0, 2],
       ["tree", [-300, 420, 0], 0, 39.74, 37.12, 5.94, 2.03, 0, 1],
-      ["bladeSigns", [-300, 420, 0], 0],
+      ["bladeSigns", [-300, 420, 0], 0, [34.75, null, 31.25, null]],
     ],
     428: [
       ["asphalt", [-240, 420, 0], 0],
@@ -7747,7 +7747,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-240, 420, 0], 0, 45.75, 38.35, 6.1, 1.52, 0, 0],
       ["tree", [-240, 420, 0], 0, 30.61, 39.46, 6.71, 1.73, 0, 0],
       ["shed", [-240, 420, 0], 0, 11045474, 39, 39],
-      ["bladeSigns", [-240, 420, 0], 0],
+      ["bladeSigns", [-240, 420, 0], 0, [null, 32.25, null, 31.25]],
     ],
     429: [
       ["asphalt", [-180, 420, 0], 0],
@@ -7765,7 +7765,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-180, 420, 0], 0, 42.76, 37.61, 5.72, 1.68, 0, 0],
       ["tree", [-180, 420, 0], 0, 37.52, 36.01, 7.21, 1.68, 0, 1],
       ["tree", [-180, 420, 0], 0, 38.55, 40.21, 7.92, 1.57, 0, 2],
-      ["bladeSigns", [-180, 420, 0], 0],
+      ["bladeSigns", [-180, 420, 0], 0, [null, null, 31.75, 31.25]],
     ],
     430: [
       ["asphalt", [-120, 420, 0], 0],
@@ -7804,7 +7804,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-60, 420, 0], 0, 42.02, 38.26, 5.29, 1.54, 0, 0],
       ["tree", [-60, 420, 0], 0, 42.57, 41.72, 6.14, 1.43, 0, 0],
       ["tree", [-60, 420, 0], 0, 37.42, 35.44, 5.83, 1.48, 0, 1],
-      ["bladeSigns", [-60, 420, 0], 0],
+      ["bladeSigns", [-60, 420, 0], 0, [null, null, 31.25, null]],
     ],
     432: [
       ["asphalt", [0, 420, 0], 0],
@@ -7926,7 +7926,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [240, 420, 0], 0, 3, 20.03, 1.5, 2.2, 0.55, 0, 2067072, 2051962],
       ["tree", [240, 420, 0], 0, 35.82, 44.98, 6.35, 1.59, 0, 1],
       ["tree", [240, 420, 0], 0, 39.77, 34.68, 5.8, 1.52, 0, 2],
-      ["bladeSigns", [240, 420, 0], 0],
+      ["bladeSigns", [240, 420, 0], 0, [35, null, 33.25, 31.25]],
     ],
     437: [
       ["asphalt", [300, 420, 0], 0],
@@ -7941,7 +7941,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [300, 420, 0], 0, 1, 29.85, 3.1, 2.35, 0.85, 4, 2067072, 2047834, [2, 0, 2, 0.29, 0, 1.07]],
       ["tree", [300, 420, 0], 0, 37.7, 38.99, 7.66, 1.61, 0, 2],
       ["tree", [300, 420, 0], 0, 36.22, 38.4, 7.09, 1.7, 0, 2],
-      ["bladeSigns", [300, 420, 0], 0],
+      ["bladeSigns", [300, 420, 0], 0, [28.75, 31.25, null, null]],
     ],
     438: [
       ["asphalt", [360, 420, 0], 0],
@@ -8028,7 +8028,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [600, 420, 0], 0, 38.2, 39.23, 5.46, 1.78, 0, 1],
       ["tree", [600, 420, 0], 0, 39.76, 35.57, 7.11, 1.41, 0, 2],
       ["tree", [600, 420, 0], 0, 32.67, 35.14, 5.19, 1.58, 0, 0],
-      ["bladeSigns", [600, 420, 0], 0],
+      ["bladeSigns", [600, 420, 0], 0, [null, 31.75, null, null]],
     ],
     443: [
       ["asphalt", [-720, 480, 0], 0],
@@ -8138,7 +8138,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-480, 480, 0], 0, 44.83, 35.25, 6.13, 1.49, 0, 2],
       ["tree", [-480, 480, 0], 0, 37.29, 41.85, 5.83, 2.09, 0, 0],
       ["shed", [-480, 480, 0], 0, 10122576, 39.39, 39],
-      ["bladeSigns", [-480, 480, 0], 0],
+      ["bladeSigns", [-480, 480, 0], 0, [null, null, null, 34.25]],
     ],
     448: [
       ["asphalt", [-420, 480, 0], 0],
@@ -8161,7 +8161,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-360, 480, 0], 0, 37.64, 42.16, 5.8, 1.54, 0, 2],
       ["tree", [-360, 480, 0], 0, 37.75, 40.66, 7.59, 1.98, 0, 1],
       ["shed", [-360, 480, 0], 0, 8030868, 39.15, 39],
-      ["bladeSigns", [-360, 480, 0], 0],
+      ["bladeSigns", [-360, 480, 0], 0, [32.5, null, 31.25, 31.25]],
     ],
     450: [
       ["asphalt", [-300, 480, 0], 0],
@@ -8184,7 +8184,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-240, 480, 0], 0, 34.83, 35.03, 6.2, 1.71, 0, 1],
       ["tree", [-240, 480, 0], 0, 39.47, 37.88, 5.82, 2.09, 0, 1],
       ["shed", [-240, 480, 0], 0, 11045474, 38.75, 39],
-      ["bladeSigns", [-240, 480, 0], 0],
+      ["bladeSigns", [-240, 480, 0], 0, [null, 31.25, null, null]],
     ],
     452: [
       ["asphalt", [-180, 480, 0], 0],
@@ -8204,7 +8204,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-180, 480, 0], 0, 42.15, 42.09, 5.46, 1.71, 0, 2],
       ["tree", [-180, 480, 0], 0, 39.35, 37.63, 5.28, 1.75, 0, 1],
       ["shed", [-180, 480, 0], 0, 7309948, 39.1, 39],
-      ["bladeSigns", [-180, 480, 0], 0],
+      ["bladeSigns", [-180, 480, 0], 0, [null, 27.75, null, null]],
     ],
     453: [
       ["asphalt", [-120, 480, 0], 0],
@@ -8298,7 +8298,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [300, 480, 0], 0, 40.47, 41.13, 7.65, 1.58, 0, 1],
       ["tree", [300, 480, 0], 0, 43.46, 38.05, 6.19, 2.05, 0, 1],
       ["tree", [300, 480, 0], 0, 32.8, 39.32, 6.98, 1.55, 0, 0],
-      ["bladeSigns", [300, 480, 0], 0],
+      ["bladeSigns", [300, 480, 0], 0, [39.5, null, 31.25, 31.25]],
     ],
     461: [
       ["asphalt", [360, 480, 0], 0],
@@ -8317,7 +8317,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [360, 480, 0], 0, 40.14, 37.61, 7.99, 1.96, 0, 0],
       ["tree", [360, 480, 0], 0, 39.77, 37.06, 7.79, 1.89, 0, 2],
       ["tree", [360, 480, 0], 0, 39.54, 41.63, 7.64, 1.86, 0, 1],
-      ["bladeSigns", [360, 480, 0], 0],
+      ["bladeSigns", [360, 480, 0], 0, [34.75, null, null, 31.25]],
     ],
     462: [
       ["asphalt", [420, 480, 0], 0],
@@ -8335,7 +8335,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [420, 480, 0], 0, 35.98, 39.3, 5.72, 1.77, 0, 2],
       ["tree", [420, 480, 0], 0, 33.03, 35.29, 6.48, 1.81, 0, 0],
       ["tree", [420, 480, 0], 0, 33.48, 35.82, 5.07, 1.87, 0, 0],
-      ["bladeSigns", [420, 480, 0], 0],
+      ["bladeSigns", [420, 480, 0], 0, [null, null, null, 31]],
     ],
     463: [
       ["asphalt", [480, 480, 0], 0],
@@ -8366,7 +8366,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [540, 480, 0], 0, 48.82, 39.51, 6.99, 1.64, 0, 2],
       ["tree", [540, 480, 0], 0, 51.2, 39.79, 7.12, 1.49, 0, 0],
       ["shed", [540, 480, 0], 0, 10122576, 39, 39],
-      ["bladeSigns", [540, 480, 0], 0],
+      ["bladeSigns", [540, 480, 0], 0, [29.5, null, null, null]],
     ],
     465: [
       ["asphalt", [600, 480, 0], 0],
@@ -8422,7 +8422,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-300, 540, 0], 0, 44.47, 38.58, 7.29, 1.66, 0, 2],
       ["tree", [-300, 540, 0], 0, 38.64, 36.09, 7.56, 1.49, 0, 1],
       ["shed", [-300, 540, 0], 0, 11573370, 38.92, 39],
-      ["bladeSigns", [-300, 540, 0], 0],
+      ["bladeSigns", [-300, 540, 0], 0, [null, null, 32.25, 36.75]],
     ],
     474: [
       ["asphalt", [-240, 540, 0], 0],
@@ -8437,7 +8437,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [-240, 540, 0], 0, 27.58, 39.49, 6.34, 2.06, 0, 1],
       ["tree", [-240, 540, 0], 0, 27.82, 39.62, 7.3, 1.98, 0, 2],
       ["shed", [-240, 540, 0], 0, 11573370, 39, 39],
-      ["bladeSigns", [-240, 540, 0], 0],
+      ["bladeSigns", [-240, 540, 0], 0, [32.5, null, null, null]],
     ],
     475: [
       ["asphalt", [120, 540, 0], 0],
@@ -8487,7 +8487,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["doorSpot", [420, 540, 0], 0, 3, 30, 1.1, 2.3, 0.8, 5, 13777452, 2051962],
       ["tree", [420, 540, 0], 0, 44.41, 37.23, 8, 1.93, 0, 1],
       ["tree", [420, 540, 0], 0, 34.38, 37.98, 7.51, 1.72, 0, 0],
-      ["bladeSigns", [420, 540, 0], 0],
+      ["bladeSigns", [420, 540, 0], 0, [null, null, 32, 32]],
     ],
     481: [
       ["asphalt", [480, 540, 0], 0],
@@ -8505,7 +8505,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [480, 540, 0], 0, 32.98, 40.03, 7.79, 1.63, 0, 0],
       ["tree", [480, 540, 0], 0, 37.32, 37.09, 6.05, 1.97, 0, 2],
       ["tree", [480, 540, 0], 0, 40.53, 36.39, 6.72, 1.49, 0, 2],
-      ["bladeSigns", [480, 540, 0], 0],
+      ["bladeSigns", [480, 540, 0], 0, [null, null, null, 30.75]],
     ],
     482: [
       ["asphalt", [540, 540, 0], 0],
@@ -8523,7 +8523,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [540, 540, 0], 0, 36.45, 40.86, 7.67, 1.92, 0, 0],
       ["tree", [540, 540, 0], 0, 33.27, 40.05, 6.64, 1.69, 0, 1],
       ["tree", [540, 540, 0], 0, 34.83, 39.98, 5.46, 1.78, 0, 1],
-      ["bladeSigns", [540, 540, 0], 0],
+      ["bladeSigns", [540, 540, 0], 0, [null, null, 31.25, null]],
     ],
     483: [
       ["asphalt", [600, 540, 0], 0],
@@ -8550,7 +8550,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [300, 600, 0], 0, 40.48, 35.57, 5.56, 1.92, 0, 0],
       ["tree", [300, 600, 0], 0, 43.09, 42.4, 7.1, 1.97, 0, 1],
       ["shed", [300, 600, 0], 0, 7309948, 39.58, 39],
-      ["bladeSigns", [300, 600, 0], 0],
+      ["bladeSigns", [300, 600, 0], 0, [null, 29.25, null, null]],
     ],
     486: [
       ["asphalt", [360, 600, 0], 0],
@@ -8569,7 +8569,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", [360, 600, 0], 0, 39.72, 42.12, 7.54, 1.59, 0, 2],
       ["tree", [360, 600, 0], 0, 33.11, 36.38, 5.77, 1.56, 0, 2],
       ["tree", [360, 600, 0], 0, 41.03, 39.87, 7.59, 2.03, 0, 0],
-      ["bladeSigns", [360, 600, 0], 0],
+      ["bladeSigns", [360, 600, 0], 0, [null, null, null, 31.25]],
     ],
   },
   streets: {
@@ -8756,7 +8756,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     21: [
       ["lamp", 0, [-1, -11], 28, 2.4, 28, 4],
       ["lamp", 0, [-1, -11], 49, 15.6, 49, 14],
-      ["tree", 0, [-1, -11], 33.5, 1.6, 6.51, 1.85, 2, 1, null, null, true],
+      ["tree", 0, [-1, -11], 32.75, 1.6, 6.51, 1.85, 2, 1, null, null, true],
       ["tree", 0, [-1, -11], 36, 1.6, 7.99, 1.79, 2, 2, null, null, true],
       ["tree", 0, [-1, -11], 51.5, 1.6, 7.42, 1.95, 0, 1, null, null, true],
       ["tree", 0, [-1, -11], 40.5, 16.4, 7.36, 1.94, 2, 1, null, null, true],
@@ -8835,7 +8835,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [9, -11], 28, 2.4, 28, 4],
       ["lamp", 0, [9, -11], 49, 15.6, 49, 14],
       ["tree", 0, [9, -11], 24.5, 1.6, 6.93, 1.79, 0, 0, null, null, true],
-      ["tree", 0, [9, -11], 33.5, 1.6, 7.6, 1.52, 2, 2, null, null, true],
+      ["tree", 0, [9, -11], 32.5, 1.6, 7.6, 1.52, 2, 2, null, null, true],
       ["tree", 0, [9, -11], 35.75, 1.6, 7.73, 1.79, 2, 0, null, null, true],
       ["tree", 0, [9, -11], 51.5, 1.6, 6.63, 1.98, 2, 1, null, null, true],
       ["tree", 0, [9, -11], 37.5, 16.4, 7.73, 1.86, 0, 2, null, null, true],
@@ -9058,7 +9058,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-11, -9], 28, 2.4, 28, 4],
       ["lamp", 0, [-11, -9], 49, 15.6, 49, 14],
       ["tree", 0, [-11, -9], 24.5, 1.6, 6.82, 1.85, 0, 1, null, null, true],
-      ["tree", 0, [-11, -9], 33.5, 1.6, 7.9, 1.72, 2, 2, null, null, true],
+      ["tree", 0, [-11, -9], 32.5, 1.6, 7.9, 1.72, 2, 2, null, null, true],
       ["tree", 0, [-11, -9], 35.75, 1.6, 6.51, 1.74, 2, 2, null, null, true],
       ["tree", 0, [-11, -9], 53.75, 1.6, 7.76, 1.83, 2, 1, null, null, true],
       ["tree", 0, [-11, -9], 46.5, 16.4, 6.95, 2, 0, 2, null, null, true],
@@ -9236,7 +9236,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [11, -9], 49, 15.6, 49, 14],
       ["tree", 0, [11, -9], 24.5, 1.6, 7.22, 1.69, 2, 1, null, null, true],
       ["tree", 0, [11, -9], 33.5, 1.6, 7.86, 1.72, 0, 0, null, null, true],
-      ["tree", 0, [11, -9], 50, 1.6, 7.2, 1.87, 2, 0, null, null, true],
+      ["tree", 0, [11, -9], 54.75, 1.6, 7.2, 1.87, 2, 0, null, null, true],
       ["tree", 0, [11, -9], 51.5, 1.6, 6.78, 1.52, 2, 2, null, null, true],
       ["tree", 0, [11, -9], 46.5, 16.4, 7.38, 1.65, 0, 0, null, null, true],
     ],
@@ -9433,7 +9433,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-11, -7], 49, 15.6, 49, 14],
       ["tree", 0, [-11, -7], 24.5, 1.6, 6.68, 1.69, 0, 1, null, null, true],
       ["tree", 0, [-11, -7], 33.5, 1.6, 6.88, 1.79, 0, 1, null, null, true],
-      ["tree", 0, [-11, -7], 50, 1.6, 7.43, 1.69, 2, 2, null, null, true],
+      ["tree", 0, [-11, -7], 54.75, 1.6, 7.43, 1.69, 2, 2, null, null, true],
       ["tree", 0, [-11, -7], 51.5, 1.6, 6.6, 1.89, 2, 2, null, null, true],
       ["tree", 0, [-11, -7], 37.5, 16.4, 7.32, 1.74, 0, 1, null, null, true],
       ["tree", 0, [-11, -7], 46.5, 16.4, 7.62, 1.58, 2, 1, null, null, true],
@@ -10330,7 +10330,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [0, -2], 28, 2.4, 28, 4],
       ["lamp", 0, [0, -2], 49, 15.6, 49, 14],
       ["tree", 0, [0, -2], 24.5, 1.6, 6.79, 1.87, 2, 2, null, null, true],
-      ["tree", 0, [0, -2], 33.5, 1.6, 6.67, 1.69, 2, 2, null, null, true],
+      ["tree", 0, [0, -2], 32.5, 1.6, 6.67, 1.69, 2, 2, null, null, true],
       ["tree", 0, [0, -2], 35.75, 1.6, 7.64, 1.88, 2, 2, null, null, true],
       ["tree", 0, [0, -2], 51.5, 1.6, 6.74, 1.58, 2, 0, null, null, true],
       ["tree", 0, [0, -2], 46.5, 16.4, 7.58, 1.57, 0, 0, null, null, true],
@@ -10343,7 +10343,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [2, -2], 28, 2.4, 28, 4],
       ["lamp", 0, [2, -2], 49, 15.6, 49, 14],
       ["tree", 0, [2, -2], 24.5, 1.6, 7.55, 1.55, 0, 1, null, null, true],
-      ["tree", 0, [2, -2], 28.75, 1.6, 7.04, 1.57, 2, 1, null, null, true],
+      ["tree", 0, [2, -2], 23, 1.6, 7.04, 1.57, 2, 1, null, null, true],
       ["tree", 0, [2, -2], 27.25, 1.6, 7.68, 1.84, 0, 2, null, null, true],
       ["tree", 0, [2, -2], 51.5, 1.6, 7.2, 1.93, 0, 1, null, null, true],
       ["tree", 0, [2, -2], 46.5, 16.4, 7.68, 1.66, 0, 2, null, null, true],
@@ -10738,7 +10738,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [1, 1], 28, 2.4, 28, 4],
       ["lamp", 0, [1, 1], 49, 15.6, 49, 14],
       ["tree", 0, [1, 1], 24.5, 1.6, 7.02, 1.57, 0, 0, null, null, true],
-      ["tree", 0, [1, 1], 33.5, 1.6, 7.87, 1.71, 2, 0, null, null, true],
+      ["tree", 0, [1, 1], 32.5, 1.6, 7.87, 1.71, 2, 0, null, null, true],
       ["tree", 0, [1, 1], 35.75, 1.6, 7.99, 1.66, 2, 1, null, null, true],
       ["tree", 0, [1, 1], 51.5, 1.6, 6.93, 1.86, 0, 0, null, null, true],
       ["tree", 0, [1, 1], 46.5, 16.4, 7.73, 1.68, 0, 0, null, null, true],
@@ -10764,7 +10764,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [6, 1], 49, 15.6, 49, 14],
       ["tree", 0, [6, 1], 24.5, 1.6, 6.96, 1.76, 2, 2, null, null, true],
       ["tree", 0, [6, 1], 29.25, 1.6, 7.82, 1.82, 0, 0, null, null, true],
-      ["tree", 0, [6, 1], 50, 1.6, 7.14, 1.7, 2, 1, null, null, true],
+      ["tree", 0, [6, 1], 55, 1.6, 7.14, 1.7, 2, 1, null, null, true],
       ["tree", 0, [6, 1], 51.5, 1.6, 6.85, 1.67, 2, 2, null, null, true],
       ["tree", 0, [6, 1], 46.5, 16.4, 6.53, 1.87, 0, 1, null, null, true],
     ],
@@ -11404,7 +11404,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-4, 5], 28, 2.4, 28, 4],
       ["lamp", 0, [-4, 5], 49, 15.6, 49, 14],
       ["tree", 0, [-4, 5], 24.5, 1.6, 7.05, 1.73, 0, 2, null, null, true],
-      ["tree", 0, [-4, 5], 33.5, 1.6, 6.93, 1.57, 2, 0, null, null, true],
+      ["tree", 0, [-4, 5], 32.5, 1.6, 6.93, 1.57, 2, 0, null, null, true],
       ["tree", 0, [-4, 5], 35.75, 1.6, 6.97, 1.9, 2, 2, null, null, true],
       ["tree", 0, [-4, 5], 51.5, 1.6, 7.27, 1.81, 2, 0, null, null, true],
       ["tree", 0, [-4, 5], 46.5, 16.4, 7.31, 1.62, 2, 1, null, null, true],
@@ -11615,7 +11615,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-5, 6], 49, 15.6, 49, 14],
       ["tree", 0, [-5, 6], 24.5, 1.6, 7.2, 1.9, 0, 1, null, null, true],
       ["tree", 0, [-5, 6], 21.75, 1.6, 7.14, 1.94, 0, 1, null, null, true],
-      ["tree", 0, [-5, 6], 28.75, 1.6, 6.6, 1.87, 2, 2, null, null, true],
+      ["tree", 0, [-5, 6], 30, 1.6, 6.6, 1.87, 2, 2, null, null, true],
       ["tree", 0, [-5, 6], 51.5, 1.6, 7.73, 1.99, 2, 2, null, null, true],
       ["tree", 0, [-5, 6], 46.5, 16.4, 7.33, 1.86, 0, 1, null, null, true],
     ],
@@ -11707,7 +11707,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [5, 6], 26.5, 2.4, 26.5, 4],
       ["lamp", 0, [5, 6], 49, 15.6, 49, 14],
       ["tree", 0, [5, 6], 24.5, 1.6, 7.35, 1.51, 0, 0, null, null, true],
-      ["tree", 0, [5, 6], 27, 1.6, 6.64, 1.96, 2, 1, null, null, true],
+      ["tree", 0, [5, 6], 23, 1.6, 6.64, 1.96, 2, 1, null, null, true],
       ["tree", 0, [5, 6], 53, 1.6, 7.77, 1.79, 0, 2, null, null, true],
       ["tree", 0, [5, 6], 51.5, 1.6, 7.47, 1.81, 0, 2, null, null, true],
       ["tree", 0, [5, 6], 46.5, 16.4, 6.8, 1.88, 2, 1, null, null, true],
@@ -11857,7 +11857,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-2, 7], 33.5, 1.6, 7.46, 1.65, 0, 2, null, null, true],
       ["tree", 0, [-2, 7], 40.75, 1.6, 7.84, 1.57, 0, 0, null, null, true],
       ["tree", 0, [-2, 7], 51.5, 1.6, 7.06, 1.96, 0, 2, null, null, true],
-      ["tree", 0, [-2, 7], 48, 16.4, 6.83, 1.53, 2, 1, null, null, true],
+      ["tree", 0, [-2, 7], 52.75, 16.4, 6.83, 1.53, 2, 1, null, null, true],
       ["tree", 0, [-2, 7], 46.5, 16.4, 6.65, 1.98, 0, 2, null, null, true],
     ],
     433: [
@@ -11966,7 +11966,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [10, 7], 28, 2.4, 28, 4],
       ["lamp", 0, [10, 7], 49, 15.6, 49, 14],
       ["tree", 0, [10, 7], 24.5, 1.6, 7.79, 1.52, 0, 1, null, null, true],
-      ["tree", 0, [10, 7], 28.75, 1.6, 7.44, 1.71, 2, 1, null, null, true],
+      ["tree", 0, [10, 7], 32.5, 1.6, 7.44, 1.71, 2, 1, null, null, true],
       ["tree", 0, [10, 7], 57, 1.6, 7.7, 1.62, 0, 1, null, null, true],
       ["tree", 0, [10, 7], 51.5, 1.6, 7.67, 1.86, 0, 0, null, null, true],
       ["tree", 0, [10, 7], 46.5, 16.4, 6.77, 1.7, 2, 1, null, null, true],
@@ -11993,7 +11993,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     447: [
       ["lamp", 0, [-11, 8], 28, 2.4, 28, 4],
       ["lamp", 0, [-11, 8], 49, 15.6, 49, 14],
-      ["tree", 0, [-11, 8], 24.5, 1.6, 6.52, 1.83, 2, 0, null, null, true],
+      ["tree", 0, [-11, 8], 20, 1.6, 6.52, 1.83, 2, 0, null, null, true],
       ["tree", 0, [-11, 8], 23.25, 1.6, 7.63, 1.73, 2, 0, null, null, true],
       ["tree", 0, [-11, 8], 32, 1.6, 6.55, 1.57, 0, 1, null, null, true],
       ["tree", 0, [-11, 8], 51.5, 1.6, 6.79, 1.9, 2, 0, null, null, true],
@@ -12024,7 +12024,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-8, 8], 49, 15.6, 49, 14],
       ["tree", 0, [-8, 8], 24.5, 1.6, 7.7, 1.64, 2, 0, null, null, true],
       ["tree", 0, [-8, 8], 33.5, 1.6, 7.6, 1.83, 2, 0, null, null, true],
-      ["tree", 0, [-8, 8], 50, 1.6, 7.68, 1.6, 2, 1, null, null, true],
+      ["tree", 0, [-8, 8], 55, 1.6, 7.68, 1.6, 2, 1, null, null, true],
       ["tree", 0, [-8, 8], 51.5, 1.6, 7.33, 1.96, 2, 0, null, null, true],
       ["tree", 0, [-8, 8], 46.5, 16.4, 7.61, 1.91, 2, 0, null, null, true],
     ],
@@ -12445,7 +12445,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-12, 4], 1.6, 42.5, 7.64, 1.84, 2, 0, null, null, true],
       ["tree", 0, [-12, 4], 1.6, 51.5, 7.85, 1.66, 2, 0, null, null, true],
       ["tree", 0, [-12, 4], 16.4, 37.5, 7.37, 1.67, 0, 1, null, null, true],
-      ["tree", 0, [-12, 4], 16.4, 50.25, 7.47, 1.98, 2, 0, null, null, true],
+      ["tree", 0, [-12, 4], 16.4, 51.75, 7.47, 1.98, 2, 0, null, null, true],
     ],
     517: [
       ["lamp", 0, [-12, 5], 2.4, 28, 4, 28],
@@ -12465,7 +12465,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-12, 6], 1.6, 42.5, 6.55, 1.89, 2, 1, null, null, true],
       ["tree", 0, [-12, 6], 1.6, 51.5, 7.8, 1.68, 0, 2, null, null, true],
       ["tree", 0, [-12, 6], 16.4, 37.5, 6.75, 1.89, 0, 1, null, null, true],
-      ["tree", 0, [-12, 6], 16.4, 51.75, 7.86, 1.9, 2, 2, null, null, true],
+      ["tree", 0, [-12, 6], 16.4, 53.25, 7.86, 1.9, 2, 2, null, null, true],
     ],
     519: [
       ["lamp", 0, [-12, 7], 2.4, 28, 4, 28],
@@ -12498,12 +12498,12 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-11, -11], 1.6, 37, 6.88, 1.71, 2, 1, null, null, true],
       ["tree", 0, [-11, -11], 1.6, 42.5, 7.17, 1.72, 0, 2, null, null, true],
       ["tree", 0, [-11, -11], 1.6, 51.5, 6.7, 1.9, 2, 0, null, null, true],
-      ["tree", 0, [-11, -11], 16.4, 55.25, 7.94, 1.83, 2, 0, null, null, true],
+      ["tree", 0, [-11, -11], 16.4, 56.75, 7.94, 1.83, 2, 0, null, null, true],
     ],
     523: [
       ["lamp", 0, [-11, -10], 2.4, 28, 4, 28],
       ["lamp", 0, [-11, -10], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [-11, -10], 1.6, 24.5, 6.68, 1.81, 2, 1, null, null, true],
+      ["tree", 0, [-11, -10], 1.6, 20.25, 6.68, 1.81, 2, 1, null, null, true],
       ["tree", 0, [-11, -10], 1.6, 25.75, 6.98, 1.66, 2, 1, null, null, true],
       ["tree", 0, [-11, -10], 1.6, 51.5, 7.38, 1.58, 0, 1, null, null, true],
       ["tree", 0, [-11, -10], 16.4, 50.5, 6.84, 1.52, 0, 2, null, null, true],
@@ -12515,7 +12515,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-11, -9], 1.6, 33.5, 7.55, 1.63, 0, 1, null, null, true],
       ["tree", 0, [-11, -9], 1.6, 42.5, 6.93, 1.73, 2, 2, null, null, true],
       ["tree", 0, [-11, -9], 1.6, 51.5, 6.58, 1.56, 2, 0, null, null, true],
-      ["tree", 0, [-11, -9], 16.4, 50.25, 6.8, 1.77, 2, 0, null, null, true],
+      ["tree", 0, [-11, -9], 16.4, 51.75, 6.8, 1.77, 2, 0, null, null, true],
     ],
     525: [
       ["lamp", 0, [-11, -8], 2.4, 28, 4, 28],
@@ -12534,7 +12534,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-11, -7], 1.6, 42.5, 7.61, 1.97, 0, 0, null, null, true],
       ["tree", 0, [-11, -7], 1.6, 51.5, 7.07, 1.53, 0, 2, null, null, true],
       ["tree", 0, [-11, -7], 16.4, 33.5, 7.23, 1.66, 2, 1, null, null, true],
-      ["tree", 0, [-11, -7], 16.4, 51.5, 6.63, 1.68, 2, 1, null, null, true],
+      ["tree", 0, [-11, -7], 16.4, 53, 6.63, 1.68, 2, 1, null, null, true],
     ],
     527: [
       ["lamp", 0, [-11, -6], 2.4, 28, 4, 28],
@@ -12622,8 +12622,8 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-11, 5], 2.4, 28, 4, 28],
       ["lamp", 0, [-11, 5], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [-11, 5], 1.6, 24.5, 7.78, 1.98, 0, 2, null, null, true],
-      ["tree", 0, [-11, 5], 1.6, 47.5, 6.59, 1.61, 2, 2, null, null, true],
-      ["tree", 0, [-11, 5], 1.6, 48.75, 6.83, 1.52, 2, 0, null, null, true],
+      ["tree", 0, [-11, 5], 1.6, 54.75, 6.59, 1.61, 2, 2, null, null, true],
+      ["tree", 0, [-11, 5], 1.6, 48.25, 6.83, 1.52, 2, 0, null, null, true],
       ["tree", 0, [-11, 5], 1.6, 51.5, 7.86, 1.95, 2, 0, null, null, true],
       ["tree", 0, [-11, 5], 16.4, 31.75, 7.19, 1.79, 0, 0, null, null, true],
       ["tree", 0, [-11, 5], 16.4, 50.5, 6.9, 1.86, 0, 1, null, null, true],
@@ -12636,7 +12636,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-11, 6], 1.6, 42.5, 7.75, 1.74, 2, 1, null, null, true],
       ["tree", 0, [-11, 6], 1.6, 51.5, 7.55, 1.73, 2, 1, null, null, true],
       ["tree", 0, [-11, 6], 16.4, 30, 6.97, 1.92, 0, 0, null, null, true],
-      ["tree", 0, [-11, 6], 16.4, 51.5, 6.76, 1.6, 2, 0, null, null, true],
+      ["tree", 0, [-11, 6], 16.4, 53, 6.76, 1.6, 2, 0, null, null, true],
     ],
     540: [
       ["lamp", 0, [-11, 7], 2.4, 28, 4, 28],
@@ -12645,7 +12645,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-11, 7], 1.6, 44, 7.54, 1.72, 0, 2, null, null, true],
       ["tree", 0, [-11, 7], 1.6, 42.5, 7.19, 1.99, 2, 1, null, null, true],
       ["tree", 0, [-11, 7], 1.6, 51.5, 6.98, 1.78, 2, 1, null, null, true],
-      ["tree", 0, [-11, 7], 16.4, 37.5, 7.49, 1.92, 2, 0, null, null, true],
+      ["tree", 0, [-11, 7], 16.4, 35.5, 7.49, 1.92, 2, 0, null, null, true],
       ["tree", 0, [-11, 7], 16.4, 38.75, 7.03, 1.56, 2, 1, null, null, true],
     ],
     541: [
@@ -12683,15 +12683,15 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-10, -9], 1.6, 24.5, 7.35, 1.76, 0, 1, null, null, true],
       ["tree", 0, [-10, -9], 1.6, 23, 7.59, 1.65, 0, 1, null, null, true],
       ["tree", 0, [-10, -9], 1.6, 51.5, 7.53, 1.88, 0, 0, null, null, true],
-      ["tree", 0, [-10, -9], 16.4, 53.75, 6.87, 1.9, 2, 0, null, null, true],
+      ["tree", 0, [-10, -9], 16.4, 55.25, 6.87, 1.9, 2, 0, null, null, true],
     ],
     546: [
       ["lamp", 0, [-10, -8], 2.4, 25.25, 4, 25.25],
       ["lamp", 0, [-10, -8], 15.6, 55.75, 14, 55.75],
-      ["tree", 0, [-10, -8], 1.6, 24.5, 7.03, 1.79, 2, 1, null, null, true],
+      ["tree", 0, [-10, -8], 1.6, 21, 7.03, 1.79, 2, 1, null, null, true],
       ["tree", 0, [-10, -8], 1.6, 26, 7.54, 1.61, 0, 1, null, null, true],
       ["tree", 0, [-10, -8], 1.6, 51.5, 7.33, 1.68, 0, 0, null, null, true],
-      ["tree", 0, [-10, -8], 16.4, 56.25, 6.69, 1.72, 2, 1, null, null, true],
+      ["tree", 0, [-10, -8], 16.4, 57.75, 6.69, 1.72, 2, 1, null, null, true],
     ],
     547: [
       ["lamp", 0, [-10, -7], 2.4, 28, 4, 28],
@@ -12737,12 +12737,12 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-10, -3], 1.6, 42.5, 6.51, 1.87, 2, 1, null, null, true],
       ["tree", 0, [-10, -3], 1.6, 51.5, 6.67, 1.96, 0, 1, null, null, true],
       ["tree", 0, [-10, -3], 16.4, 37.5, 7.95, 1.75, 0, 0, null, null, true],
-      ["tree", 0, [-10, -3], 16.4, 50.25, 7.46, 1.72, 2, 2, null, null, true],
+      ["tree", 0, [-10, -3], 16.4, 51.75, 7.46, 1.72, 2, 2, null, null, true],
     ],
     552: [
       ["lamp", 0, [-10, -2], 2.4, 25.75, 4, 25.75],
       ["lamp", 0, [-10, -2], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [-10, -2], 1.6, 24.5, 7.79, 1.8, 2, 1, null, null, true],
+      ["tree", 0, [-10, -2], 1.6, 23.75, 7.79, 1.8, 2, 1, null, null, true],
       ["tree", 0, [-10, -2], 1.6, 37, 6.85, 1.61, 2, 2, null, null, true],
       ["tree", 0, [-10, -2], 1.6, 51.5, 7.32, 1.83, 2, 1, null, null, true],
       ["tree", 0, [-10, -2], 16.4, 37.5, 6.8, 1.87, 0, 2, null, null, true],
@@ -12754,7 +12754,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-10, -1], 1.6, 23, 6.78, 1.68, 0, 0, null, null, true],
       ["tree", 0, [-10, -1], 1.6, 42.25, 7.06, 1.51, 2, 2, null, null, true],
       ["tree", 0, [-10, -1], 1.6, 51.5, 7.57, 1.84, 0, 0, null, null, true],
-      ["tree", 0, [-10, -1], 16.4, 50.25, 7.3, 1.59, 2, 2, null, null, true],
+      ["tree", 0, [-10, -1], 16.4, 51.75, 7.3, 1.59, 2, 2, null, null, true],
     ],
     554: [
       ["lamp", 0, [-10, 0], 2.4, 28, 4, 28],
@@ -12828,7 +12828,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-10, 8], 1.6, 42.5, 6.91, 1.92, 0, 1, null, null, true],
       ["tree", 0, [-10, 8], 1.6, 51.5, 7.47, 1.77, 2, 0, null, null, true],
       ["tree", 0, [-10, 8], 16.4, 37.5, 7.12, 1.97, 0, 2, null, null, true],
-      ["tree", 0, [-10, 8], 16.4, 50.25, 7.66, 1.59, 2, 2, null, null, true],
+      ["tree", 0, [-10, 8], 16.4, 51.75, 7.66, 1.59, 2, 2, null, null, true],
     ],
     564: [
       ["lamp", 0, [-9, -11], 2.4, 28, 4, 28],
@@ -12841,7 +12841,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-9, -10], 2.4, 34.5, 4, 34.5],
       ["lamp", 0, [-9, -10], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [-9, -10], 1.6, 20.25, 7.52, 1.84, 0, 1, null, null, true],
-      ["tree", 0, [-9, -10], 1.6, 35, 6.72, 1.52, 2, 2, null, null, true],
+      ["tree", 0, [-9, -10], 1.6, 36.5, 6.72, 1.52, 2, 2, null, null, true],
       ["tree", 0, [-9, -10], 1.6, 51.5, 6.75, 1.67, 0, 2, null, null, true],
       ["tree", 0, [-9, -10], 16.4, 50.5, 7.28, 1.87, 0, 0, null, null, true],
     ],
@@ -12856,7 +12856,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     567: [
       ["lamp", 0, [-9, -8], 2.4, 24, 4, 24],
       ["lamp", 0, [-9, -8], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [-9, -8], 1.6, 24.5, 7.28, 1.72, 2, 2, null, null, true],
+      ["tree", 0, [-9, -8], 1.6, 22, 7.28, 1.72, 2, 2, null, null, true],
       ["tree", 0, [-9, -8], 1.6, 35, 7.04, 1.87, 0, 1, null, null, true],
       ["tree", 0, [-9, -8], 1.6, 51.5, 7.06, 1.59, 2, 0, null, null, true],
       ["tree", 0, [-9, -8], 16.4, 53.25, 7.83, 1.75, 0, 2, null, null, true],
@@ -13025,7 +13025,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-8, -7], 1.6, 24.5, 7.47, 1.61, 0, 0, null, null, true],
       ["tree", 0, [-8, -7], 1.6, 37, 7.95, 1.66, 2, 0, null, null, true],
       ["tree", 0, [-8, -7], 1.6, 51.5, 6.77, 1.82, 2, 0, null, null, true],
-      ["tree", 0, [-8, -7], 16.4, 41, 6.55, 1.82, 2, 1, null, null, true],
+      ["tree", 0, [-8, -7], 16.4, 34.5, 6.55, 1.82, 2, 1, null, null, true],
     ],
     590: [
       ["lamp", 0, [-8, -6], 2.4, 28, 4, 28],
@@ -13051,7 +13051,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-8, -4], 1.6, 24.5, 7.04, 1.68, 0, 1, null, null, true],
       ["tree", 0, [-8, -4], 1.6, 27.25, 7.28, 1.51, 0, 2, null, null, true],
       ["tree", 0, [-8, -4], 1.6, 51.5, 6.88, 1.65, 0, 2, null, null, true],
-      ["tree", 0, [-8, -4], 16.4, 50.25, 6.61, 1.81, 2, 1, null, null, true],
+      ["tree", 0, [-8, -4], 16.4, 53.75, 6.61, 1.81, 2, 1, null, null, true],
     ],
     593: [
       ["lamp", 0, [-8, -3], 2.4, 28, 4, 28],
@@ -13061,7 +13061,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-8, -3], 1.6, 42.5, 7.48, 1.91, 2, 0, null, null, true],
       ["tree", 0, [-8, -3], 1.6, 51.5, 7.13, 1.7, 2, 2, null, null, true],
       ["tree", 0, [-8, -3], 16.4, 37.5, 6.73, 1.53, 0, 0, null, null, true],
-      ["tree", 0, [-8, -3], 16.4, 52.5, 7.44, 1.83, 2, 2, null, null, true],
+      ["tree", 0, [-8, -3], 16.4, 54, 7.44, 1.83, 2, 2, null, null, true],
     ],
     594: [
       ["lamp", 0, [-8, -2], 2.4, 28, 4, 28],
@@ -13101,7 +13101,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-8, 5], 2.4, 28, 4, 28],
       ["lamp", 0, [-8, 5], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [-8, 5], 1.6, 24.5, 6.73, 1.63, 0, 1, null, null, true],
-      ["tree", 0, [-8, 5], 1.6, 39.5, 6.69, 1.65, 2, 2, null, null, true],
+      ["tree", 0, [-8, 5], 1.6, 45.75, 6.69, 1.65, 2, 2, null, null, true],
       ["tree", 0, [-8, 5], 1.6, 42.5, 6.51, 1.68, 2, 2, null, null, true],
       ["tree", 0, [-8, 5], 1.6, 51.5, 7.84, 1.97, 0, 2, null, null, true],
       ["tree", 0, [-8, 5], 16.4, 43, 7.55, 1.55, 0, 1, null, null, true],
@@ -13119,7 +13119,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-8, 7], 2.4, 27, 4, 27],
       ["lamp", 0, [-8, 7], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [-8, 7], 1.6, 24.5, 7.7, 1.86, 0, 1, null, null, true],
-      ["tree", 0, [-8, 7], 1.6, 26.5, 7.18, 1.96, 2, 0, null, null, true],
+      ["tree", 0, [-8, 7], 1.6, 21.5, 7.18, 1.96, 2, 0, null, null, true],
       ["tree", 0, [-8, 7], 1.6, 51.5, 7.91, 1.8, 0, 2, null, null, true],
       ["tree", 0, [-8, 7], 16.4, 54.25, 7.52, 1.52, 0, 2, null, null, true],
     ],
@@ -13188,7 +13188,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-7, -5], 1.6, 42.5, 6.8, 1.9, 0, 2, null, null, true],
       ["tree", 0, [-7, -5], 1.6, 51.5, 7.31, 1.8, 2, 1, null, null, true],
       ["tree", 0, [-7, -5], 16.4, 37.5, 7.7, 1.75, 0, 0, null, null, true],
-      ["tree", 0, [-7, -5], 16.4, 50.25, 7.8, 1.66, 2, 1, null, null, true],
+      ["tree", 0, [-7, -5], 16.4, 55, 7.8, 1.66, 2, 1, null, null, true],
     ],
     613: [
       ["lamp", 0, [-7, -4], 2.4, 28, 4, 28],
@@ -13241,7 +13241,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-7, 2], 1.6, 24.5, 7.81, 1.81, 2, 0, null, null, true],
       ["tree", 0, [-7, 2], 1.6, 33.5, 7.4, 1.68, 0, 1, null, null, true],
       ["tree", 0, [-7, 2], 1.6, 51.5, 7.56, 1.86, 0, 0, null, null, true],
-      ["tree", 0, [-7, 2], 16.4, 50.25, 7.53, 1.63, 2, 0, null, null, true],
+      ["tree", 0, [-7, 2], 16.4, 51.75, 7.53, 1.63, 2, 0, null, null, true],
     ],
     620: [
       ["lamp", 0, [-7, 3], 2.4, 28, 4, 28],
@@ -13265,7 +13265,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-7, 6], 1.6, 24.5, 7.6, 1.59, 0, 1, null, null, true],
       ["tree", 0, [-7, 6], 1.6, 35, 7.41, 1.9, 0, 2, null, null, true],
       ["tree", 0, [-7, 6], 1.6, 51.5, 7.18, 1.75, 0, 2, null, null, true],
-      ["tree", 0, [-7, 6], 16.4, 55, 7.88, 1.52, 2, 0, null, null, true],
+      ["tree", 0, [-7, 6], 16.4, 56.5, 7.88, 1.52, 2, 0, null, null, true],
     ],
     624: [
       ["lamp", 0, [-7, 7], 2.4, 28, 4, 28],
@@ -13321,7 +13321,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-6, -7], 1.6, 24.5, 7.85, 1.73, 2, 0, null, null, true],
       ["tree", 0, [-6, -7], 1.6, 37, 7.35, 1.81, 2, 2, null, null, true],
       ["tree", 0, [-6, -7], 1.6, 51.5, 7.75, 1.78, 0, 1, null, null, true],
-      ["tree", 0, [-6, -7], 16.4, 52.25, 6.56, 1.92, 2, 0, null, null, true],
+      ["tree", 0, [-6, -7], 16.4, 58, 6.56, 1.92, 2, 0, null, null, true],
     ],
     632: [
       ["lamp", 0, [-6, -6], 2.4, 28, 4, 28],
@@ -13357,7 +13357,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-6, -3], 1.6, 37.25, 7.58, 1.88, 0, 1, null, null, true],
       ["tree", 0, [-6, -3], 1.6, 42.5, 6.98, 1.7, 0, 1, null, null, true],
       ["tree", 0, [-6, -3], 1.6, 51.5, 7.19, 1.52, 0, 2, null, null, true],
-      ["tree", 0, [-6, -3], 16.4, 50.25, 7.13, 1.88, 2, 2, null, null, true],
+      ["tree", 0, [-6, -3], 16.4, 53.25, 7.13, 1.88, 2, 2, null, null, true],
     ],
     636: [
       ["lamp", 0, [-6, -2], 2.4, 28, 4, 28],
@@ -13376,7 +13376,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-6, -1], 1.6, 42.5, 7.01, 1.53, 0, 2, null, null, true],
       ["tree", 0, [-6, -1], 1.6, 51.5, 6.67, 1.76, 0, 1, null, null, true],
       ["tree", 0, [-6, -1], 16.4, 37.5, 7.89, 1.8, 0, 0, null, null, true],
-      ["tree", 0, [-6, -1], 16.4, 50.25, 6.96, 1.8, 2, 2, null, null, true],
+      ["tree", 0, [-6, -1], 16.4, 51.75, 6.96, 1.8, 2, 2, null, null, true],
     ],
     638: [
       ["lamp", 0, [-6, 0], 2.4, 28, 4, 28],
@@ -13535,7 +13535,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-5, 0], 1.6, 42.5, 7.08, 1.66, 0, 1, null, null, true],
       ["tree", 0, [-5, 0], 1.6, 51.5, 7.44, 1.91, 0, 0, null, null, true],
       ["tree", 0, [-5, 0], 16.4, 37.5, 7.99, 1.62, 0, 2, null, null, true],
-      ["tree", 0, [-5, 0], 16.4, 50.25, 7.5, 1.92, 2, 1, null, null, true],
+      ["tree", 0, [-5, 0], 16.4, 53.75, 7.5, 1.92, 2, 1, null, null, true],
     ],
     660: [
       ["lamp", 0, [-5, 1], 2.4, 24.75, 4, 24.75],
@@ -13564,7 +13564,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     665: [
       ["lamp", 0, [-5, 6], 2.4, 24, 4, 24],
       ["lamp", 0, [-5, 6], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [-5, 6], 1.6, 24.5, 6.82, 1.82, 2, 1, null, null, true],
+      ["tree", 0, [-5, 6], 1.6, 21.75, 6.82, 1.82, 2, 1, null, null, true],
       ["tree", 0, [-5, 6], 1.6, 37.25, 7.9, 2, 0, 0, null, null, true],
       ["tree", 0, [-5, 6], 1.6, 51.5, 6.94, 1.93, 0, 0, null, null, true],
       ["tree", 0, [-5, 6], 16.4, 50.5, 7.72, 1.94, 0, 1, null, null, true],
@@ -13647,7 +13647,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-4, -6], 1.6, 37, 6.93, 1.73, 2, 1, null, null, true],
       ["tree", 0, [-4, -6], 1.6, 51.5, 6.79, 1.74, 2, 1, null, null, true],
       ["tree", 0, [-4, -6], 16.4, 37.5, 7.48, 1.52, 2, 2, null, null, true],
-      ["tree", 0, [-4, -6], 16.4, 50.25, 7.52, 1.7, 2, 0, null, null, true],
+      ["tree", 0, [-4, -6], 16.4, 51.75, 7.52, 1.7, 2, 0, null, null, true],
     ],
     676: [
       ["lamp", 0, [-4, -5], 2.4, 28, 4, 28],
@@ -13666,7 +13666,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-4, -4], 1.6, 42.5, 7.59, 1.67, 0, 1, null, null, true],
       ["tree", 0, [-4, -4], 1.6, 51.5, 6.74, 1.67, 0, 1, null, null, true],
       ["tree", 0, [-4, -4], 16.4, 37.5, 7.82, 1.85, 0, 2, null, null, true],
-      ["tree", 0, [-4, -4], 16.4, 50.25, 6.78, 1.6, 2, 0, null, null, true],
+      ["tree", 0, [-4, -4], 16.4, 51.75, 6.78, 1.6, 2, 0, null, null, true],
     ],
     678: [
       ["lamp", 0, [-4, -3], 2.4, 28, 4, 28],
@@ -13675,7 +13675,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-4, -3], 1.6, 27.25, 7.05, 1.6, 0, 1, null, null, true],
       ["tree", 0, [-4, -3], 1.6, 42.5, 7.38, 1.73, 0, 1, null, null, true],
       ["tree", 0, [-4, -3], 1.6, 51.5, 7.64, 1.74, 2, 2, null, null, true],
-      ["tree", 0, [-4, -3], 16.4, 56.5, 6.63, 1.92, 2, 1, null, null, true],
+      ["tree", 0, [-4, -3], 16.4, 58, 6.63, 1.92, 2, 1, null, null, true],
     ],
     679: [
       ["lamp", 0, [-4, -2], 2.4, 28, 4, 28],
@@ -13694,7 +13694,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-4, -1], 1.6, 42.5, 7.51, 1.76, 2, 1, null, null, true],
       ["tree", 0, [-4, -1], 1.6, 51.5, 7.1, 1.85, 0, 1, null, null, true],
       ["tree", 0, [-4, -1], 16.4, 37.5, 6.99, 1.57, 0, 0, null, null, true],
-      ["tree", 0, [-4, -1], 16.4, 50.25, 7.43, 1.75, 2, 0, null, null, true],
+      ["tree", 0, [-4, -1], 16.4, 51.75, 7.43, 1.75, 2, 0, null, null, true],
     ],
     681: [
       ["lamp", 0, [-4, 0], 2.4, 28, 4, 28],
@@ -13908,7 +13908,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-2, -11], 1.6, 35, 6.93, 1.87, 0, 1, null, null, true],
       ["tree", 0, [-2, -11], 1.6, 51.5, 7.56, 1.71, 0, 0, null, null, true],
       ["tree", 0, [-2, -11], 16.4, 37.5, 7.41, 1.72, 0, 1, null, null, true],
-      ["tree", 0, [-2, -11], 16.4, 50.25, 6.58, 1.64, 2, 1, null, null, true],
+      ["tree", 0, [-2, -11], 16.4, 51.75, 6.58, 1.64, 2, 1, null, null, true],
     ],
     715: [
       ["lamp", 0, [-2, -10], 2.4, 28, 4, 28],
@@ -13977,12 +13977,12 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-2, 5], 1.6, 44, 7.86, 1.94, 2, 2, null, null, true],
       ["tree", 0, [-2, 5], 1.6, 42.5, 7.67, 1.87, 0, 0, null, null, true],
       ["tree", 0, [-2, 5], 1.6, 51.5, 6.56, 1.72, 0, 1, null, null, true],
-      ["tree", 0, [-2, 5], 16.4, 50.25, 6.7, 1.56, 2, 2, null, null, true],
+      ["tree", 0, [-2, 5], 16.4, 51.75, 6.7, 1.56, 2, 2, null, null, true],
     ],
     731: [
       ["lamp", 0, [-2, 6], 2.4, 25, 4, 25],
       ["lamp", 0, [-2, 6], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [-2, 6], 1.6, 24.5, 6.77, 1.96, 2, 1, null, null, true],
+      ["tree", 0, [-2, 6], 1.6, 22, 6.77, 1.96, 2, 1, null, null, true],
       ["tree", 0, [-2, 6], 1.6, 44.75, 7.18, 1.74, 0, 1, null, null, true],
       ["tree", 0, [-2, 6], 1.6, 51.5, 7.6, 1.77, 0, 2, null, null, true],
       ["tree", 0, [-2, 6], 16.4, 50.5, 6.84, 1.99, 0, 2, null, null, true],
@@ -14003,7 +14003,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-1, -12], 2.4, 28, 4, 28],
       ["lamp", 0, [-1, -12], 15.6, 52, 14, 52],
       ["tree", 0, [-1, -12], 1.6, 24.5, 7.51, 1.6, 0, 2, null, null, true],
-      ["tree", 0, [-1, -12], 1.6, 27.5, 6.93, 1.77, 2, 2, null, null, true],
+      ["tree", 0, [-1, -12], 1.6, 23, 6.93, 1.77, 2, 2, null, null, true],
       ["tree", 0, [-1, -12], 1.6, 42.5, 7.42, 1.54, 0, 1, null, null, true],
       ["tree", 0, [-1, -12], 1.6, 51.5, 7.11, 1.69, 0, 0, null, null, true],
       ["tree", 0, [-1, -12], 16.4, 37.5, 7.93, 1.65, 0, 1, null, null, true],
@@ -14017,7 +14017,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-1, -11], 1.6, 42.5, 7.07, 1.76, 0, 0, null, null, true],
       ["tree", 0, [-1, -11], 1.6, 51.5, 7.48, 1.5, 0, 1, null, null, true],
       ["tree", 0, [-1, -11], 16.4, 37.5, 6.67, 1.89, 0, 2, null, null, true],
-      ["tree", 0, [-1, -11], 16.4, 50.25, 6.56, 1.89, 2, 0, null, null, true],
+      ["tree", 0, [-1, -11], 16.4, 55.25, 6.56, 1.89, 2, 0, null, null, true],
     ],
     736: [
       ["lamp", 0, [-1, -10], 2.4, 28, 4, 28],
@@ -14034,7 +14034,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-1, -9], 1.6, 35, 7.33, 1.64, 0, 0, null, null, true],
       ["tree", 0, [-1, -9], 1.6, 51.5, 7.66, 2, 0, 1, null, null, true],
       ["tree", 0, [-1, -9], 16.4, 37.5, 6.97, 1.77, 2, 0, null, null, true],
-      ["tree", 0, [-1, -9], 16.4, 50.25, 7.38, 1.86, 2, 1, null, null, true],
+      ["tree", 0, [-1, -9], 16.4, 54.25, 7.38, 1.86, 2, 1, null, null, true],
     ],
     738: [
       ["lamp", 0, [-1, -8], 2.4, 28, 4, 28],
@@ -14095,7 +14095,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     751: [
       ["lamp", 0, [-1, 5], 2.4, 28, 4, 28],
       ["lamp", 0, [-1, 5], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [-1, 5], 1.6, 24.5, 7.76, 1.54, 2, 1, null, null, true],
+      ["tree", 0, [-1, 5], 1.6, 22.5, 7.76, 1.54, 2, 1, null, null, true],
       ["tree", 0, [-1, 5], 1.6, 25.75, 7.17, 1.92, 2, 1, null, null, true],
       ["tree", 0, [-1, 5], 1.6, 51.5, 7.19, 1.96, 0, 0, null, null, true],
       ["tree", 0, [-1, 5], 16.4, 50.5, 7.8, 1.85, 0, 1, null, null, true],
@@ -14130,7 +14130,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [0, -12], 1.6, 42.5, 7.11, 1.59, 0, 2, null, null, true],
       ["tree", 0, [0, -12], 1.6, 51.5, 7.94, 1.67, 0, 2, null, null, true],
       ["tree", 0, [0, -12], 16.4, 37.5, 6.68, 1.87, 2, 2, null, null, true],
-      ["tree", 0, [0, -12], 16.4, 50.25, 7.17, 1.74, 2, 0, null, null, true],
+      ["tree", 0, [0, -12], 16.4, 51.75, 7.17, 1.74, 2, 0, null, null, true],
     ],
     756: [
       ["lamp", 0, [0, -11], 2.4, 28, 4, 28],
@@ -14148,7 +14148,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [0, -10], 1.6, 37, 7.53, 2, 2, 2, null, null, true],
       ["tree", 0, [0, -10], 1.6, 51.5, 7.88, 1.76, 0, 1, null, null, true],
       ["tree", 0, [0, -10], 16.4, 37.5, 6.54, 1.95, 0, 0, null, null, true],
-      ["tree", 0, [0, -10], 16.4, 50.25, 6.55, 1.83, 2, 0, null, null, true],
+      ["tree", 0, [0, -10], 16.4, 51.75, 6.55, 1.83, 2, 0, null, null, true],
     ],
     758: [
       ["lamp", 0, [0, -9], 2.4, 28, 4, 28],
@@ -14193,7 +14193,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [0, -3], 1.6, 24.5, 6.75, 1.86, 0, 1, null, null, true],
       ["tree", 0, [0, -3], 1.6, 42.5, 7.94, 1.52, 0, 1, null, null, true],
       ["tree", 0, [0, -3], 1.6, 51.5, 6.79, 1.82, 0, 0, null, null, true],
-      ["tree", 0, [0, -3], 16.4, 43, 7.47, 1.61, 2, 2, null, null, true],
+      ["tree", 0, [0, -3], 16.4, 41.5, 7.47, 1.61, 2, 2, null, null, true],
     ],
     765: [
       ["lamp", 0, [0, -2], 2.4, 28, 4, 28],
@@ -14209,7 +14209,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [0, -1], 1.6, 24.5, 6.5, 1.97, 2, 2, null, null, true],
       ["tree", 0, [0, -1], 1.6, 35, 6.85, 1.78, 0, 1, null, null, true],
       ["tree", 0, [0, -1], 1.6, 51.5, 7.54, 1.87, 0, 0, null, null, true],
-      ["tree", 0, [0, -1], 16.4, 50.25, 7.36, 1.66, 2, 1, null, null, true],
+      ["tree", 0, [0, -1], 16.4, 51.75, 7.36, 1.66, 2, 1, null, null, true],
     ],
     767: [
       ["lamp", 0, [0, 0], 2.4, 24.75, 4, 24.75],
@@ -14264,7 +14264,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [0, 7], 1.6, 24.5, 6.61, 1.57, 2, 0, null, null, true],
       ["tree", 0, [0, 7], 1.6, 46.5, 6.57, 1.8, 0, 0, null, null, true],
       ["tree", 0, [0, 7], 1.6, 51.5, 7.47, 1.81, 0, 2, null, null, true],
-      ["tree", 0, [0, 7], 16.4, 37.5, 6.51, 1.62, 2, 2, null, null, true],
+      ["tree", 0, [0, 7], 16.4, 33, 6.51, 1.62, 2, 2, null, null, true],
       ["tree", 0, [0, 7], 16.4, 36.25, 7.13, 1.65, 2, 0, null, null, true],
     ],
     775: [
@@ -14277,7 +14277,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [1, -12], 1.6, 39.25, 6.81, 1.88, 0, 0, null, null, true],
       ["tree", 0, [1, -12], 1.6, 42.5, 7.41, 1.58, 0, 1, null, null, true],
       ["tree", 0, [1, -12], 1.6, 51.5, 7.91, 1.71, 0, 0, null, null, true],
-      ["tree", 0, [1, -12], 16.4, 37.5, 6.73, 1.63, 2, 1, null, null, true],
+      ["tree", 0, [1, -12], 16.4, 33.75, 6.73, 1.63, 2, 1, null, null, true],
       ["tree", 0, [1, -12], 16.4, 35.25, 7.9, 1.9, 0, 0, null, null, true],
     ],
     777: [
@@ -14310,11 +14310,11 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     780: [
       ["lamp", 0, [1, -8], 2.4, 24, 4, 24],
       ["lamp", 0, [1, -8], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [1, -8], 1.6, 24.5, 7.77, 1.59, 2, 1, null, null, true],
+      ["tree", 0, [1, -8], 1.6, 21.25, 7.77, 1.59, 2, 1, null, null, true],
       ["tree", 0, [1, -8], 1.6, 42.5, 6.78, 1.6, 0, 0, null, null, true],
       ["tree", 0, [1, -8], 1.6, 51.5, 6.58, 1.76, 0, 0, null, null, true],
       ["tree", 0, [1, -8], 16.4, 37.5, 7.88, 1.92, 2, 0, null, null, true],
-      ["tree", 0, [1, -8], 16.4, 50.25, 7.64, 1.6, 2, 0, null, null, true],
+      ["tree", 0, [1, -8], 16.4, 51.75, 7.64, 1.6, 2, 0, null, null, true],
     ],
     781: [
       ["lamp", 0, [1, -7], 2.4, 24.75, 4, 24.75],
@@ -14372,7 +14372,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [1, 4], 1.6, 42.5, 7.71, 1.53, 2, 2, null, null, true],
       ["tree", 0, [1, 4], 1.6, 51.5, 7.66, 1.89, 2, 1, null, null, true],
       ["tree", 0, [1, 4], 16.4, 37.5, 8, 1.69, 0, 2, null, null, true],
-      ["tree", 0, [1, 4], 16.4, 50.25, 7.84, 1.89, 2, 1, null, null, true],
+      ["tree", 0, [1, 4], 16.4, 51.75, 7.84, 1.89, 2, 1, null, null, true],
     ],
     793: [
       ["lamp", 0, [1, 5], 2.4, 28, 4, 28],
@@ -14545,7 +14545,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [2, 7], 1.6, 49.5, 7.69, 1.88, 0, 1, null, null, true],
       ["tree", 0, [2, 7], 1.6, 51.5, 7.37, 1.96, 2, 2, null, null, true],
       ["tree", 0, [2, 7], 16.4, 37.5, 7.97, 1.99, 0, 2, null, null, true],
-      ["tree", 0, [2, 7], 16.4, 50.25, 7.53, 1.93, 2, 0, null, null, true],
+      ["tree", 0, [2, 7], 16.4, 52.25, 7.53, 1.93, 2, 0, null, null, true],
     ],
     817: [
       ["lamp", 0, [2, 8], 15.6, 52.25, 14, 52.25],
@@ -14602,11 +14602,11 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     824: [
       ["lamp", 0, [3, -6], 2.4, 24, 4, 24],
       ["lamp", 0, [3, -6], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [3, -6], 1.6, 24.5, 7.78, 1.99, 2, 1, null, null, true],
+      ["tree", 0, [3, -6], 1.6, 22, 7.78, 1.99, 2, 1, null, null, true],
       ["tree", 0, [3, -6], 1.6, 35, 6.65, 1.66, 0, 0, null, null, true],
       ["tree", 0, [3, -6], 1.6, 51.5, 7.43, 1.85, 0, 0, null, null, true],
       ["tree", 0, [3, -6], 16.4, 37.5, 7.25, 1.91, 0, 0, null, null, true],
-      ["tree", 0, [3, -6], 16.4, 50.25, 6.55, 1.91, 2, 2, null, null, true],
+      ["tree", 0, [3, -6], 16.4, 51.75, 6.55, 1.91, 2, 2, null, null, true],
     ],
     825: [
       ["lamp", 0, [3, -5], 2.4, 28, 4, 28],
@@ -14682,7 +14682,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [3, 6], 1.6, 38, 6.77, 1.84, 2, 1, null, null, true],
       ["tree", 0, [3, 6], 1.6, 42.5, 6.85, 1.51, 0, 0, null, null, true],
       ["tree", 0, [3, 6], 1.6, 51.5, 6.64, 1.96, 0, 2, null, null, true],
-      ["tree", 0, [3, 6], 16.4, 57.5, 6.98, 1.71, 2, 0, null, null, true],
+      ["tree", 0, [3, 6], 16.4, 40.5, 6.98, 1.71, 2, 0, null, null, true],
     ],
     837: [
       ["lamp", 0, [3, 7], 2.4, 28, 4, 28],
@@ -14756,7 +14756,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [4, -6], 1.6, 42.5, 7.24, 1.56, 2, 0, null, null, true],
       ["tree", 0, [4, -6], 1.6, 51.5, 7.09, 1.99, 0, 2, null, null, true],
       ["tree", 0, [4, -6], 16.4, 37.5, 7.74, 1.86, 0, 1, null, null, true],
-      ["tree", 0, [4, -6], 16.4, 50.25, 7.53, 1.97, 2, 1, null, null, true],
+      ["tree", 0, [4, -6], 16.4, 51.75, 7.53, 1.97, 2, 1, null, null, true],
     ],
     846: [
       ["lamp", 0, [4, -5], 2.4, 28, 4, 28],
@@ -14780,7 +14780,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [4, -3], 2.4, 28, 4, 28],
       ["lamp", 0, [4, -3], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [4, -3], 1.6, 24.5, 7.23, 1.65, 0, 1, null, null, true],
-      ["tree", 0, [4, -3], 1.6, 27.5, 7.11, 1.94, 2, 0, null, null, true],
+      ["tree", 0, [4, -3], 1.6, 26, 7.11, 1.94, 2, 0, null, null, true],
       ["tree", 0, [4, -3], 1.6, 51.5, 7.81, 1.86, 0, 2, null, null, true],
       ["tree", 0, [4, -3], 16.4, 37.5, 7.93, 1.55, 0, 0, null, null, true],
       ["tree", 0, [4, -3], 16.4, 50.5, 7.44, 1.87, 0, 0, null, null, true],
@@ -14821,7 +14821,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [4, 3], 1.6, 37.25, 7.8, 1.72, 0, 0, null, null, true],
       ["tree", 0, [4, 3], 1.6, 51.5, 7.81, 1.93, 2, 0, null, null, true],
       ["tree", 0, [4, 3], 16.4, 37.5, 7.57, 1.51, 2, 2, null, null, true],
-      ["tree", 0, [4, 3], 16.4, 50.25, 6.79, 1.67, 2, 2, null, null, true],
+      ["tree", 0, [4, 3], 16.4, 51.75, 6.79, 1.67, 2, 2, null, null, true],
     ],
     855: [
       ["lamp", 0, [4, 4], 2.4, 28, 4, 28],
@@ -14840,7 +14840,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [4, 5], 1.6, 42.5, 7.83, 1.68, 0, 2, null, null, true],
       ["tree", 0, [4, 5], 1.6, 51.5, 6.69, 1.65, 2, 1, null, null, true],
       ["tree", 0, [4, 5], 16.4, 31, 6.65, 1.59, 0, 2, null, null, true],
-      ["tree", 0, [4, 5], 16.4, 51.5, 6.94, 1.99, 2, 1, null, null, true],
+      ["tree", 0, [4, 5], 16.4, 53, 6.94, 1.99, 2, 1, null, null, true],
     ],
     857: [
       ["lamp", 0, [4, 6], 2.4, 23.75, 4, 23.75],
@@ -14950,7 +14950,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [5, -3], 1.6, 27.25, 7.81, 1.75, 0, 1, null, null, true],
       ["tree", 0, [5, -3], 1.6, 42.5, 7.09, 1.64, 0, 2, null, null, true],
       ["tree", 0, [5, -3], 1.6, 51.5, 6.93, 1.9, 0, 1, null, null, true],
-      ["tree", 0, [5, -3], 16.4, 53.75, 7.01, 1.5, 2, 2, null, null, true],
+      ["tree", 0, [5, -3], 16.4, 55.25, 7.01, 1.5, 2, 2, null, null, true],
     ],
     871: [
       ["lamp", 0, [5, -2], 2.4, 28, 4, 28],
@@ -14989,7 +14989,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [5, 3], 1.6, 26, 7.94, 1.71, 2, 0, null, null, true],
       ["tree", 0, [5, 3], 1.6, 56, 7.05, 1.83, 0, 1, null, null, true],
       ["tree", 0, [5, 3], 1.6, 57.5, 7.3, 1.52, 0, 2, null, null, true],
-      ["tree", 0, [5, 3], 16.4, 50.25, 6.66, 1.58, 2, 2, null, null, true],
+      ["tree", 0, [5, 3], 16.4, 51.75, 6.66, 1.58, 2, 2, null, null, true],
     ],
     877: [
       ["lamp", 0, [5, 4], 2.4, 28, 4, 28],
@@ -14999,7 +14999,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [5, 4], 1.6, 42.5, 7.83, 1.71, 2, 1, null, null, true],
       ["tree", 0, [5, 4], 1.6, 51.5, 6.8, 1.68, 2, 0, null, null, true],
       ["tree", 0, [5, 4], 16.4, 29, 6.93, 1.86, 2, 2, null, null, true],
-      ["tree", 0, [5, 4], 16.4, 50.25, 7.15, 1.61, 2, 0, null, null, true],
+      ["tree", 0, [5, 4], 16.4, 51.75, 7.15, 1.61, 2, 0, null, null, true],
     ],
     878: [
       ["lamp", 0, [5, 5], 2.4, 28, 4, 28],
@@ -15095,7 +15095,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     890: [
       ["lamp", 0, [6, -5], 2.4, 25.5, 4, 25.5],
       ["lamp", 0, [6, -5], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [6, -5], 1.6, 24.5, 7, 1.68, 2, 2, null, null, true],
+      ["tree", 0, [6, -5], 1.6, 21.5, 7, 1.68, 2, 2, null, null, true],
       ["tree", 0, [6, -5], 1.6, 23, 7.57, 1.6, 0, 2, null, null, true],
       ["tree", 0, [6, -5], 1.6, 42.5, 7.81, 1.93, 2, 0, null, null, true],
       ["tree", 0, [6, -5], 1.6, 51.5, 6.52, 1.99, 2, 0, null, null, true],
@@ -15125,7 +15125,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [6, -2], 1.6, 27.25, 7.17, 1.52, 0, 0, null, null, true],
       ["tree", 0, [6, -2], 1.6, 51.5, 7.88, 1.81, 0, 2, null, null, true],
       ["tree", 0, [6, -2], 16.4, 37.5, 6.95, 1.6, 0, 2, null, null, true],
-      ["tree", 0, [6, -2], 16.4, 50.25, 7.44, 1.93, 2, 0, null, null, true],
+      ["tree", 0, [6, -2], 16.4, 53.25, 7.44, 1.93, 2, 0, null, null, true],
     ],
     894: [
       ["lamp", 0, [6, -1], 2.4, 28, 4, 28],
@@ -15147,7 +15147,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [6, 2], 2.4, 28, 4, 28],
       ["lamp", 0, [6, 2], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [6, 2], 1.6, 24.5, 7.09, 1.89, 0, 2, null, null, true],
-      ["tree", 0, [6, 2], 1.6, 27.5, 6.85, 1.59, 2, 0, null, null, true],
+      ["tree", 0, [6, 2], 1.6, 26, 6.85, 1.59, 2, 0, null, null, true],
       ["tree", 0, [6, 2], 1.6, 46.75, 7.83, 1.93, 2, 2, null, null, true],
       ["tree", 0, [6, 2], 1.6, 51.5, 7.91, 1.81, 0, 2, null, null, true],
       ["tree", 0, [6, 2], 16.4, 37.5, 7.58, 1.74, 0, 0, null, null, true],
@@ -15169,7 +15169,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [6, 4], 1.6, 42.5, 7.14, 1.81, 0, 1, null, null, true],
       ["tree", 0, [6, 4], 1.6, 51.5, 7.93, 1.53, 0, 1, null, null, true],
       ["tree", 0, [6, 4], 16.4, 37.5, 7.66, 1.67, 0, 0, null, null, true],
-      ["tree", 0, [6, 4], 16.4, 50.25, 6.9, 1.95, 2, 1, null, null, true],
+      ["tree", 0, [6, 4], 16.4, 51.75, 6.9, 1.95, 2, 1, null, null, true],
     ],
     900: [
       ["lamp", 0, [6, 5], 2.4, 28, 4, 28],
@@ -15261,7 +15261,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [7, -6], 1.6, 38.5, 6.79, 1.53, 2, 0, null, null, true],
       ["tree", 0, [7, -6], 1.6, 51.5, 6.93, 1.67, 0, 0, null, null, true],
       ["tree", 0, [7, -6], 16.4, 37.5, 7.13, 1.95, 2, 1, null, null, true],
-      ["tree", 0, [7, -6], 16.4, 50.25, 6.89, 1.72, 2, 2, null, null, true],
+      ["tree", 0, [7, -6], 16.4, 51.75, 6.89, 1.72, 2, 2, null, null, true],
     ],
     912: [
       ["lamp", 0, [7, -5], 2.4, 28, 4, 28],
@@ -15289,7 +15289,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [7, -3], 1.6, 42.5, 6.69, 1.97, 0, 1, null, null, true],
       ["tree", 0, [7, -3], 1.6, 51.5, 7.2, 1.68, 0, 0, null, null, true],
       ["tree", 0, [7, -3], 16.4, 37.5, 7.44, 1.89, 2, 2, null, null, true],
-      ["tree", 0, [7, -3], 16.4, 50.25, 6.71, 1.93, 2, 1, null, null, true],
+      ["tree", 0, [7, -3], 16.4, 51.75, 6.71, 1.93, 2, 1, null, null, true],
     ],
     915: [
       ["lamp", 0, [7, -2], 2.4, 25.5, 4, 25.5],
@@ -15308,7 +15308,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [7, -1], 1.6, 38, 7.83, 1.8, 0, 0, null, null, true],
       ["tree", 0, [7, -1], 1.6, 51.5, 7.93, 1.66, 0, 1, null, null, true],
       ["tree", 0, [7, -1], 16.4, 37.5, 6.54, 2, 0, 0, null, null, true],
-      ["tree", 0, [7, -1], 16.4, 50.25, 7.31, 1.9, 2, 0, null, null, true],
+      ["tree", 0, [7, -1], 16.4, 51.75, 7.31, 1.9, 2, 0, null, null, true],
     ],
     917: [
       ["lamp", 0, [7, 0], 2.4, 28, 4, 28],
@@ -15342,7 +15342,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [7, 3], 1.6, 24.5, 7.69, 1.81, 2, 2, null, null, true],
       ["tree", 0, [7, 3], 1.6, 36.75, 7.51, 1.94, 0, 0, null, null, true],
       ["tree", 0, [7, 3], 1.6, 51.5, 7.54, 1.62, 2, 0, null, null, true],
-      ["tree", 0, [7, 3], 16.4, 50.25, 7.44, 1.66, 2, 1, null, null, true],
+      ["tree", 0, [7, 3], 16.4, 51.75, 7.44, 1.66, 2, 1, null, null, true],
     ],
     921: [
       ["lamp", 0, [7, 4], 2.4, 28, 4, 28],
@@ -15361,7 +15361,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [7, 5], 1.6, 42.5, 7.89, 1.91, 0, 1, null, null, true],
       ["tree", 0, [7, 5], 1.6, 51.5, 6.65, 1.63, 2, 0, null, null, true],
       ["tree", 0, [7, 5], 16.4, 37.5, 6.76, 1.86, 0, 1, null, null, true],
-      ["tree", 0, [7, 5], 16.4, 50.25, 6.58, 1.75, 2, 2, null, null, true],
+      ["tree", 0, [7, 5], 16.4, 51.75, 6.58, 1.75, 2, 2, null, null, true],
     ],
     923: [
       ["lamp", 0, [7, 6], 2.4, 28, 4, 28],
@@ -15408,7 +15408,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [8, -12], 1.6, 33.5, 7.56, 1.53, 0, 0, null, null, true],
       ["tree", 0, [8, -12], 1.6, 42.5, 6.63, 1.86, 2, 0, null, null, true],
       ["tree", 0, [8, -12], 1.6, 51.5, 6.9, 1.89, 2, 1, null, null, true],
-      ["tree", 0, [8, -12], 16.4, 51.75, 7.37, 1.96, 2, 1, null, null, true],
+      ["tree", 0, [8, -12], 16.4, 53.25, 7.37, 1.96, 2, 1, null, null, true],
     ],
     929: [
       ["lamp", 0, [8, -11], 2.4, 28, 4, 28],
@@ -15435,10 +15435,10 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     932: [
       ["lamp", 0, [8, -8], 2.4, 28, 4, 28],
       ["lamp", 0, [8, -8], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [8, -8], 1.6, 24.5, 6.99, 1.91, 2, 2, null, null, true],
-      ["tree", 0, [8, -8], 1.6, 27.5, 7.16, 1.94, 2, 0, null, null, true],
+      ["tree", 0, [8, -8], 1.6, 24.25, 6.99, 1.91, 2, 2, null, null, true],
+      ["tree", 0, [8, -8], 1.6, 21, 7.16, 1.94, 2, 0, null, null, true],
       ["tree", 0, [8, -8], 1.6, 51.5, 6.53, 1.51, 0, 2, null, null, true],
-      ["tree", 0, [8, -8], 16.4, 50.25, 7.28, 1.63, 2, 1, null, null, true],
+      ["tree", 0, [8, -8], 16.4, 51.75, 7.28, 1.63, 2, 1, null, null, true],
     ],
     933: [
       ["lamp", 0, [8, -7], 2.4, 28, 4, 28],
@@ -15477,12 +15477,12 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     939: [
       ["lamp", 0, [8, -1], 2.4, 28, 4, 28],
       ["lamp", 0, [8, -1], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [8, -1], 1.6, 24.5, 6.89, 1.94, 2, 2, null, null, true],
-      ["tree", 0, [8, -1], 1.6, 27.5, 6.9, 1.56, 2, 2, null, null, true],
+      ["tree", 0, [8, -1], 1.6, 24.25, 6.89, 1.94, 2, 2, null, null, true],
+      ["tree", 0, [8, -1], 1.6, 21, 6.9, 1.56, 2, 2, null, null, true],
       ["tree", 0, [8, -1], 1.6, 42.5, 6.9, 1.8, 0, 0, null, null, true],
       ["tree", 0, [8, -1], 1.6, 51.5, 7.62, 1.69, 0, 0, null, null, true],
       ["tree", 0, [8, -1], 16.4, 37.5, 6.54, 1.79, 0, 1, null, null, true],
-      ["tree", 0, [8, -1], 16.4, 50.25, 7.3, 1.58, 2, 0, null, null, true],
+      ["tree", 0, [8, -1], 16.4, 51.75, 7.3, 1.58, 2, 0, null, null, true],
     ],
     940: [
       ["lamp", 0, [8, 0], 2.4, 28, 4, 28],
@@ -15497,11 +15497,11 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     941: [
       ["lamp", 0, [8, 1], 2.4, 28, 4, 28],
       ["lamp", 0, [8, 1], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [8, 1], 1.6, 24.5, 7.87, 1.73, 2, 2, null, null, true],
+      ["tree", 0, [8, 1], 1.6, 22.5, 7.87, 1.73, 2, 2, null, null, true],
       ["tree", 0, [8, 1], 1.6, 25.75, 6.83, 1.94, 2, 0, null, null, true],
       ["tree", 0, [8, 1], 1.6, 51.5, 7.45, 1.66, 0, 2, null, null, true],
       ["tree", 0, [8, 1], 16.4, 37.5, 7.63, 1.6, 0, 1, null, null, true],
-      ["tree", 0, [8, 1], 16.4, 50.25, 7.81, 1.66, 2, 0, null, null, true],
+      ["tree", 0, [8, 1], 16.4, 51.75, 7.81, 1.66, 2, 0, null, null, true],
     ],
     942: [
       ["lamp", 0, [8, 2], 2.4, 28, 4, 28],
@@ -15519,7 +15519,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [8, 3], 1.6, 38.25, 7.36, 1.89, 0, 2, null, null, true],
       ["tree", 0, [8, 3], 1.6, 51.5, 7.56, 1.85, 0, 1, null, null, true],
       ["tree", 0, [8, 3], 16.4, 37.5, 7.41, 1.93, 0, 0, null, null, true],
-      ["tree", 0, [8, 3], 16.4, 50.25, 6.99, 1.84, 2, 2, null, null, true],
+      ["tree", 0, [8, 3], 16.4, 51.75, 6.99, 1.84, 2, 2, null, null, true],
     ],
     944: [
       ["lamp", 0, [8, 4], 2.4, 28, 4, 28],
@@ -15538,7 +15538,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [8, 5], 1.6, 42.5, 7.76, 1.9, 2, 1, null, null, true],
       ["tree", 0, [8, 5], 1.6, 51.5, 6.51, 2, 0, 2, null, null, true],
       ["tree", 0, [8, 5], 16.4, 37.5, 6.57, 1.87, 0, 2, null, null, true],
-      ["tree", 0, [8, 5], 16.4, 50.25, 6.99, 1.87, 2, 0, null, null, true],
+      ["tree", 0, [8, 5], 16.4, 53, 6.99, 1.87, 2, 0, null, null, true],
     ],
     946: [
       ["lamp", 0, [8, 6], 2.4, 28, 4, 28],
@@ -15600,7 +15600,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [9, -9], 2.4, 28, 4, 28],
       ["lamp", 0, [9, -9], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [9, -9], 1.6, 24.5, 6.94, 1.55, 0, 1, null, null, true],
-      ["tree", 0, [9, -9], 1.6, 27.5, 7.36, 1.56, 2, 0, null, null, true],
+      ["tree", 0, [9, -9], 1.6, 26, 7.36, 1.56, 2, 0, null, null, true],
       ["tree", 0, [9, -9], 1.6, 51.5, 7.42, 1.84, 2, 1, null, null, true],
       ["tree", 0, [9, -9], 16.4, 41, 7.48, 1.85, 2, 1, null, null, true],
     ],
@@ -15635,11 +15635,11 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     960: [
       ["lamp", 0, [9, -2], 2.4, 28, 4, 28],
       ["lamp", 0, [9, -2], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [9, -2], 1.6, 24.5, 7.43, 1.75, 2, 0, null, null, true],
+      ["tree", 0, [9, -2], 1.6, 22.75, 7.43, 1.75, 2, 0, null, null, true],
       ["tree", 0, [9, -2], 1.6, 26, 7.84, 1.99, 2, 2, null, null, true],
       ["tree", 0, [9, -2], 1.6, 51.5, 6.82, 1.89, 0, 2, null, null, true],
       ["tree", 0, [9, -2], 16.4, 37.5, 7.18, 1.63, 0, 1, null, null, true],
-      ["tree", 0, [9, -2], 16.4, 50.25, 7.65, 1.76, 2, 2, null, null, true],
+      ["tree", 0, [9, -2], 16.4, 53.75, 7.65, 1.76, 2, 2, null, null, true],
     ],
     961: [
       ["lamp", 0, [9, -1], 2.4, 28, 4, 28],
@@ -15666,7 +15666,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [9, 1], 1.6, 37, 7.96, 1.8, 2, 1, null, null, true],
       ["tree", 0, [9, 1], 1.6, 42.5, 7.14, 1.87, 0, 2, null, null, true],
       ["tree", 0, [9, 1], 1.6, 51.5, 7.35, 1.67, 0, 1, null, null, true],
-      ["tree", 0, [9, 1], 16.4, 50.25, 7.98, 1.58, 2, 2, null, null, true],
+      ["tree", 0, [9, 1], 16.4, 53.5, 7.98, 1.58, 2, 2, null, null, true],
     ],
     964: [
       ["lamp", 0, [9, 2], 2.4, 28, 4, 28],
@@ -15685,7 +15685,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [9, 3], 1.6, 37, 7.94, 1.8, 2, 0, null, null, true],
       ["tree", 0, [9, 3], 1.6, 42.5, 7.09, 1.5, 0, 1, null, null, true],
       ["tree", 0, [9, 3], 1.6, 51.5, 6.89, 1.66, 2, 0, null, null, true],
-      ["tree", 0, [9, 3], 16.4, 50, 7.35, 1.99, 2, 1, null, null, true],
+      ["tree", 0, [9, 3], 16.4, 53.25, 7.35, 1.99, 2, 1, null, null, true],
     ],
     966: [
       ["lamp", 0, [9, 4], 2.4, 26.5, 4, 26.5],
@@ -15695,7 +15695,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [9, 4], 1.6, 42.5, 6.68, 1.95, 0, 1, null, null, true],
       ["tree", 0, [9, 4], 1.6, 51.5, 6.62, 1.73, 0, 1, null, null, true],
       ["tree", 0, [9, 4], 16.4, 37.5, 6.96, 1.94, 0, 0, null, null, true],
-      ["tree", 0, [9, 4], 16.4, 50.25, 6.81, 1.89, 2, 2, null, null, true],
+      ["tree", 0, [9, 4], 16.4, 51.75, 6.81, 1.89, 2, 2, null, null, true],
     ],
     967: [
       ["lamp", 0, [9, 5], 2.4, 28, 4, 28],
@@ -15719,7 +15719,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [9, 7], 2.4, 28, 4, 28],
       ["lamp", 0, [9, 7], 15.6, 51.75, 14, 51.75],
       ["tree", 0, [9, 7], 1.6, 24.5, 7.04, 1.7, 0, 0, null, null, true],
-      ["tree", 0, [9, 7], 1.6, 27.5, 6.68, 1.75, 2, 1, null, null, true],
+      ["tree", 0, [9, 7], 1.6, 26, 6.68, 1.75, 2, 1, null, null, true],
       ["tree", 0, [9, 7], 1.6, 51.5, 7.87, 1.67, 2, 2, null, null, true],
       ["tree", 0, [9, 7], 16.4, 52.5, 7.99, 1.65, 0, 1, null, null, true],
     ],
@@ -15759,7 +15759,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, -10], 1.6, 24.5, 7.16, 1.68, 0, 1, null, null, true],
       ["tree", 0, [10, -10], 1.6, 23, 6.9, 1.98, 0, 2, null, null, true],
       ["tree", 0, [10, -10], 1.6, 51.5, 7.73, 1.86, 0, 2, null, null, true],
-      ["tree", 0, [10, -10], 16.4, 50.25, 7.35, 1.85, 2, 0, null, null, true],
+      ["tree", 0, [10, -10], 16.4, 54.75, 7.35, 1.85, 2, 0, null, null, true],
     ],
     975: [
       ["lamp", 0, [10, -9], 2.4, 28, 4, 28],
@@ -15801,7 +15801,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, -2], 1.6, 42.5, 7.78, 1.75, 0, 0, null, null, true],
       ["tree", 0, [10, -2], 1.6, 51.5, 7.93, 1.61, 0, 2, null, null, true],
       ["tree", 0, [10, -2], 16.4, 37.5, 6.63, 1.58, 0, 1, null, null, true],
-      ["tree", 0, [10, -2], 16.4, 51.5, 6.94, 1.9, 2, 1, null, null, true],
+      ["tree", 0, [10, -2], 16.4, 53, 6.94, 1.9, 2, 1, null, null, true],
     ],
     983: [
       ["lamp", 0, [10, -1], 2.4, 28, 4, 28],
@@ -15810,7 +15810,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, -1], 1.6, 42.25, 6.92, 1.8, 2, 0, null, null, true],
       ["tree", 0, [10, -1], 1.6, 51.5, 7.86, 1.69, 0, 1, null, null, true],
       ["tree", 0, [10, -1], 16.4, 37.5, 6.52, 1.78, 0, 2, null, null, true],
-      ["tree", 0, [10, -1], 16.4, 50.25, 7.21, 1.8, 2, 1, null, null, true],
+      ["tree", 0, [10, -1], 16.4, 51.75, 7.21, 1.8, 2, 1, null, null, true],
     ],
     984: [
       ["lamp", 0, [10, 0], 2.4, 28, 4, 28],
@@ -15827,17 +15827,17 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, 1], 1.6, 42.5, 6.78, 1.8, 0, 1, null, null, true],
       ["tree", 0, [10, 1], 1.6, 51.5, 7.86, 1.86, 2, 2, null, null, true],
       ["tree", 0, [10, 1], 16.4, 37.5, 7.1, 1.5, 0, 1, null, null, true],
-      ["tree", 0, [10, 1], 16.4, 50.25, 6.73, 1.77, 2, 1, null, null, true],
+      ["tree", 0, [10, 1], 16.4, 51.75, 6.73, 1.77, 2, 1, null, null, true],
     ],
     986: [
       ["lamp", 0, [10, 2], 2.4, 25.75, 4, 25.75],
       ["lamp", 0, [10, 2], 15.6, 49.75, 14, 49.75],
-      ["tree", 0, [10, 2], 1.6, 24.5, 7.89, 1.92, 2, 2, null, null, true],
+      ["tree", 0, [10, 2], 1.6, 23.75, 7.89, 1.92, 2, 2, null, null, true],
       ["tree", 0, [10, 2], 1.6, 38.5, 6.58, 1.6, 0, 2, null, null, true],
       ["tree", 0, [10, 2], 1.6, 42.5, 7.63, 1.51, 0, 2, null, null, true],
       ["tree", 0, [10, 2], 1.6, 51.5, 7.93, 1.94, 2, 2, null, null, true],
       ["tree", 0, [10, 2], 16.4, 37.5, 7.27, 1.77, 0, 0, null, null, true],
-      ["tree", 0, [10, 2], 16.4, 50.25, 7.64, 1.86, 2, 1, null, null, true],
+      ["tree", 0, [10, 2], 16.4, 51.75, 7.64, 1.86, 2, 1, null, null, true],
     ],
     987: [
       ["lamp", 0, [10, 3], 2.4, 28, 4, 28],
@@ -15855,7 +15855,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, 4], 1.6, 37.5, 7.96, 1.59, 0, 0, null, null, true],
       ["tree", 0, [10, 4], 1.6, 42.5, 7.16, 1.71, 0, 2, null, null, true],
       ["tree", 0, [10, 4], 1.6, 51.5, 7.56, 1.84, 0, 1, null, null, true],
-      ["tree", 0, [10, 4], 16.4, 50.25, 6.81, 1.69, 2, 2, null, null, true],
+      ["tree", 0, [10, 4], 16.4, 55, 6.81, 1.69, 2, 2, null, null, true],
     ],
     989: [
       ["lamp", 0, [10, 5], 2.4, 28, 4, 28],
@@ -15865,7 +15865,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, 5], 1.6, 42.5, 7.68, 1.73, 0, 0, null, null, true],
       ["tree", 0, [10, 5], 1.6, 51.5, 7.48, 1.75, 2, 2, null, null, true],
       ["tree", 0, [10, 5], 16.4, 37.5, 7.43, 1.85, 0, 1, null, null, true],
-      ["tree", 0, [10, 5], 16.4, 51.5, 6.78, 1.63, 2, 0, null, null, true],
+      ["tree", 0, [10, 5], 16.4, 53, 6.78, 1.63, 2, 0, null, null, true],
     ],
     990: [
       ["lamp", 0, [10, 6], 2.4, 28, 4, 28],
@@ -15887,7 +15887,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     992: [
       ["lamp", 0, [10, 8], 2.4, 28, 4, 28],
       ["tree", 0, [10, 8], 1.6, 24.5, 6.8, 1.94, 0, 2, null, null, true],
-      ["tree", 0, [10, 8], 1.6, 27.5, 7.83, 1.57, 2, 0, null, null, true],
+      ["tree", 0, [10, 8], 1.6, 26, 7.83, 1.57, 2, 0, null, null, true],
       ["tree", 0, [10, 8], 1.6, 51.5, 6.8, 1.78, 0, 2, null, null, true],
     ],
     993: [
@@ -15934,7 +15934,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
     999: [
       ["lamp", 0, [11, -7], 2.4, 24, 4, 24],
       ["lamp", 0, [11, -7], 15.6, 49, 14, 49],
-      ["tree", 0, [11, -7], 1.6, 24.5, 6.87, 1.98, 2, 2, null, null, true],
+      ["tree", 0, [11, -7], 1.6, 22, 6.87, 1.98, 2, 2, null, null, true],
       ["tree", 0, [11, -7], 1.6, 42.5, 7.56, 1.84, 0, 2, null, null, true],
       ["tree", 0, [11, -7], 1.6, 51.5, 7.38, 1.92, 2, 2, null, null, true],
       ["tree", 0, [11, -7], 16.4, 37.5, 7.48, 1.57, 0, 0, null, null, true],
@@ -16042,7 +16042,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [11, 4], 1.6, 45, 7.21, 1.82, 0, 1, null, null, true],
       ["tree", 0, [11, 4], 1.6, 51.5, 7.08, 1.54, 2, 0, null, null, true],
       ["tree", 0, [11, 4], 16.4, 33.25, 7.26, 1.5, 0, 0, null, null, true],
-      ["tree", 0, [11, 4], 16.4, 54.5, 6.71, 1.82, 2, 1, null, null, true],
+      ["tree", 0, [11, 4], 16.4, 56, 6.71, 1.82, 2, 1, null, null, true],
     ],
     1011: [
       ["lamp", 0, [11, 5], 2.4, 28, 4, 28],
@@ -16067,7 +16067,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [11, 7], 2.4, 28, 4, 28],
       ["lamp", 0, [11, 7], 15.6, 49, 14, 49],
       ["tree", 0, [11, 7], 1.6, 24.5, 7.75, 1.92, 0, 0, null, null, true],
-      ["tree", 0, [11, 7], 1.6, 27.5, 6.81, 1.52, 2, 1, null, null, true],
+      ["tree", 0, [11, 7], 1.6, 26, 6.81, 1.52, 2, 1, null, null, true],
       ["tree", 0, [11, 7], 1.6, 51.5, 7.92, 1.9, 0, 1, null, null, true],
       ["tree", 0, [11, 7], 16.4, 37.5, 7.25, 1.85, 0, 2, null, null, true],
       ["tree", 0, [11, 7], 16.4, 46.5, 7.18, 1.79, 2, 1, null, null, true],

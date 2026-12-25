@@ -131,7 +131,7 @@ function spBody(b: Building, s: Batch, top: number, skin: number, side = shade(b
   sides.forEach((E, i) => { if (st[i]) return; spRect(s, E, 0, SP_REC, CURB_H, skin, 0, side); if (skin > top + 0.3) spSlab(s, E, 0.28, SP_REC, top, skin, -0.012, 0, side, SP_K); });   // (over the roof its other side shows)
   // (A corner's side skin stands SP_REC clear of the core as far as the back wall, where a strip closes the gap between them.)
   st.forEach((on, i) => { if (on) spSlab(s, F, i ? W - SP_REC : 0.01, i ? W - 0.01 : SP_REC, CURB_H, top, -b.d + 0.01, 0, side, SP_K); });
-  if (roof) spSlab(s, F, 0.01, W - 0.01, top, top + 0.02, -b.d + 0.01, -0.01, b.roof, SP_T);
+  if (roof) spSlab(s, F, 0, W, top - 0.02, top - 0.004, -b.d, -0.01, b.roof, SP_T);   // (out to the walls and a hair under their tops, which leaves no slit along its edge)
   return { F, sides, W, D: b.d, door: b.door - a0, top, st };
 }
 // The back of what an arch or a barrel closes: the wall under `pts` ([t, y] from left to right) at depth e, looking to the back.
@@ -163,15 +163,15 @@ const spArc = (t0: number, t1: number, y0: number, rise: number, n: number): [nu
 // A cornice along the top of each street front, its underside at y. "metal" is a deep one on brackets,
 // "mould" a plain moulding, "corbel" courses stepping out, "cope" only a coping.
 type SpCornice = "metal" | "mould" | "corbel" | "cope";
-function spCornice(b: Building, s: Batch, B: SpBody, y: number, kind: SpCornice, c: number, all = true) {
+function spCornice(b: Building, s: Batch, B: SpBody, y: number, kind: SpCornice, c: number, all = true) {   // (its top stands over the parapet, so its back shows)
   for (const [F, front] of spFronts(B)) {
     if (!front && !all) continue;
     const slab = (y0: number, y1: number, e: number, m: number) => { const o = spOut(b, e); spSlab(s, F, front && B.st[0] ? -o : 0.02, front && B.st[1] ? F.L + o : F.L - 0.02, y0, y1, 0, o, c, m); };
     if (kind === "metal") {
-      slab(y + 0.05, y + 0.4, 0.62, SP_F | SP_T | SP_B | SP_E); spRect(s, F, 0.02, F.L - 0.02, y - 0.6, y + 0.05, 0.03, shade(c, 0.9)); slab(y - 0.75, y - 0.6, 0.12, SP_F | SP_B);
+      slab(y + 0.05, y + 0.4, 0.62, SP_F | SP_T | SP_B | SP_E | SP_K); spRect(s, F, 0.02, F.L - 0.02, y - 0.6, y + 0.05, 0.03, shade(c, 0.9)); slab(y - 0.75, y - 0.6, 0.12, SP_F | SP_B);
       if (front) spFine(s, () => { const n = Math.max(3, Math.min(6, Math.round(F.L / 1.6))); for (let i = 0; i <= n; i++) { const t = 0.2 + (F.L - 0.4) * i / n; spSlab(s, F, t - 0.1, t + 0.1, y - 0.5, y + 0.05, 0.03, spOut(b, 0.42), shade(c, 0.8), SP_F | SP_E); } });
-    } else if (kind === "mould") { slab(y, y + 0.3, 0.38, SP_F | SP_T | SP_B | SP_E); slab(y - 0.25, y, 0.14, SP_F | SP_B); }
-    else if (kind === "corbel") { slab(y + 0.25, y + 0.5, 0.28, SP_F | SP_T | SP_B | SP_E); slab(y, y + 0.25, 0.15, SP_F | SP_B);
+    } else if (kind === "mould") { slab(y, y + 0.3, 0.38, SP_F | SP_T | SP_B | SP_E | SP_K); slab(y - 0.25, y, 0.14, SP_F | SP_B); }
+    else if (kind === "corbel") { slab(y + 0.25, y + 0.5, 0.28, SP_F | SP_T | SP_B | SP_E | SP_K); slab(y, y + 0.25, 0.15, SP_F | SP_B);
       if (front) spFine(s, () => { const n = Math.min(12, Math.round(F.L / 0.8)); for (let i = 0; i < n; i++) { const t = F.L * (i + 0.5) / n; spRect(s, F, t - 0.16, t + 0.16, y - 0.4, y, 0.1, c); } }); }
     else slab(y, y + 0.16, 0.08, SP_F | SP_T | SP_E);
   }
@@ -269,7 +269,7 @@ function spShop(b: Building, s: Batch, F: SpFace, t0: number, t1: number, yT: nu
     const c0 = t0 < SP_REC, c1 = doorAt > -99 && t1 > F.L - SP_REC, k0 = c0 ? Math.max(t0, 0.28) : t0, k1 = c1 ? Math.min(t1, F.L - 0.28) : t1;   // (behind the other front's glass)
     if (!L0) spSlab(s, F, k0 - 0.02, k0, y0, yT + 0.1, -SP_REC, -0.3, T.frame, SP_R | (c0 ? SP_L : 0)); if (!R0) spSlab(s, F, k1, k1 + 0.02, y0, yT + 0.1, -SP_REC, -0.3, T.frame, SP_L | (c1 ? SP_R : 0));
     if (c0) spSlab(s, F, t0, SP_REC, y0, yT + 0.1, -SP_REC + 0.01, 0, T.frame, SP_K); if (c1) spSlab(s, F, F.L - SP_REC, t1, y0, yT + 0.1, -SP_REC + 0.01, 0, T.frame, SP_K);
-    spRect(s, F, t0, t1, y0, yT + 0.1, -SP_REC + 0.03, 0x3a2f26); spRect(s, F, t0 + 0.2, t1 - 0.2, 1.9, yT - 0.2, -SP_REC + 0.05, 0xffffff, spGl("shop1", room));
+    spRect(s, F, t0, t1, y0, yT + 0.1, -SP_REC + 0.03, 0x3a2f26); spRect(s, F, c0 ? Math.max(t0 + 0.2, SP_REC + 0.05) : t0 + 0.2, c1 ? Math.min(t1 - 0.2, F.L - SP_REC - 0.05) : t1 - 0.2, 1.9, yT - 0.2, -SP_REC + 0.05, 0xffffff, spGl("shop1", room));
     spSlab(s, F, t0, t1, y0, y0 + 0.55, -0.8, -0.06, 0x6a4c30, SP_F);
     const n = Math.max(2, Math.round((t1 - t0) / 0.85)), p = (t1 - t0) / n, C = [0xd8622a, 0x5f8f3a, 0xd9b23a, 0xb5342c, 0x8fb04a, 0x7a3f66];
     for (let i = 0; i < n; i++) spQuad(s, F, [t0 + p * i + 0.04, -0.06, y0 + 0.55], [t0 + p * (i + 1) - 0.04, -0.06, y0 + 0.55], [t0 + p * (i + 1) - 0.04, -0.8, y0 + 1.15], [t0 + p * i + 0.04, -0.8, y0 + 1.15], C[(i * 5 + T.goods) % 6]);
@@ -350,14 +350,13 @@ function spGround(b: Building, s: Batch, B: SpBody, yT: number, G: SpGround) {
     let best = -1, bw = 0; for (let i = 0; i + 1 < solids.length; i++) { const w = solids[i + 1][0] - solids[i][1]; if (w > bw) { bw = w; best = i; } }
     for (let i = 0; i + 1 < solids.length; i++) { const p = solids[i][1], q = solids[i + 1][0]; if (q > p) spShop(b, s, F, p, q, yT, G.tenant ? G.tenant(i) : G.T, front ? i : i + 9, door, front && i === best); }
   }
-  // The corner entrance: the wall over it stays square and rests on a post.
+  // The corner entrance: the wall over it stays square.
   cuts.forEach((on, i) => {
     if (!on) return;
     const c = i ? B.W : 0, k = i ? -1 : 1, F = B.F, f = spOn(F, c, -CUT, c + k * CUT, 0, -k * 5, 5), T = G.T, m = f.L / 2;
     spRect(s, f, 0, f.L, y0, yT + 0.05, -0.02, T.frame); spRect(s, f, m - 0.5, m + 0.5, y0 + 0.3, y0 + 2.2, 0.01, 0xffffff, spGl("lobbyB", 5)); spRect(s, f, m - 0.75, m + 0.75, y0 + 2.45, yT - 0.1, 0.01, 0xffffff, spGl("strip", 5));
     const tri: SpP3[] = [[c, 0, yT], [c, -CUT, yT], [c + k * CUT, 0, yT]], w = tri.map(([t, e, y]) => { const [x, z] = F.P(t, e); return [x, y, z]; });
     s.tri(w[0][0], yT, w[0][2], w[1][0], yT, w[1][2], w[2][0], yT, w[2][2], shade(b.trim, 0.8), [0, -1, 0]);
-    const p0 = Math.min(c + k * 0.02, c + k * 0.32); spSlab(s, F, p0, p0 + 0.3, y0, yT, -0.32, -0.02, shade(G.pier, 1.08), SP_F | SP_E | SP_K);
   });
 }
 // The sign band over the shop, on every street front. Its plate carries a strip that reads as lettering.
@@ -378,7 +377,7 @@ function spAwning(b: Building, s: Batch, F: SpFace, t0: number, t1: number, y: n
 // A sign hung out from the wall, seen along the street.
 function spBlade(b: Building, s: Batch, F: SpFace, t: number, y0: number, y1: number, out: number, c: number, mark: number, lit = true) {
   const o = spOut(b, out); if (o < 0.35 || y0 < SP_LOW) return;
-  spSlab(s, F, t - 0.09, t + 0.09, y0, y1, 0.12, o, c, SP_F | SP_T | SP_B | SP_E | SP_K); spSlab(s, F, t - 0.1, t + 0.1, y0 + (y1 - y0) * 0.14, y1 - (y1 - y0) * 0.14, 0.24, o - 0.12, mark, SP_E, lit ? SP_LIT : -1);
+  spSlab(s, F, t - 0.09, t + 0.09, y0, y1, -0.02, o, c, SP_F | SP_T | SP_B | SP_E | SP_K); spSlab(s, F, t - 0.1, t + 0.1, y0 + (y1 - y0) * 0.14, y1 - (y1 - y0) * 0.14, 0.24, o - 0.12, mark, SP_E, lit ? SP_LIT : -1);
 }
 
 // ---- what the years add -----------------------------------------------------------------------
@@ -428,7 +427,7 @@ const spFalsefront: SpDraw = (b, _g, s, rnd) => {
   const P = top + (f === 1 ? 1.5 + 0.9 * h(3) : 0.95 + 0.6 * h(3)), kind = re ? 4 : Math.floor(h(4) * 5), W = b.a1 - b.a0, mat: Material = re ? "stucco" : b.mat, yT = spOver(b, G - 0.65);
   const B = spBody(b, s, top, P, undefined, false), { F } = B, T = spTenant(b, 0, re ? 2 : 0);
   // The gable roof hides behind the false front.
-  { const r = Math.min(W * 0.26, P - top - 0.25), y = top, m = W / 2, e0 = -0.28, e1 = -b.d; spQuad(s, F, [0.02, e1, y], [0.02, e0, y], [m, e0, y + r], [m, e1, y + r], b.roof); spQuad(s, F, [W - 0.02, e0, y], [W - 0.02, e1, y], [m, e1, y + r], [m, e0, y + r], b.roof); spQuad(s, F, [W, e1, y], [0, e1, y], [m, e1, y + r], [m, e1, y + r], shade(b.wall, 0.9)); }
+  { const r = Math.min(W * 0.26, P - top - 0.25), y = top - 0.004, m = W / 2, e0 = -0.28, e1 = -b.d; spQuad(s, F, [0, e1, y], [0, e0, y], [m, e0, y + r], [m, e1, y + r], b.roof); spQuad(s, F, [W, e0, y], [W, e1, y], [m, e1, y + r], [m, e0, y + r], b.roof); spQuad(s, F, [W, e1, top], [0, e1, top], [m, e1, y + r], [m, e1, y + r], shade(b.wall, 0.9)); }
   for (const [E] of spFronts(B)) spWall(s, E, 0, E.L, yT, E === F ? P : top, b.wall, mat);
   spGround(b, s, B, yT, { T, pier: re ? b.wall : b.trim, mat: re ? mat : "stucco", ew: 0.22, doorC: T.frame });
   spSign(s, B, yT + 0.08, G - 0.02, T, re ? 1 : h(5) < 0.6 ? 0 : 1);
@@ -449,7 +448,7 @@ const spFalsefront: SpDraw = (b, _g, s, rnd) => {
   else if (kind === 1) { spCornice(b, s, B, P - 0.28, "mould", b.trim, false); const m = W / 2, k = W * 0.26; spShape(s, F, [[m - k, P], [m, P + 0.9], [m + k, P]], P, wc, b.trim); }
   else if (kind === 2) { const k = W * 0.24; spCornice(b, s, B, P - 0.18, "cope", b.trim, false); spSlab(s, F, k, W - k, P, P + 0.75, -0.28, 0, wc, SP_F | SP_K | SP_E); spSlab(s, F, k - 0.12, W - k + 0.12, P + 0.75, P + 0.95, -0.3, spOut(b, 0.22), b.trim); }
   else if (kind === 3) { spCornice(b, s, B, P - 0.18, "cope", b.trim, false); spShape(s, F, spArc(0.7, W - 0.7, P, 0.8, 4), P, wc, b.trim); }
-  else spCornice(b, s, B, P - 0.14, re ? "cope" : "mould", b.trim, false);
+  else spCornice(b, s, B, P - (re ? 0.14 : 0.28), re ? "cope" : "mould", b.trim, false);
   if (!re) for (const t of [0.13, W - 0.13]) spRect(s, F, t - 0.11, t + 0.11, G + 0.14, P - 0.35, 0.02, b.trim);
   // A painted panel high on a one-storey front carries the shop's name.
   if (f === 1 && !re) { spRect(s, F, W * 0.16, W * 0.84, G + 0.35, Math.min(P - 0.75, G + 1.35), 0.045, T.sign); spFine(s, () => spRect(s, F, W * 0.24, W * 0.76, G + 0.55, Math.min(P - 0.95, G + 1.15), 0.06, T.mark)); }
@@ -477,7 +476,7 @@ const spBrickshop: SpDraw = (b, _g, s, rnd) => {
     const sill = stone, sash: SpWin = { gl: [spPick(h(10), SP_SASH), "sashA"], trim: spPick(h(11), [stone, b.accent, shade(stone, 0.5)]), tw: 0.1, sill };
     if (style !== 3) spSlab(s, E, 0.02, E.L - 0.02, G, G + 0.22, 0, 0.14, stone, SP_F | SP_T | SP_B);
     // Brick piers run up between the bays.
-    if ((style === 2 || style === 4) && N > 1) for (let i = 0; i <= N; i++) { const t = Math.min(E.L - 0.3, Math.max(0.3, i * bw)); spSlab(s, E, t - 0.28, t + 0.28, G + 0.22, P - 0.5, 0, 0.15, shade(b.wall, 1.06), SP_F | SP_E); }
+    if ((style === 2 || style === 4) && N > 1) for (let i = 0; i <= N; i++) { const k = i % N ? 0.28 : 0.17, t = Math.min(E.L - 0.19, Math.max(0.19, i * bw)); spSlab(s, E, t - k, t + k, G + 0.22, P - 0.5, 0, 0.15, shade(b.wall, 1.06), SP_F | SP_E); }
     for (let q = 0; q < f - 1; q++) {
       const y = G + 0.85 + q * U, H = U - 1.35;
       for (let i = 0; i < N; i++) {
@@ -487,18 +486,18 @@ const spBrickshop: SpDraw = (b, _g, s, rnd) => {
         else if (style === 1) { const c = Math.min(1.9, bw * 0.42); spRect(s, E, t - bw * 0.42, t + bw * 0.42, y - 0.12, y + H + 0.12, 0.02, sash.trim!); spRect(s, E, t - c / 2, t + c / 2, y, y + H, 0.04, 0xffffff, spGl("pane", i, q)); for (const d of [-1, 1]) spRect(s, E, t + d * (c / 2 + bw * 0.42 - 0.1) / 2 + d * 0.03 - (bw * 0.42 - 0.1 - c / 2) / 2 + 0.05, t + d * (c / 2 + bw * 0.42 - 0.1) / 2 + d * 0.03 + (bw * 0.42 - 0.1 - c / 2) / 2 - 0.05, y, y + H, 0.04, 0xffffff, spGl("sashA", i, q)); spSlab(s, E, t - bw * 0.45, t + bw * 0.45, y + H + 0.12, y + H + 0.42, 0, 0.08, stone, SP_F | SP_B); spFine(s, () => spSlab(s, E, t - bw * 0.45, t + bw * 0.45, y - 0.3, y - 0.12, 0, 0.14, stone, SP_F | SP_T)); }   // a wide middle pane between sashes
         else if (style === 2) spWin(s, E, t, Math.min(bw - 0.9, 2.7), y - 0.1, H + 0.2, { ...sash, gl: ["steel", "steel", "steelB"], hood: stone }, i, q);   // a loft's steel windows
         else if (style === 3) { if (q === 0) spBay(s, E, t - Math.min(1.45, bw * 0.38), t + Math.min(1.45, bw * 0.38), spOut(b, 0.7), h(12) < 0.4, G + 0.5, f - 1, U, spPick(h(13), [stone, b.accent, shade(b.accent, 0.8)]), shade(stone, 0.75), ["sashC", "sashA"], i); }   // metal bays
-        else { const m = bw > 3.6 && N * (f - 1) < 6 ? 3 : 2; for (let k = 0; k < m; k++) spWin(s, E, t + (k - (m - 1) / 2) * 1.05, 0.82, y, H, { ...sash, trim: undefined }, i * 3 + k, q); spFine(s, () => spSlab(s, E, t - m * 0.55, t + m * 0.55, y + H, y + H + 0.28, 0, 0.05, stone, SP_F)); }   // grouped sashes
+        else { const m = bw > 3.6 && N * (f - 1) < 6 ? 3 : 2; for (let k = 0; k < m; k++) spWin(s, E, t + (k - (m - 1) / 2) * 1.01, 0.82, y, H, { ...sash, trim: undefined }, i * 3 + k, q); spFine(s, () => spSlab(s, E, t - m * 0.55, t + m * 0.55, y + H, y + H + 0.28, 0, 0.05, stone, SP_F)); }   // grouped sashes
       }
     }
   }
   spSides(b, s, B, G + 0.15, f - 1, U, undefined, re ? 5.8 : 0.4);
   if (!re) {
     const ck = spPick(h(14), ["metal", "corbel", "mould", "corbel", "cope"] as const);
-    spCornice(b, s, B, ck === "metal" ? P - 0.35 : P - 0.42, ck, ck === "corbel" ? (h(15) < 0.5 ? shade(b.wall, 0.78) : stone) : ck === "metal" ? spPick(h(15), [stone, shade(b.accent, 0.9), 0x5e7a6e]) : stone);
+    spCornice(b, s, B, ck === "metal" ? P - 0.35 : ck === "corbel" ? P - 0.48 : P - 0.42, ck, ck === "corbel" ? (h(15) < 0.5 ? shade(b.wall, 0.78) : stone) : ck === "metal" ? spPick(h(15), [stone, shade(b.accent, 0.9), 0x5e7a6e]) : stone);
     if (ck !== "metal" && h(16) < 0.35) { const m = W / 2, k = Math.min(1.8, W * 0.2); spSlab(s, F, m - k, m + k, P, P + 0.8, -0.28, 0.02, b.wall, SP_F | SP_K | SP_E); spSlab(s, F, m - k - 0.08, m + k + 0.08, P + 0.8, P + 0.95, -0.3, 0.1, stone); spRect(s, F, m - k * 0.6, m + k * 0.6, P + 0.18, P + 0.62, 0.035, stone); }
   }
   if (spHas(b, "awning")) spAwning(b, s, F, 0.55, W - 0.55, G - 0.05, b.accent, h(17) < 0.4);
-  else if (b.shop && T.h(40) < 0.35) spBlade(b, s, F, T.h(41) < 0.5 ? 0.9 : W - 0.9, G + 0.5, G + 1.9, 0.8, T.sign, T.mark);
+  else if (b.shop && T.h(40) < 0.35) { const at = re || ((style === 2 || style === 4) && n > 1) ? 0.19 : 0.14; spBlade(b, s, F, T.h(41) < 0.5 ? at : W - at, G + 0.5, G + 1.9, 0.8, T.sign, T.mark); }   // (at the end of the front, clear of the windows)
   spLater(b, s, B, rnd);
 };
 
@@ -527,7 +526,7 @@ const spTaxpayer: SpDraw = (b, _g, s, rnd) => {
   const wc = shade(b.wall, 0.95), m = W / 2;
   if (!re) {
     if (kind === 0) { const k = W * 0.17; spShape(s, F, [[m - k - 0.5, P], [m - k, P + 0.65], [m + k, P + 0.65], [m + k + 0.5, P]], P, wc, cope); spRect(s, F, m - k * 0.7, m + k * 0.7, P - 0.25, P + 0.3, 0.03, cope); }
-    else if (kind === 1) { for (const t of [0, ...cut, W]) { const c = Math.min(W - 0.46, Math.max(0.46, t)); spSlab(s, F, c - 0.38, c + 0.38, G, P + 0.45, -0.3, 0.12, wc, SP_F | SP_K | SP_E); spSlab(s, F, c - 0.44, c + 0.44, P + 0.45, P + 0.6, -0.33, 0.18, cope); } }
+    else if (kind === 1) { for (const t of [0, ...cut, W]) { const c = Math.min(W - 0.46, Math.max(0.46, t)); spSlab(s, F, c - 0.38, c + 0.38, G + 0.27, P + 0.45, -0.3, 0.12, wc, SP_F | SP_K | SP_E | SP_B); spSlab(s, F, c - 0.44, c + 0.44, P + 0.45, P + 0.6, -0.33, 0.18, cope); } }
     else if (kind === 2) { const o = spOut(b, 0.6); spQuad(s, F, [1.1, o, P - 0.45], [W - 1.1, o, P - 0.45], [W - 1.1, 0.02, P + 0.15], [1.1, 0.02, P + 0.15], 0xa8553a); spSlab(s, F, 1.1, W - 1.1, P - 0.02, P + 0.15, 0.015, o, wc, SP_K); spSlab(s, F, 1.1, W - 1.1, P - 0.58, P - 0.45, 0, o, 0x7d3f2c, SP_F | SP_B); for (const [t0, t1] of [[0.02, 1.1], [W - 1.1, W - 0.02]]) { spSlab(s, F, t0, t1, P - 0.6, P + 0.7, -0.3, o, wc, SP_F | SP_K | SP_E); spSlab(s, F, t0, t1, P + 0.7, P + 0.85, -0.3, o, 0xa8553a, SP_F | SP_T | SP_E); } }   // a strip of tiled roof between end blocks
     else if (kind === 3) { spCornice(b, s, B, P - 0.3, "mould", cope); spFine(s, () => spEven(n * 2, 0.4, W - 0.4).forEach((t) => spRect(s, F, t - 0.35, t + 0.35, P - 0.85, P - 0.5, 0.03, shade(b.accent, 1.1)))); }
     else { const k = W * 0.2; spShape(s, F, [[m - k, P], [m - k * 0.75, P + 0.25], [m - k * 0.55, P + 0.75], [m, P + 1.0], [m + k * 0.55, P + 0.75], [m + k * 0.75, P + 0.25], [m + k, P]], P, wc, cope); }
@@ -559,7 +558,7 @@ function spFlankGround(b: Building, s: Batch, E: SpFace, yT: number, T: SpTenant
 
 const spBank: SpDraw = (b, _g, s, rnd) => {
   const h = (k: number) => spH(b, k), f = b.floors, W = b.a1 - b.a0, kind = Math.floor(h(1) * 3), H1 = 5.6 + 1.0 * h(2) + (f === 1 ? 1.0 : 0), top = CURB_H + H1 + (f - 1) * 3.4, P = top + 1.0 + 0.4 * h(3), r = 0.36;
-  const B = spBody(b, s, top, P), { F } = B, door = spDoorAt(b, B, 1.6), cut = entryCut(b), hw = b.entry ? Math.max(1.15, spHalf(b) + 0.06) : 1.15, stone = b.wall, dk = shade(stone, 0.86), lt = shade(stone, 1.08), ye = top - (kind === 0 ? 0.5 : 0.3);
+  const B = spBody(b, s, top, P), { F } = B, door = spDoorAt(b, B, 1.6), cut = entryCut(b), hw = b.entry ? Math.max(1.15, spHalf(b) + 0.06) : 1.15, stone = b.wall, dk = shade(stone, 0.86), lt = shade(stone, 1.08), ye = top - (kind === 0 ? 0.5 : 0.3), yc = f > 1 ? top - 3.35 : ye;   // (yc: the head of the ground floor)
   for (const [E, front] of spFronts(B)) {
     // The wall stands back between piers, columns or pilasters, which carry the entablature.
     const hole = front && cut ? [[0, cut.a0 - b.a0], [cut.a1 - b.a0, E.L]] : [[0, E.L]];   // (a recessed doorway goes on through the wall)
@@ -569,16 +568,19 @@ const spBank: SpDraw = (b, _g, s, rnd) => {
     for (const [p, q] of hole) spSlab(s, E, Math.max(0.02, p), Math.min(E.L - 0.02, q), CURB_H, CURB_H + 0.8, -r, -0.1, dk, SP_F | SP_T);
     for (const [p, q] of [[0, front && b.entry ? Math.min(0.75, door - hw) : 0.75], [front && b.entry ? Math.max(E.L - 0.75, door + hw) : E.L - 0.75, E.L]]) { spRect(s, E, p, q, CURB_H, ye, -0.02, stone); spJambs(s, E, p, q, ye, -r, stone); }
     // Its bays share out the wall either side of the door, with a column or pilaster between each two.
-    const tall = f === 1 ? H1 - 2.3 : H1 - 2.0, runs: [number, number][] = front ? [[0.75, door - hw], [door + hw, E.L - 0.75]] : [[0.75, E.L - 0.75]], bays: [number, number][] = [], posts: number[] = [];
-    for (const [p, q] of runs) { const N = Math.max(q - p > 1.3 ? 1 : 0, Math.round((q - p) / (front ? 2.6 : 4.2))), bw = (q - p) / Math.max(1, N); for (let i = 0; i < N; i++) { bays.push([p + bw * (i + 0.5), bw]); if (i) posts.push(p + bw * i); } if (front && N) posts.push(p < 1 ? q - (b.entry ? 0.32 : 0.2) : p + (b.entry ? 0.32 : 0.2)); }
+    const tall = f === 1 ? H1 - 2.3 : H1 - 2.0, runs: [number, number][] = front ? [[0.75, door - hw], [door + hw, E.L - 0.75]] : [[0.75, E.L - 0.75]], bays: [number, number][] = [], posts: number[] = [], hp = kind === 1 ? 0 : kind === 0 && front ? r + 0.05 : 0.28, dp = kind === 1 ? 0 : b.entry ? 0.32 : 0.2;   // (hp: half a post; dp: how far the post beside the door stands from it. A bay is what lies clear between two posts.)
+    for (const [p, q] of runs) { const N = Math.max(q - p > 1.3 ? 1 : 0, Math.round((q - p) / (front ? 2.6 : 4.2))), left = p < 1, e0 = front && !left ? p + dp : p, e1 = front && left ? q - dp : q, bw = (e1 - e0) / Math.max(1, N);
+      for (let i = 0; i < N; i++) { const l = e0 + bw * i + (i || (front && !left) ? hp : 0), m = e0 + bw * (i + 1) - (i < N - 1 || (front && left) ? hp : 0); if (m - l > 0.6) bays.push([(l + m) / 2, m - l]); if (i) posts.push(e0 + bw * i); }
+      if (front && N) posts.push(left ? e1 : e0);
+    }
     bays.forEach(([t, bw], i) => {
-      if (kind === 2) { spRect(s, E, t - bw * 0.34, t + bw * 0.34, 1.35, ye - 0.7, -r + 0.02, shade(b.accent, 0.8)); spRect(s, E, t - bw * 0.3, t + bw * 0.3, 1.5, ye - 0.85, -r + 0.03, 0xffffff, spGl("steel", i)); }
-      else { const w = Math.min(1.05, bw * 0.38); spRect(s, E, t - w, t + w, 1.25, 1.25 + tall, -r + 0.02, lt, spGl("arch", i)); }
-      if (f > 1) spWin(s, E, t, Math.min(1.3, bw * 0.45), top - 2.75, 1.7, { gl: ["sashC", "sashA"], trim: lt, sill: lt }, i, 1, -0.02);
+      if (kind === 2) { spRect(s, E, t - bw * 0.42, t + bw * 0.42, 1.35, yc - (f > 1 ? 0.35 : 0.7), -r + 0.02, shade(b.accent, 0.8)); spRect(s, E, t - bw * 0.42 + 0.1, t + bw * 0.42 - 0.1, 1.5, yc - (f > 1 ? 0.5 : 0.85), -r + 0.03, 0xffffff, spGl("steel", i)); }
+      else { const w = Math.min(1.05, bw * (kind ? 0.38 : 0.46)); spRect(s, E, t - w, t + w, 1.25, 1.25 + tall, -r + 0.02, lt, spGl("arch", i)); }
+      if (f > 1) spWin(s, E, t, Math.min(1.3, bw * 0.6), top - 2.75, 1.7, { gl: ["sashC", "sashA"], trim: lt, sill: lt }, i, 1, -0.02);
     });
     if (f > 1 && front) spWin(s, E, door, 1.3, top - 2.75, 1.7, { gl: ["sashC"], trim: lt, sill: lt }, 9, 1, -0.02);
     for (const t of posts) {
-      if (kind === 0 && front) { const y0 = CURB_H + 0.8, [x, z] = E.P(t, -r - 0.02); s.tubeSeg(x, (y0 + ye) / 2, z, r - 0.03, ye - y0, lt, 7); spSlab(s, E, t - r - 0.05, t + r + 0.05, ye - 0.3, ye, -r, 0.02, lt, SP_F | SP_B | SP_E); }
+      if (kind === 0 && front) { const y0 = CURB_H + 0.8, [x, z] = E.P(t, -r - 0.02); s.tubeSeg(x, (y0 + yc) / 2, z, r - 0.03, yc - y0, lt, 7); spSlab(s, E, t - r - 0.05, t + r + 0.05, yc - 0.3, yc, -r, 0.02, lt, SP_F | SP_B | SP_E); }
       else if (kind !== 1) spSlab(s, E, t - 0.28, t + 0.28, CURB_H + 0.8, ye, -r, -0.04, lt, SP_F | SP_E);
     }
     if (f > 1) spSlab(s, E, 0.02, E.L - 0.02, top - 3.35, top - 3.1, -r, spOut(b, 0.12), lt, SP_F | SP_T | SP_B);
@@ -611,11 +613,11 @@ const spCinema: SpDraw = (b, _g, s, rnd) => {
   spSlab(s, F, m0 + 0.2, m1 - 0.2, y0 + 0.24, y1 - 0.24, 0.1, o + 0.015, 0xfff2d2, SP_F, SP_LIT); spSlab(s, F, m0 - 0.015, m1 + 0.015, y0 + 0.24, y1 - 0.24, 0.12, o - 0.12, 0xfff2d2, SP_E, SP_LIT); spSlab(s, F, m0 + 0.2, m1 - 0.2, y0 - 0.01, y0 + 0.1, 0.1, o - 0.1, lit, SP_B, SP_LIT);
   spFine(s, () => { for (const [y, a, z] of [[y0 + 0.68, 0.12, 0.8], [y0 + 0.36, 0.3, 0.92]]) spRect(s, F, m0 + (m1 - m0) * a, m0 + (m1 - m0) * z, y, y + 0.17, o + 0.03, 0x3a2c28); });
   // The wall over it is blank but for its relief.
-  const bs = kind === 1 ? (h(4) < 0.5 ? 1.6 : W - 1.6) : m, hue = spPick(h(5), [0xff5a3c, 0x4ad0c0, 0xffb84a, 0xff6f9a]), up = y1 + 0.5;
+  const bs = kind === 1 ? (h(4) < 0.5 ? 1.6 : W - 1.6) : kind === 2 ? m / 2 - 0.125 : m, hue = spPick(h(5), [0xff5a3c, 0x4ad0c0, 0xffb84a, 0xff6f9a]), up = y1 + 0.5;
   if (kind === 0) {
     // Fins climbing to a stepped top.
     const k = W * 0.2; spSlab(s, F, m - k, m + k, top, P + 1.0, -0.4, 0.04, b.wall, SP_F | SP_K | SP_E | SP_T); spSlab(s, F, m - k * 0.55, m + k * 0.55, P + 1.0, P + 1.9, -0.4, 0.04, b.wall, SP_F | SP_K | SP_E | SP_T);
-    for (const d of [-3, -2, -1, 1, 2, 3]) { const t = m + d * k * 0.3; spSlab(s, F, t - 0.13, t + 0.13, up, P + (Math.abs(d) < 2 ? 1.9 : 1.0) + 0.15, 0.04, 0.24, b.trim, SP_F | SP_E | SP_T); }
+    for (const d of [-3, -2, -1, 1, 2, 3]) { const t = m + d * k * 0.3; spSlab(s, F, t - 0.13, t + 0.13, up, P + (Math.abs(d) < 2 ? 1.9 : 1.0) + 0.15, 0.04, 0.24, b.trim, SP_F | SP_E | SP_T | SP_K); }
     for (const t of [W * 0.13, W * 0.87]) spRect(s, F, t - 0.5, t + 0.5, up + 0.5, P - 1.0, 0.02, shade(b.wall, 0.82));
   } else if (kind === 1) {
     // Bands running round to the sign.
@@ -630,7 +632,8 @@ const spCinema: SpDraw = (b, _g, s, rnd) => {
   B.sides.forEach((E, i) => { if (!B.st[i]) return; spRect(s, E, 0.02, E.L - 0.02, y1 - 0.3, y1 - 0.05, 0.05, b.trim); spEven(Math.round(E.L / 4.5), 0.5, E.L - 0.5).forEach((t) => spRect(s, E, t - 1.3, t + 1.3, up + 0.2, P - 1.0, 0.02, shade(b.wall, 0.86))); });
   spParapet(s, B, P, shade(b.wall, 0.85), b.trim);
   // The upright sign.
-  if (kind !== 2 || h(6) < 0.5) { const yb = up + 0.2, yt = P + (kind === 0 ? 2.6 : 1.8), e = spOut(b, 1.1); spSlab(s, F, bs - 0.2, bs + 0.2, yb, yt, 0.05, e, acc, SP_F | SP_T | SP_B | SP_E | SP_K); spSlab(s, F, bs - 0.215, bs + 0.215, yb + 0.35, yt - 0.35, 0.3, e - 0.14, hue, SP_E, SP_LIT); spSlab(s, F, bs - 0.12, bs + 0.12, yb + 0.2, yt - 0.2, 0.1, e + 0.015, hue, SP_F, SP_LIT); }
+  if (kind !== 2 || h(6) < 0.5) { const yb = up + 0.2, yt = P + (kind === 0 ? 2.6 : kind === 1 ? 1.8 : -0.65), e = spOut(b, 1.1);   // (a palace's hangs between its arch and a tower, under the eaves)
+    spSlab(s, F, bs - 0.2, bs + 0.2, yb, yt, 0.05, e, acc, SP_F | SP_T | SP_B | SP_E | SP_K); spSlab(s, F, bs - 0.215, bs + 0.215, yb + 0.35, yt - 0.35, 0.3, e - 0.14, hue, SP_E, SP_LIT); spSlab(s, F, bs - 0.12, bs + 0.12, yb + 0.2, yt - 0.2, 0.1, e + 0.015, hue, SP_F, SP_LIT); }
   spLater(b, s, B, rnd);
 };
 
@@ -642,7 +645,7 @@ const spDecoshop: SpDraw = (b, _g, s, rnd) => {
   spGround(b, s, B, yT, { T, pier: kind === 2 ? b.accent : h(5) < 0.4 ? shade(b.accent, 0.9) : b.wall, mat: "tile", ew: 0.6, cut: h(6) < 0.5, doorC: kind === 2 ? b.accent : b.wall });
   // A transom band of glass block over the shop, and the sign on a thin rounded canopy.
   const o = spOut(b, 0.8);
-  if (kind === 1 || kind === 3) { const q = [0.05, 0.35, W - 0.35, W - 0.05]; for (const y of [G - 0.35]) { spSlab(s, F, q[1], q[2], y, y + 0.24, 0, o, t2, SP_F | SP_T | SP_B); for (const [a, z] of [[0, 1], [3, 2]]) { const f0 = spOn(F, q[a], o - 0.3, q[z], o, a ? 5 : -5, 5); spRect(s, f0, 0, f0.L, y, y + 0.24, 0, t2); spSlab(s, F, Math.min(q[a], q[z]), Math.max(q[a], q[z]), y, y + 0.24, 0, o - 0.3, t2, SP_T | SP_B | SP_E); } } spRect(s, F, W * 0.3, W * 0.7, G + 0.05, G + 0.5, 0.05, T.sign, SP_GLOW); }
+  if (kind === 1 || kind === 3) { const q = [0.05, 0.35, W - 0.35, W - 0.05]; for (const y of [G - 0.35]) { spSlab(s, F, q[1], q[2], y, y + 0.24, 0, o, t2, SP_F | SP_T | SP_B); for (const [a, z] of [[0, 1], [3, 2]]) { const f0 = spOn(F, q[a], o - 0.3, q[z], o, a ? 5 : -5, 5); spRect(s, f0, 0, f0.L, y, y + 0.24, 0, t2); const A = (Y: number): SpP3[] => [[Math.min(q[a], q[z]), a ? o : o - 0.3, Y], [Math.max(q[a], q[z]), a ? o - 0.3 : o, Y], [q[z], o - 0.3, Y]], [u, v, w] = A(y + 0.24), [k, l, m1] = A(y); spQuad(s, F, u, v, w, w, t2); spQuad(s, F, l, k, m1, m1, t2); spSlab(s, F, Math.min(q[a], q[z]), Math.max(q[a], q[z]), y, y + 0.24, 0, o - 0.3, t2, SP_T | SP_B | SP_E); } } spRect(s, F, W * 0.3, W * 0.7, G + 0.05, G + 0.5, 0.05, T.sign, SP_GLOW); }
   else spSign(s, B, yT + 0.08, G - 0.08, T, 2);
   const y0 = G + 0.6;
   if (re) spClad(b, s, B, G + 0.1, P + 0.1, f - 1, U);
@@ -650,7 +653,7 @@ const spDecoshop: SpDraw = (b, _g, s, rnd) => {
     if (kind === 0) {
       // Fluted uprights at the middle, stepping up through the parapet.
       const k = Math.min(1.5, W * 0.17); spSlab(s, F, m - k * 1.7, m + k * 1.7, top, P + 0.55, -0.3, 0.03, wc, SP_F | SP_K | SP_E | SP_T); spSlab(s, F, m - k, m + k, G + 0.1, P + 1.15, -0.3, 0.1, wc, SP_F | SP_K | SP_E | SP_T);
-      for (const d of [-0.66, 0, 0.66]) spSlab(s, F, m + d * k - 0.13, m + d * k + 0.13, G + 0.3, P + 1.35, 0.1, 0.24, d ? t2 : b.accent, SP_F | SP_E | SP_T);
+      for (const d of [-0.66, 0, 0.66]) spSlab(s, F, m + d * k - 0.13, m + d * k + 0.13, G + 0.3, P + 1.35, 0.1, 0.24, d ? t2 : b.accent, SP_F | SP_E | SP_T | SP_K);
       for (const t of [0.25, W - 0.25]) spSlab(s, F, t - 0.22, t + 0.22, G, P + 0.25, -0.31, 0.1, t2, SP_F | SP_E | SP_T | SP_K);
     } else if (kind === 1) for (const y of [P - 0.3, P - 0.65, P - 1.0].slice(0, f > 1 ? 2 : 3)) spSlab(s, F, 0.02, W - 0.02, y, y + 0.14, 0, 0.1, y === P - 0.65 ? b.accent : t2, SP_F | SP_T | SP_B);   // speed lines
     else if (kind === 2) { for (const [p, q] of [[0.02, 0.6], [W - 0.6, W - 0.02]]) spRect(s, F, p, q, G, P, 0.02, b.accent, spSkin("tile", 0.6, P - G)); spRect(s, F, 0.02, W - 0.02, P - 0.42, P - 0.02, 0.03, b.accent, spSkin("tile", W, 0.4)); spSlab(s, F, 0.02, W - 0.02, P - 0.5, P - 0.42, 0, 0.08, t2, SP_F | SP_T); }   // glazed tile framing the front
@@ -658,20 +661,20 @@ const spDecoshop: SpDraw = (b, _g, s, rnd) => {
     for (let q = 0; q < f - 1; q++) {
       const E = F, y = y0 + 0.35 + q * U;
       if (kind === 1) { spRect(s, E, 0.8, E.L - 0.8, y - 0.1, y + 1.55, 0.02, t2); const n = Math.max(2, Math.round((E.L - 1.6) / 1.9)); spEven(n, 0.85, E.L - 0.85).forEach((t, i) => spRect(s, E, t - (E.L - 1.7) / n / 2 + 0.06, t + (E.L - 1.7) / n / 2 - 0.06, y, y + 1.45, 0.04, 0xffffff, spGl("steel", i, q + 1))); spSlab(s, E, 0.7, E.L - 0.7, y + 1.55, y + 1.7, 0, spOut(b, 0.35), t2, SP_F | SP_T | SP_B); }
-      else { const l = kind === 0 ? [m - W * 0.32, m + W * 0.32] : spEven(Math.max(2, Math.round(E.L / 3)), 0.6, E.L - 0.6); l.forEach((t, i) => spHas(b, "bricked") && i === b.model % l.length ? spFilled(s, E, t, 1.4, y, 1.6, b.wall, t2) : spWin(s, E, t, Math.min(1.6, W * 0.22), y, 1.6, { gl: ["steel", "light"], trim: kind === 2 ? b.accent : t2, tw: 0.1, sill: t2 }, i, q + 1)); }
+      else { const ww = Math.min(1.6, W * 0.22, kind ? 9 : W * 0.36 - 1.2), l = kind === 0 ? [m - W * 0.32, m + W * 0.32] : spEven(Math.max(2, Math.round(E.L / 3)), 0.6, E.L - 0.6); l.forEach((t, i) => spHas(b, "bricked") && i === b.model % l.length ? spFilled(s, E, t, Math.min(1.4, ww), y, 1.6, b.wall, t2) : spWin(s, E, t, ww, y, 1.6, { gl: ["steel", "light"], trim: kind === 2 ? b.accent : t2, tw: 0.1, sill: t2 }, i, q + 1)); }
     }
   }
   if (!re) B.sides.forEach((E, i) => { if (B.st[i]) for (const [y, c] of [[P - 0.5, t2], [G - 0.05, kind === 2 ? b.accent : t2]]) spRect(s, E, 0.02, E.L - 0.02, y, y + 0.2, 0.05, c); });   // (its bands turn the corner)
   spSides(b, s, B, G + 0.15, f - 1, U, undefined, re ? 5.8 : 0.4);
-  if (spHas(b, "awning")) spAwning(b, s, F, 0.65, W - 0.65, G + 0.1, b.accent, h(9) < 0.3);
-  else if (b.shop && T.h(40) < 0.5 && kind !== 0) spBlade(b, s, F, T.h(41) < 0.5 ? 0.7 : W - 0.7, G + 0.55, Math.max(G + 1.7, P + 0.4), 0.8, T.sign, T.mark);
+  if (spHas(b, "awning")) { if (kind === 0 || kind === 2) spAwning(b, s, F, 0.65, W - 0.65, G + 0.1, b.accent, h(9) < 0.3); }   // (the others have their canopy)
+  else if (b.shop && T.h(40) < 0.5 && kind !== 0) spBlade(b, s, F, T.h(41) < 0.5 ? 0.3 : W - 0.3, Math.min(G + 0.55, Math.max(G + 0.12, P - 1.05)), Math.max(G + 1.15, P + 0.05), 0.8, T.sign, T.mark);
   spLater(b, s, B, rnd);
 };
 
 const spGarageshop: SpDraw = (b, _g, s, rnd) => {
   const h = (k: number) => spH(b, k), W = b.a1 - b.a0, f = b.floors, kind = Math.floor(h(1) * 4), top = CURB_H + 4.5 + 0.6 * h(2) + (f - 1) * 3.5, rise = Math.min(2.6, W * 0.16), P = top + (kind === 0 ? 0.35 : 0.8), D = b.d;
   const B = spBody(b, s, top, P, undefined, kind > 1), { F } = B, door = spDoorAt(b, B, 0.95), dw2 = spHalf(b), oh = b.entry ? Math.min(Math.max(1.5, dw2 + 0.25) + 1.2 * h(3), Math.max(dw2 + 0.2, Math.max(door, W - door) - 4.3)) : 1.5 + 1.2 * h(3), wc = shade(b.wall, 0.93), t2 = b.trim, yG = CURB_H + 3.45;
-  if (kind <= 1) { const A = spArc(0.02, W - 0.02, top, rise, 6); for (let i = 0; i < 6; i++) spQuad(s, F, [A[i][0], -0.28, A[i][1]], [A[i + 1][0], -0.28, A[i + 1][1]], [A[i + 1][0], -D, A[i + 1][1]], [A[i][0], -D, A[i][1]], shade(b.roof, 1 - Math.abs(i - 2.5) * 0.03)); spBackOf(s, F, A, -D + 0.02, shade(b.wall, 0.9)); }   // the bow trusses' roof, closed at the back
+  if (kind <= 1) { const A = spArc(0, W, top - 0.004, rise, 6); for (let i = 0; i < 6; i++) spQuad(s, F, [A[i][0], -0.28, A[i][1]], [A[i + 1][0], -0.28, A[i + 1][1]], [A[i + 1][0], -D, A[i + 1][1]], [A[i][0], -D, A[i][1]], shade(b.roof, 1 - Math.abs(i - 2.5) * 0.03)); spBackOf(s, F, A.map(([t, y]): [number, number] => [t, Math.max(top, y)]), -D, shade(b.wall, 0.9)); if (kind === 1) spBackOf(s, F, A.slice().reverse(), -0.29, shade(b.wall, 0.9)); }   // the bow trusses' roof, closed at the back and, where it rises over the low steps of the front, before it
   // Its roller doors go where the office and its door leave room.
   const offL = door - 0.95 < W - door - 0.95, o0 = offL ? 0 : Math.max(0, door - oh), o1 = offL ? Math.min(W, door + oh) : W, z0 = offL ? o1 : 0.35, z1 = offL ? W - 0.35 : o0, room = z1 - z0, n = room > 8.2 ? 2 : 1, dw = Math.min(3.9, (room - 0.5 * (n + 1)) / n), doors = spEven(n, z0, z1), ew = 0.35, ye = yG;
   const cells: [number, number][] = doors.map((t) => [t - dw / 2, t + dw / 2]);
@@ -688,10 +691,11 @@ const spGarageshop: SpDraw = (b, _g, s, rnd) => {
   // The office beside them.
   const T = spTenant(b, 0, b.year > 1945 ? 2 : 1), K: SpTenant = { ...T, nook: false, kind: b.shop ? (T.kind === "open" || T.kind === "shut" ? "tile" : T.kind) : "small" }, w0 = b.entry ? Math.min(ew, door - dw2) : ew, w1 = b.entry ? Math.min(ew, W - door - dw2) : ew, p0 = o0 + (offL ? w0 : 0), p1 = o1 - (offL ? 0 : w1);
   spRect(s, F, p0, p1, ye - 0.35, ye, 0, wc); if (offL) spWall(s, F, 0, w0, CURB_H, ye, b.wall, b.mat); else spWall(s, F, W - w1, W, CURB_H, ye, b.wall, b.mat);
+  if (offL) spJambs(s, F, 0, w0, ye, -0.3, wc); else spJambs(s, F, W - w1, W, ye, -0.3, wc);
   if (b.entry) spEntry(b, s, F, ye - 0.35, wc, K.frame, shade(b.wall, 0.75)); else spDoor(s, F, door, ye - 0.45, K.frame, b.accent, "lobbyB");
   spShop(b, s, F, p0, door - dw2, ye - 0.35, K, 0, door); spShop(b, s, F, door + dw2, p1, ye - 0.35, K, 1, door);
   // Over it: a painted name along the wall, or a row of steel windows, and a second floor's windows.
-  const yb = ye + 0.42; if (f > 1) { const N = Math.max(2, Math.round(W / 3.4)); for (const [E, front] of spFronts(B)) spEven(front ? N : Math.round(E.L / 3.8), 0.3, E.L - 0.3).forEach((t, i) => spHas(b, "bricked") && (i + b.model) % 3 === 0 ? spFilled(s, E, t, 2, top - 2.7, 1.8, b.wall, t2) : spWin(s, E, t, Math.min(2.5, W / N - 0.7), top - 2.75, 1.85, { gl: ["steel", "steel", "steelB"], sill: t2 }, i, 1)); }
+  const yb = ye + 0.42; if (f > 1) { const N = Math.max(2, Math.round(W / 3.4)); for (const [E, front] of spFronts(B)) if (!front || !spHas(b, "reface")) spEven(front ? N : Math.round(E.L / 3.8), 0.3, E.L - 0.3).forEach((t, i) => spHas(b, "bricked") && (i + b.model) % 3 === 0 ? spFilled(s, E, t, 2, top - 2.7, 1.8, b.wall, t2) : spWin(s, E, t, Math.min(2.5, W / N - 0.7), top - 2.75, 1.85, { gl: ["steel", "steel", "steelB"], sill: t2 }, i, 1)); }
   else for (const [E, front] of spFronts(B)) if (!front) spEven(Math.round(E.L / 4), 0.3, E.L - 0.3).forEach((t, i) => spWin(s, E, t, 2.4, 1.6, 1.7, { gl: ["steel", "steelB"], sill: t2 }, i, 0));
   const sg = spHas(b, "reface") ? shade(b.accent, 1.1) : h(6) < 0.5 ? b.accent : t2, sy0 = yb, sy1 = yb + 0.7 + (kind < 2 && f === 1 ? 0.35 : 0);
   if (spHas(b, "reface")) { spWall(s, F, 0.03, W - 0.03, yb, Math.max(P, yb + 1.4) + 0.4, sg, "metal", 0.13); spSlab(s, F, 0.03, W - 0.03, yb, Math.max(P, yb + 1.4) + 0.4, -0.3, 0.13, shade(sg, 0.7), SP_B | SP_T | SP_E | SP_K); spFine(s, () => spRect(s, F, W * 0.2, W * 0.62, yb + 0.5, yb + 1.0, 0.15, 0xf0e8d0, SP_GLOW)); }
@@ -699,7 +703,10 @@ const spGarageshop: SpDraw = (b, _g, s, rnd) => {
   if (kind <= 1) for (const [E, front] of spFronts(B)) if (!front || kind === 0) spSlab(s, E, 0.01, E.L - 0.01, top, P, -0.28, 0, wc, front ? SP_K : SP_K | SP_E | SP_T);   // (the backs of the walls that stand over the roof's edge)
   if (kind === 0) spShape(s, F, spArc(0.01, W - 0.01, P, rise, 6), P, wc, t2);
   else if (kind === 1) { const k = [0, 0.16, 0.33, 0.67, 0.84, 1].map((x) => x * W); spShape(s, F, [[k[0] + 0.01, P + 0.1], [k[1], P + 0.1], [k[1], P + rise * 0.55], [k[2], P + rise * 0.55], [k[2], P + rise], [k[3], P + rise], [k[3], P + rise * 0.55], [k[4], P + rise * 0.55], [k[4], P + 0.1], [k[5] - 0.01, P + 0.1]], P, wc, t2); spSlab(s, F, 0.01, W - 0.01, top, P, -0.28, 0, wc, SP_K); }
-  else { spParapet(s, B, P, wc, t2); if (kind === 2 && !spHas(b, "reface")) for (const t of [0.42, W * 0.5, W - 0.42]) { spSlab(s, F, t - 0.33, t + 0.33, yb, P + 0.45, -0.3, 0.13, shade(b.wall, 1.05), SP_F | SP_K | SP_E); spSlab(s, F, t - 0.4, t + 0.4, P + 0.45, P + 0.62, -0.33, 0.2, t2); } else { spCornice(b, s, B, P - 0.42, "corbel", wc); } }
+  else { spParapet(s, B, P, wc, t2); if (kind === 2 && !spHas(b, "reface")) {
+    // (The end piers are slim enough to clear an upper floor's windows, and the middle one starts over them, or over the sign.)
+    const k = f > 1 ? 0.22 : 0.33; for (const t of [k + 0.08, W * 0.5, W - k - 0.08]) { spSlab(s, F, t - k, t + k, t === W * 0.5 ? (f > 1 ? top - 0.65 : sy1 + 0.12) : yb, P + 0.45, -0.3, 0.16, shade(b.wall, 1.05), SP_F | SP_K | SP_E | SP_B); spSlab(s, F, t - k - 0.07, t + k + 0.07, P + 0.45, P + 0.62, -0.33, 0.22, t2); }
+  } else { spCornice(b, s, B, P - 0.48, "corbel", wc); } }
   if (kind > 1) spLater(b, s, B, rnd);
   else if (h(7) < 0.7) { const e = -D * 0.5; spSlab(s, F, W * 0.4, W * 0.6, top + rise - 0.3, top + rise + 0.75, e - 3, e, 0x8f9698, SP_F | SP_T | SP_E | SP_K); }   // a lantern along the ridge
 };
@@ -752,14 +759,14 @@ const spMidoffice: SpDraw = (b, _g, s, rnd) => {
   for (const [E] of spFronts(B)) spWall(s, E, 0, E.L, yT, P, fr, mat);
   spParapet(s, B, P, shade(fr, 0.85), kind === 1 ? b.trim : shade(fr, 0.8));
   // The street level: a stone-faced block round the door, thin columns, and glass set well back between.
-  const lc = spPick(h(6), [shade(b.accent, 0.9), 0x6c5a49, shade(b.wall, 0.7), 0x3d4a4c]), lw = b.entry ? Math.max(1.1, spHalf(b)) : 1.1, d0 = door - lw - 1.2 * h(7), d1 = door + lw + 1.2 * h(8), l0 = d0 < 0.5 ? 0 : d0, l1 = d1 > W - 0.5 ? W : d1, n = Math.max(2, Math.round(W / 4.2));
+  const lc = spPick(h(6), [shade(b.accent, 0.9), 0x6c5a49, shade(b.wall, 0.7), 0x3d4a4c]), lw = b.entry ? Math.max(1.1, spHalf(b)) : 1.1, d0 = door - lw - 1.2 * h(7), d1 = door + lw + 1.2 * h(8), l0 = d0 < (B.st[0] ? 0.76 : 0.52) ? 0 : d0, l1 = d1 > W - (B.st[1] ? 0.76 : 0.52) ? W : d1, n = Math.max(2, Math.round(W / 4.2));
   const lm = spPick(h(9), ["stone", "tile", "brick"] as Material[]);
   if (cut) { const c0 = cut.a0 - b.a0, c1 = cut.a1 - b.a0; spWall(s, F, l0, c0, CURB_H, yT, lc, lm); spWall(s, F, c1, l1, CURB_H, yT, lc, lm); spWall(s, F, c0, c1, cut.y1, yT, lc, lm); } else spWall(s, F, l0, l1, CURB_H, yT, lc, lm);
   spJambs(s, F, l0, l1, yT, -SP_REC, shade(lc, 0.85));
   if (b.entry) drawEntry(s, b, { wood: SP_DARK, wall: shade(lc, 0.75) });
   else { spRect(s, F, door - 0.62, door + 0.62, CURB_H, CURB_H + 2.7, 0.012, SP_DARK); spRect(s, F, door - 0.52, door + 0.52, CURB_H + 0.15, CURB_H + 2.6, 0.025, 0xffffff, spGl("lobby", 2)); }
   spSlab(s, F, 0, W, yT, yT + 0.02, -SP_REC, 0, shade(b.trim, 0.75), SP_B);
-  for (const [p, q, r] of [[0.01, l0, 1], [l1, W - 0.01, 2]]) if (q - p > 0.5) { const back = spOn(F, p, -0.5, q, -0.5); spShop(b, s, back, 0, q - p, yT, T, r, -99, false); }
+  for (const [p, q, r] of [[B.st[0] ? 0.25 : 0.01, l0, 1], [l1, W - (B.st[1] ? 0.25 : 0.01), 2]]) if (q - p > 0.5) { const back = spOn(F, p, -0.5, q, -0.5); spShop(b, s, back, 0, q - p, yT, T, r, -99, false); }
   for (let i = 0; i <= n; i++) { const t = Math.min(W - 0.17, Math.max(0.17, W * i / n)); if (t < l0 - 0.2 || t > l1 + 0.2) spSlab(s, F, t - 0.16, t + 0.16, CURB_H, yT, -0.45, -0.02, b.trim, SP_F | SP_E); }
   B.sides.forEach((E, i) => { if (B.st[i]) spFlankGround(b, s, E, yT, T, fr, mat, E.L * 0.7); });
   if (b.shop) spFine(s, () => { const [p, q] = l0 > W - l1 ? [0.4, l0 - 0.3] : [l1 + 0.3, W - 0.4]; if (q - p > 2) { spRect(s, F, p, q, yT + 0.04, G + 0.1, 0.045, T.sign); spRect(s, F, p + (q - p) * 0.2, p + (q - p) * 0.75, yT + 0.17, G - 0.03, 0.06, T.mark, SP_GLOW); } });
@@ -818,16 +825,17 @@ const spMixednew: SpDraw = (b, _g, s, rnd) => {
       for (let i = 0; i <= N; i++) { const t = Math.min(L - 0.19, Math.max(0.19, bw * i)); spSlab(s, E, t - 0.17, t + 0.17, G + 0.1, P, 0, e, b.wall, SP_F | SP_E); } for (let q = 0; q <= n; q++) { const y = q === n ? P - 0.35 : G + q * U; spSlab(s, E, 0.02, L - 0.02, y, y + 0.32, 0, e + 0.015, shade(b.wall, 0.97), SP_F | SP_T | SP_B); if (front && q < n) spRect(s, E, 0.2, L - 0.2, y + 0.32, y + 1.0, e - 0.06, shade(0x8fa3a8, 0.85)); }
     } else if (kind === 2) {
       // Tall windows that shift from floor to floor, in brick or panel, with a corner of another colour.
-      const k = front ? (h(11) < 0.5 ? 0 : 1) : 9, cw = L * 0.32; if (front) { spWall(s, E, k ? L - cw : 0.02, k ? L - 0.02 : cw, G + 0.1, P + 0.4, c2, m2, 0.1); spSlab(s, E, k ? L - cw : 0.02, k ? L - 0.02 : cw, G + 0.1, P + 0.4, -0.31, 0.1, shade(c2, 0.8), SP_B | SP_T | SP_E | SP_K); }
+      const k = front ? (h(11) < 0.5 ? 0 : 1) : 9, cw = bw * Math.max(1, Math.round(N * 0.32));   // (it ends between two bays)
+      if (front) { spWall(s, E, k ? L - cw : 0.02, k ? L - 0.02 : cw, G + 0.1, P + 0.4, c2, m2, 0.1); spSlab(s, E, k ? L - cw : 0.02, k ? L - 0.02 : cw, G + 0.1, P + 0.4, -0.31, 0.1, shade(c2, 0.8), SP_B | SP_T | SP_E | SP_K); }
       for (let q = 0; q < n; q++) for (let i = 0; i < N; i++) { const t = bw * (i + 0.5) + ((q + i) % 2 ? 0.35 : -0.35) * Math.min(1, bw - 2.4), w = (q * 2 + i) % 3 ? 1.25 : 2, e = k === 0 && t < cw || k === 1 && t > L - cw ? 0.1 : 0; spRect(s, E, t - w / 2 - 0.09, t + w / 2 + 0.09, G + q * U + 0.42, G + q * U + 2.6, e + 0.02, fr); pane(t, w, G + q * U + 0.5, 2.0, i, q, e + 0.04); }
-      if (front) for (let q = 0; q < n; q++) spBalcony(b, s, E, k ? 0.5 : L - 0.5 - bw * 0.9, k ? 0.5 + bw * 0.9 : L - 0.5, G + q * U + 0.35, fr);
+      if (front) for (let q = 0; q < n; q++) spBalcony(b, s, E, k ? Math.max(0.08, bw / 2 - 1.5) : L - bw / 2 - 1.5, k ? bw / 2 + 1.5 : Math.min(L - 0.08, L - bw / 2 + 1.5), G + q * U + 0.35, fr);
     } else {
       // Tall bays, glazed on the front, the modern cousin of the town's old ones.
       for (let i = 0; i < N; i++) { const t = bw * (i + 0.5), w = Math.min(2.7, bw * 0.72); if (front && i % 2 === (N > 3 ? 1 : 0)) { spWall(s, E, t - w / 2, t + w / 2, G + 0.25, top + 0.5, c2, m2, o); spSlab(s, E, t - w / 2, t + w / 2, G + 0.25, top + 0.5, -0.02, o, shade(c2, 0.82), SP_T | SP_B | SP_E); for (let q = 0; q < n; q++) { pane(t, w - 0.5, G + q * U + 0.75, 2.0, i, q, o + 0.03); } } else for (let q = 0; q < n; q++) { pane(t - 0.62, 1.05, G + q * U + 0.7, 1.75, i, q, 0.03); pane(t + 0.62, 1.05, G + q * U + 0.7, 1.75, i, q, 0.03); } }
       spSlab(s, E, 0.02, L - 0.02, G - 0.02, G + 0.14, 0, 0.12, fr, SP_F | SP_T | SP_B);
     }
   }
-  spSides(b, s, B, G + 0.1, n, U, kind === 1 ? [FACADE.OFFICE, 0, 6, 122] : [FACADE.PUNCHED, 3, 26, 102], 0.6, kind === 1 ? 3.6 : 4);
+  spSides(b, s, B, G + 0.1, n, U, kind === 1 ? [FACADE.OFFICE, 0, 6, 122] : [FACADE.PUNCHED, 3, 26, 102], 2.3, kind === 1 ? 3.6 : 4);   // (past the panel at the corner)
   B.sides.forEach((E, i) => { if (B.st[i]) { spWall(s, E, 0.02, 2.2, G + 0.1, P + 0.3, c2, m2, 0.06); spSlab(s, E, 0.02, 2.2, G + 0.1, P + 0.3, -0.02, 0.06, shade(c2, 0.8), SP_T | SP_E | SP_K); } });
   if (set) {
     const o = 1.8, H = 2.9, r = frontRect(b.side, b.a0 + (B.st[0] ? o : 0.05), b.a1 - (B.st[1] ? o : 0.05), b.n0 + o, b.n0 + b.d - 0.1), c = c2 === b.accent ? 0x63686b : c2; facadeBox(s, r.x0, r.z0, r.x1, r.z1, top, [{ tile: -1, floors: 1, floorH: H }], c);

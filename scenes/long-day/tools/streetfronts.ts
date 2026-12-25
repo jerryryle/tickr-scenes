@@ -1,7 +1,7 @@
 // The buildings on a city's rebuilt streets as they stand, for the tools that hang signs on them (tools/streetshows.ts, tools/streetsigns.ts, tools/streetclocks.ts, tools/streetrays.ts).
 import { CityPlan } from "../src/cityplan.ts";
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
-import { BLADE_A, frontRect } from "../src/citykit.ts";
+import { bladeAlong, frontRect } from "../src/citykit.ts";
 import { recipeOf, rowOf, seedOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
@@ -83,7 +83,7 @@ export function sfFront(h: SfHouse, meshOf: (h: SfHouse) => Float32Array, C: Cit
   // How far out the furthest thing on a stretch of front stands, which a sign there hangs clear of.
   const most = (u0: number, u1: number, y0: number, y1: number) => { let o = -1; for (let i = 0; i < N; i++) if (O[i] > o && U1[i] > u0 && U0[i] < u1 && Y1[i] > y0 && Y0[i] < y1) o = O[i]; return o; };
   const E = entryOf(b), [dx, dz] = frontPt(b.side, b.door, E ? E.n : b.n0), du = uIn(dx, dz), half = (E ? E.half : 0.9) + 0.15, doorTop = (E ? E.top : 2.6) + 0.3;
-  const posts = C.blocks[h.block].some((r) => r[0] === "bladeSigns") ? [uIn(...frontPt(b.side, BLADE_A, -0.25))] : [];
+  const hung = C.blocks[h.block].find((r) => r[0] === "bladeSigns"), blade = hung ? bladeAlong(recipeOf(hung), b.side) : null, posts = blade !== null ? [uIn(...frontPt(b.side, blade, -0.25))] : [];
   return { w, rot, c, q, x, z, p, N, U0, U1, Y0, Y1, O, uOf, out, wall, clear, most, E, du, half, doorTop, posts, at };
 }
 // The side walls that stand well over the next building's roof with room for a picture, `apart` metres or more from each other: the middle

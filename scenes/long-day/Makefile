@@ -125,7 +125,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -254,6 +254,13 @@ clearstops: | prebuild $(DEPS)
 	@$(call node-program,tools/clearstops.ts,build/clearstops)
 	@$(call each-id,build/clearstops/clearstops.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DOORS),--doors))
 
+# This target slides every hanging blade sign that stands in an awning, a tree or a door's way to a clear
+# place along its side, in each catalogue city's contents file (tools/clearsigns.ts). Run it after a
+# change to what a building puts over the pavement, and before clearstops.
+clearsigns: | prebuild $(DEPS)
+	@$(call node-program,tools/clearsigns.ts,build/clearsigns)
+	@$(call each-id,build/clearsigns/clearsigns.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DRY),--dry))
+
 # A catalogue city's blocks whose kerb facility lacks a front door, redrawn by the rules under
 # other seeds until each has one (tools/redoor.ts), each city named in ARGS in a process of its own.
 redoor: | prebuild $(DEPS)
@@ -364,6 +371,27 @@ view: | prebuild $(DEPS)
 	 $(call scene-dir,tools/view.ts,$(VIEW_OUT)/scene,--define 'VIEW_SPEC=$(VIEW)' --define VIEW_VIDEO=$(VIDEO) $(if $(SEASON),--define 'VIEW_SEASON=$(SEASON)') $(DEFINES)) && \
 	 $(TICKR) render $(VIEW_OUT)/scene --steps "timeout none; render $$secs png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out view | grep -E '^step: render|rror' || true
 	@node $(VIEW_OUT)/plan/viewplan.mjs finish '$(VIEW)' $(VIDEO) $(VIEW_OUT)/scene/dist/view/frames $(VIEW_OUT)
+
+# The building viewer (tools/buildings.ts): a city's own buildings, each alone from its front left, its
+# front right and its back, on labelled sheets in build/buildings/<city>/. TYPES names types or single
+# buildings (all of them by default), EACH how many of a type, and LOOK is std, close, high or far.
+# BUILDINGS_OUT puts the sheets in a folder of its own, for a before and an after.
+#   make buildings CITY=port-rainier-bay TYPES=liftedroof,swisscraft EACH=8
+TYPES ?= *
+EACH  ?= 5
+LOOK  ?= std
+BUILDINGS_OUT ?= build/buildings/$(CITY)
+comma := ,
+# (A still for each building: as many as the types named can give, or as 48 types can.)
+BUILDINGS_MAX = $(shell expr $(EACH) \* $(if $(filter *,$(TYPES)),48,$(words $(subst $(comma), ,$(TYPES)))))
+buildings: | prebuild $(DEPS)
+	@test -n "$(CITY)" || { echo "usage: make buildings CITY=<city id> [TYPES=<type or block/side/a0>,...] [EACH=5] [LOOK=std|close|high|far]" >&2; exit 2; }
+	@$(need-toolkit)
+	@rm -rf $(BUILDINGS_OUT) && mkdir -p $(BUILDINGS_OUT)/tool
+	@$(call node-program,tools/buildingsheet.ts,$(BUILDINGS_OUT)/tool)
+	@$(call scene-dir,tools/buildings.ts,$(BUILDINGS_OUT)/scene,--define 'BD_CITY=$(CITY)' --define 'BD_TYPES=$(TYPES)' --define BD_EACH=$(EACH) --define BD_LOOK=$(LOOK) $(DEFINES))
+	@$(TICKR) render $(BUILDINGS_OUT)/scene --steps "timeout none; render $(BUILDINGS_MAX) png 1 to frames/" --out buildings > $(BUILDINGS_OUT)/log.txt 2>&1 || true
+	@node $(BUILDINGS_OUT)/tool/buildingsheet.mjs $(BUILDINGS_OUT)/log.txt $(BUILDINGS_OUT)/scene/dist/buildings/frames $(BUILDINGS_OUT)
 
 SPEED ?= 1
 stage: | prebuild $(DEPS)

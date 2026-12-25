@@ -228,6 +228,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     return [Math.min(p, q), Math.max(p, q)];
   };
   const loC = clear(loF), hiC = clear(hiF);
+  const doorAt = (f: Frontage): [number, number] | null => (f.door ? [Math.min(...f.door.map(alOf(f))), Math.max(...f.door.map(alOf(f)))] : null);
   const loS = loF.sign !== null ? loAl(loF.sign) : null, hiS = hiF.sign !== null ? hiAl(hiF.sign) : null;
   Object.assign(c, { loD, hiD, loC, hiC, loS, hiS });
   // (For tools/clearstops.ts: where nothing may be moved to, each side's driveway, the stretch it
@@ -367,12 +368,12 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   const posts = (feat.posts ?? []).map((p) => ({ i: p.right ? fwdRight : 1 - fwdRight, a: 9 + p.s, r: p.r }));
   for (const p of posts) busy[p.i].push([p.a - p.r - 0.6, p.a + p.r + 0.6]);
   // Under an elevated line (on an east-west street: elevatedLine), its bents: about every 17 m, at
-  // the first spot near each where neither sidewalk has a driveway, streetlight or sign in the way
+  // the first spot near each where neither sidewalk has a driveway, streetlight, sign or door in the way
   // (a dock's side view is kept clear too, unless there is nowhere else). No street trees here.
   const el = feat.el, fw = feat.fw;
   if (el || fw) {
-    const icClear = feat.icClear;
-    const ok = (p: number, soft: boolean) => !(icClear && p > icClear[0] - 1.5 && p < icClear[1] + 1.5) && !inDrive(loD, p, 1.5) && !inDrive(hiD, p, 1.5) && Math.abs(p - (a0 + 10)) > 1.5 && Math.abs(p - (a0 + 31)) > 1.5
+    const icClear = feat.icClear, loE = doorAt(loF), hiE = doorAt(hiF);
+    const ok = (p: number, soft: boolean) => !(icClear && p > icClear[0] - 1.5 && p < icClear[1] + 1.5) && !inDrive(loD, p, 1.5) && !inDrive(hiD, p, 1.5) && !inDrive(loE, p, 0.5) && !inDrive(hiE, p, 0.5) && Math.abs(p - (a0 + 10)) > 1.5 && Math.abs(p - (a0 + 31)) > 1.5
       && (loS === null || Math.abs(p - loS) > 2) && (hiS === null || Math.abs(p - hiS) > 2) && (!soft || (!inDrive(loC, p, 0.5) && !inDrive(hiC, p, 0.5)));
     let last = -Infinity;
     // (The elevated line's every 17 m from the first, as far as the street goes: three on the grid's.)

@@ -5,7 +5,7 @@
 // before a door. Each item found in either is moved along its pavement to
 // the nearest place clear of every work area and door, of what else stands there, and of the driveways,
 // kept-clear stretches and signs (citystreets.ts buildStreet's keep marks); one with nowhere within
-// SHIFT_MAX goes. In the pop-up town a lamp standing in a street tree's lollipop moves the same way,
+// SHIFT_MAX goes. A street tree whose crown grows into another tree's or round a lamp moves the same way,
 // and nothing moved comes to stand that close. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
 // are reported. Run tools/tractorturns.ts again afterwards: the furniture bounds a tractor's turns.
 // With --doors it redrafts the city's facility doors instead: each block's doors as its buildings
@@ -29,9 +29,10 @@ const csProc = (globalThis as any).process, csFs = csProc.getBuiltinModule("node
 // An item is moved at most this far (m) along its pavement, in steps of this; and kept this far
 // (m) clear of what else stands there, beyond both their radii.
 const SHIFT_MAX = 20, SHIFT_STEP = 0.25, GAP = 0.3;
-// In the pop-up town a lamp keeps this far (m) from a street tree's trunk, so its stick and paper circle
-// stand clear of the tree's lollipop (popup-collage.ts kgLolly: up to 1.7 m round).
-const POP_LAMP_TREE = 2.4;
+// Street trees' trunks stand this far (m) apart, about a crown's width (a crown is up to 2 m in radius),
+// and a lamp this far from a trunk. In the pop-up town a lamp stands further off, so that its paper circle
+// clears the tree's lollipop (popup-collage.ts kgLolly: up to 1.7 m round).
+const TREE_TREE = 3.2, LAMP_TREE = 2, POP_LAMP_TREE = 2.4;
 const FURNITURE_NAME = Object.fromEntries(Object.entries(PK).map(([k, v]) => [v, k])) as Record<number, string>;
 
 const csArg: string = csProc.argv[2] ?? "", csDry = csProc.argv.includes("--dry"), csDoors = csProc.argv.includes("--doors");
@@ -101,12 +102,15 @@ else {
   // Moved where needed: each item in a work area or before a building's door, the shortest shift along its
   // pavement that clears every work area, every door and what else stands there.
   const placed: PavedItem[] = [...fixed, ...[...groups.values()].flat()];
-  // (In the pop-up town, whether item o stands in a tree's lollipop or has a lamp in its own, among qs.)
-  const inCanopy = (o: PavedItem, qs: PavedItem[]) => plan.style.theme?.id === "popup" && (o.kind === PK.lamp || o.kind === PK.tree) && qs.some((q) => q !== o && q.kind + o.kind === PK.lamp + PK.tree && Math.hypot(q.x - o.x, q.z - o.z) < POP_LAMP_TREE);
+  // Whether item o, a tree or a lamp, stands in the crown of a tree among qs, or has one of them in its own.
+  const lampRoom = plan.style.theme?.id === "popup" ? POP_LAMP_TREE : LAMP_TREE, isTree = (o: PavedItem) => o.kind === PK.tree;
+  const inCanopy = (o: PavedItem, qs: PavedItem[]) => (isTree(o) || o.kind === PK.lamp) && qs.some((q) => {
+    const room = isTree(q) ? (isTree(o) ? TREE_TREE : lampRoom) : isTree(o) && q.kind === PK.lamp ? lampRoom : 0;
+    return q !== o && Math.hypot(q.x - o.x, q.z - o.z) < room;
+  });
   const moves = new Map<unknown, { dx: number; dz: number } | null>();
-  let stuck = 0;
   for (const [key, g] of groups) {
-    const crowded = g.some((o) => o.kind === PK.lamp && inCanopy(o, placed));
+    const crowded = g.some((o) => isTree(o) && inCanopy(o, placed));
     if (!g.some(inWay) && !crowded) continue;
     // A group shifts along the kerb's line at its first piece in the way, taken from the nearest
     // face. A bunting's other pole may stand on a pavement with no work area, nearer a cross street.
@@ -140,7 +144,7 @@ else {
       g.forEach((o, i) => { o.x = moved[i].x; o.z = moved[i].z; });
       break;
     }
-    if (!got) stuck++;
+    if (!got) for (const o of g) placed.splice(placed.indexOf(o), 1);   // (It goes, so nothing need keep clear of it.)
     moves.set(key, got);
   }
   const blocked = fixed.filter((o) => inZone(o)).length, shut = fixed.filter(atDoor);
