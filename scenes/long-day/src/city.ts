@@ -100,9 +100,20 @@ export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 // each drawn in its own frame, and the countryside's land where the tile has no city block. Its
 // ground batch starts as `ground`, which holds a hill town's height field over the tile
 // (fieldGround) unless a chunk's builder drew that in a stage of its own and passes it in.
-export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null, ground = fieldBatch(plan, cx, cz)) {
+export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot | null, ground = fieldBatch(plan, cx, cz)) {
+  const g = tileParts(plan, cx, cz, takeSlot, ground); let r = g.next(); while (!r.done) r = g.next();
+  return r.value;
+}
+// (The palette its drawers read: palette.ts.)
+const styleOf = (plan: CityPlan) => setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
+type TakeSlot = (text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null;
+// The same as a generator that pauses between one recipe and the next, each time PART_VERTS more
+// vertices have been drawn, so that a chunk's builder can spread a tile over several frames. Whoever
+// lets anything else draw during a pause puts back what the tile had: setAside.
+const PART_VERTS = 2500;
+function* tileParts(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot | null, ground: Batch) {
   const seed = plan.seed, G = plan.graph, T = G.tile(cx, cz), ox = cx * BLOCK, oz = cz * BLOCK;
-  setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
+  styleOf(plan);
   // (The doors are worked out from the buildings alone, so that a city's trim moves none: tools/doorprobe.ts.)
   CITY_TRIM.on = BATCH.dry || DOOR_SPOTS.out ? null : CITY_DRESS[plan.style.city ?? ""]?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
@@ -117,6 +128,8 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
   const own = (o: string, tiled = false) => { CONTENTS.owner = o; CONTENTS.tile = tiled ? [cx, cz] : null; CONTENTS.out?.delete(o); };
+  let drawn = 0;
+  const due = () => { const n = ground.mark() + solid.mark(); if (n - drawn < PART_VERTS) return false; drawn = n; return true; };
   for (const sid of T.streets) { own(`s${sid}@${cx},${cz}`, true); buildStreetPart(ground, solid, plan, G.streets[sid], ox, oz, city.length ? district : "residential", rnd); }
   // (A city that lists its contents: the streets' and the countryside's items standing in this tile.)
   // (A hill town's street items are draped over their street's profile, as its part is: a tree's
@@ -135,9 +148,10 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
       return { ...f, drape: (x, z) => gr.streetAt(sid, ox + f.ox + c * x + sn * z, oz + f.oz - sn * x + c * z) };
     };
     try { drawRecipe(r, ground, solid, (f, fn) => inFrame(drape(f), [ground, solid, lamps], fn)); } finally { PAVEMENT.tag = null; }
+    if (due()) yield;
   }
   let stalls: StallPose[] = [], site: SiteLayout = { kind: "kerb" } as SiteLayout;
-  for (const b of city) { own(`b${b.id}`); ({ stalls, site } = buildBlockPart(ground, solid, plan, b, ox, oz, rnd, takeSlot)); }
+  for (const b of city) { own(`b${b.id}`); ({ stalls, site } = yield* buildBlockPart(ground, solid, plan, b, ox, oz, rnd, takeSlot, due)); }
   // (What stands on the open hillsides, by the tile it stands in: hillsideItems.)
   if (!gr.flat && !BATCH.dry) for (const [b, r] of hillsideItems(plan).get(`${cx},${cz}`) ?? []) drawRecipe(r, ground, solid, (f, fn) => inFrame({ ...f, oy: recipeLift(plan, b, r) }, [ground, solid, lamps], fn));
   own(`o@${cx},${cz}`, true);
@@ -842,7 +856,8 @@ function hillsideItems(plan: CityPlan): Map<string, [CBlock, Recipe][]> {
 // buildBlockPart draws a city block (tile-local). The freeway's interchange is drawn on the
 // freeway's line, and any other block from the recipes its city's contents file lists for it. A
 // city with no contents file has its block drawn by the rules (RULES).
-function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, rnd: Rand, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null) {
+// It is a part of tileParts, and pauses where `due` says one is due.
+function* buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, rnd: Rand, takeSlot: TakeSlot | null, due: () => boolean) {
   const cx = blk.kx, cz = blk.kz, district: District = blk.park ? "park" : plan.district(cx, cz);
   // The freeway's off-ramp and its (super)block: drawn on the freeway's line, whatever its shape.
   if (plan.interchangeAt(cx, cz)) { buildInterchange(ground, solid, plan, blk, ox, oz); return { stalls: [] as StallPose[], site: siteLayout(plan, cx, cz) }; }
@@ -870,6 +885,7 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
       if (sloped && (r.k === "ground" || (open && HILLSIDE_KINDS.has(r.k)))) continue;
       DOOR_SPOTS.map = inSite(r) ? map : null;
       try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
+      if (due()) yield;
     }
     DC.cx = dcx; DC.cz = dcz;
     return { stalls: DC.stalls, site };
@@ -895,7 +911,7 @@ export const FOOT_IN = 0.1;
 // A new ground batch holding tile (cx, cz)'s height field (none in a flat city or a probe's build).
 export function fieldBatch(plan: CityPlan, cx: number, cz: number): Batch {
   const g = new Batch();
-  if (!plan.ground.flat && !BATCH.dry) fieldGround(g, plan, cx, cz);
+  if (!plan.ground.flat && !BATCH.dry) { styleOf(plan); fieldGround(g, plan, cx, cz); }
   return g;
 }
 export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
@@ -1156,13 +1172,27 @@ DRAW.flowers = (R, _g, s) => {
 // A billboard on the roof `r` (its top `top`), facing side `side`, its ad (decor.ts AD_POOLS).
 DRAW.billboard = (R, _g, s) => { drawBillboard(s, rectFrom(R.r), R.top as number, R.side as number, R.ad as [string, number]); };
 
-// A generator (see ChunkStreamer): the doors in one stage, the block in the next, and the pop-up
-// city's cards a pass at a time after it (popupCards). (Each stage runs whole: cityBatches works
-// through module state, CS and DC, that a stage leaves as it found it for whatever runs between
-// stages, so the block's stage takes from DC all the rest needs. Sign slots are taken in the
-// block's stage, and a build dropped at a later yield, ChunkStreamer.clear, hands them back
-// through the group's onDispose. Lamp sites go in after the last yield: until then the group has
-// no place.)
+// What a tile being drawn (tileParts) has in module state: its style and colours, its lists of what is
+// placed and drawn, whose recipe is being drawn, and its salt and count for the facades and the trim.
+// setAside is called at a pause and returns what puts it all back, since another tile, or a probe of
+// one (pavementObstacles), may be drawn during the pause.
+function setAside(plan: CityPlan, cx: number, cz: number): () => void {
+  const dc = { ...DC }, placed = { ...PLACED }, contents = { ...CONTENTS }, trim = { ...CITY_TRIM };
+  Object.assign(PLACED, { frames: [], trees: [], foot: [], masses: [], lots: [] } satisfies typeof PLACED);   // (a tile empties the lists it finds)
+  return () => {
+    if (CS !== plan.style) styleOf(plan);
+    setFacadeChunk(cx, cz, plan.seed);
+    Object.assign(DC, dc); Object.assign(PLACED, placed); Object.assign(CONTENTS, contents); Object.assign(CITY_TRIM, trim);
+  };
+}
+
+// A generator (see ChunkStreamer): the doors in one stage, the tile's parts in the next ones
+// (tileParts), its meshes in another, and the pop-up city's cards a pass at a time after them
+// (popupCards). (The parts work through module state, which each pause sets aside and puts back, and
+// the meshes' stage takes from DC all the rest needs. Sign and plate slots are taken as the parts are
+// drawn. A build dropped at a yield, ChunkStreamer.clear, hands them back: here until there is a
+// group, then through the group's onDispose. Lamp sites go in after the last yield: until then the
+// group has no place.)
 export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet: FleetBuilder | null = null): (cx: number, cz: number) => ChunkBuild {
   return function* (cx, cz) {
     // The entrance doors of the tile's kerb facilities (one per side, where kerbDoors found the building).
@@ -1180,7 +1210,15 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
       if (k < 0) { k = signAtlas.alloc(text, style); if (k >= 0) { slots.push(k); slotOf.set(key, k); } }
       return k >= 0 ? signAtlas.uv(k) : null;
     };
-    const { ground, solid, lamps, stalls, district } = cityBatches(plan, cx, cz, takeSlot, field);
+    const parts = tileParts(plan, cx, cz, takeSlot, field);
+    let part = parts.next(), dropped = true;
+    const plates = DC.plates;
+    try {
+      while (!part.done) { const putBack = setAside(plan, cx, cz); yield; putBack(); part = parts.next(); }
+      const putBack = setAside(plan, cx, cz); yield; putBack();
+      dropped = false;
+    } finally { if (dropped) { for (const k of slots) signAtlas.release(k); plates?.discard(); } }
+    const { ground, solid, lamps, stalls, district } = part.value;
     // (Each drawn as on the grid's side 0, in a frame on its face: local (a + 9, n + 18) is the face's (a, n).)
     doors.forEach((e) => {
       if (!e) return;
@@ -1247,7 +1285,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     if (!plan.style.theme) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
-      let dropped = true;
+      dropped = true;
       try { const g = yield* cards; if (g) cardsAt!.add(g); dropped = false; } finally { if (dropped) disposeTree(group); }
     }
     if (lampSites.length) LAMP_SITES.set(group, lampSites);   // their light: applyLampLight
