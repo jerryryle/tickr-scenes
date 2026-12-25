@@ -53,10 +53,12 @@ export const rowWith = (l: any, k: unknown, v: any) => { const o = Array.isArray
 
 // A place in a list or a text by number, or a record's own entry by name. What an object inherits is out of reach.
 // (Any other key is made a text once, since one with a toString of its own could name something else at each use.)
+// (The engine's own check, kept as the scene loads: Object is in the kit, so a table could put another in its place.)
+const rowOwns = Object.hasOwn;
 const rowItem = (o: any, by: any) => {
   if (typeof by === "number") return o[by];
   const k = typeof by === "string" ? by : String(by);
-  if (typeof o === "object" && o !== null && Object.hasOwn(o, k)) return o[k];
+  if (typeof o === "object" && o !== null && rowOwns(o, k)) return o[k];
   if (o === null || o === undefined || k in Object(o)) throw new Error("rows: no such item");
   return undefined;
 };

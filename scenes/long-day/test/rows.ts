@@ -44,8 +44,8 @@ const fail = (s: string) => { failed = true; console.error(s); };
 
 // ---- tables that mean harm ----
 {
-  const BAD = ["constructor", "__proto__", "prototype", "call", "apply", "bind", "__defineGetter__", "__lookupGetter__"], TEXT = ["a", "return 6 * 7", ...BAD, "const", "ructor", "__pro", "to__", "toString"];
-  ROW_FIELDS.push("x", "length"); ROW_METHODS.push("join", "map"); ROW_KIT.push(() => Array, () => Object, () => String, () => (v: unknown) => v, () => rowSet, () => rowWith);
+  const BAD = ["constructor", "__proto__", "prototype", "call", "apply", "bind", "__defineGetter__", "__lookupGetter__"], TEXT = ["a", "return 6 * 7", ...BAD, "const", "ructor", "__pro", "to__", "toString", "hasOwn"];
+  ROW_FIELDS.push("x", "length"); ROW_METHODS.push("join", "map", "assign"); ROW_KIT.push(() => Array, () => Object, () => String, () => (v: unknown) => v, () => rowSet, () => rowWith);
   const text = (s: string) => [ROW.TEXT, TEXT.indexOf(s)], int = (n: number) => [ROW.INT, n], call = (g: number[], ...a: number[][]) => [ROW.CALL, ...g, a.length, ...a.flat()], item = (o: number[], k: number[]) => [ROW.ITEM, ...o, ...k];
   const join = (a: string, b: string) => [ROW.PAIR, ...text(a), ...text(b)], list = (...a: number[][]) => [ROW.LIST, a.length, ...a.flat()], record = (k: number[], v: number[]) => [ROW.RECORD, 1, ROW.KEY_OF, ...k, ...v], kit = (i: number) => [ROW.KIT, i];
   const part = [ROW.PART, 0, 1, ROW.RETURN, ...int(1)], compile = (f: number[]) => call(call(f, text("return 6 * 7")));
@@ -90,6 +90,12 @@ const fail = (s: string) => { failed = true; console.error(s); };
   // (Such a key names the record's own entry, whatever it would turn into next.)
   for (const k of ["constructor", "__proto__"]) if (open(item(record(text("a"), kit(0)), turning(k))) !== Array) fail(`a key that turns into ${k} once it is checked reaches past the record's own entry`);
   for (const [name, code] of Object.entries(cases)) refused(name, () => open(code));
+  // Tables that put a check of their own in place of the reader's, then read what a record inherits.
+  {
+    const owns = Object.hasOwn, yes = [ROW.PART, 0, 1, ROW.RETURN, ROW.TRUE], then = (first: number[]) => [ROW.PAIR + ROW_PAIR.indexOf(","), ...first, ...item([ROW.RECORD, 0], text("constructor"))];
+    const swaps = { rowSet: call(kit(4), kit(1), text("hasOwn"), yes), "Object.assign": method(kit(1), 2, kit(1), record(text("hasOwn"), yes)) };
+    for (const [how, code] of Object.entries(swaps)) { try { refused(`Object.hasOwn replaced by ${how}`, () => open(then(code))); if (Object.hasOwn === owns) fail(`${how} did not replace Object.hasOwn, so nothing was tried`); } finally { Object.hasOwn = owns; } }
+  }
   for (const k of BAD) { refused(`rowSet ${k}`, () => rowSet({}, k, 1)); refused(`rowBump ${k}`, () => rowBump({}, k, 1)); refused(`rowWith ${k}`, () => rowWith([], k, 1)); }
   refused("rowSet by a list", () => rowSet({}, ["constructor"], 1));
   console.log(`${Object.keys(cases).length} tables that mean harm`);
