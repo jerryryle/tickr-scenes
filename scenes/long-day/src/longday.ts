@@ -77,6 +77,7 @@ import { StreetLife } from "./life.ts";
 import type { Scenario } from "./scenario.ts";
 import { newJourney } from "./simrun.ts";
 import { popupBlocks } from "./citypopup.ts";
+import { forgetRows } from "./rows.ts";
 
 const STREAM_RADIUS = 3;
 const CULL_HIDDEN = true;   // (Chunks behind buildings are left out: chunkcull.ts. DEFINE it false to compare.)
@@ -212,6 +213,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function buildCity() {
     worldOff = null;
     streamer?.clear();
+    forgetRows();   // (the last city's designs)
     sea.build(journey.plan);
     seaLife.build(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;

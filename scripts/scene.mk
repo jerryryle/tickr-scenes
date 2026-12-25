@@ -55,9 +55,10 @@ frames-in-order = (cd $(1) && ls t-*.png | sort -t- -k2 -n | xargs cat)
 need-toolkit = test -x "$(TICKR_BIN)" || { echo "no tickr-scene toolkit in $(TICKR_HOME); see README" >&2; exit 1; }
 
 # Bundle a built scene.ts for Node with esbuild: tickr's pinned specifiers ("three@0.187.0")
-# are aliased to the devDependency of the same package. $(call node-bundle,in.ts,out.mjs)
+# are aliased to the devDependency of the same package. A FINISH step may leave out the spaces and
+# line breaks of the imports. $(call node-bundle,in.ts,out.mjs)
 node-bundle = $(BIN)/esbuild $(1) --bundle --platform=node --format=esm --log-level=error \
-  $$(grep -oE '^import .* from "[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
+  $$(grep -oE '(^|;)import[^;]*from ?"[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
   --outfile=$(2)
 # node-program builds a Node program from an entry and the modules it imports: it flattens them
 # into dir/scene.ts and bundles that into dir/<entry's name>.mjs.
@@ -70,6 +71,14 @@ node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts 
 # modules runs prebuild first.
 PACKED ?=
 prebuild:
+# A scene whose flattened source needs a last step before tickr has it names the command in FINISH,
+# which is given the flattened file and the file to write (long-day's tools/rows/build.ts moves its
+# building designs into an asset in PACKED). The built scene always takes that step. A debug or tool
+# build takes it with FINISHED=1, when its entry can load what the step writes.
+FINISH ?=
+FINISHED ?=
+# $(call finish,file)
+finish = $(if $(FINISH),$(FINISH) $(1) $(1),true)
 
 # A build's scene.json: the scene's own, with any assets a build step packed listed too
 # (scripts/scenejson.ts). $(call scene-json,dst)
@@ -83,7 +92,7 @@ copy-assets = rm -rf $(1) && mkdir -p $(1) && \
 # scene-dir builds a tickr scene directory for the toolkit: it flattens an entry into dir/scene.ts
 # and writes the scene's scene.json and assets beside it.
 # $(call scene-dir,entry.ts,dir[,flatten options])
-scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
+scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && $(if $(filter 1,$(FINISHED)),$(call finish,$(2)/scene.ts) && )\
   $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
 
 .PHONY: all check test clean render scrub debug run tool modules toolkit-check scrub-if headless prebuild FORCE
@@ -98,13 +107,14 @@ all: $(OUT)/scene.ts
 # replaced only when its content changes. Timestamps can't be trusted here: `tickr-scene pull`
 # into build/scene/ rewrites scene.ts with the published source and a newer mtime, which would
 # otherwise leave that published source in place and get it published again. The scene's source
-# leaves the comments out (flatten.ts --strip-comments), to fit under tickr's cap on a scene's
-# source; the test, debug and tool builds keep them.
+# leaves the comments out (flatten.ts --strip-comments, or the scene's FINISH), to fit under tickr's
+# cap on a scene's source; the test, debug and tool builds keep them.
 replace-if-changed = if cmp -s $(1).tmp $(1); then rm -f $(1).tmp; else mv -f $(1).tmp $(1); fi
 ifneq ($(wildcard src/main.ts),)
 $(OUT)/scene.ts: FORCE | prebuild $(DEPS)
 	@mkdir -p $(@D)
-	@$(FLATTEN) src/main.ts --root src --strip-comments > $@.tmp
+	@$(FLATTEN) src/main.ts --root src$(if $(FINISH),, --strip-comments) > $@.tmp
+	@$(call finish,$@.tmp)
 	@$(call replace-if-changed,$@)
 else
 $(OUT)/scene.ts: scene.ts FORCE

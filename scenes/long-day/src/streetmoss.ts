@@ -63,8 +63,15 @@ export function pgkPut(K: PgkKit, p: number, n: number, rot: number, f: () => vo
 }
 const pgkTurned = (T: PgkTurn, P: PgkP): PgkP => [T.p + P[0] * T.c - P[1] * T.s, T.n + P[0] * T.s + P[1] * T.c, T.y + P[2]];
 export const pgkSolid = (K: PgkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, has?: PgkSolid["has"]) => { if (Math.max(p1 - p0, n1 - n0) > 0.7) K.solids.push({ T: K.T, p0, p1, n0, n1, y0, y1, has }); };   // (A post leaves the window behind it whole.)
+// A point of the lot in a turn's own frame.
+const pgkInto = (T: PgkTurn, [P, N, Y]: PgkP): PgkP => { const u = P - T.p, v = N - T.n; return [u * T.c + v * T.s, v * T.c - u * T.s, Y - T.y]; };
+// Those of them whose bounds reach the bounds of some points.
+const pgkNear = (K: PgkKit, P: readonly PgkP[]) => K.solids.filter(({ T, p0, p1, n0, n1, y0, y1 }) => {
+  const Q = T ? P.map((q) => pgkInto(T, q)) : P, e = 1e-6, apart = (k: number, lo: number, hi: number) => Q.every((q) => q[k] < lo - e) || Q.every((q) => q[k] > hi + e);
+  return !apart(0, p0, p1) && !apart(1, n0, n1) && !apart(2, y0, y1);
+});
 // Whether a point of the lot is inside one of them.
-export const pgkBuried = (K: PgkKit, [P, N, Y]: PgkP) => K.solids.some(({ T, p0, p1, n0, n1, y0, y1, has }) => { let p = P, n = N, y = Y; if (T) { const u = P - T.p, v = N - T.n; p = u * T.c + v * T.s; n = v * T.c - u * T.s; y = Y - T.y; } return p > p0 && p < p1 && n > n0 && n < n1 && y > y0 && y < y1 && (!has || has(p, n, y)); });
+export const pgkBuried = (K: PgkKit, [P, N, Y]: PgkP) => K.solids.some(({ T, p0, p1, n0, n1, y0, y1, has }) => { const [p, n, y] = T ? pgkInto(T, [P, N, Y]) : [P, N, Y]; return p > p0 && p < p1 && n > n0 && n < n1 && y > y0 && y < y1 && (!has || has(p, n, y)); });
 // How far a place may go along p and n at a height, and the point itself, held to that.
 // (`back`: so much further in, for a piece that has others standing out of it.)
 export function pgkHold(K: PgkKit, P: PgkP, back = 0): PgkP {
@@ -196,11 +203,21 @@ const pgkLights = (K: PgkKit, { a, z, k }: PgkPane) => (k === "S" ? sbRound((z -
 // The largest part of a window that no roof, room or trunk covers, or null when that is too small. A window of a set shape is whole or gone.
 function pgkFree(K: PgkKit, T: PgkTurn | null, F: PgkFace, h: PgkPane): PgkPane | null {
   const { a, z, u, v } = h, e = 0.08, step = 0.13, m = Math.ceil((z - a + 2 * e) / step), q = Math.ceil((v - u + 2 * e) / step), t = (i: number) => a - e + (z - a + 2 * e) * i / m, y = (j: number) => u - e + (v - u + 2 * e) * j / q;
-  const shut = Array.from({ length: q + 1 }, (_, j) => Array.from({ length: m + 1 }, (_, i) => { const P = pgkOn(F, t(i), e, y(j)); return pgkBuried(K, T ? pgkTurned(T, P) : P); })); if (!shut.some((r) => r.includes(true))) return h; if ("oea".includes(h.k)) return null;
+  const at = (i: number, j: number) => { const P = pgkOn(F, t(i), e, y(j)); return T ? pgkTurned(T, P) : P; }, near = pgkNear(K, [at(0, 0), at(m, 0), at(0, q), at(m, q)]); if (!near.length) return h;   // (The four corners bound the flat pane.)
+  // (Along a column only the height changes, so each solid's bounds along p and n are asked once a column.)
+  const shut = Array.from({ length: q + 1 }, () => new Array<boolean>(m + 1).fill(false)), ys = shut.map((_, j) => at(0, j)[2]);
+  for (const S of near) for (let i = 0; i <= m; i++) {
+    const [P, N] = at(i, 0), [p, n] = S.T ? pgkInto(S.T, [P, N, 0]) : [P, N]; if (!(p > S.p0 && p < S.p1 && n > S.n0 && n < S.n1)) continue;
+    for (let j = 0; j <= q; j++) { const o = S.T ? ys[j] - S.T.y : ys[j]; if (!shut[j][i] && o > S.y0 && o < S.y1 && (!S.has || S.has(p, n, o))) shut[j][i] = true; }
+  }
+  if (!shut.some((r) => r.includes(true))) return h; if ("oea".includes(h.k)) return null;
   const w = Math.min(0.55, z - a) - 0.001, l = Math.min(0.65, v - u) - 0.001; let best: PgkPane | null = null, most = 0;
+  // (A row like the one before it adds nothing, and an opening that can take in one more row like its last is never the largest.)
+  const like = shut.map((r, j) => j > 0 && r.every((x, i) => x === shut[j - 1][i]));
   for (let j0 = 0; j0 < q; j0++) {
+    if (like[j0]) continue;
     const col = shut[j0].slice(); for (let j1 = j0 + 1; j1 <= q; j1++) {
-      for (let i = 0; i <= m; i++) col[i] ||= shut[j1][i]; const u1 = y(j0) + e, v1 = y(j1) - e; if (v1 - u1 < l) continue;
+      if (!like[j1]) for (let i = 0; i <= m; i++) col[i] ||= shut[j1][i]; if (like[j1 + 1]) continue; const u1 = y(j0) + e, v1 = y(j1) - e; if (v1 - u1 < l) continue;
       for (let i = 0, from = 0; i <= m + 1; i++) if (i > m || col[i]) { const a1 = t(from) + e, z1 = t(i - 1) - e, size = (z1 - a1) * (v1 - u1); if (z1 - a1 >= w && size > most) { most = size; best = { ...h, a: a1, z: z1, u: u1, v: v1 }; } from = i + 1; }
     }
   }
@@ -238,10 +255,15 @@ export function pgkWall(K: PgkKit, F: PgkFace, y0: number, top: number | ((t: nu
 
 // ---- roofs ------------------------------------------------------------------------------------------------
 // A roof's under side: its height over a grid of places along p and in n, its overhangs included.
-export interface PgkTop { ps: readonly number[]; ns: readonly number[]; h: (p: number, n: number) => number }
+// `live`: its formula reads a value that changes after the roof is drawn, so its heights cannot be kept.
+export interface PgkTop { ps: readonly number[]; ns: readonly number[]; h: (p: number, n: number) => number; live?: boolean }
+const PGK_HEIGHTS = new WeakMap<PgkTop, number[]>();   // each roof's heights at its grid's corners, as they are first asked for
+const pgkHeights = (T: PgkTop) => { let G = PGK_HEIGHTS.get(T); if (!G) PGK_HEIGHTS.set(T, G = []); return G; };
+// Its lowest and highest place.
+const pgkSpan = (T: PgkTop): [number, number] => { if (T.live) return [-99, 999]; const ys = T.ps.flatMap((p) => T.ns.map((n) => pgkOver(T, p, n))); return [Math.min(...ys) - 1e-6, Math.max(...ys) + 1e-6]; };
 // Its height at a place, on the flat pieces it is drawn from.
 export function pgkOver(T: PgkTop, p: number, n: number): number {
-  const cell = (v: readonly number[], x: number) => { let i = 0; while (i < v.length - 2 && x > v[i + 1]) i++; return [i, Math.max(0, Math.min(1, (x - v[i]) / (v[i + 1] - v[i] || 1)))]; }, [i, u] = cell(T.ps, p), [j, v] = cell(T.ns, n), g = (a: number, b: number) => T.h(T.ps[a], T.ns[b]);
+  const cell = (v: readonly number[], x: number) => { let i = 0; while (i < v.length - 2 && x > v[i + 1]) i++; return [i, Math.max(0, Math.min(1, (x - v[i]) / (v[i + 1] - v[i] || 1)))]; }, [i, u] = cell(T.ps, p), [j, v] = cell(T.ns, n), G = T.live ? [] : pgkHeights(T), w = T.ns.length, g = (a: number, b: number) => (G[a * w + b] ??= T.h(T.ps[a], T.ns[b]));
   return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v;
 }
 // The height at x on a line of points, and lines for a gable, a bow of n pieces (`sharp` under 1 is fuller), and any other by hand.
@@ -259,7 +281,7 @@ export function pgkLid(K: PgkKit, T: PgkTop, o: PgkLidSpec = {}) {
   const H = (P: PgkP): PgkP => (K.T ? P : pgkHold(K, P, 0.03)), low = (i: number, j: number): PgkP => { const p = T.ps[i], n = T.ns[j], P = H([p, n, T.h(p, n)]); return [P[0], P[1], pgkOver(T, P[0], P[1])]; };
   const G = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: q + 1 }, (_, j) => low(i, j))), rim = (P: PgkP, y: number): PgkP => [P[0], P[1], P[2] + y];
   const crest = (i: number, j: number): PgkP => { const P = G[i][j], x = i === 0 ? G[1][j][0] : i === m ? G[m - 1][j][0] : P[0], z = j === 0 ? G[i][1][1] : j === q ? G[i][q - 1][1] : P[1], p = P[0] + Math.sign(x - P[0]) * Math.min(soft, Math.abs(x - P[0]) * 0.4), n = P[1] + Math.sign(z - P[1]) * Math.min(soft, Math.abs(z - P[1]) * 0.4); return [p, n, pgkOver(T, p, n) + th]; };
-  pgkSolid(K, T.ps[0], T.ps[m], T.ns[0], T.ns[q], -99, 999, (p, n, y) => { const v = y - pgkOver(T, p, n); return v > 0 && v < th * 0.8; });
+  const [lo, hi] = pgkSpan(T); pgkSolid(K, T.ps[0], T.ps[m], T.ns[0], T.ns[q], lo, hi + th, (p, n, y) => { const v = y - pgkOver(T, p, n); return v > 0 && v < th * 0.8; });
   const tone = (i: number, j: number) => shade(c, K.snow ? 0.97 + 0.05 * hash2(i, j, seed, 317) : 0.9 + 0.22 * hash2(i, j, seed, 317));
   for (let i = 0; i < m; i++) for (let j = 0; j < q; j++) {
     const A = crest(i, j), B = crest(i + 1, j), C = crest(i + 1, j + 1), D = crest(i, j + 1); if ((i + j) % 2) { pgkTri(K, A, B, C, [0, 0, 1], tone(i, j), o.tag); pgkTri(K, A, C, D, [0, 0, 1], tone(i, j + 9), o.tag); } else { pgkTri(K, A, B, D, [0, 0, 1], tone(i, j), o.tag); pgkTri(K, B, C, D, [0, 0, 1], tone(i, j + 9), o.tag); }
@@ -279,7 +301,7 @@ export interface PgkMassSpec extends PgkWallSpec { sd?: string; bk?: string; par
 export function pgkMass(K: PgkKit, p0: number, p1: number, n0: number, n1: number, y0: number, top: number | PgkTop, c: number, o: PgkMassSpec = {}) {
   K.id++; const free = !!K.T, e = 0.002 + 0.006 * (K.id % 5), door = !free && Math.abs(n0) < 0.02 && y0 < 1 && p0 < K.pd && p1 > K.pd; if (door) { p0 = Math.min(p0, K.q0 - 0.04); p1 = Math.max(p1, K.q1 + 0.04); } if (!free) { p0 = Math.max(0, p0); p1 = Math.min(K.w, p1); n1 = Math.min(K.d, n1); } if (door) n0 = 0; else n0 += e; n1 -= e; if (p0 > 0.02 || free) p0 += e; if (p1 < K.w - 0.02 || free) p1 -= e; if (p1 - p0 < 0.3 || n1 - n0 < 0.3) return;
   const T = typeof top === "number" ? null : top, H = (p: number, n: number) => (T ? pgkOver(T, p, n) + 0.05 : (top as number)), parts = o.parts ?? "frbl", id = K.id;
-  if (/f/i.test(parts)) pgkSolid(K, p0, p1, n0, n1, y0, 999, (p, n, y) => y < H(p, n));
+  if (/f/i.test(parts)) pgkSolid(K, p0, p1, n0, n1, y0, T ? pgkSpan(T)[1] + 0.05 : (top as number), (p, n, y) => y < H(p, n));
   // (`up`: how far in to look for the height of a wall against a neighbour, whose roof stops that much short of it.)
   const run = (F: PgkFace, spec: PgkWallSpec, col: number, up = 0) => { const was = K.id; K.id = id + 0.3 + 0.2 * (Math.floor(id / 7) % 3); pgkWall(K, F, y0, T ? (t) => { const p = F.p + F.tp * t, n = F.n + F.tn * t, y = H(p, n); return up ? Math.max(y, Math.min(y + 0.6, H(p + up, n))) + 0.06 : y; } : (top as number), col, { ...o, ...spec, head: T && up ? 0.022 : o.flat !== undefined ? 0.022 : 0.1, cuts: T ? (Math.abs(F.tp) > 0.5 ? T.ps.map((p) => (p - F.p) * F.tp) : T.ns.map((n) => (n - F.n) * F.tn)) : [] }); K.id = was + 1; };   // (Its walls share one offset, so that they meet at the corners. The fraction keeps it off the offsets of the roofs and of the mass seven pieces on.)
   if (parts.includes("f")) run(pgkFace(p0, n0, p1, n0), { door }, c);
