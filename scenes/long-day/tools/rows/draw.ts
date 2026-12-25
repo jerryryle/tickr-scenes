@@ -3,6 +3,7 @@
 // same buildings (test/rows.ts), and how long drawing takes.
 //
 //   node draw.mjs <city id> hash [autumn|snow]   each building's type, its triangles and a hash of all it drew
+//   (ROWS_DIR names the folder of the designs asset, for a build that tools/rows/build.ts has finished)
 //   node draw.mjs <city id> time                 the least ms of several goes: each building, and each block's together
 import "../../src/city.ts";
 import { seasonalStyle } from "../../src/climate.ts";
@@ -17,11 +18,13 @@ import { Batch } from "../../src/geom.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { PLACED } from "../../src/placed.ts";
 import { mulberry32 } from "../../src/rng.ts";
+import { ROW_ASSET, setRowBytes } from "../../src/rows.ts";
 import { cityById } from "../../src/visits.ts";
 import { unpackWorld } from "../../src/worlddata.ts";
 
 {
   const proc = (globalThis as any).process, [id, mode = "hash", season = "summer"] = proc.argv.slice(2) as string[];
+  if (ROW_ASSET) setRowBytes(new Uint8Array(proc.getBuiltinModule("node:fs").readFileSync(`${proc.env.ROWS_DIR ?? "build/world"}/${ROW_ASSET}`)));
   const F = cityById(id); if (!F) throw new Error(`no city ${id}`);
   const climate = { season: season === "snow" ? "winter" : season, weather: season === "snow" ? "snow" : "clear", snowCover: season === "snow" } as Climate;
   const style = seasonalStyle(cityStyleOf(F), climate), plan = new CityPlan(F.key, style);

@@ -34,6 +34,7 @@
 // (over the truck on a country road).
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
+import { ROW_ASSET, setRowBytes } from "../src/rows.ts";
 import { hash2 } from "../src/rng.ts";
 import { readConfig, settingsOff } from "../src/env.ts";
 import { realSeason, seasonAt, startClock } from "../src/climate.ts";
@@ -51,6 +52,7 @@ const RUN_SPEC: string = "";
 export default function createScene(inputs: SceneInputs): Scene {
   const { sys, env, assets } = inputs;
   setWorldBytes(assets[WORLD_ASSET].bytes);
+  if (ROW_ASSET) setRowBytes(assets[ROW_ASSET].bytes);   // (FINISHED=1: ../../scripts/scene.mk)
   const spec = parseRunSpec(RUN_SPEC), sc = spec.scenario;
   const cfg = readConfig(env);
   if (sc.seed !== undefined) cfg.seed = sc.seed;

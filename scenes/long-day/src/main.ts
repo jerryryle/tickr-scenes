@@ -1,9 +1,10 @@
 // The board host: what the board decides before Long Day is built (src/longday.ts buildLongDay).
-// It loads the world asset, resolves the journey's seed (seed 0 is a random journey, the preview's
+// It loads the world asset and the designs asset, resolves the journey's seed (seed 0 is a random journey, the preview's
 // the day's), takes the day's clock and the first city's season from the board's clock, and logs the
 // one line a board run logs.
 import { setWorldBytes } from "./worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
+import { ROW_ASSET, setRowBytes } from "./rows.ts";
 import { hash2 } from "./rng.ts";
 import { readConfig, settingsOff } from "./env.ts";
 import { realSeason, startClock } from "./climate.ts";
@@ -12,6 +13,7 @@ import { buildLongDay } from "./longday.ts";
 export default function createScene(inputs: SceneInputs): Scene {
   const { sys, env, assets } = inputs;
   setWorldBytes(assets[WORLD_ASSET].bytes);   // (every city and road, packed: worlddata.ts)
+  if (ROW_ASSET) setRowBytes(assets[ROW_ASSET].bytes);   // (the street buildings' designs, in the finished scene: rows.ts)
   const cfg = readConfig(env);
   // Seed 0 asks for a random journey: a new one every time the scene starts (nothing is saved or
   // resumed).

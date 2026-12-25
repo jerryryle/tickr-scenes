@@ -1,0 +1,93 @@
+// Test: the street buildings drawn from their row tables (src/rows.ts, docs/building-tables.md) are the ones their
+// designs draw. The drawing check (tools/rows/draw.ts) is built twice, from the designs as they are written and
+// with the designs moved into tables as in the finished scene, and every such building of every city must come out
+// the same from both, a few cities under snow too. A design that comes out different changes a record that a kit
+// function still holds: name it in KEPT_AS_CODE (tools/rows/build.ts), or have it make the record whole at once.
+//
+// Then tables written by hand to reach the engine's compiler, or a prototype, must all be refused.
+//
+//   make run TEST=rows [ARGS="port-ferryport ..."]     (the cities named, or all of them)
+import { inflate } from "../src/inflate.ts";
+import { ROW, ROW_MATH } from "../src/rowcodes.ts";
+import { ROW_FIELDS, ROW_KIT, ROW_METHODS, RowTable, rowBump, rowSet, rowWith, setRowBytes } from "../src/rows.ts";
+import type { CityHead } from "../src/cityfile.ts";
+import { worldHeads } from "../src/worlddata.ts";
+
+const proc = (globalThis as any).process, load = (m: string) => proc.getBuiltinModule(m);
+const { execFile, execFileSync } = load("node:child_process"), fs = load("node:fs"), os = load("node:os"), zlib = load("node:zlib");
+const DIR = "build/test/rows", SNOWY = ["metro-empire-point", "metro-grand-central", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
+let failed = false;
+const fail = (s: string) => { failed = true; console.error(s); };
+
+// ---- both ways ----
+{
+  const run = (cmd: string, args: string[], env = {}): Promise<string> => new Promise((ok, no) => execFile(cmd, args, { maxBuffer: 1 << 30, env: { ...proc.env, ...env } }, (e: Error | null, out: string, err: string) => (e ? no(new Error(`${cmd} ${args.join(" ")}: ${err.slice(0, 2000) || e.message}`)) : ok(out))));
+  for (const d of ["code", "rows"]) fs.mkdirSync(`${DIR}/${d}`, { recursive: true });
+  const flat = `${DIR}/code/scene.ts`, bundle = (d: string) => run("../../node_modules/.bin/esbuild", [`${DIR}/${d}/scene.ts`, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${DIR}/${d}/draw.mjs`]);
+  fs.writeFileSync(flat, execFileSync("node", ["../../scripts/flatten.ts", "tools/rows/draw.ts", "--root", "src"], { maxBuffer: 1 << 30 }));
+  await Promise.all([bundle("code"), run("node", ["--no-warnings", "tools/rows/build.ts", flat, `${DIR}/rows/scene.ts`, `${DIR}/rows/world`]).then(() => bundle("rows"))]);
+  const named: string[] = proc.argv.slice(2), ids = named.length ? named : Object.keys(worldHeads<CityHead>("cities"));
+  const jobs = [...ids.map((id) => [id, "summer"]), ...ids.filter((id) => SNOWY.includes(id)).map((id) => [id, "snow"])];
+  let drawn = 0;
+  const work = async () => {
+    for (let job; (job = jobs.shift());) {
+      const [id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/draw.mjs`, id, "hash", season], { ROWS_DIR: `${DIR}/rows/world` })))).map((s) => JSON.parse(s) as [string, number, string][]);
+      const off = new Map<string, number>(); a.forEach((x, i) => { if (x[2] !== b[i]?.[2]) off.set(x[0], (off.get(x[0]) ?? 0) + 1); });
+      drawn += a.length;
+      for (const [type, n] of off) fail(`${id}, ${season}: ${n} buildings of type ${type} are drawn differently from their table`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length >> 1)) }, work));
+  if (!drawn) fail("no buildings were drawn");
+  console.log(`${drawn} buildings drawn both ways`);
+}
+
+// ---- tables that mean harm ----
+{
+  const BAD = ["constructor", "__proto__", "prototype", "call", "apply", "bind", "__defineGetter__", "__lookupGetter__"], TEXT = ["a", "return 6 * 7", ...BAD, "const", "ructor", "__pro", "to__"];
+  ROW_FIELDS.push("x", "length"); ROW_METHODS.push("join", "map"); ROW_KIT.push(() => Array, () => Object, () => String, () => (v: unknown) => v, () => rowSet, () => rowWith);
+  const text = (s: string) => [ROW.TEXT, TEXT.indexOf(s)], int = (n: number) => [ROW.INT, n], call = (g: number[], ...a: number[][]) => [ROW.CALL, ...g, a.length, ...a.flat()], item = (o: number[], k: number[]) => [ROW.ITEM, ...o, ...k];
+  const join = (a: string, b: string) => [ROW.PAIR, ...text(a), ...text(b)], list = (...a: number[][]) => [ROW.LIST, a.length, ...a.flat()], record = (k: number[], v: number[]) => [ROW.RECORD, 1, ROW.KEY_OF, ...k, ...v], kit = (i: number) => [ROW.KIT, i];
+  const part = [ROW.PART, 0, 1, ROW.RETURN, ...int(1)], compile = (f: number[]) => call(call(f, text("return 6 * 7")));
+  const method = (o: number[], m: number, ...a: number[][]) => [ROW.METHOD, m, ...o, a.length, ...a.flat()];
+  const cases: Record<string, number[]> = {
+    "a text's constructor's constructor": compile(item(item(text("a"), text("constructor")), text("constructor"))),
+    "the same, joined as it runs": compile(item(item(text("a"), join("const", "ructor")), join("const", "ructor"))),
+    "a name joined by a list": compile(item(part, method(list(text("const"), text("ructor")), 0, [ROW.TEXT, TEXT.length]))),
+    "a part's constructor": compile(item(part, text("constructor"))),
+    "a kit function's constructor": compile(item(kit(3), text("constructor"))),
+    "a name in a list, which turns to text": compile(item(part, list(text("constructor")))),
+    "Array's prototype": item(kit(0), text("prototype")),
+    "a list's __proto__": item(list(), text("__proto__")),
+    "a record's __proto__, joined": item([ROW.RECORD, 0], join("__pro", "to__")),
+    "a record made with a __proto__": record(text("__proto__"), kit(0)),
+    "a record's own entry called constructor": record(text("constructor"), int(1)),
+    "?.[] with constructor": compile([ROW.ITEM_IF, ...part, ...text("constructor")]),
+    "a part's call": call(item(part, text("call"))),
+    "a part's bind": call(item(part, text("bind"))),
+    "a part's apply": call(item(part, text("apply"))),
+    "rowSet on a prototype": call(kit(4), list(), text("__proto__"), kit(0)),
+    "rowWith a constructor": call(kit(5), list(), text("constructor"), kit(0)),
+    "a field past the list": [ROW.FIELD, 200, ...list()],
+    "a method past the list": [ROW.METHOD, 200, ...list(), 0],
+    "an outside name past the list": [ROW.KIT, 99],
+    "a Math name past the list": [ROW.MATH_FN, ROW_MATH.length],
+    "a code there is none for": [79, 0],
+    "a row for a value": [ROW.COUNT, 0],
+    "a value for a row": [ROW.PART, 0, 1, ROW.TRUE],
+    "a count that never ends": call([ROW.PART, 0, 1, ROW.COUNT, 0, ROW.TRUE, ROW.TRUE, ROW.NONE, ROW.DO, ROW.TRUE]),
+  };
+  const open = (code: number[]) => {
+    const json = new TextEncoder().encode(JSON.stringify({ num: [0.5], text: TEXT, kit: [0, 1, 2, 3, 4, 5], starts: [0] })), raw = Uint8Array.from([...json, ...code]), packed = new Uint8Array(zlib.deflateRawSync(raw));
+    if (inflate(packed, raw.length).some((b, i) => b !== raw[i])) fail("a table did not unpack as it was packed");
+    setRowBytes(packed);
+    return new RowTable({ at: 0, packed: packed.length, size: raw.length, json: json.length, first: 0 }).read(0);
+  };
+  const refused = (name: string, go: () => unknown) => { let got: unknown; try { got = go(); } catch { return; } fail(`not refused: ${name} gave ${typeof got === "function" ? "a function" : JSON.stringify(got)}`); };
+  if (open(call([ROW.PART, 2, 3, ROW.NONE, ROW.NONE, ROW.RETURN, ROW.PAIR, ROW.LOCAL, 1, ROW.LOCAL, 2], int(3), int(4))) !== 7) fail("a plain table does not add 3 and 4");
+  for (const [name, code] of Object.entries(cases)) refused(name, () => open(code));
+  for (const k of BAD) { refused(`rowSet ${k}`, () => rowSet({}, k, 1)); refused(`rowBump ${k}`, () => rowBump({}, k, 1)); refused(`rowWith ${k}`, () => rowWith([], k, 1)); }
+  refused("rowSet by a list", () => rowSet({}, ["constructor"], 1));
+  console.log(`${Object.keys(cases).length} tables that mean harm`);
+}
+if (failed) proc.exit(1);
