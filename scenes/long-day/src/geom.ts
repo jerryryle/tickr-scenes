@@ -57,6 +57,7 @@ const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 
 const FINE_FAR = 110;   // m
 export interface Bounds3 { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
+const NO_VERTS = new Float32Array(0);
 export class Batch {
   private pos = new Float32Array(36 * 3 * 64);
   private nrm = new Float32Array(36 * 3 * 64);
@@ -527,6 +528,9 @@ export class Batch {
     const { pos } = this, q = r * 0.79, cy = y + this.dy, inside = (k: number) => ((pos[k] - x) / q) ** 2 + ((pos[k + 1] - cy) / (q * sy)) ** 2 + ((pos[k + 2] - z) / q) ** 2 < 1;
     this.drop(n0, (i) => inside(i) && inside(i + 3) && inside(i + 6));
   }
+  // Drops the arrays once a mesh has its own copy: a finished chunk's hooks can keep its batches in reach
+  // for as long as it stands. The next piece written makes new ones (reserve).
+  private letGo() { this.pos = this.nrm = this.col = this.auxArr = NO_VERTS; }
   // `under` leaves out the faces that look straight down from no higher than that: an eye above them
   // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),
   // and then no corner of a face left out is above it.
@@ -544,7 +548,7 @@ export class Batch {
         return out;
       });
     }
-    if (this.n === 0) return null;
+    if (this.n === 0) { this.letGo(); return null; }
     const g = new THREE.BufferGeometry();
     const k = this.n * 3;
     g.setAttribute("position", new THREE.BufferAttribute(this.pos.slice(0, k), 3));
@@ -552,7 +556,7 @@ export class Batch {
     g.setAttribute("color", new THREE.BufferAttribute(this.col.slice(0, k), 3));
     if (this.auxUsed) g.setAttribute("aAux", new THREE.BufferAttribute(this.auxArr.slice(0, k), 3));
     g.computeBoundingSphere();
-    this.n = 0; this.auxUsed = false; this.bare = [];
+    this.n = 0; this.auxUsed = false; this.bare = []; this.letGo();
     const mesh = new THREE.Mesh(g, material);
     if (this.fine.length) {
       this.fine = [];
