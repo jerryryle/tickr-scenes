@@ -9,7 +9,7 @@ import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import type { WhimsyRig } from "./whimsyvehicles.ts";
-import { Batch, keepWarm, markInstances } from "./geom.ts";
+import { Batch, keepWarm, markInstances, packGeometry } from "./geom.ts";
 import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import { VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
@@ -81,7 +81,7 @@ export class TrafficView {
       let mesh: THREE.InstancedMesh | null = null;
       if (build) {
         const b = new Batch(); build(b);
-        mesh = new THREE.InstancedMesh(b.build(material)!.geometry, material, spec.cap + LIFT_CAP);
+        mesh = new THREE.InstancedMesh(packGeometry(b.build(material)!.geometry), material, spec.cap + LIFT_CAP);
         mesh.count = 0; mesh.frustumCulled = false;
         for (let i = 0; i < spec.cap + LIFT_CAP; i++) mesh.setColorAt(i, this.col.set(0xffffff));
         scene.add(mesh);
@@ -143,7 +143,7 @@ export class TrafficView {
       const g = b.build(this.material)!.geometry;
       (part === 0 ? splitWhite(g) : [g, null]).forEach((geo, i) => {
         if (!geo) return;
-        const mesh = new THREE.InstancedMesh(geo, this.material, k.spec.cap + LIFT_CAP);
+        const mesh = new THREE.InstancedMesh(packGeometry(geo), this.material, k.spec.cap + LIFT_CAP);
         mesh.count = 0; mesh.frustumCulled = false; mesh.visible = false;
         for (let j = 0; j < k.spec.cap + LIFT_CAP; j++) mesh.setColorAt(j, this.col.set(0xffffff));
         this.scene.add(mesh); meshes.push({ mesh, part, tint: i === 1 });

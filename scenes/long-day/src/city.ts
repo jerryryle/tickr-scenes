@@ -9,7 +9,7 @@
 // choice is hashed from the seed and the block, so a block is identical whenever it is rebuilt.
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32, irange, pick, range } from "./rng.ts";
-import { Batch, BATCH, quadGeometry } from "./geom.ts";
+import { Batch, BATCH, packSteps, quadGeometry } from "./geom.ts";
 import { frameApply, frameY, PLACED, toTile } from "./placed.ts";
 import { FIELD_STEEP, FIELD_TOP } from "./ground.ts";
 import { CW } from "./biomes.ts";
@@ -1187,9 +1187,9 @@ function setAside(plan: CityPlan, cx: number, cz: number): () => void {
 }
 
 // A generator (see ChunkStreamer): the doors in one stage, the tile's parts in the next ones
-// (tileParts), its meshes in another, and the pop-up city's cards a pass at a time after them
-// (popupCards). (The parts work through module state, which each pause sets aside and puts back, and
-// the meshes' stage takes from DC all the rest needs. Sign and plate slots are taken as the parts are
+// (tileParts), its meshes in another, their packing in the ones after it (packSteps), and the pop-up
+// city's cards a pass at a time after them (popupCards). (The parts work through module state, which
+// each pause sets aside and puts back, and the meshes' stage takes from DC all the rest needs. Sign and plate slots are taken as the parts are
 // drawn. A build dropped at a yield, ChunkStreamer.clear, hands them back: here until there is a
 // group, then through the group's onDispose. Lamp sites go in after the last yield: until then the
 // group has no place.)
@@ -1242,9 +1242,10 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     const group = new THREE.Group(), gr = plan.ground;
     // (A themed city's blocks and signs move, so it keeps its undersides.)
     const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
+    const toPack: THREE.BufferGeometry[] = [];
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
-      if (mesh) group.add(mesh);
+      if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }
       if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
     }
     // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
@@ -1278,16 +1279,18 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // plate slots stay held, so it comes back as it was.
     group.userData.onStash = () => { LAMP_SITES.delete(group); };
     group.userData.onRestore = () => { if (lampSites.length) LAMP_SITES.set(group, lampSites); };
-    if (stalls.length && fleet) { const f = fleet(stalls); if (f) group.add(f); }
+    if (stalls.length && fleet) { const f = fleet(stalls); if (f) { group.add(f); for (const m of f.children) toPack.push((m as THREE.Mesh).geometry); } }
     group.userData.district = district;
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
     if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
     if (!plan.style.theme) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
-    if (cards) {
-      dropped = true;
-      try { const g = yield* cards; if (g) cardsAt!.add(g); dropped = false; } finally { if (dropped) disposeTree(group); }
-    }
+    dropped = true;
+    try {
+      for (const g of toPack) { yield; yield* packSteps(g); }
+      if (cards) { const g = yield* cards; if (g) cardsAt!.add(g); }
+      dropped = false;
+    } finally { if (dropped) disposeTree(group); }
     if (lampSites.length) LAMP_SITES.set(group, lampSites);   // their light: applyLampLight
     return group;
   };

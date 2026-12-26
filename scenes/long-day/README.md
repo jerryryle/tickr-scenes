@@ -744,6 +744,9 @@ A chunk of a modern town is also built without the undersides that lie on its gr
 its large one are left out too (`dropInside` there).
 A drawer can mark what it has just drawn as fine (`Batch.fineFrom`), and a chunk more than 110 m away is
 drawn without those pieces.
+A finished chunk and the instanced traffic, horses and people are packed (`packSteps` in `src/geom.ts`): smaller
+normals and colours, and shared corners, so the GPU reads about half the bytes for the same picture. A chunk's
+packing pauses every few thousand vertices, so no one frame has all of it.
 `TrafficView.draw` leaves out the cars and vans behind the camera in the same way.
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street

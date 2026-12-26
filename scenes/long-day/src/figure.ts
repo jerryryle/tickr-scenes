@@ -4,7 +4,7 @@
 // A body's frame: +x forward (yaw as elsewhere: forward is (cos yaw, -sin yaw)), +z its right.
 import type { ThemeId } from "./styles.ts";
 import * as THREE from "three@0.187.0";
-import { Batch, markInstances } from "./geom.ts";
+import { Batch, markInstances, packGeometry } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
@@ -72,7 +72,7 @@ export class Figures {
   constructor(scene: THREE.Scene, material: THREE.Material, cap: number, glowCap = 0, big: { material: THREE.Material; cap: number } | null = null) {
     const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0xffffff);
     const geo = b.build(material)!.geometry;
-    this.mesh = new THREE.InstancedMesh(geo, material, cap);
+    this.mesh = new THREE.InstancedMesh(packGeometry(geo), material, cap);
     this.mesh.count = 0; this.mesh.frustumCulled = false;
     for (let i = 0; i < cap; i++) this.mesh.setColorAt(i, this.col.set(0xffffff));
     scene.add(this.mesh);

@@ -15,7 +15,7 @@
 // nose is moved on by `reach` in the Victorian city (truckspec.ts truckExtents), so every stop short of
 // something keeps the horses' noses clear of it.
 import * as THREE from "three@0.187.0";
-import { Batch } from "./geom.ts";
+import { Batch, packGeometry } from "./geom.ts";
 import { HORSE_PARTS, horseParts, poseHorse } from "./horse.ts";
 import type { HorseLook, HorseState } from "./horse.ts";
 import type { TeamLayout, TruckSpec } from "./truckspec.ts";
@@ -252,7 +252,7 @@ const TEAM_HORSE_GEO = new Map<HorseLook, THREE.BufferGeometry[]>();
 function horseGeometry(look: HorseLook) {
   let g = TEAM_HORSE_GEO.get(look);
   if (!g) {
-    g = horseParts(look).map((p) => { const b = new Batch(); p(b); const geo = b.build(new THREE.MeshBasicMaterial())!.geometry; geo.userData.shared = true; return geo; });
+    g = horseParts(look).map((p) => { const b = new Batch(); p(b); const geo = packGeometry(b.build(new THREE.MeshBasicMaterial())!.geometry); geo.userData.shared = true; return geo; });
     TEAM_HORSE_GEO.set(look, g);
   }
   return g;
