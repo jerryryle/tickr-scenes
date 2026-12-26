@@ -92,7 +92,9 @@ its vertices, and on its size on screen only once it is large.
 1. Indexed geometry with shared vertices costs about 0.63 ms per 100k triangles against 1.0 ms for
    the same triangles unindexed, because the GPU shades a shared vertex once.
 2. Vertex size counts. A 48-byte vertex (four float attributes) costs twice a 12-byte one, and a
-   20-byte vertex of half floats and bytes costs about 20% more than 12 bytes.
+   20-byte vertex of half floats and bytes costs about 20% more than 12 bytes. An attribute of three
+   half floats, or one whose stride is not a multiple of 4 bytes, is converted on the CPU at every
+   draw (section "Primitives").
 3. Off-screen and zero-area triangles still cost half a visible one: the GPU transforms them before
    it can drop them. Culling objects on the CPU is what removes their cost.
 4. Through three.js, triangles of 0.3 m cost 4.1 ms per 200k and triangles of 8 m cost 14.5 ms,
@@ -222,6 +224,25 @@ Each case draws 200k triangles (or their equivalent) into a 4x MSAA RGBA8 target
 | instanced: 1 triangle drawn 200k times | 2.08 |
 | lines (300k segments) | 1.23 |
 | points of 2 px | 3.06 |
+
+The driver converts a vertex attribute on the CPU when the GPU cannot read it. At every draw it reads
+the attribute back from the buffer, converts it and uploads the result, and it reads the index buffer
+to find which vertices the draw uses. Two kinds of attribute are converted.
+
+1. An attribute of three half floats is converted, because V3D's list of vertex formats
+   (`v3d_screen.c` in Mesa 26.2.7) has one, two and four half floats and not three. The 20-byte
+   vertices in the table use four and two.
+2. An attribute whose stride or offset is not a multiple of 4 bytes is converted too.
+
+The table times 40 indexed draws of 6,000 vertices and 9,000 indices each. It is the CPU time in
+Mesa's V3D driver with no GPU behind it, on a Mac. The cost on a board has not been measured.
+
+| Colour attribute | CPU ms a frame |
+| --- | --- |
+| three floats | 0.02 |
+| three half floats | 0.93 |
+| four half floats | 0.02 |
+| three normalized unsigned shorts, in a stride of 8 bytes | 0.02 |
 
 ### Fragments
 
