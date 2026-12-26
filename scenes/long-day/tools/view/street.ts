@@ -26,6 +26,8 @@ const VT_WALLS: Record<string, number[]> = {
   wood: [0xe9e2d0, 0x8fa9b5, 0xb7c2a0, 0x6d7f8c, 0xd8b98a, 0xc98f7a], shingle: [0x7c6650, 0x8a7a66], stucco: [0xeadfca, 0xe3c7a0, 0xd9d4c8, 0xc9a48c, 0xb9c7bd],
   brick: [0x8f4a3a, 0xa8674a, 0x7a4638, 0xb99a74], stone: [0xcfc6b2, 0xb8b0a0], concrete: [0xb5b2aa, 0x9d9c96], metal: [0x5b6670, 0x3f4549], glass: [0x6f8796, 0x55707e], tile: [0x2f6f6a, 0xd9cfae, 0x31456b],
 };
+// (Futura's own colours, with style=fair: its walls by the type's years, and an accent from each side of its Colour Wheel.)
+const VT_FAIR = { wall: [0xf8f6f0, 0xf4f1e8, 0xe6ecef], plaster: [0xe0705a, 0x3f8fa8, 0xe8b04a, 0x5a9a78, 0xc85a78, 0x4a6aa0, 0xe89a70], steel: [0xbfe0cc, 0xf2e4a4, 0xb8d4e6, 0xe8ecec], accent: [0xe0a92e, 0xf0785a, 0x4fbfc0, 0x3f7fb8] };
 const vtAt = (v: [number, number], k: number) => v[0] + (v[1] - v[0]) * k;
 const VT_X = 9;   // the frame's x at a = 0 (shapes.ts FRONT_NODE)
 export const SUBJECTS_STREET: Record<string, Subject> = {
@@ -43,6 +45,7 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
         const b: Building = { side: 0, a0: a, a1: a + w, n0: p.n0 ? Number(p.n0) : 0.4, d: vtAt(T.depth, h(2)), type, year: Math.round(vtAt(T.years, h(3))), floors: Math.round(vtAt(T.floors, h(4))), model: Math.floor(h(5) * 1000), mat,
           wall: ink[Math.floor(h(6) * ink.length)], trim: [0xf2efe6, 0xe0d8c4, 0x3a4048][Math.floor(h(7) * 3)], accent: [0x7a2b22, 0x23365e, 0x2e5a3a, 0xc08a2a][Math.floor(h(8) * 4)], roof: [0x55585c, 0x7a3b2e, 0x8b8a84][Math.floor(h(9) * 3)],
           door: a + w * (0.3 + 0.4 * h(10)), flank: corner ? flank : [flank[0] === "street" ? "gap" : flank[0], flank[1]], shop: T.shop === "always" ? 1 + i : T.shop === "may" ? num(p, "shop", 0) && num(p, "shop", 0) + i : 0, done: (p.done ?? "").split(",").filter(Boolean) };
+        if (p.style === "fair") { const of = b.year < 1946 ? VT_FAIR.plaster : b.year < 1958 && mat === "metal" ? VT_FAIR.steel : VT_FAIR.wall; b.wall = of[Math.floor(h(6) * of.length)]; b.trim = VT_FAIR.wall[0]; b.accent = VT_FAIR.accent[k % 4]; b.roof = 0xc8ccd0; }
         if (p.at) b.door = a + w * Number(p.at);
         if (p.entry) { const own = T.entries ?? []; b.entry = p.entry === "auto" ? own[(i + seed) % Math.max(1, own.length)]?.e : p.entry.split(":").map(Number); const E = entryOf(b); if (E) b.door = Math.max(a + E.half + 0.5, Math.min(a + w - E.half - 0.5, b.door)); if (!entryFits(b)) { ctx.sys.log(`bldgs: ${type} has no room for entry ${b.entry}`); b.entry = undefined; } }
         const m = s.mark(); T.draw(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
@@ -53,6 +56,7 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
       const root = new THREE.Group();
       g.span(VT_X - 30, 0, 14.4, VT_X + a + 30, CURB_H, 60, 0xa9a294); g.span(VT_X - 30, -0.1, -10, VT_X + a + 30, 0.01, 14.4, 0x3a3c40);
       for (const b of [g, s]) { const m = b.build(ctx.mats.facade()); if (m) root.add(m); }
+      if (p.style === "fair" && !p.night) { const l = new THREE.DirectionalLight(0xffffff, 2.2); l.position.set(-30, 45, -50); root.add(l, l.target); }   // (white walls need the sun on their fronts)
       const mid = VT_X + a / 2, back = Math.max(16, a * 0.62, high * 1.7);
       return { root, focus: new THREE.Vector3(mid, high / 2, 22), size: a / 2, ground: false, views: {
         front: { eye: [mid, 3 + high * 0.2, 18 - back], at: [mid, high * 0.42, 20], fov: 34 },

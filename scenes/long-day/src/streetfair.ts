@@ -55,7 +55,7 @@ export function ftHides(K: FtKit, x0: number, x1: number, z0: number, z1: number
 }
 export function ftEnd(K: FtKit, ink: EntryInk = {}) {
   const { b, s } = K; if (b.done.includes("flag")) ftHouseFlag(K);
-  const [ox, oz] = frontPt(b.side, b.a0, -9 + 9);
+  const [ox, oz] = frontPt(b.side, b.a0, 0);
   s.transformFrom(K.m, { ox, oz, rot: FRONT_NODE[b.side][2] * Math.PI / 2 });
   if (K.E) drawEntry(s, b, ink);
   else lookDoor(s, { side: b.side, a: b.door, n: b.n0, half: 0.8, h: 2.35, look: 4, frame: FR.steel, panel: b.accent } as KerbDoor, SB_G, DOOR_BACK);
