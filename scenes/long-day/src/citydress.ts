@@ -38,6 +38,7 @@ import { NOR_DRESS } from "./city-port/north-harbor-dress.ts";
 import { GRY_DRESS } from "./city-port/gray-haven-dress.ts";
 import { PUG_DRESS } from "./city-port/puget-point-dress.ts";
 import { RAI_DRESS } from "./city-port/rainier-bay-dress.ts";
+import { RVN_DRESS } from "./city-victorian/ravensgate-dress.ts";
 
 export interface CityDress {
   // A drawer for each of its own kinds (contents.ts DRAW).
@@ -121,5 +122,6 @@ export const CITY_DRESS: Record<string, CityDress> = {
   "port-gray-haven": GRY_DRESS,
   "port-puget-point": PUG_DRESS,
   "port-rainier-bay": RAI_DRESS,
+  "victorian-ravensgate": RVN_DRESS,
 };
 for (const d of Object.values(CITY_DRESS)) Object.assign(DRAW, d.draws);

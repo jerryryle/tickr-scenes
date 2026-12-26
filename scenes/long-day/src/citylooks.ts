@@ -32,6 +32,7 @@ import { NOR_FIELDS, NOR_LOOK } from "./city-port/north-harbor-look.ts";
 import { GRY_FIELDS, GRY_LOOK } from "./city-port/gray-haven-look.ts";
 import { PUG_FIELDS, PUG_LOOK } from "./city-port/puget-point-look.ts";
 import { RAI_FIELDS, RAI_LOOK } from "./city-port/rainier-bay-look.ts";
+import { RVN_FIELDS, RVN_LOOK } from "./city-victorian/ravensgate-look.ts";
 
 // `prefix` starts the name of each of the city's own recipe kinds, so two cities' never clash.
 export interface OwnCity { prefix: string; look: CityLook; fields: Record<string, string[]> }
@@ -65,6 +66,7 @@ export const OWN_CITIES: Record<string, OwnCity> = {
   "port-gray-haven": { prefix: "gry", look: GRY_LOOK, fields: GRY_FIELDS },
   "port-puget-point": { prefix: "pug", look: PUG_LOOK, fields: PUG_FIELDS },
   "port-rainier-bay": { prefix: "rai", look: RAI_LOOK, fields: RAI_FIELDS },
+  "victorian-ravensgate": { prefix: "rvn", look: RVN_LOOK, fields: RVN_FIELDS },
 };
 // Every city's own kinds (contents.ts FIELDS takes them in).
 export const OWN_FIELDS: Record<string, string[]> = Object.assign({}, ...Object.values(OWN_CITIES).map((c) => c.fields));
