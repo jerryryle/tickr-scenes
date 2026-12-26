@@ -22,8 +22,8 @@ export const RVN_INKS: Record<string, RvnInk> = {
   villa: rvnInks([...RVN_YELLOW, ...RVN_PALE, 0x9c5a40], [0xeee6d2]), modeldwelling: rvnInks(RVN_YELLOW, [0xa8483a, 0xe0d6bc]), mansionflats: rvnInks(RVN_RED, [0xeee4d0]),
   ginpalace: rvnInks([0x8f4e3a, 0xb89c66, 0xcfc3a8], [0xe6d9b8], RVN_SLATES, RVN_SHOPS), gothicchambers: rvnInks([0xb89c66, 0xac905c], [0xa0402f, 0xd9ceb4]), palazzobank: rvnInks(RVN_PALE, [0xddd4be]),
   coalexchange: rvnInks(RVN_PALE, [0xe0d8c4], [RVN_LEAD]), ironstore: rvnInks([0xd9d0bc, 0x3a4a44, 0x4a3436], [0xe8dfc8, 0xc8a45c], RVN_SLATES, RVN_SHOPS), terracottaclock: rvnInks([0xa8452f, 0x9c3c2c, 0xb35038], [0xc4684c, 0xd8b090]),
-  glassarcade: rvnInks([0xd3c8b0, 0x9c5a40], [0xe8dfc8], [RVN_LEAD], RVN_SHOPS), hoistwarehouse: rvnInks(RVN_SOOT, [0xb8a684, 0x8f4a38]), malthouse: rvnInks([...RVN_SOOT, 0x7d5444], [0xd8d0bc], [...RVN_TILES, ...RVN_SLATES]),
-  boardschool: rvnInks([0xac905c, 0x9c4030], [0xeee6d4], RVN_TILES), trainshed: rvnInks([0x9c5a40], [0xd8ccb0], [0x4b515a]),
+  glassarcade: rvnInks([0xd3c8b0, 0x9c5a40], [0xe8dfc8], [RVN_LEAD], RVN_SHOPS), hoistwarehouse: rvnInks(RVN_SOOT, [0xb8a684, 0x8a5040]), malthouse: rvnInks([...RVN_SOOT, 0x7d5444], [0xd8d0bc], [...RVN_TILES, ...RVN_SLATES]),
+  boardschool: rvnInks([0xac905c, 0x94483a], [0xeee6d4], RVN_TILES), trainshed: rvnInks([0x9c5a40], [0xd8ccb0], [0x4b515a]),
 };
 export const rvnInk = (type: string) => RVN_INKS[type];
 
