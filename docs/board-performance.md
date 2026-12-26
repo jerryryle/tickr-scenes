@@ -517,12 +517,23 @@ Long Day's building shader (`scenes/long-day/src/facade.ts`):
 | with them, reordered, in every town but Storybrook | 2,244 | 0 | 0 |
 | the same near Storybrook, with its paper finish | 2,582 | 5 | 6 |
 | near Storybrook, without the blinds and shop goods | 1,935 | 0 | 0 |
+| whole, with headlights skipped above their reach | 2,263 | 0 | 0 |
+| away from the truck, in every town but Storybrook | 1,699 | 0 | 0 |
+| away from the truck, near Storybrook | 1,395 | 0 | 0 |
 
 These are counts from the compiler, and what a spill costs in milliseconds has not been measured on a
 board. What brought the spills down was finishing one part of the pixel (its light, its tint) before
 starting the next, holding a colour as a number until it is mixed, and leaving a town's own effect
 out of the program elsewhere. A branch on a uniform is not enough, because the inputs of a branch that
 is never taken still hold registers.
+
+A `discard` costs a program the early depth test even when it never fires. Mesa's compiler turns the
+test off for any program that contains one, so every hidden pixel is shaded in full. Long Day's
+buildings can turn see-through in front of the truck, which takes a `discard`. The blocks out of
+reach of that, and of the truck's dome lights, are drawn with a second program without either
+(`pickBuildings` in `scenes/long-day/src/longday.ts`). Counted over 48 frames in each of seven
+towns, with the driver's rule modelled on a Mac, the building pixels shaded fell by 47–68%. What
+that saves in milliseconds has not been measured on a board.
 
 ### Uploads
 

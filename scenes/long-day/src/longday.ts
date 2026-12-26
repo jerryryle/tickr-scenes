@@ -11,11 +11,11 @@ import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
 import { ChunkCull, chunkSight } from "./chunkcull.ts";
 import { OCCLUSION } from "./occlusion.ts";
-import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
+import { applyCutaway, applyDriverSpot, cutReaches, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
 import { THEME_BUILDS } from "./themebuild.ts";
-import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
+import { applyLampGlow, applyLampLight, Atmosphere, domeReaches, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
@@ -182,14 +182,27 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   let holdNext: ThemeId | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
-  let buildingPaper: THREE.Material;   // (the buildings' material with the pop-up town's paper finish: setup)
+  let buildingFree: THREE.Material;    // (the buildings' material away from the truck: pickBuildings)
+  let buildingPaper: THREE.Material[];   // (the buildings' material with the pop-up town's paper finish, by the truck and away from it: setup)
   let roadCandy: THREE.Material;   // (the shared ground with the candy paving too: the country road's stretch by the whimsy city)
+  // Each city block's buildings in view take the material for this frame: whole where the cutaway, a spot or
+  // the truck's dome lights could reach them, else the one without those. That one never discards a pixel, so
+  // the board's GPU skips what is hidden behind it (cutaway.ts cutReaches).
+  const reachS = new THREE.Sphere();
+  const pickBuildings = () => {
+    for (const { obj } of streamer.chunks.values()) for (const m of obj.children as THREE.Mesh[]) {
+      if (!m.visible || (m.material !== mats.solid && m.material !== buildingFree)) continue;
+      m.updateWorldMatrix(true, false);   // (a chunk new this frame has not been placed yet)
+      reachS.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+      m.material = cutReaches(reachS) || domeReaches(reachS) ? mats.solid : buildingFree;
+    }
+  };
   // Stand-ins of what only a theme's land draws, for the programs its city needs: the grounds with
   // its paving (the country road's candy stretch among them), the buildings' paper finish and the
   // theme's samples (theme.ts).
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
-    ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? [buildingPaper] : []).map((m) => materialSpeck(m)),
-    ...(id === "popup" ? [materialSpeck(buildingPaper, "plain")] : []),   // (what the buildings' material draws in instances)
+    ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? buildingPaper : []).map((m) => materialSpeck(m)),
+    ...(id === "popup" ? [materialSpeck(buildingPaper[0], "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
@@ -864,14 +877,18 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       atmosphere.wall0 = o.wall0 + base * 1000;
       atmosphere.hourOf = (t) => journey.hourAt(base + t - holdBy);   // (less a sign's holds: render)
 
-      // (Made twice: the second has the pop-up town's paper finish always, a stand-in whose program is
-      // the one the first takes up as the town nears. readyItems, popup-craft.ts pcfReach)
-      const [facadeMat, facadePaper] = [0, 1].map(() => {
+      // (Made four times: whole, and without what only happens by the truck (pickBuildings), then each of those
+      // again with the pop-up town's paper finish always, a stand-in whose program is the one the first takes up
+      // as the town nears. readyItems, popup-craft.ts pcfReach)
+      const [facadeMat, facadeFree, ...facadePaper] = [0, 1, 2, 3].map((i) => {
         const m = makeFacadeMaterial();
         applyCutaway(m); applyDriverSpot(m); applyCraftPaper(m, PCF.on, true); applyLampLight(m); applyExactFog(m);
+        if (i % 2) m.defines = { CUT_FREE: "", DOME_FREE: "" };
         return m;
       });
-      PCF.gated = [facadeMat]; pcfGate(facadePaper, true); buildingPaper = facadePaper;
+      PCF.gated = [facadeMat, facadeFree]; for (const m of facadePaper) pcfGate(m, true);
+      buildingFree = facadeFree; buildingPaper = facadePaper;
+      for (const m of [facadeMat, facadeFree]) keepMaterialWarm(engine.scene, m);   // (either may first be wanted on any frame)
       applyCraftPaper(engine.mats.solid);   // (the pop-up town's street furniture, trees and docks are paper too, flat lit: city-popup/popup-craft.ts)
       for (const m of [engine.mats.solid, seaLife.surface]) applyLampLight(m);   // streetlights and headlights light the world (the sea and the harbour too: their material is the ground's clone, made before this)
       applyLampLight(engine.mats.ground);
@@ -943,7 +960,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         captureCanvasClass(ctx);
         // Canvases exist now: paint the facade atlas (the city's buildings have none until then;
         // a failure throws, every frame).
-        setFacadeAtlas(mats.solid, paintFacadeAtlas());
+        setFacadeAtlas([mats.solid, buildingFree], paintFacadeAtlas());
         kit.paintLiveries();
         // (What only comes into view later, sent and compiled now, at the start: geom.ts keepWarm.)
         kit.warm(engine.renderer, engine.scene);
@@ -1073,6 +1090,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       crew.firstPerson(engine.camera);
       engine.compileStep();
       chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN, journey.plan.ground.flat ? engine.fog.far : Infinity);
+      pickBuildings();
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)

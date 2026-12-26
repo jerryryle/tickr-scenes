@@ -28,8 +28,9 @@ export function pcfReach(pop: number) {
 // Gives a gated material its program with the finish, or the one without. (three.js keeps both, so
 // each compiles once.)
 export function pcfGate(m: THREE.Material, on: boolean) {
-  if (!!m.defines === on) return;
-  m.defines = on ? { PCF_PAPER: "" } : undefined; m.needsUpdate = true;
+  const { PCF_PAPER, ...others } = m.defines ?? {};
+  if ((PCF_PAPER !== undefined) === on) return;
+  m.defines = on ? { ...others, PCF_PAPER: "" } : others; m.needsUpdate = true;
 }
 // How much darker a dyed edge is than its face, as a factor on each sRGB channel.
 const PCF_EDGE = 0.66;
@@ -95,7 +96,7 @@ export function applyCraftPaper(m: THREE.Material, on: { value: number } = PCF.o
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
     sh.uniforms.uPcfOn = on;   // (in both of a gated material's programs, which share their uniforms)
-    if (gated && !m.defines) return;
+    if (gated && m.defines?.PCF_PAPER === undefined) return;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uPcfOn; varying vec3 vPcfP; varying vec3 vPcfN;")
       .replace("#include <project_vertex>", `vPcfP = position; vPcfN = normal;
 #if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )

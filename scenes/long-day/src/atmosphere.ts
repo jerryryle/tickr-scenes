@@ -117,9 +117,15 @@ export const HEAD_LIGHTS = { value: Array.from({ length: HEAD_N }, () => new THR
 export const HEAD_Y = { value: Array.from({ length: HEAD_N }, () => 0) };
 // Each vehicle's heading as its cosine and sine, worked out once a frame here instead of at every
 // pixel (updateHeadDirs, after HEAD_LIGHTS is set).
+const HEAD_TOP = { value: -1e9 };   // the height over which no vehicle's lights reach (HEAD_RISE)
+const HEAD_RISE = 2.6;   // m over a vehicle's road at which its headlights end
 const HEAD_DIR = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector2(1, 0)) };
 export function updateHeadDirs() {
-  for (let i = 0; i < HEAD_N; i++) { const V = HEAD_LIGHTS.value[i]; if (V.w > 0) HEAD_DIR.value[i].set(Math.cos(V.z), Math.sin(V.z)); }
+  HEAD_TOP.value = -1e9;
+  for (let i = 0; i < HEAD_N; i++) {
+    const V = HEAD_LIGHTS.value[i];
+    if (V.w > 0) { HEAD_DIR.value[i].set(Math.cos(V.z), Math.sin(V.z)); HEAD_TOP.value = Math.max(HEAD_TOP.value, HEAD_Y.value[i] + HEAD_RISE); }
+  }
 }
 // The truck's dome lights, cargo box and cab, seven a box (Truck.cargoLight, Truck.cabLight): the fifth's w is the
 // square of a radius round the box's centre that holds everything the box can light, the sixth
@@ -127,6 +133,13 @@ export function updateHeadDirs() {
 // is scaled along and up (a cartoon's squash and stretch). The seventh's z is how much nearer the
 // box's middle a face is tested (truck.ts CAB_DOME_OFF).
 export const INTERIOR_LIGHT = { value: Array.from({ length: 14 }, () => new THREE.Vector4()) };
+// Whether a dome light this frame could light anything inside world-space sphere S. A material drawn only
+// where none does can leave them out (defines DOME_FREE).
+export function domeReaches(S: THREE.Sphere): boolean {
+  const U = INTERIOR_LIGHT.value;
+  for (let b = 0; b < 14; b += 7) if (U[b + 1].w >= 0.5 && Math.hypot(S.center.x - U[b].x, S.center.y - U[b].y, S.center.z - U[b].z) < S.radius + Math.sqrt(U[b + 4].w)) return true;
+  return false;
+}
 const lampTmp = new THREE.Vector3();
 export function updateLampLights(at: THREE.Vector3) {
   const best: Lamp[] = [];
@@ -180,7 +193,7 @@ float headPatch(vec4 V, vec2 dir, float y) {
   if (dot(hd, hd) >= 72.25 * sz * sz) return 0.0;   // (past 8.5 sz, the oval's long radius)
   vec2 hl = vec2(hd.x * dir.x - hd.y * dir.y, hd.x * dir.y + hd.y * dir.x) / (vec2(8.5, 3.6) * sz);
   float dy = vLampWP.y - y;
-  return V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, 2.6, dy)) * smoothstep(-2.5, -1.5, dy)
+  return V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, ${HEAD_RISE.toFixed(1)}, dy)) * smoothstep(-2.5, -1.5, dy)
     * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy) * (1.0 - smoothstep(-0.05, 0.25, dot(vLampWN.xz, vec2(dir.x, -dir.y)))));
 }
 // Dome lights: anything inside the cargo box or the cab (Truck.cargoLight, Truck.cabLight).
@@ -213,13 +226,15 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
 const LAMP_BODY = `
     float lit = lampPools();
     float head = 0.0;
-    for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
+    if (vLampWP.y < uHeadTop) for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
     // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
     // underside and girders, seen from the street below. The road itself faces up.)
     head = min(head, 1.3) * smoothstep(-0.35, 0.05, vLampWN.y);
     // (The two boxes never overlap: a pixel is in one or the other or neither.)
     float dome = 0.0;
+#ifndef DOME_FREE
     for (int b = 0; b < 14; b += 7) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5], uInterior[b + 6]));
+#endif
     // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
     totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
 export function applyLampLight(mat: THREE.Material) {
@@ -228,7 +243,7 @@ export function applyLampLight(mat: THREE.Material) {
     prev(shader, renderer);
     shader.uniforms.uLampLightOn = LAMPS_ON;
     shader.uniforms.uLampMap = LAMP_MAP; shader.uniforms.uLampMapBox = LAMP_MAP_BOX; shader.uniforms.uLampMapY = LAMP_MAP_Y;
-    shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR;
+    shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR; shader.uniforms.uHeadTop = HEAD_TOP;
     shader.uniforms.uInterior = INTERIOR_LIGHT;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vLampWP;\nvarying vec3 vLampWN;")
@@ -249,6 +264,7 @@ uniform vec4 uLampMapBox;
 uniform vec2 uLampMapY;
 uniform vec4 uHeadLights[${HEAD_N}];
 uniform float uHeadY[${HEAD_N}];
+uniform float uHeadTop;
 uniform vec2 uHeadDir[${HEAD_N}];
 uniform vec4 uInterior[14];
 ${LAMP_GLSL}`)
@@ -257,7 +273,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v18`;
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v19`;
   mat.needsUpdate = true;
 }
 

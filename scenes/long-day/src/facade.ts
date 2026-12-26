@@ -261,11 +261,13 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   return mat;
 }
 
-// Give a facade material the atlas facadeart.ts painted.
-export function setFacadeAtlas(mat: THREE.Material, atlas: { colour: CanvasImageSource; mask: CanvasImageSource }) {
-  const u = mat.userData.facade;
-  u.uFacade.value?.dispose(); u.uMask.value?.dispose();
-  u.uFacade.value = atlasTexture(atlas.colour); u.uMask.value = atlasTexture(atlas.mask);
+// Give facade materials the atlas facadeart.ts painted, one copy of it for all of them.
+export function setFacadeAtlas(mats: THREE.Material[], atlas: { colour: CanvasImageSource; mask: CanvasImageSource }) {
+  const colour = atlasTexture(atlas.colour), mask = atlasTexture(atlas.mask);
+  for (const { userData: { facade: u } } of mats) {
+    u.uFacade.value?.dispose(); u.uMask.value?.dispose();
+    u.uFacade.value = colour; u.uMask.value = mask;
+  }
 }
 
 // Which variant of each kind a building gets (the same on all its sides and storeys): a hash of
