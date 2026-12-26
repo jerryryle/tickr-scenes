@@ -225,7 +225,7 @@ const fttRoomstack: BuildingDrawer = (b, _g, s, rnd) => {
     if (rank) ftPane(K, x - w * 0.3, z1, x + w * 0.3, z1, y + 0.9, y + 2.4, FT_PANE, 0.03, lit + 1);
     for (const e of [-1, 1]) if (!has(c + e, rank, f)) { const X = e < 0 ? x0 : x1, a = (z0 + z1) / 2; ftPane(K, X, a + e * 1.1, X, a - e * 1.1, y + 0.9, y + 2.4, FT_PANE, 0.03, lit + 2); }
     if (roof && f < F) {   // (its roof is the next one's terrace)
-      if (rank === 0 || Mi(k + 6, 3) === 0) s.boxFaces(55, x, t + 0.42, z0 + 0.08, w, 0.84, 0.16, FR.offWhite);
+      if (rank === 0 || Mi(k + 6, 3) === 0) s.boxFaces(55, x, t + 0.42, z0 + 0.11, w, 0.84, 0.16, FR.offWhite);
       if (rank === 0 && Mi(k + 8, 5) < 3) { fttPlant(K, x + w * (M(k + 9) - 0.5) * 0.7, t + 0.35, z0 + 0.75, 0.62, k); if (Mi(k + 10, 2)) fttPlant(K, x + w * (M(k + 11) - 0.5) * 0.7, t + 0.35, z0 + 0.9, 0.45, k + 1); }
     }
   }

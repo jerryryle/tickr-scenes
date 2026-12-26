@@ -35,8 +35,8 @@ the sun and towers with wind wheels in their middles. The fair has never formall
 | Period | What it left | Buildings standing | Tallest |
 |---|---|---|---|
 | 1908 to 1935 | It left the ash. | None | None |
-| 1936 to 1945 | It left the pavilions of the Circle of Nations. | 35 | 3 storeys |
-| 1946 to 1957 | It left steel houses, mast houses and domes. | 303 | 2 storeys |
+| 1936 to 1945 | It left the pavilions of the Circle of Nations. | 31 | 3 storeys |
+| 1946 to 1957 | It left steel houses, mast houses and domes. | 301 | 2 storeys |
 | 1958 to 1966 | It left the fairground, the slabs, the saucers and the monorail. | 924 | 10 storeys |
 | 1967 to 1979 | It left stacked flats, plug-in towers and tents. | 487 | 12 storeys |
 | 1980 on | It left garden domes, sun sails and wind towers. | 553 | 11 storeys |

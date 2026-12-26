@@ -93,7 +93,7 @@ const fthSteel: BuildingDrawer = (b, _g, s, rnd) => {
   ftWalls(K, ftRect(x0, x1, n0 + (porch ? 2 : 0.02), z1), y0, y, c); fthSquares(K, f0, f1, y0, y, n0, c);
   if (porch) {
     const e = left ? f0 : f1, q = left ? x0 : x1, k = left ? 1 : -1;
-    ftBox(K, x0 + (left ? 0.02 : 0), x1 - (left ? 0 : 0.02), n0 + 0.02, n0 + 2.1, y - 0.06, y - 0.02, shade(white, 0.85), true);
+    ftBox(K, x0 + 0.02, x1 - 0.02, n0 + 0.02, n0 + 2.1, y - 0.06, y - 0.02, shade(white, 0.85), true);
     s.wall(left ? e : e, left ? n0 : n0 + 2.1, e, left ? n0 + 2.1 : n0, y0, y, c, -1, 0, 0, 0, 0); s.wall(left ? x1 : x0, left ? n0 + 2.1 : n0, left ? x1 : x0, left ? n0 : n0 + 2.1, y0, y, c, -1, 0, 0, 0, 0);
     // (Its post is a zigzag of white steel between two rods.)
     const p = q + k * 0.12; fthRod(K, [p, y0, n0 + 0.1], [p, y, n0 + 0.1], 0.07, white); fthRod(K, [p + k * 0.55, y0, n0 + 0.1], [p + k * 0.55, y, n0 + 0.1], 0.07, white);
@@ -267,7 +267,7 @@ function fthBay(K: FtKit, L: FthLine, a: number, c: number, z: number, col: numb
   const cuts = [a, ...L.map((q) => q[0]).filter((x) => x > a + 0.05 && x < c - 0.05), c], h = back ? 1 : -1, y0 = K.y0, beam = y0 + 2.55, top = (x: number) => fthAt(L, x) + 0.05;
   for (let i = 0; i + 1 < cuts.length; i++) { const [p, q] = [cuts[i], cuts[i + 1]], y = room ? beam + 0.16 : y0; fthQuad(K, [p, y, z], [q, y, z], [q, top(q), z], [p, top(p), z], [0, 0, h], room ? -room : col); }
   if (!room) return; const [p, q] = back ? [a, c] : [c, a]; ftPane(K, p, z, q, z, y0 + 0.12, beam, FTH_CLEAR, 0, room); ftBox(K, a, c, z - 0.06, z + 0.06, y0, y0 + 0.14, FR.white); ftBox(K, a, c, z - 0.07, z + 0.07, beam, beam + 0.18, FR.white);
-  const n = Math.max(1, Math.round((c - a) / 1.7)); for (let i = 0; i <= n; i++) { const x = fthClamp(a + (c - a) * i / n, a + 0.06, c - 0.06); ftBox(K, x - 0.06, x + 0.06, z - 0.09, z + 0.09, y0, top(x), FR.white); }
+  const n = Math.max(1, Math.round((c - a) / 1.7)); for (let i = 0; i <= n; i++) { const x = fthClamp(a + (c - a) * i / n, a + 0.045, c - 0.045); ftBox(K, x - 0.06, x + 0.06, z - 0.09, z + 0.09, y0, top(x), FR.white); }
 }
 // A low white house of glass under a roof that dips in the middle: evenly, to one side, in a curve like a gull's wings, twice, or as two sheets either side of a tall wall.
 const fthButterfly: BuildingDrawer = (b, _g, s, rnd) => {
