@@ -37,7 +37,7 @@ export function skPen(s: Batch, k: InkBatch, rot: number, y0: number): SkPen {
   return { s, k, L: [c * X - sn * Z, Y, sn * X + c * Z], y0 };
 }
 // How much a face with outward normal (nx, ny, nz) faces the light (-1 to 1).
-const skLit = (p: SkPen, nx: number, ny: number, nz: number) => nx * p.L[0] + ny * p.L[1] + nz * p.L[2];
+export const skLit = (p: SkPen, nx: number, ny: number, nz: number) => nx * p.L[0] + ny * p.L[1] + nz * p.L[2];
 
 // The four upright faces of a box from x0 to x1 and z0 to z1: each one's outward normal, and its
 // base as a corner and a side along the ground.
@@ -51,7 +51,7 @@ const SK_FACES = (x0: number, z0: number, x1: number, z1: number) => [
 // A paper skMass from (x0, y0, z0) to (x1, y1, z1): its edges inked, its faces turned from the light
 // hatched (the front, which carries the most detail, more lightly), and the ground in their shadow
 // hatched out to `shadow` metres at most. `front` false leaves the front's hatching off.
-function skMass(p: SkPen, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o: { over?: number; shadow?: number; front?: boolean } = {}) {
+export function skMass(p: SkPen, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o: { over?: number; shadow?: number; front?: boolean } = {}) {
   p.s.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, SK_PAPER);
   p.k.box(x0, y0, z0, x1, y1, z1, o.over ?? 0.2);
   const h = y1 - y0, sh = Math.min(o.shadow ?? 7, h * 0.6), sx = -p.L[0] / p.L[1], sz = -p.L[2] / p.L[1], sl = Math.hypot(sx, sz) || 1;
@@ -65,19 +65,19 @@ function skMass(p: SkPen, x0: number, y0: number, z0: number, x1: number, y1: nu
   }
 }
 // A rectangle drawn on a front (the plane z), its lower left corner at (x, y).
-function skFrame(p: SkPen, x: number, y: number, w: number, h: number, z: number, over = 0.06) {
+export function skFrame(p: SkPen, x: number, y: number, w: number, h: number, z: number, over = 0.06) {
   const k = p.k;
   k.seg(x, y, z, x + w, y, z, over); k.seg(x + w, y, z, x + w, y + h, z, over);
   k.seg(x + w, y + h, z, x, y + h, z, over); k.seg(x, y + h, z, x, y, z, over);
 }
 // A flat paper or ink skPanel on a front (the plane z), seen from -z.
-function skPanel(p: SkPen, x0: number, y0: number, x1: number, y1: number, z: number, color: number) {
+export function skPanel(p: SkPen, x0: number, y0: number, x1: number, y1: number, z: number, color: number) {
   p.s.box((x0 + x1) / 2, (y0 + y1) / 2, z - 0.01, x1 - x0, y1 - y0, 0.02, color);
 }
 // A skWindow on a front: its skFrame and sill; by `r`, dark (one in eight), with a glint, a cross of
 // glazing bars, or a drawn blind. `arch` rounds its head. Each that isn't dark lights after dark,
 // at a glow of its own (skLitPane).
-function skWindow(p: SkPen, cx: number, y: number, w: number, h: number, z: number, r: number, arch = false) {
+export function skWindow(p: SkPen, cx: number, y: number, w: number, h: number, z: number, r: number, arch = false) {
   const k = p.k, x = cx - w / 2;
   if (r < 0.12 && arch) r = 0.3;   // (an arched window is never dark: a dark one read as a door)
   if (r < 0.12) skPanel(p, x, y, x + w, y + h, z, SK_INK);
@@ -100,39 +100,39 @@ function skWindow(p: SkPen, cx: number, y: number, w: number, h: number, z: numb
 // on at is hashed from `r`, so the town's windows light one by one as the evening comes on; about
 // two in three are lit at full glow.
 const SK_LIT = [0xffc65a, 0xffb347, 0xffd47a];
-function skLitPane(p: SkPen, x: number, y: number, w: number, h: number, z: number, r: number) {
+export function skLitPane(p: SkPen, x: number, y: number, w: number, h: number, z: number, r: number) {
   const on = 0.1 + 1.3 * skHash(r * 91.7, x + y), i = 0.07;
   skGlow(p.s, on, true);
   p.s.box(x + w / 2, y + h / 2, z - 0.008, w - 2 * i, h - 2 * i, 0.006, SK_LIT[Math.floor(skHash(y, r) * 3)]);
   p.s.aux.set(0, 0, -1);
 }
-function skWindowRows(p: SkPen, x0: number, x1: number, y0: number, floors: number, floorH: number, z: number, rnd: SkRand, o: { w?: number; h?: number; pitch?: number; arch?: boolean } = {}) {
+export function skWindowRows(p: SkPen, x0: number, x1: number, y0: number, floors: number, floorH: number, z: number, rnd: SkRand, o: { w?: number; h?: number; pitch?: number; arch?: boolean } = {}) {
   const pitch = o.pitch ?? 2.4, n = Math.max(1, Math.floor((x1 - x0 - 0.4) / pitch)), w = o.w ?? 1.1, h = o.h ?? Math.min(1.75, floorH * 0.55);
   for (let f = 0; f < floors; f++) for (let i = 0; i < n; i++) skWindow(p, x0 + (i + 0.5) * (x1 - x0) / n, y0 + f * floorH + floorH * 0.3, w, h, z, rnd(), o.arch);
 }
 // A skCornice along a front from x0 to x1 at height y (the plane z): a band with dentils under it.
-function skCornice(p: SkPen, x0: number, x1: number, y: number, z: number, dentils = true) {
+export function skCornice(p: SkPen, x0: number, x1: number, y: number, z: number, dentils = true) {
   const k = p.k;
   p.s.box((x0 + x1) / 2, y - 0.2, z - 0.15, x1 - x0 + 0.5, 0.4, 0.3, SK_PAPER);
   k.seg(x0 - 0.25, y, z - 0.3, x1 + 0.25, y, z - 0.3, 0.1); k.seg(x0 - 0.25, y - 0.4, z - 0.3, x1 + 0.25, y - 0.4, z - 0.3, 0.1);
   if (dentils) for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.5) k.seg(x, y - 0.4, z - 0.31, x, y - 0.62, z - 0.31);
 }
 // A few clusters of brick ticks over a front's wall from x0 to x1, y0 to y1 (the plane z).
-function skBricks(p: SkPen, x0: number, x1: number, y0: number, y1: number, z: number, rnd: SkRand, n = 3) {
+export function skBricks(p: SkPen, x0: number, x1: number, y0: number, y1: number, z: number, rnd: SkRand, n = 3) {
   for (let b = 0; b < n; b++) {
     const bx = x0 + 0.3 + rnd() * Math.max(0.1, x1 - x0 - 1.4), by = y0 + 0.3 + rnd() * Math.max(0.1, y1 - y0 - 0.9);
     for (let r = 0; r < 3; r++) { const ox = (r % 2) * 0.2; p.k.seg(bx + ox, by + r * 0.16, z, bx + ox + 0.3, by + r * 0.16, z); if (rnd() < 0.7) p.k.seg(bx + ox + 0.42, by + r * 0.16, z, bx + ox + 0.72, by + r * 0.16, z); }
   }
 }
 // A dark skDoorway in a front (the plane z), its middle at x, with its lintel.
-function skDoorway(p: SkPen, x: number, z: number, w = 1.1, h = 2.3) {
+export function skDoorway(p: SkPen, x: number, z: number, w = 1.1, h = 2.3) {
   const y0 = p.y0;
   skPanel(p, x - w / 2, y0, x + w / 2, y0 + h, z, SK_INK);
   p.k.seg(x - w / 2 - 0.15, y0 + h + 0.12, z - 0.05, x + w / 2 + 0.15, y0 + h + 0.12, z - 0.05, 0.05);
 }
 // A striped skAwning over a front from x0 to x1 (the plane z), its top at y, reaching `out` into the
 // street, its valance scalloped; the wall under it hatched in its shade.
-function skAwning(p: SkPen, x0: number, x1: number, y: number, z: number, out = 1.5) {
+export function skAwning(p: SkPen, x0: number, x1: number, y: number, z: number, out = 1.5) {
   const k = p.k, s = p.s, by = y - 0.5, az = z - out, vy = by - 0.28;
   s.tri(x0, y, z, x1, y, z, x1, by, az, SK_PAPER, [0, 0.95, -0.3]); s.tri(x0, y, z, x1, by, az, x0, by, az, SK_PAPER, [0, 0.95, -0.3]);
   s.box((x0 + x1) / 2, by - 0.14, az, x1 - x0, 0.28, 0.03, SK_PAPER);
@@ -154,7 +154,7 @@ export function skWaterTower(p: SkPen, x: number, roof: number, z: number) {
   for (const a of [-0.5, 0.1, 0.6]) k.seg(x + Math.sin(a) * r, y0, z - Math.cos(a) * r, x + Math.sin(a) * r, y1, z - Math.cos(a) * r);
 }
 // A skChimney skStack on a roof at (x, roof, z): its band near the top, its pots solid ink.
-function skChimney(p: SkPen, x: number, roof: number, z: number, h = 1.4) {
+export function skChimney(p: SkPen, x: number, roof: number, z: number, h = 1.4) {
   skMass(p, x - 0.35, roof - 0.3, z - 0.25, x + 0.35, roof + h, z + 0.25, { over: 0.08, shadow: 0 });
   p.k.seg(x - 0.45, roof + h - 0.15, z - 0.31, x + 0.45, roof + h - 0.15, z - 0.31, 0.04);
   for (const dx of [-0.15, 0.15]) p.s.cyl(x + dx, roof + h + 0.18, z, 0.09, 0.36, SK_INK, 6);
@@ -162,7 +162,7 @@ function skChimney(p: SkPen, x: number, roof: number, z: number, h = 1.4) {
 // A gable roof over x0..x1, z0..z1 from height y: its ridge along x, the gable ends' triangles, its
 // eaves overhanging `ov`; a slope turned from the light hatched, rows of tile ticks on the other,
 // the gable ends turned from it hatched. Its ridge's height.
-function skGableRoof(p: SkPen, x0: number, x1: number, z0: number, z1: number, y: number, pitch = 0.36, ov = 0.35) {
+export function skGableRoof(p: SkPen, x0: number, x1: number, z0: number, z1: number, y: number, pitch = 0.36, ov = 0.35) {
   const s = p.s, k = p.k, zm = (z0 + z1) / 2, rh = (z1 - z0 + 2 * ov) * pitch, top = y + rh, ex0 = x0 - ov, ex1 = x1 + ov, ez0 = z0 - ov, ez1 = z1 + ov;
   s.prism((x0 + x1) / 2, y + rh / 2, zm, ex1 - ex0, rh, ez1 - ez0, SK_PAPER, 0);
   k.seg(ex0, top, zm, ex1, top, zm, 0.25);
@@ -180,14 +180,14 @@ function skGableRoof(p: SkPen, x0: number, x1: number, z0: number, z1: number, y
   return top;
 }
 // A low picket fence along x from x0 to x1 at z.
-function skPicketFence(p: SkPen, x0: number, x1: number, z: number) {
+export function skPicketFence(p: SkPen, x0: number, x1: number, z: number) {
   const y = p.y0, k = p.k;
   if (x1 - x0 < 0.4) return;
   k.seg(x0, y + 0.55, z, x1, y + 0.55, z, 0.05); k.seg(x0, y + 0.25, z, x1, y + 0.25, z, 0.05);
   for (let x = x0 + 0.1; x < x1; x += 0.22) k.poly([[x - 0.04, y, z], [x - 0.04, y + 0.8, z], [x, y + 0.9, z], [x + 0.04, y + 0.8, z], [x + 0.04, y, z]]);
 }
 // Steps up to a door from the pavement at (x, z0), `n` treads, `w` wide.
-function skStoop(p: SkPen, x: number, z0: number, n: number, w = 1.6) {
+export function skStoop(p: SkPen, x: number, z0: number, n: number, w = 1.6) {
   for (let i = 0; i < n; i++) {
     const y = p.y0 + 0.18 * (n - i), za = z0 + 0.32 * i;
     p.s.box(x, p.y0 + 0.09 * (n - i), za + 0.16 * (n - i), w, 0.18 * (n - i), 0.32 * (n - i), SK_PAPER);
@@ -316,7 +316,7 @@ function skWorksLot(p: SkPen, b: SkRect, rnd: SkRand, door: SkDoor) {
 }
 // A skSawtooth roof over x0..x1, z0..z1 from height y: teeth along x, their steep glazed faces
 // toward the back, drawn as rows of panes.
-function skSawtooth(p: SkPen, x0: number, x1: number, z0: number, z1: number, y: number) {
+export function skSawtooth(p: SkPen, x0: number, x1: number, z0: number, z1: number, y: number) {
   const n = Math.max(1, Math.round((z1 - z0) / 5)), d = (z1 - z0) / n, h = 1.8;
   for (let i = 0; i < n; i++) {
     const za = z0 + i * d, zb = za + d;
@@ -328,7 +328,7 @@ function skSawtooth(p: SkPen, x0: number, x1: number, z0: number, z1: number, y:
   }
 }
 // A round skChimney skStack from a roof at (x, roof, z), `h` tall, banded near its top, its cap ink.
-function skStack(p: SkPen, x: number, roof: number, z: number, h: number) {
+export function skStack(p: SkPen, x: number, roof: number, z: number, h: number) {
   p.s.cyl(x, roof + h / 2, z, 0.55, h, SK_PAPER, 10);
   p.k.seg(x - 0.55, roof, z, x - 0.45, roof + h, z, 0.1); p.k.seg(x + 0.55, roof, z, x + 0.45, roof + h, z, 0.1);
   for (const y of [roof + h - 0.3, roof + h - 0.7]) skRing(p, x, y, z, 0.47);
@@ -356,7 +356,7 @@ function skShop(p: SkPen, b: SkRect, fac: string, rnd: SkRand, door: SkDoor) {
   if (fac === "skBarber") skBarberPole(p, b.x0 + 0.35, fz - 0.15);
 }
 // A barber's pole beside the door: a striped cylinder.
-function skBarberPole(p: SkPen, x: number, z: number) {
+export function skBarberPole(p: SkPen, x: number, z: number) {
   const y = p.y0 + 2.0;
   p.s.cyl(x, y + 0.45, z - 0.15, 0.1, 0.9, SK_PAPER, 8);
   for (let i = 0; i < 5; i++) p.k.seg(x - 0.1, y + 0.1 + i * 0.16, z - 0.25, x + 0.1, y + 0.22 + i * 0.16, z - 0.25);
