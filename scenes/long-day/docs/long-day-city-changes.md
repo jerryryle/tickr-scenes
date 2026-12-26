@@ -348,3 +348,53 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    the line would need `high` in `tools/streettowns.ts` to be given a lot's place.
 2. **The slipway.** The history begins with boats drawn up on a beach, and the quarter shows its houses and shops alone. A
    slip with a pilot boat on it would need a recipe of its own.
+
+## The five special cities
+
+Ravensgate, Futura, Inkwell, Storybrook and Fizzlebury have histories, and their streets do not follow them yet. Each page's table of
+buildings is the list of types to draw. A map change below can be turned down without losing the rest of that city's history.
+
+### Ravensgate
+
+1. **The buildings.** The terraces, villas, chambers, banks, stores and pubs of today stay as the types of 1845 to 1901. The timber
+   fronts, the wynds' brick houses, the Esplanade's one long front, the stucco, the model dwellings and the mansion flats are new.
+2. **Map: the Shambles' lanes.** The quarter is one block of about 110 by 300 m, east of the street Shambles. Narrow lanes would cut it
+   into small ones, with the market cross in the middle.
+3. **Map: a station.** An iron train shed would take one wharf block on Moor Lane.
+
+### Futura
+
+1. **The buildings.** The white slabs, saucer towers, pylons, pedestal and butterfly houses and vaulted works of today stay as the types
+   of 1955 to 1975. The other periods are new.
+2. **The Colour Wheel.** Trim colours are spread evenly over the town today. They would deepen with distance from the fairground.
+3. **Map: a larger Circle of Nations.** Its roundabout is about 60 m across. A circus as large as Inkwell's Union Circle would give its
+   pavilions room to stand round it.
+
+### Inkwell
+
+1. **The buildings.** Today's terraces, cottages, shops, works and downtown blocks stay as the types of 1861 to 1892. The black houses,
+   the comic towers, the clear-line houses and the open frames are new.
+2. **Black walls.** The Block Yard needs walls filled with ink and lines drawn in paper. The drawing pass has to be tried on them by day
+   and by night before the rest of the quarter is built.
+3. **Map: the seams.** Diagonal Street, Pennsylvania Avenue and Bay Avenue would be lengthened, so that each reads as one line across
+   the town.
+4. **Map: street names.** The streets have stock names, such as 5th St and Laurel Ave. They would take names from the history, and its
+   history page would be changed to match.
+
+### Storybrook
+
+1. **The buildings.** Today's crooked houses, corner shops and centre pieces stay as the types of 1914 to 2010. The printed houses, the
+   moving shopfronts, the castles, the concertina flats and the tissue towers are new, and each needs a fold that
+   `test/popupclip.ts` accepts.
+2. **Map: the brook.** The town has no water. A brook of blue paper would run down the east side past the box works.
+3. **Map: street names.** The streets have stock names here too.
+
+### Fizzlebury
+
+1. **The buildings.** Today's towers, pod houses, bell-roofed shops and barrel-roofed works stay, as the plainest buildings in the town.
+   Every type on the history page is a new drawing. Each is bendy and top-heavy, with plain walls round one silly thing, as the page's
+   habits of shape ask.
+2. **The Flummox.** It would be a second landmark, asleep in the Kite Meadow beside Crumpet Street, near the knitting works. Its side would
+   rise and fall as it breathes, and its blanket would run back to the works.
+3. **Map: the meadow.** The Kite Meadow is one block about 60 m across. It would be joined to a block or two beside it to hold a sleeping hill.
+4. **Map: the Queue.** The blocks along Crumpet Street from the west gate would be lotted for carts, in a line that faces the meadow.
