@@ -40,7 +40,7 @@ export const FAIR_BUILD: ThemeBuild = {
   tree(s, x, y, z, h, r, _kind, color) {
     // (In a white tub, as the concept's street trees stand.)
     pavementObstacle(x, z, 0.65, PK.tree);
-    s.cyl(x, y + 0.3, z, 0.6, 0.6, FR.white, 10);
+    s.tubeSeg(x, y + 0.3, z, 0.6, 0.6, FR.white, 10); s.lathe("frTubTop", [[1, 0], [0, 0]], x, y + 0.6, z, 0.6, 1, FR.white, 10);   // (with no underside)
     if (BARE.includes(color)) tree(s, x, y, z, h, r, color);
     else frTree(s, x, y, z, h, r, color);
   },

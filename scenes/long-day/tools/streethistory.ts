@@ -237,7 +237,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   // Trees in what the buildings leave open in the middle.
   function freeYard() {
     const xs = B.poly.map((p) => p[0]), zs = B.poly.map((p) => p[1]), [ox, oz] = [B.cx, B.cz].map((v) => Math.floor(v / BLOCK) * BLOCK), put: number[][] = [];
-    for (let i = 0; i < 90 && put.length < B.area / 420; i++) {
+    for (let i = 0; i < 90 && put.length < B.area / (T.shade ?? 420); i++) {
       const x = hyLerp(Math.min(...xs), Math.max(...xs), rnd()), z = hyLerp(Math.min(...zs), Math.max(...zs), rnd());
       if (!hyIn(B.poly, x, z) || hyEdge(B.poly, x, z) < 4 || quads.some((q) => hyIn(q, x, z) || hyEdge(q, x, z) < 2.3) || put.some((q) => Math.hypot(q[0] - x, q[1] - z) < 4.5)) continue;
       put.push([x, z]); out.push({ k: "tree", x: hyCm(x - ox), z: hyCm(z - oz), h: hyCm(hyLerp(5, 8, rnd())), r: hyCm(hyLerp(1.4, 2.1, rnd())), kind: 0, g: Math.floor(rnd() * plan.style.trees.greens.length) });

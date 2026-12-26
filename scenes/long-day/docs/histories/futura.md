@@ -32,14 +32,16 @@ heaps or hooked them on to a central shaft. Lighter still were roofs of fabric o
 free, and its residents held the company to it. The boom of 1984 to 2019 put gardens under glass, sails that follow
 the sun and towers with wind wheels in their middles. The fair has never formally closed, and a ticket is still valid.
 
-| Period | What it left |
-|---|---|
-| 1908 to 1935 | It left the ash. |
-| 1936 to 1945 | It left the pavilions of the Circle of Nations. |
-| 1946 to 1957 | It left steel houses, mast houses and domes. |
-| 1958 to 1966 | It left the fairground, the slabs, the saucers and the monorail. |
-| 1967 to 1979 | It left stacked flats, plug-in towers and tents. |
-| 1980 on | It left garden domes, sun sails and wind towers. |
+| Period | What it left | Buildings standing | Tallest |
+|---|---|---|---|
+| 1908 to 1935 | It left the ash. | None | None |
+| 1936 to 1945 | It left the pavilions of the Circle of Nations. | 35 | 3 storeys |
+| 1946 to 1957 | It left steel houses, mast houses and domes. | 303 | 2 storeys |
+| 1958 to 1966 | It left the fairground, the slabs, the saucers and the monorail. | 924 | 10 storeys |
+| 1967 to 1979 | It left stacked flats, plug-in towers and tents. | 487 | 12 storeys |
+| 1980 on | It left garden domes, sun sails and wind towers. | 553 | 11 storeys |
+
+The counts are of the buildings on the streets. The works of the industrial blocks and the fairground are not in them.
 
 ## Why Futura is zoned as it is
 

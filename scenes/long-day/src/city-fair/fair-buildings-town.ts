@@ -276,7 +276,7 @@ function frPavilion(s: Batch, b: FrRect, y0: number, rnd: FrRand, door: FrDoor) 
 // saucer shade over (hx, hz), whose underside glows after dark. It returns where its light is.
 export function frLamp(s: Batch, px: number, pz: number, hx: number, hz: number, y: number): [number, number, number] {
   const dx = hx - px, dz = hz - pz, L = Math.hypot(dx, dz) || 1, yaw = Math.atan2(-dz, dx);
-  s.cyl(px, y + 2.9, pz, 0.1, 5.8, FR.white, 6);
+  s.tubeSeg(px, y + 2.9, pz, 0.1, 5.8, FR.white, 6);
   // (The arm in two pieces, kinked as a boomerang is, rising to the shade.)
   const mx = px + dx * 0.45, mz = pz + dz * 0.45;
   s.boxR((px + mx) / 2, y + 6.0, (pz + mz) / 2, L * 0.45 + 0.1, 0.1, 0.16, FR.white, 0, yaw, 0.35);
@@ -291,7 +291,7 @@ const FR_BALL: readonly (readonly [number, number])[] = [[0, 0], [0.62, 0.1], [0
 const FR_TREE_H = 5.2, FR_TREE_R = 1.25;
 export function frTree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
   h = Math.min(h, FR_TREE_H); r = Math.min(r, FR_TREE_R);
-  s.cyl(x, y + h * 0.33, z, 0.12, h * 0.66, 0x8a6a4a, 6, 0, 0, x * 1.7 + z);
+  s.tubeSeg(x, y + h * 0.33, z, 0.12, h * 0.66, 0x8a6a4a, 6, 0, 0, x * 1.7 + z);   // (its ends are inside the crown and the tub)
   s.lathe("frBall", FR_BALL, x, y + h * 0.6, z, r * 0.95, r * 1.9, color, 10, x * 1.7 + z);
 }
 // frPlazaPiece draws the plaza's centrepiece at (x, y, z) in a fountain's place of radius R: a round

@@ -54,7 +54,7 @@ export const FUTURA_TOWN: Town = {
     concrete: [[2100, { walls: [0xf8f6f0, 0xf4f1e8, 0xeef0f0, 0xe6ecef], trims: [0xf8f6f0, 0xe6ecef] }]],
     glass: [[2100, { walls: [0xf4f6f4, 0xe6ecef, 0xdce8ea], trims: [0xf8f6f0] }]],
   },
-  circus: true, gardens: true, wide: true, forecourt: [0.4, 1.8],
+  circus: true, shade: 800, gardens: true, wide: true, forecourt: [0.4, 1.8],
   weigh: (type, B, side, stood, ring) => {
     if (ring) return type === "nationhall" ? 1 : 0;
     if (FN_SHOWN.includes(type)) return FN_SHOWN.some((t) => stood.has(t + side)) ? 0 : B.cx < FN_WEST ? 2 : 0.25;

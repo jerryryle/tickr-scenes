@@ -17,7 +17,8 @@ import { frontRect } from "./citykit.ts";
 import { shade } from "./colour.ts";
 import { WALLS } from "./contents.ts";
 import { DOOR_BACK, lookDoor, SHUTTER } from "./doors.ts";
-import { FACADE, FACADE_PALE_GLASS } from "./facadetiles.ts";
+import { BAY } from "./facade.ts";
+import { FACADE, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_PANES, FACADE_TILE } from "./facadetiles.ts";
 import { PLACED, solidMass, toTile } from "./placed.ts";
 import { FRONT_NODE, frontPt } from "./shapes.ts";
 import { SB_G, sbModel } from "./streetblocks.ts";
@@ -77,7 +78,20 @@ export function ftRound(x0: number, x1: number, z0: number, z1: number, r: reado
 }
 // Plain walls round an outline.
 export const ftWalls = (K: FtKit, p: FrPt[], y0: number, y1: number, c: number) => p.forEach(([ax, az], i) => { const [bx, bz] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, bz - az) > 0.01) K.s.wall(ax, az, bx, bz, y0, y1, c, -1, 0, 0, 0, 0); });
-export const ftRibbon = (K: FtKit, p: FrPt[], y0: number, y1: number, c: number, floors = 1, v = 0) => frWalls(K.s, p, y0, y1, c, FACADE.RIBBON, floors, v);   // white bands and blue glass
+// White bands and blue glass. On a strongly coloured wall each band and each strip of glass is a face of its own, read a little inside its part of the tile:
+// the tile's pixels at a window's edge are half white, which only a pale wall hides.
+export function ftRibbon(K: FtKit, p: FrPt[], y0: number, y1: number, c: number, floors = 1, v = 0) {
+  if (Math.max(c >> 16, (c >> 8) & 255, c & 255) - Math.min(c >> 16, (c >> 8) & 255, c & 255) < 60) { frWalls(K.s, p, y0, y1, c, FACADE.RIBBON, floors, v); return; }
+  const [, top, foot] = FACADE_PANES[FACADE.RIBBON]![v], g0 = 1 - foot / FACADE_TILE, g1 = 1 - top / FACADE_TILE, e = 9 / FACADE_TILE, h = (y1 - y0) / floors, id = FACADE.RIBBON + FACADE_KINDS * v + FACADE_PALE_GLASS;
+  let u = 0;
+  for (let i = 0; i < p.length; i++) {
+    const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], L = Math.hypot(bx - ax, bz - az) / BAY;
+    const part = (a: number, b: number, low: number, high: number) => K.s.wall(ax, az, bx, bz, y0 + a * h, y0 + b * h, c, id, u, L, a + low, b - a - low - high);
+    part(0, g0, 0, e);
+    for (let f = 0; f < floors; f++) { part(f + g0, f + g1, e, e); part(f + g1, f + 1 < floors ? f + 1 + g0 : floors, e, f + 1 < floors ? e : 0); }
+    u += L;
+  }
+}
 export const ftGlassWall = (K: FtKit, p: FrPt[], y0: number, y1: number, c = FR.offWhite, v = 0) => frWalls(K.s, p, y0, y1, c, FACADE.CURTAIN, 1, v);   // a storey of shop glass
 export const ftSlab = (K: FtKit, p: FrPt[], y0: number, y1: number, c: number) => frSlab(K.s, p, y0, y1, c);   // (a convex outline's edge and top)
 // The underside of a convex outline.

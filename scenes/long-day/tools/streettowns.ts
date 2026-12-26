@@ -81,6 +81,7 @@ export interface Town {
   rock?: true;                                   // whether its buildings are hung with signs and lanterns, and Red Rock's with pictures (tools/streetledges.ts)
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
   weigh?: (type: string, B: CBlock, side: number, stood: ReadonlySet<string>, ring: boolean) => number;   // what a type's weight is multiplied by on a side of a block, given the types that stand there (each as its name, and as its name and side) and whether the side faces a circus
+  shade?: number;   // the ground to a tree (m2) in what the buildings of a block that is not square leave open: 420 by default
   circus?: boolean;   // the sides that face a circus are built before the others, so that each has a front of its own
   finish?: (B: CBlock, built: Building[]) => void;   // a last change to a block's buildings, before they are written
 }
