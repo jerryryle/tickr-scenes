@@ -9,6 +9,7 @@
 import type { Batch } from "../geom.ts";
 import { PLACED, toTile } from "../placed.ts";
 import { BAY } from "../facade.ts";
+import { shade } from "../colour.ts";
 import { FACADE, FACADE_KINDS, FACADE_PALE_GLASS } from "../facadetiles.ts";
 
 export type FrRand = () => number;
@@ -25,7 +26,9 @@ export const FR = {
   white: 0xf8f6f0, offWhite: 0xe6ecef, aqua: 0x9fd8d6, teal: 0x6ec8c4, gold: 0xe0b450, coral: 0xf08a6e,
   glass: 0x6aa6c8, grey: 0xc8ccd0, steel: 0xd8dde2, lamp: 0xfff0c0, navy: 0x3f7fb8,
 };
-const FR_TRIMS = [FR.gold, FR.coral, FR.aqua, FR.teal];
+// The accents a lot's building picks from: its place's on the Colour Wheel, in three shades (frPaint).
+let frTrims: readonly number[] = [FR.gold];
+export const frPaint = (accent: number) => { frTrims = [accent, shade(accent, 0.94), shade(accent, 1.05)]; };
 // A storey's height in the fair town's slabs and towers.
 const FR_FLOOR = 3.4;
 
@@ -125,7 +128,7 @@ export function frLot(s: Batch, b: FrRect, y0: number, district: FrDistrict, hs:
 // A downtown lot: a slab with round ends along the street, its floors by downtown's height there;
 // on a lot deep and wide enough, now and then a round tower under a saucer crown.
 function frDowntown(s: Batch, b: FrRect, y0: number, hs: number, walls: readonly number[], towerScale: number, rnd: FrRand, door: FrDoor) {
-  const W = b.x1 - b.x0, D = Math.min(b.z1 - b.z0, 9), wall = frPick(rnd, walls), trim = frPick(rnd, FR_TRIMS), v = Math.floor(rnd() * 4);
+  const W = b.x1 - b.x0, D = Math.min(b.z1 - b.z0, 9), wall = frPick(rnd, walls), trim = frPick(rnd, frTrims), v = Math.floor(rnd() * 4);
   // (The slabs stay low, three to seven floors, so the round towers and pylons stand above them.)
   const floors = Math.max(3, Math.round((3 + hs * frRange(rnd, 1, 4)) * towerScale));
   const cx = (b.x0 + b.x1) / 2;
@@ -159,7 +162,7 @@ function frRound(s: Batch, x: number, z: number, r: number, y0: number, floors: 
 export function frTower(s: Batch, b: FrRect, y0: number, hs: number, walls: readonly number[], towerScale: number, rnd: FrRand) {
   const r = Math.min(5, (Math.min(b.x1 - b.x0, b.z1 - b.z0)) / 2 - 0.5);
   if (r < 3) return;
-  const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, trim = frPick(rnd, FR_TRIMS);
+  const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, trim = frPick(rnd, frTrims);
   if (rnd() < 0.5) { frPylon(s, x, z, y0, hs, trim, rnd); return; }
   const floors = Math.max(8, Math.round((8 + hs * frRange(rnd, 4, 12)) * towerScale));
   frRound(s, x, z, r, y0, floors, frPick(rnd, walls), trim, Math.floor(rnd() * 4));
@@ -181,7 +184,7 @@ function frPylon(s: Batch, x: number, z: number, y0: number, hs: number, trim: n
 // that reaches out over the pavement in a trim colour, with a folded plate or a starburst on top
 // now and then.
 function frShop(s: Batch, b: FrRect, y0: number, walls: readonly number[], rnd: FrRand, door: FrDoor) {
-  const W = b.x1 - b.x0, D = Math.min(b.z1 - b.z0, 12), z1 = b.z0 + D, wall = frPick(rnd, walls), trim = frPick(rnd, FR_TRIMS), v = Math.floor(rnd() * 4);
+  const W = b.x1 - b.x0, D = Math.min(b.z1 - b.z0, 12), z1 = b.z0 + D, wall = frPick(rnd, walls), trim = frPick(rnd, frTrims), v = Math.floor(rnd() * 4);
   const two = rnd() < 0.45, top = y0 + 4.2 + (two ? FR_FLOOR : 0);
   const box: FrPt[] = [[b.x0, z1], [b.x1, z1], [b.x1, b.z0], [b.x0, b.z0]];
   frFoot(box);
@@ -205,7 +208,7 @@ function frShop(s: Batch, b: FrRect, y0: number, walls: readonly number[], rnd: 
 // A house of tomorrow: two in five a plus of four round-ended wings on a pedestal, the rest a low
 // white house under a butterfly roof, set back behind its lawn.
 function frHouse(s: Batch, b: FrRect, y0: number, walls: readonly number[], rnd: FrRand, door: FrDoor) {
-  const set = frRange(rnd, 2.2, 3.2), W = b.x1 - b.x0 - 1.6, D = Math.min(b.z1 - b.z0 - set, 10), wall = frPick(rnd, walls), trim = frPick(rnd, FR_TRIMS);
+  const set = frRange(rnd, 2.2, 3.2), W = b.x1 - b.x0 - 1.6, D = Math.min(b.z1 - b.z0 - set, 10), wall = frPick(rnd, walls), trim = frPick(rnd, frTrims);
   if (W < 4 || D < 4) return;
   const cx = (b.x0 + b.x1) / 2, z0 = b.z0 + set, cz = z0 + D / 2;
   if (rnd() < 0.4 && W >= 7 && D >= 7) {
@@ -240,7 +243,7 @@ export function frWorks(s: Batch, b: FrRect, y0: number, floorH: number, wall: n
   if (W < 2 || D < 2) return;
   frFoot(box);
   frWalls(s, box, y0, y0 + floorH, wall, FACADE.INDUSTRIAL, 1);
-  s.box((b.x0 + b.x1) / 2, y0 + floorH - 0.3, b.z0 - 0.03, W, 0.6, 0.06, FR.teal);
+  s.box((b.x0 + b.x1) / 2, y0 + floorH - 0.3, b.z0 - 0.03, W, 0.6, 0.06, frTrims[0]);
   door?.(b.x0, b.x1, b.z0);
   // (The vaults stand side by side along the long way, each spanning the short way with its
   // springing on the walls. Their ends stand a centimetre inside the side walls, which hide their
@@ -262,7 +265,7 @@ function frPavilion(s: Batch, b: FrRect, y0: number, rnd: FrRand, door: FrDoor) 
   s.cyl(x, y0 + 0.15, z, r, 0.3, FR.offWhite, 16);
   frWalls(s, frCircle(x, z, r * 0.7), y0 + 0.3, y0 + 3, FR.aqua, FACADE.CURTAIN, 1);   // (curtain glass, as the pod house's lobby)
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; s.cyl(x + Math.cos(a) * (r - 0.3), y0 + 1.8, z + Math.sin(a) * (r - 0.3), 0.08, 3, FR.white, 6); }
-  s.cyl(x, y0 + 3.4, z, r, 0.25, frPick(rnd, FR_TRIMS), 16);
+  s.cyl(x, y0 + 3.4, z, r, 0.25, frPick(rnd, frTrims), 16);
   frDome(s, x, y0 + 3.5, z, r * 0.8, FR.white);
   frFinial(s, x, y0 + 3.5 + r * 0.8, z, 1.6);
   door(x - 1, x + 1, z - r * 0.7 * Math.cos(Math.PI / 14));   // (in the glass's front facet: frCircle)

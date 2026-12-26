@@ -83,12 +83,12 @@ interface HyLot { a0: number; a1: number; year: number; run: number }   // `run`
 interface HyFront { side: number; zone: HyZone; lo: number; hi: number; ends: [Flank, Flank]; depth: number; mid?: number }   // (`mid`: where a truck stopped there has its back, 25 on a square block)
 
 // What goes from a block that is not square with its old buildings. Its ground, its site and the city's own pieces stay.
-export const HY_CLEARED = ["bldg", "doorSpot", "lotBuilding", "garden", "housePath", "shed", "carPark", "planter", "tree", "conifer", "close", "closeHouse"];
+export const HY_CLEARED = ["bldg", "doorSpot", "lotBuilding", "frLot", "garden", "housePath", "shed", "carPark", "planter", "tree", "conifer", "close", "closeHouse"];
 // Whether recipe r goes from block B with its old buildings. On a sloped block of a hill town, whose file lists its lots, what stands off
 // the lots stays: the hill houses' paths, the trees and the car parks.
 export function hyClears(plan: CityPlan, B: CBlock, r: Recipe) {
   if (!HY_CLEARED.includes(r.k)) return false;
-  const lots = plan.fileLots(B.id); if (!lots || r.k === "bldg" || r.k === "doorSpot" || r.k === "lotBuilding") return true;
+  const lots = plan.fileLots(B.id); if (!lots || r.k === "bldg" || r.k === "doorSpot" || r.k === "lotBuilding" || r.k === "frLot") return true;
   const [ox, oz, rot] = r.at ?? [Math.floor(B.cx / BLOCK) * BLOCK, Math.floor(B.cz / BLOCK) * BLOCK, 0], q = r.rect as number[] | undefined, p = (r.pts as number[][] | undefined)?.[0] ?? (q ? [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2] : [(r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0]), [x, z] = frameApply({ ox, oz, rot }, p[0], p[1]);
   return lots.some((l) => { const [a, n] = plan.graph.toFace(lotFace(l), x, z); return a > l.a0 - 0.1 && a < l.a1 + 0.1 && n > -0.1 && n < l.depth + 0.1; });
 }
@@ -140,7 +140,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   const zoneOf = (side: number): HyZone => {
     if (district === "downtown") return T.through !== undefined && cross.includes(side) && core < 0.7 ? "backstreet" : "downtown";
     if (district === "commercial") return main.includes(side) || far < 2 ? "shops" : "backstreet";
-    return fac === "apartment" || far < (T.flats ?? 2.6) || (T.flats && share[side] > 0.5) ? "flats" : "houses";
+    return fac === "apartment" || fac === "frApartments" || far < (T.flats ?? 2.6) || (T.flats && share[side] > 0.5) ? "flats" : "houses";
   };
   // Whether the mills stood round it when it was built.
   const near = plan.graph.blocks.filter((q) => q.inCity && q !== B && Math.hypot(q.cx - B.cx, q.cz - B.cz) < 1.6 * BLOCK), industry = near.filter((q) => plan.district(q.kx, q.kz) === "industrial").length, works = industry >= near.length / 2;
@@ -187,7 +187,9 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       for (const g of given) { const on: number[] = []; for (let i = 1; i < pts.length; i++) for (let u = 0; u <= 1; u += 0.04) { const [a, n] = G.toFace(g.f, ox + hyLerp(pts[i - 1][0], pts[i][0], u), oz + hyLerp(pts[i - 1][1], pts[i][1], u)); if (a > g.a0 - 1.1 && a < g.a1 + 1.1 && n > 0 && n < g.deep) on.push(a); } if (on.length) (ways.get(g.f) ?? ways.set(g.f, []).get(g.f)!).push([Math.min(...on) - 1.1, Math.max(...on) + 1.1]); }
     }
     const levelNext = (f: number, k: 0 | 1) => plan.ground.levelFace(B.faces[(B.faces.indexOf(f) + (k ? 1 : N - 1)) % N]);
-    for (const list of [main, cross]) for (const side of list) {
+    // (The fronts on a circus before all the others, where the town asks for them.)
+    const circus = T.circus ? B.sides.flatMap((_, side) => (onRing(side) ? [side] : [])) : [];
+    for (const list of [circus, ...[main, cross].map((l) => l.filter((side) => !circus.includes(side)))]) for (const side of list) {
       const f = B.sides[side], L = G.faceLen(f), home = district === "residential", want = list === main ? (home ? tract.depth : 14.6) : home ? Math.min(11.5, tract.depth) : 13;
       let depth = want; const from = built.length;
       // (No deeper than half of the block there, which the front behind shares.)
@@ -230,6 +232,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       for (const b of built.slice(from)) quads.push(quadOf(b.side, b.a0, b.a1, b.n0, b.n0 + b.d));
     }
   }
+  function onRing(side: number) { return free && !!G.streets[B.sides[side] >> 1].ring; }
   function middle(side: number) { if (!free) return 25; const f = B.sides[side]; return (G.faceA0(f) + G.faceA1(f)) / 2 - 5; }
   // Trees in what the buildings leave open in the middle.
   function freeYard() {
@@ -250,6 +253,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       else if (b.entry?.[0] === ENTRY.side) entrance(b, true);
     }
     deliveries.forEach((b, side) => { if (b) b.door = hyCm(b.door + (T.ways?.[`${B.kx},${B.kz},${side}`] ?? 0)); });
+    T.finish?.(B, built);
     for (const b of built) out.push(free ? { k: "bldg", at: frameOf(b.side), ...b, side: 0 } : { k: "bldg", ...b });
     for (let side = 0; side < deliveries.length; side++) {
       const b = deliveries[side];
@@ -275,7 +279,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     let lots: HyLot[] = [], a = F.lo, run = 0;
     for (const k of w) { const a1 = a + k / sum * len; lots.push({ a0: a, a1, year: 0, run: 0 }); a = a1; }
     // The first buildings, a builder at a time. Shops and offices were always built one by one.
-    const start = Math.max(tract.year, burnt, houses ? 0 : quarter?.from ?? 0) + (houses ? 0 : 4);
+    const start = quarter?.first ?? Math.max(tract.year, burnt, houses ? 0 : quarter?.from ?? 0) + (houses ? 0 : 4);
     for (let i = 0; i < lots.length;) {
       const r = rnd() * (T.lone ?? 1), many = row ? lots.length : houses ? (r < 0.8 ? 1 : r < 0.94 ? 2 : r < 0.985 ? 3 : 4) : r < 0.93 ? 1 : 2;
       const year = Math.round(start + (row ? 6 : (houses ? 14 : 30) * rnd() * rnd() + (rnd() < 0.1 ? 10 + 25 * rnd() : 0)));   // (a few lots stand empty for years)
@@ -337,7 +341,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       if (HY_ONCE.includes(type) && (stood.has(T.often?.includes(type) ? type + F.side : type) || run)) continue;
       if (type === "church" && hash2(B.kx, B.kz, plan.seed, 842) > 0.35) continue;   // (a parish has several blocks)
       const fit = (T.trades?.[fac!] ?? hyFacType(fac)) === type && Math.abs((L.a0 + L.a1) / 2 - (F.mid ?? 25)) < 9 ? 12 : 1;
-      list.push([type, weight * fit]);
+      const k = weight * fit * (T.weigh?.(type, B, F.side, stood, onRing(F.side)) ?? 1); if (k > 0) list.push([type, k]);
     }
     if (!list.length) list = [[Object.keys(mix).find((t) => BUILDING_TYPES[t]) ?? Object.keys(BUILDING_TYPES)[0], 1]];
     let r = rnd() * list.reduce((s, l) => s + l[1], 0), type = list[0][0];

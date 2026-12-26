@@ -17,6 +17,9 @@ import { RAI_LAWNS } from "../src/city-port/rainier-bay-look.ts";
 import { FYP_MARKS, FYP_ROOM } from "../src/city-port/ferryport-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
+import type { CBlock } from "../src/citygraph.ts";
+import type { Building } from "../src/streetbuild.ts";
+import { FUTURA_TOWN } from "./streetfairtown.ts";
 
 export type HyZone = "houses" | "flats" | "shops" | "backstreet" | "downtown";
 export interface HyBoom { from: number; to: number; zones: Partial<Record<HyZone, number>>; join: Partial<Record<HyZone, number>> }   // the share of a zone's lots it rebuilds, and how likely such a project takes the next lot too
@@ -61,7 +64,7 @@ export interface Town {
   // A quarter whose own people built and altered it: where it is (metres), the types they put up (and on the streets of houses, `homes`, where those differ) and how many of its shop fronts'
   // and house fronts' lots are theirs, and its paint and masonry.
   quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
-    from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number; spare?: number; accents?: number[] };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, its own height limits, and, where it is protected, the share of each boom that still reaches it, and the colours of its doors and signs
+    from?: number; first?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number; spare?: number; accents?: number[] };   // the year its land was first built on, the same for its houses too and in place of its tract's, the widths its shops' and offices' lots were cut to, its own height limits, and, where it is protected, the share of each boom that still reaches it, and the colours of its doors and signs
   // The streets beside the works (blocks with at least this share of industry round them): the types that grew there, and their share of the lots.
   beside?: { near: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number } };
   // Doors moved along their front, in metres, from before a column of the elevated railway (test/doorways.ts finds them), by block and side.
@@ -77,8 +80,12 @@ export interface Town {
   neon?: true;                                   // whether its buildings are hung with Sun Mesa's neon words, bulbs, roof letters and pictures (tools/streetneon.ts)
   rock?: true;                                   // whether its buildings are hung with signs and lanterns, and Red Rock's with pictures (tools/streetledges.ts)
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
+  weigh?: (type: string, B: CBlock, side: number, stood: ReadonlySet<string>, ring: boolean) => number;   // what a type's weight is multiplied by on a side of a block, given the types that stand there (each as its name, and as its name and side) and whether the side faces a circus
+  circus?: boolean;   // the sides that face a circus are built before the others, so that each has a front of its own
+  finish?: (B: CBlock, built: Building[]) => void;   // a last change to a block's buildings, before they are written
 }
 export const TOWNS: Record<string, Town> = {
+  "fair-futura": FUTURA_TOWN,
   "coastal-fogcrest": {
     entries: true, founded: 1858, growth: 6.4, tract: 3.4, lots: [7.4, 11.8], least: 6.6,
     plots: { downtown: [12, 19], shops: [7.4, 15], backstreet: [13, 18] }, through: 0.1, widest: 40, slim: 0.4, flats: 1.4, masonry: 0.3,
@@ -1559,6 +1566,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   settlercabin: { set: [1.4, 3.2], floors: 1 }, mosscottage: { set: [1.4, 3.4], floors: 1 }, campcourt: { set: [1.6, 3.6], floors: 1 }, longcabin: { set: [1.6, 3.6], floors: 1 }, treehouse: { set: [1.4, 3.4], floors: 3 }, stiltcabin: { set: [1.4, 3.2], floors: 2 }, domecabin: { set: [1.6, 3.6], floors: 1 }, forestmodern: { set: [1.6, 3.8], floors: 1 }, sodroof: { set: [1.2, 3], floors: 2 },
   dockerhouse: { set: [0.8, 2.4], floors: 2 }, cranemanhouse: { set: [1, 2.8], floors: 2 }, tinhouse: { set: [1.2, 3], floors: 1 }, nissenhouse: { set: [1.4, 3.2], floors: 1 }, concretehouse: { set: [1.2, 3], floors: 2 }, stackhouse: { set: [1.2, 3], floors: 2 }, craneframe: { set: [1.2, 3], floors: 2 }, hangarhouse: { set: [1.4, 3.4], floors: 1 }, painthouse: { set: [1.2, 3], floors: 2 },
   pilotcottage: { set: [1, 2.6], floors: 1 }, slatehung: { set: [1, 2.6], floors: 2 }, captainbow: { set: [1.2, 3], floors: 2 }, ironverandah: { set: [1.4, 3.2], floors: 2 }, lookouthouse: { set: [1.2, 3], floors: 2 }, bungalowdeck: { set: [1.4, 3.2], floors: 1 }, steamerhouse: { set: [1.4, 3.2], floors: 2 }, slopeterrace: { set: [1.2, 3], floors: 2 }, sailhouse: { set: [1.2, 3], floors: 2 },
+  steelhouse: { set: [2.4, 4], floors: 1 }, masthouse: { set: [2.4, 4], floors: 1 }, trianglehome: { set: [2.4, 4], floors: 1 }, pedestalhouse: { set: [2.2, 3.6], floors: 1 }, fairbutterfly: { set: [2.4, 4], floors: 1 }, gardendome: { set: [2, 3.4], floors: 1 }, sunsailhouse: { set: [2.4, 4], floors: 1 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

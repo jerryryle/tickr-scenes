@@ -6,15 +6,17 @@ import type { District } from "../cityplan.ts";
 import { cm2, doorSpot, tree } from "../citykit.ts";
 import { pick, range } from "../rng.ts";
 import { DRAW, place } from "../contents.ts";
+import type { Recipe } from "../contents.ts";
 import { DC, pavementObstacle } from "../decor.ts";
 import { PK } from "../cityprobes.ts";
 import { CONTAINER_COLORS, CS } from "../palette.ts";
 import { CURB_H } from "../grid.ts";
 import { BARE } from "../climate.ts";
 import { BAY } from "../facade.ts";
+import { fairAccent } from "./fair-wheel.ts";
 import { FAIR_FURNITURE, frSignal } from "./fair-street.ts";
 import { fairParkCar } from "./fair-vehicles.ts";
-import { FR, frLamp, frLot, frPlazaPiece, frTower, frTree, frWorks } from "./fair-buildings-town.ts";
+import { FR, frLamp, frLot, frPaint, frPlazaPiece, frTower, frTree, frWorks } from "./fair-buildings-town.ts";
 
 // These are the street's colours, laid over palette.ts C while the fair town is built: pale grey
 // asphalt, cream paving and kerbs, white poles and warm lamps.
@@ -62,17 +64,18 @@ export const FAIR_BUILD: ThemeBuild = {
 const FR_CONTAINERS = [FR.coral, FR.aqua, FR.gold, FR.white, 0x4fb8c0, 0xf2b0bc];
 
 // ---- its recipes (contents.ts DRAW), which the shared builders place by name ----
+const frWheel = (R: Recipe) => frPaint(fairAccent(R.at?.[0] ?? 0, R.at?.[1] ?? 0));   // (the accents of the place it stands in)
 // A fair lot's building (frLot), on `rect` in its face's frame, by its district (a park's pavilion
 // where the district is "park"): fair-buildings-town.ts.
 DRAW.frLot = (R, _g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], d = R.district as District;
   const walls = d === "park" ? CS.walls.commercial : CS.walls[d as "downtown" | "commercial" | "residential" | "industrial"];
-  frLot(s, { x0, z0, x1, z1 }, CURB_H, d, R.hs as number, walls, CS.towerScale, rnd, frDoor(R.side as number));
+  frWheel(R); frLot(s, { x0, z0, x1, z1 }, CURB_H, d, R.hs as number, walls, CS.towerScale, rnd, frDoor(R.side as number));
 };
 // A fair block middle's buildings (buildInfill): a round tower downtown (frTower), a vaulted works
 // elsewhere (frWorks).
-DRAW.frTower = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; frTower(s, { x0, z0, x1, z1 }, CURB_H, R.hs as number, CS.walls.downtown, CS.towerScale, rnd); };
-DRAW.frWorks = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; frWorks(s, { x0, z0, x1, z1 }, CURB_H, R.floorH as number, R.wall as number, rnd); };
+DRAW.frTower = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; frWheel(R); frTower(s, { x0, z0, x1, z1 }, CURB_H, R.hs as number, CS.walls.downtown, CS.towerScale, rnd); };
+DRAW.frWorks = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; frWheel(R); frWorks(s, { x0, z0, x1, z1 }, CURB_H, R.floorH as number, R.wall as number, rnd); };
 // (A fair lot's front door, from x0 to x1 at depth n in its face's frame, recorded for kerbDoors: in
 // its middle bay.)
 const frDoor = (side: number) => (dx0: number, dx1: number, n: number) => {
