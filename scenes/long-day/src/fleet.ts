@@ -12,10 +12,11 @@ import { HORSE_COATS } from "./horse.ts";
 import type { TruckModel } from "./truckspec.ts";
 import type { ParkedLook } from "./styles.ts";
 import type { StallPose } from "./city.ts";
+import { coarseAt, coarseSteps, pickVertices } from "./geom.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 
-interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32Array[]; count: number }
+interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32Array[]; count: number; far?: Float32Array[] }   // (far: its coarse model's arrays, on a truck met in traffic)
 // (A stall's look is baked in quarters: fleet trucks between two looks take the nearest.)
 const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
 // CAB_WHITE is the Ryder truck's cab off-white (truck.ts TC.white), which a plain stall's `cab` repaints.
@@ -101,7 +102,13 @@ export class FleetBaker {
     const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.atomic = qLook(atomic); t.hitched = hitched; t.popupCard(popup ? 1 : 0);
     yield* t.shapeSteps();
     t.update(0);
-    return yield* this.flatten(t, plain);
+    const parts = yield* this.flatten(t, plain);
+    if (RYDER_TRAFFIC.includes(model) && !plain) for (const p of parts) {
+      const at = (n: string) => p.names.indexOf(n), { pos, keep } = yield* coarseSteps(p.arrays[at("position")], p.arrays[at("color")] ?? null);
+      p.far = p.names.map((n, i) => (n === "position" ? pos : pickVertices(p.arrays[i], n === "uv" ? 2 : 3, keep)));
+      yield;
+    }
+    return parts;
   }
 
   // Baking ahead: the templates a city or a road will want, queued as it comes (longday.ts), and baked
@@ -154,17 +161,28 @@ export class FleetBaker {
   // its team, whose horses are drawn live (userData.team: pose them from how far it has come).
   // (One whose template is not baked yet waits: null, its template first in line and baked for
   // WANTED_MS a frame (work), so a frame never bakes a whole one. In exact mode it is baked at once.)
+  // Its coarse model follows the whole one in each mesh's vertices, and the mesh draws one or the other by how far off
+  // it is (geom.ts coarseAt).
   vehicle(model: TruckModel, { toon, carriage, atomic, popup }: ParkedLook): THREE.Object3D | null {
     if (!this.ready(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup)) return null;
-    if (carriage <= 0) return this.build([{ model, x: 0, z: 0, h: 0, toon, atomic }], popup);
-    const parts = this.partsFor(model, toon, carriage, atomic, true, false);
+    const parts = this.partsFor(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup);
     const g = new THREE.Group();
     for (const part of parts) {
       const geo = new THREE.BufferGeometry();
-      part.names.forEach((n, ai) => geo.setAttribute(n, new THREE.BufferAttribute(part.arrays[ai].slice(), n === "uv" ? 2 : 3)));
+      part.names.forEach((n, ai) => {
+        const near = part.arrays[ai], far = part.far![ai], a = new Float32Array(near.length + far.length);
+        a.set(near); a.set(far, near.length);
+        geo.setAttribute(n, new THREE.BufferAttribute(a, n === "uv" ? 2 : 3));
+      });
       geo.computeBoundingSphere();
-      g.add(new THREE.Mesh(geo, part.material));
+      const mesh = new THREE.Mesh(geo, part.material), at = new THREE.Vector3();
+      mesh.onBeforeRender = (_r, _s, camera) => {
+        if (coarseAt(camera, at.setFromMatrixPosition(mesh.matrixWorld).distanceTo(camera.position))) geo.setDrawRange(part.count, Infinity);
+        else geo.setDrawRange(0, part.count);
+      };
+      g.add(mesh);
     }
+    if (carriage <= 0) return g;
     const L = teamLayout(SPECS[model]), team = new HorseTeam(this.kit.paintInstanced, HORSE_COATS[(model.length * 3) % HORSE_COATS.length], L.horses.length);
     g.add(...team.meshes);
     const base = new THREE.Matrix4(), sc = L.scale * carriage;

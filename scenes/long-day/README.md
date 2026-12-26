@@ -748,7 +748,9 @@ A finished chunk and the instanced traffic, horses and people are packed (`packS
 normals and colours, and shared corners, so the GPU reads about half the bytes for the same picture. A chunk's
 packing pauses every few thousand vertices, so no one frame has all of it.
 `TrafficView.draw` leaves out the vehicles behind the camera in the same way. A city's own vehicles
-(carriages, contraptions) are one draw a kind: the vertex shader poses their parts (`applyRigParts` in `src/trafficview.ts`).
+(carriages, contraptions) are one draw a kind, or two when some are far off: the vertex shader poses their parts (`applyRigParts` in `src/trafficview.ts`). A city's own vehicle or a Ryder truck in traffic is
+drawn by a coarse model once it is so far off that the coarse model's detail is under half a pixel (`coarseSteps`
+and `coarseAt` in `src/geom.ts`).
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame

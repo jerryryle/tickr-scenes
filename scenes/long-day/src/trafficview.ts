@@ -9,7 +9,7 @@ import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import type { WhimsyRig } from "./whimsyvehicles.ts";
-import { Batch, keepWarm, markInstances, packGeometry } from "./geom.ts";
+import { Batch, coarseAt, coarseSteps, keepWarm, markInstances, packGeometry, pickVertices } from "./geom.ts";
 import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import { VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
@@ -18,6 +18,7 @@ import type { ParkedLook } from "./styles.ts";
 import type { Pose } from "./route.ts";
 import type { LiftDraw, Traffic } from "./traffic.ts";
 import { FLAT } from "./ground.ts";
+import { drain } from "./slices.ts";
 import type { Ground } from "./ground.ts";
 
 const LIFT_CAP = 3;   // instances kept over each kind's cap for those the clowns carry (lifted)
@@ -34,8 +35,9 @@ const KIND_MODELS: Record<string, (b: Batch) => void> = {
 
 // A kind as drawn: its mesh, which a rig's kind gets the first time one is wanted (rigMeshOf). A rig's
 // vehicles keep their parts' poses in the rows of rigPoses from `row` on, and `reach` is how far a
-// rig comes from the point RIG_MID over its origin.
-interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; rig?: WhimsyRig; row: number; reach: number }
+// rig comes from the point RIG_MID over its origin. A rig's vehicles far off are drawn by a second mesh, `far`, of its
+// coarse model (geom.ts coarseSteps), which fills the kind's rows from the last one back.
+interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; far?: THREE.InstancedMesh; rig?: WhimsyRig; row: number; reach: number }
 
 const RIG_PARTS = 24;    // a rig's most parts: a horse-drawn one's (victorian-vehicles.ts)
 const RIG_MID = 1.5;     // m
@@ -128,7 +130,7 @@ export class TrafficView {
     this.rigPoses.needsUpdate = true;
     applyRigParts(rigMaterial, this.rigPoses);
     const rb = new Batch(); rb.box(0, 0, 0, 1, 1, 1, 0xffffff);
-    keepWarm(scene, rigGeometry([rb.build(rigMaterial)!.geometry], 0, 1), rigMaterial, true);
+    keepWarm(scene, rigGeometry([rb.build(rigMaterial)!.geometry], () => 0, 1), rigMaterial, true);
     const bb = new Batch(); bb.box(0, 0, 0, 0.28, 0.14, 0.5, 0xffffff);
     const bm = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.beacons = new THREE.InstancedMesh(bb.build(bm)!.geometry, bm, 4);
@@ -182,11 +184,15 @@ export class TrafficView {
       const P = g.getAttribute("position");
       for (let v = 0; v < P.count; v++) k.reach = Math.max(k.reach, this.v3.fromBufferAttribute(P, v).applyMatrix4(this.rigPose[part]).setY(this.v3.y - RIG_MID).length());
     });
-    const mesh = k.mesh = new THREE.InstancedMesh(rigGeometry(parts, k.row, cap), this.rigMaterial, cap);
-    mesh.count = 0; mesh.frustumCulled = false;
-    for (let j = 0; j < cap; j++) mesh.setColorAt(j, this.col.set(0xffffff));
-    this.scene.add(mesh);
-    return mesh;
+    const make = (parts: THREE.BufferGeometry[], row: (i: number) => number) => {
+      const mesh = new THREE.InstancedMesh(rigGeometry(parts, row, cap), this.rigMaterial, cap);
+      mesh.count = 0; mesh.frustumCulled = false;
+      for (let j = 0; j < cap; j++) mesh.setColorAt(j, this.col.set(0xffffff));
+      this.scene.add(mesh);
+      return mesh;
+    };
+    k.far = make(parts.map(coarseGeometry), (i) => k.row + cap - 1 - i);
+    return k.mesh = make(parts, (i) => k.row + i);
   }
   private rigPose: THREE.Matrix4[] = Array.from({ length: RIG_PARTS }, () => new THREE.Matrix4());
   private bendPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
@@ -195,12 +201,12 @@ export class TrafficView {
   private outOfView(camera: THREE.Camera | null, x: number, y: number, z: number, up: number, r: number) {
     return camera !== null && !this.view.intersectsSphere(this.ball.set(this.v3.set(x, y + up, z), r));
   }
-  private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number) {
-    const mesh = this.rigMeshOf(k);
-    if (mesh.count >= mesh.instanceMatrix.count) return;
-    const i = mesh.count++, D = this.rigPoses.image.data as Float32Array, n = k.rig!.parts.length;
+  private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number, coarse = false) {
+    const whole = this.rigMeshOf(k), far = k.far!, cap = whole.instanceMatrix.count, mesh = coarse ? far : whole;
+    if (whole.count + far.count >= cap) return;
+    const i = mesh.count++, row = k.row + (coarse ? cap - 1 - i : i), D = this.rigPoses.image.data as Float32Array, n = k.rig!.parts.length;
     k.rig!.pose(s, this.rigPose);
-    for (let part = 0, o = (k.row + i) * RIG_PARTS * 12; part < n; part++) {
+    for (let part = 0, o = row * RIG_PARTS * 12; part < n; part++) {
       const e = this.rigPose[part].elements;
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) D[o++] = e[c * 4 + r];
     }
@@ -213,7 +219,7 @@ export class TrafficView {
   draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT, camera: THREE.Camera | null = null) {
     this.ground = ground;
     if (camera) { camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
-    for (const k of this.kinds) if (k.mesh) k.mesh.count = 0;
+    for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.far) k.far.count = 0; }
     let beacon = 0;
     const live = new Set<number>();
     this.drawn.length = 0; this.drawnAlpha = alpha;
@@ -243,8 +249,9 @@ export class TrafficView {
         this.rigMeshOf(vk);
         if (this.outOfView(camera, x, y, z, RIG_MID, vk.reach + RIG_SWING)) continue;
         const odo = (c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha;
+        const coarse = camera !== null && coarseAt(camera, camera.position.distanceTo(this.v3.set(x, y, z)));
         const k = c.kind.bends ? c.path.peek(c.s, this.bendPose).k : 0;   // (a bus's bend: popup-vehicles.ts)
-        this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color);
+        this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color, coarse);
         continue;
       }
       if (this.outOfView(camera, x, y, z, 1.5, hl + 2.5)) continue;
@@ -288,15 +295,22 @@ export class TrafficView {
     for (const [id, g] of this.groups) if (!live.has(id)) {
       this.release(g); this.groups.delete(id);
     }
-    for (const k of this.kinds) if (k.mesh) markInstances(k.mesh);
-    if (this.kinds.some((k) => k.rig && k.mesh?.count)) this.rigPoses.needsUpdate = true;
+    for (const k of this.kinds) { if (k.mesh) markInstances(k.mesh); if (k.far) markInstances(k.far); }
+    if (this.kinds.some((k) => k.rig && (k.mesh?.count || k.far?.count))) this.rigPoses.needsUpdate = true;
     this.beacons.count = beacon; markInstances(this.beacons);
   }
 }
 
+// A part's coarse model (geom.ts coarseSteps), unindexed as the part is.
+function coarseGeometry(part: THREE.BufferGeometry): THREE.BufferGeometry {
+  const { pos, keep } = drain(coarseSteps(part.attributes.position.array, part.attributes.color.array)), g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(part.attributes)) g.setAttribute(name, new THREE.BufferAttribute(name === "position" ? pos : pickVertices(a.array, a.itemSize, keep), a.itemSize));
+  return g;
+}
+
 // The parts' geometries (each a Batch's, unindexed) in one, packed, for a rig's kind with its `cap`
-// vehicles from row `row` on (applyRigParts). The first part's pure white triangles are repainted.
-function rigGeometry(parts: THREE.BufferGeometry[], row: number, cap: number): THREE.BufferGeometry {
+// vehicles, the i-th's poses in row `row(i)` (applyRigParts). The first part's pure white triangles are repainted.
+function rigGeometry(parts: THREE.BufferGeometry[], row: (i: number) => number, cap: number): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], col: number[] = [], aux: number[] = [], tag: number[] = [];
   parts.forEach((g, part) => {
     const { position, normal, color, aAux } = g.attributes, C = color.array;
@@ -310,6 +324,6 @@ function rigGeometry(parts: THREE.BufferGeometry[], row: number, cap: number): T
   const g = new THREE.BufferGeometry();
   for (const [name, a, w] of [["position", pos, 3], ["normal", nrm, 3], ["color", col, 3], ["aAux", aux, 3], ["aPart", tag, 1]] as const) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), w));
   packGeometry(g);
-  g.setAttribute("aRow", new THREE.InstancedBufferAttribute(Float32Array.from({ length: cap }, (_, i) => row + i), 1));
+  g.setAttribute("aRow", new THREE.InstancedBufferAttribute(Float32Array.from({ length: cap }, (_, i) => row(i)), 1));
   return g;
 }
