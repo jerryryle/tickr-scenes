@@ -664,28 +664,20 @@ export function materialSpeck(material: THREE.Material, instanced: boolean | "pl
 
 // ---- packed vertices ----
 // Packs a finished geometry in place, so that the GPU reads fewer bytes for the same picture: the normal becomes
-// four signed bytes and the colour, if it has one, half floats. The position stays in full floats, which chunkcull.ts and
-// occlusion.ts read, and so does every other attribute (a facade's aAux, where the rounding of a half float shows, or
-// a livery's uv). A vertex equal to one of the last WELD_BACK kept is shared through an
-// index, which takes a box's face from six vertices to four. The index has the old vertices' count and order, so a
-// draw range (Batch.fineFrom) still holds.
+// four signed bytes and the colour, if it has one, three 16-bit fractions of one. (Their stride is four: three.js
+// gives a colour attribute of four parts a program of its own. They are not half floats, because the board's driver
+// has no vertex format of three of those: docs/board-performance.md, "Primitives". A mesh with a colour over 1 keeps
+// its colours in full floats.) The position stays in full floats, which chunkcull.ts and occlusion.ts read, and so
+// does every other attribute (a facade's aAux, where the rounding of a half float shows, or a livery's uv). A vertex
+// equal to one of the last WELD_BACK kept is shared through an index, which takes a box's face from six vertices to
+// four. The index has the old vertices' count and order, so a draw range (Batch.fineFrom) still holds.
 // It pauses after every PACK_VERTS vertices (a chunk's build: city.ts); packGeometry packs at once.
 const WELD_BACK = 6, PACK_VERTS = 6000;
-// (Three halves in a stride of four: three.js gives a colour attribute of four parts a program of its own. Read
-// through getX and the rest it gives the colour, as three.js's Float16BufferAttribute does; its array holds halves.)
-class HalfColors extends THREE.InterleavedBufferAttribute {
-  constructor(halves: Uint16Array) {
-    super(new THREE.InterleavedBuffer(halves, 4), 3, 0);
-    (this.data as any).isFloat16BufferAttribute = true;   // (the renderer reads it to tell halves from integers)
-  }
-  getX(i: number) { return THREE.DataUtils.fromHalfFloat(super.getX(i)); }
-  getY(i: number) { return THREE.DataUtils.fromHalfFloat(super.getY(i)); }
-  getZ(i: number) { return THREE.DataUtils.fromHalfFloat(super.getZ(i)); }
-}
 export function* packSteps(g: THREE.BufferGeometry): Generator<void, void, void> {
   const { position, normal, color, ...others } = g.attributes;
-  const pos = position.array, nrm = normal.array, col = color?.array;
-  const n = position.count, index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n), from = new Uint32Array(n), half = THREE.DataUtils.toHalfFloat;
+  const pos = position.array, nrm = normal.array, over = color?.array.some((c: number) => c > 1), col = over ? undefined : color?.array;
+  if (over) others.color = color;
+  const n = position.count, index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n), from = new Uint32Array(n), part = (c: number) => Math.round(c * 65535);
   const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint16Array(col ? n * 4 : 0);
   const more = Object.entries(others).map(([name, a]) => ({ name, w: a.itemSize, src: a.array, out: new Float32Array(n * a.itemSize) }));
   let kept = 0;
@@ -708,7 +700,7 @@ export function* packSteps(g: THREE.BufferGeometry): Generator<void, void, void>
       N[t] = Math.round(nrm[o] * 127); N[t + 1] = Math.round(nrm[o + 1] * 127); N[t + 2] = Math.round(nrm[o + 2] * 127);
       if (col) {
         if (q >= 0 && col[q] === col[o] && col[q + 1] === col[o + 1] && col[q + 2] === col[o + 2]) { C[t] = C[t - 4]; C[t + 1] = C[t - 3]; C[t + 2] = C[t - 2]; }
-        else { C[t] = half(col[o]); C[t + 1] = half(col[o + 1]); C[t + 2] = half(col[o + 2]); }
+        else { C[t] = part(col[o]); C[t + 1] = part(col[o + 1]); C[t + 2] = part(col[o + 2]); }
       }
       for (const { w, src, out } of more) for (let c = 0; c < w; c++) out[kept * w + c] = src[v * w + c];
       same = kept; from[kept++] = v;
@@ -717,7 +709,7 @@ export function* packSteps(g: THREE.BufferGeometry): Generator<void, void, void>
   }
   g.setAttribute("position", new THREE.BufferAttribute(P.slice(0, kept * 3), 3));
   g.setAttribute("normal", new THREE.BufferAttribute(N.slice(0, kept * 4), 4, true));
-  if (col) g.setAttribute("color", new HalfColors(C.slice(0, kept * 4)));
+  if (col) g.setAttribute("color", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(C.slice(0, kept * 4), 4), 3, 0, true));
   for (const { name, w, out } of more) g.setAttribute(name, new THREE.BufferAttribute(out.slice(0, kept * w), w));
   g.setIndex(new THREE.BufferAttribute(index, 1));
 }

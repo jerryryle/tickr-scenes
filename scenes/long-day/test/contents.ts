@@ -44,7 +44,7 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
         return;
       }
       const m = o.material === mats.ground ? "g" : o.material === mats.solid ? "s" : o.material === mats.lamp ? "l" : "o", P = o.geometry.getAttribute("position").array, CA = o.geometry.getAttribute("color");
-      // (Colours are read through the attribute: a packed chunk's are half floats, geom.ts packSteps.)
+      // (Colours are read through the attribute: a packed chunk's are 16-bit fractions, geom.ts packSteps.)
       const ix = o.geometry.index?.array, n = ix ? ix.length : P.length / 3;
       for (let t = 0; t + 2 < n; t += 3) {
         const p: number[] = [], c: number[] = [];
