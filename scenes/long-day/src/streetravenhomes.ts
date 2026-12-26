@@ -155,7 +155,7 @@ const rvhModel: SbDraw = (b, _g, s, rnd) => {
   }
   for (let j = 0; j <= posts; j++) { const p = a + 0.06 + (W - 0.12) * j / posts; fykBox(K, p - 0.06, p + 0.06, 0.02, 0.14, h1, top, iron, "f"); fykFine(K, () => fykBox(K, p - 0.06, p + 0.06, 0.02, 0.14, h1, top, iron, "lr")); }
   // The roof runs on over the galleries, with the flats' chimneys along it.
-  fykRoof(K, "P", fykGable(0, d, top, rise, 0.55), a, z, { fo: 0, bo: 0, e0: 0.25, e1: 0.15, end: null, edge: K.white, lines: "none" });
+  fykRoof(K, "P", fykGable(0, d, top, rise, 0.55), a, z, { fo: 0, bo: 0, e0: 0.25, e1: 0.15, end: K.wall, edge: K.white, lines: "none" });
   const stacks = sbRound(W / 6, 1, 3); for (let i = 0; i < stacks; i++) rvnStack(K, a + W * (i + 0.5) / stacks - 0.4, d * 0.55, top + rise, { pots: 5, w: 0.8, h: 1.1 });
   // The washing that tenants hang on the galleries.
   fykFine(K, () => { for (let i = 1; i < f; i++) if (rnd() < 0.7) { let p = a + 0.4 + rnd() * (W - 3.2); const y = h1 + (i - 1) * fh + 2.1; for (let j = 0; j < 3; j++) { const e = 0.45 + rnd() * 0.4, c = [0xf0ece0, 0xb9c6cf, 0xb8685a, 0xe6dcc4][Math.floor(rnd() * 4)]; fykQuad(K, [p, 0.99, y - 0.95], [p + e, 0.99, y - 0.95], [p + e, 0.99, y], [p, 0.99, y], [0, -1, 0], c); p += e + 0.15; } } });

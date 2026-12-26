@@ -42,8 +42,14 @@ function rvgLedge(K: FykKit, L: FykPath, y0: number, y1: number, out: number, c:
   }
   fykFine(K, () => { for (const [i, s] of [[0, -1], [m, 1]]) fykQuad(K, [...A[i], y0], [...B[i], y0], [...B[i], y1], [...A[i], y1], [s, 0, 0], shade(c, 0.9)); });
 }
+// The plain walls run on up behind the cornice, from the body's top to the roof at y: the back, and each side that a neighbour adjoins.
+function rvgSkirt(K: FykKit, y: number, c: number) {
+  const { w, d } = K, u = y - 0.85, q = (p0: number, n0: number, p1: number, n1: number, h: FykP, k: number) => fykQuad(K, [p0, n0, u], [p1, n1, u], [p1, n1, y + 0.03], [p0, n0, y + 0.03], h, shade(c, k));
+  q(0, d - 0.012, w, d - 0.012, [0, 1, 0], 0.92); for (const e of [0, 1] as const) if (!rvgStreet(K, e)) { const p = e ? w - 0.012 : 0.012; q(p, 0, p, d, [e ? 1 : -1, 0, 0], 0.9); }
+}
 // A flat roof at y behind the line, inside a parapet `h` tall with a coping.
 function rvgParapet(K: FykKit, L: FykPath, y: number, h: number, c: number, cap: number) {
+  rvgSkirt(K, y, c);
   const { w, d } = K, Q: FykP[] = [[0, d, y + 0.02], ...L.map(([p, n]): FykP => [p, n, y + 0.02]), [w, d, y + 0.02]], I = fykFit(K, fykGrow(L, -0.25), y); for (let i = 0; i + 1 < Q.length; i++) if (Q[i][1] < d || Q[i + 1][1] < d) fykTri(K, [w / 2, d, y + 0.02], Q[i], Q[i + 1], [0, 0, 1], shade(K.roof, 0.9));
   for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]], G = fykFace(K, a[0], a[1], b[0], b[1]); fykSkinQ(G, 0, G.L, 0, y, y + h, shade(c, G.on < -0.5 ? 1 : 0.95), "plain"); fykQuad(K, [...I[i], y], [...I[i + 1], y], [...I[i + 1], y + h], [...I[i], y + h], [G.oa * -K.F.da, -G.on, 0], shade(c, 0.8)); }
   for (const e of [0, 1] as const) if (!rvgStreet(K, e)) fykBox(K, e ? w - 0.25 : 0.01, e ? w - 0.01 : 0.25, 0.25, d, y - 0.05, y + h, shade(c, 0.9), "lrt"); rvgLedge(K, L, y + h, y + h + 0.16, 0.08, cap, { from: -0.3 });
@@ -143,7 +149,7 @@ const rvgPalazzo: SbDraw = (b, _g, s, rnd) => {
   }
   rvgLedge(K, L, h1 - 0.1, h1 + 0.28, 0.16, trim); fykFine(K, () => { for (let i = 2; i < f; i++) rvgLedge(K, L, fykY(K, i) - 0.05, fykY(K, i) + 0.12, 0.07, trim); });
   rvgLedge(K, L, T - 0.25, T + 0.3, 0.3, trim); rvgLedge(K, L, T + 0.3, T + 0.75, 0.82, trim); const y = T + 0.75; fykFine(K, () => { const n = sbRound(w / 1.3, 4, 20); for (let i = 0; i <= n; i++) { const p = 0.2 + (w - 0.4) * i / n; fykBox(K, p - 0.13, p + 0.13, -0.66, -0.3, T + 0.02, T + 0.29, shade(trim, 0.9), "flr"); } });
-  if (v === 2) { rvgParapet(K, L, y, 0.75, wall, trim); for (const W of Fs) { const n = rvgBays(W, 3.5, 9), q = (W.t1 - W.t0) / n; for (let i = 0; i < n; i++) sbQ(W.G, W.t0 + q * i + 0.45, W.t0 + q * (i + 1) - 0.45, 0.02, y + 0.14, y + 0.62, shade(wall, 0.66)); } } else fykHip(K, [0, w, 0, d], y - 0.12, 1.7, 0.02, K.roof, shade(trim, 0.8), 0.8);
+  if (v === 2) { rvgParapet(K, L, y, 0.75, wall, trim); for (const W of Fs) { const n = rvgBays(W, 3.5, 9), q = (W.t1 - W.t0) / n; for (let i = 0; i < n; i++) sbQ(W.G, W.t0 + q * i + 0.45, W.t0 + q * (i + 1) - 0.45, 0.02, y + 0.14, y + 0.62, shade(wall, 0.66)); } } else { rvgSkirt(K, y - 0.12, wall); fykHip(K, [0, w, 0, d], y - 0.12, 1.7, 0.02, K.roof, shade(trim, 0.8), 0.8); }
   for (const e of [0, 1]) { const p = e ? w - 2.6 : 0.6; if (e && w < 14) continue; fykStack(K, p, p + 2, d * 0.55, d * 0.55 + 0.8, y - 0.2, y + 3, wall, { cap: trim, pots: 5 }); }
   K.line = trim; fykDoor(K, { head: 1, stone: trim, wood: K.hue });
 };
