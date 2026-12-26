@@ -134,7 +134,7 @@ building was cut by a different child, and no child cuts the same house twice.
 | 1914 to 1938 | 84% | 74% | 70% | 66% |
 | 1960 to 2010 | 16% | 22% | 26% | 34% |
 
-Each figure is the proposed share of older lots that the boom rebuilds. None of the first two booms reached the First
+Each figure is the share of older lots that the boom rebuilt. None of the first two booms reached the First
 Edition, and the third took one lot in 50 there. The town stays a collage of loud paper, and the older printed card
 shows in one quarter and in glimpses.
 
