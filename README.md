@@ -19,6 +19,9 @@ by hand:
 export PATH="$PWD/.tickr-scene/node_modules/.bin:$PWD/.tickr-scene/node/bin:$PATH"
 ```
 
+On a machine whose network refuses the toolkit's download, `scripts/chrome-render/` renders a scene in
+headless Chromium instead; its README says how.
+
 A render plays a step script (`tickr-scene` with no arguments prints its help). The publish
 thumbnail is one of a render step's outputs:
 
