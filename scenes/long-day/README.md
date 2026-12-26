@@ -546,6 +546,7 @@ heading, and the half ahead flips forward over the fold in the direction of trav
 (`popup-blocks.ts`). Everything on the block unfolds with it by the mechanisms of real pop-ups,
 which `popup-cards.ts` lists: row buildings lean in towards the fold, centre pieces are split at
 both middle lines and rise across the spine, and tents, arches and V-folds fold as paper does.
+Flats pleated like a concertina and towers of tissue honeycomb draw in sideways as well (`PP_SQUEEZE`).
 The half lifts slowly, falls open faster and faster and lands with a small bounce, and then the
 pieces overshoot upright and settle. Past `PB.close` the block shuts the same way. As a half lifts,
 the pieces on it lie flattened on its panel and rise with it. In the last few degrees before a half
@@ -557,6 +558,11 @@ street tree rises more slowly, so its two crossed cards are seen coming together
 are paper circles that light by the signal's phase in the card material (`applyCardSignals` in
 `src/signallamps.ts`). `test/popupclip.ts` checks that no two pieces of a block pass through each
 other at any point of its opening.
+
+Every lot has a building of a type and a period from the town's history (`docs/histories/storybrook.md`).
+`tools/storybrooklots.ts` (`make storybrooklots`) names them in the contents file by the page's zones, booms and
+protected quarter, a letter a lot (`PT_LOTS` in `popup-town.ts`), and places the centre pieces and the brook. A block
+with no names is drawn at random from the children's crooked houses.
 
 A block is packed with buildings (`ppBlock` in `popup-buildings-town.ts`). Its street fronts are
 narrow lots built on end to end, with a low hedge in the gap at the middle of each side, where
@@ -576,12 +582,15 @@ folds each vertex from its block's state, so a chunk stays one draw call.
 Its look is a kindergarten collage: loud construction paper cut a little wonky, as a six-year-old
 cuts it, glued down and drawn on in thick crayon. The style's folder holds its parts.
 
-1. `popup-collage.ts` draws every building with one kit, its functions prefixed `kg`. A house
+1. `popup-collage.ts` draws the children's buildings, and its functions, prefixed `kg`, are the kit for the others. A house
    (`kgHouse`) is a paper box on a footprint not quite square, under a prism roof a little too big
    and lopsided, the whole leaning a few degrees, with its door, windows and grass glued on. A
    corner shop is `kgCorner`, and a centre piece such as the clock, the market, the church or the
    school is `kgCentre`. `popup-buildings-town.ts` lays each block's panel and buildings out, and
-   `popup-craft.ts` gives every card its dyed cut edge and paper grain.
+   `popup-craft.ts` gives every card its dyed cut edge and paper grain. The other periods have files of their own.
+   `popup-printed.ts` draws the First Edition's printed card and the mill's cottages, `popup-movers.ts` the shops with
+   flaps, tabs and wheels and the fan theatre, `popup-works.ts` the works and the cereal-box houses,
+   `popup-engineers.ts` the castles, concertina flats and honeycomb towers, and `popup-brook.ts` the brook and its bridges.
 2. `popup-street.ts` draws its streets: a black road with yellow dashes, cream pavements,
    lollipop trees, lolly-stick lamps and signals and red paper stop signs, and no other street
    furniture. Its sky (`KgSky`) has a round paper sun with a crayon face low in a corner of the

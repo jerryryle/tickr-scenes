@@ -18,11 +18,11 @@ import { CURB_H } from "../grid.ts";
 import type { Batch } from "../geom.ts";
 
 export type PtBrook = "brook-ns" | "brook-ew" | "brook-ne" | "brook-nw" | "brook-se" | "brook-sw";
-export const PT_BROOK_BAND: Record<PtBrook, number> = { "brook-ns": 4.6, "brook-ew": 4.6, "brook-ne": 4.6, "brook-nw": 4.6, "brook-se": 4.6, "brook-sw": 4.6 };
+export const PT_BROOK_BAND: Record<PtBrook, number> = { "brook-ns": 5.4, "brook-ew": 5.4, "brook-ne": 5.4, "brook-nw": 5.4, "brook-se": 5.4, "brook-sw": 5.4 };
 // Whether block centre piece `centre` is a brook that leaves the block by `side`.
 export const ptBrookBy = (centre: string | null, side: "n" | "e" | "s" | "w") => !!centre && centre.startsWith("brook-") && centre.slice(6).includes(side);
 // m: the half widths of its bank and its water, and how far its middle wanders from the middle line.
-const PT_BANK = 2.7, PT_WATER = 1.9, PT_WANDER = 0.7;
+const PT_BANK = 4.1, PT_WATER = 3.0, PT_WANDER = 0.9;
 const PT_BROOK_SIDE: Record<string, KgP2> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 
 // The brook on block B, `half` from its middle to its edge: its bank, its water and the crayon waves on

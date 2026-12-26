@@ -102,7 +102,7 @@ slFile.blocks.forEach((L, i) => {
     if (SL_COTTAGES.has(k)) { half[1] = half[1].length > 1 ? "cc" : "c"; half[4] = half[4].length > 1 ? "cs" : "c"; }
     const corners = Array.from({ length: 4 }, () => slCorner[d]());
     if (R.corners === "fire") corners[Math.max(0, corners.indexOf("k"))] = "K";
-    lots = `${half.join(",")}|${corners.join("")}|${SL_COTTAGES.has(k) ? "c" : d === "industrial" ? "s__" : "s"}`;
+    lots = `${half.join(",")}|${corners.join("")}|${brook ? (SL_COTTAGES.has(k) ? "c" : "_") : d === "industrial" ? "s__" : "s"}`;
   }
   const next = { ...R, lots } as Recipe; if (centre) next.centre = centre; else delete next.centre;
   if (d === "park") next.corners = 1;

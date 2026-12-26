@@ -16,8 +16,9 @@
 //    at both middle lines so that no face crosses a fold. The quarters' houses and the leaning rows
 //    move differently, so a few of them brush past each other partway through a fold.
 //
-// Every building is a kindergarten collage (popup-collage.ts): a wonky box folded from construction
-// paper under a prism roof, its door and windows glued on and drawn round in crayon. A tree is a lollipop of two crossed cards; on a pavement it is an extra on a tab.
+// Most buildings are a kindergarten collage (popup-collage.ts): a wonky box folded from construction
+// paper under a prism roof, its door and windows glued on and drawn round in crayon. The town's other periods have
+// their own drawers (popup-town.ts), and a block names the building on each lot. A tree is a lollipop of two crossed cards; on a pavement it is an extra on a tab.
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";
 import { PP_REACH, PP_TAB, ppFlapAngle } from "./popup-cards.ts";
 import { PT_BAND, ptCentre, ptCorner, ptRow } from "./popup-town.ts";

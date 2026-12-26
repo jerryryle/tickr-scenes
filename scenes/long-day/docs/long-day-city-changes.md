@@ -351,8 +351,9 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 
 ## The five special cities
 
-Ravensgate, Futura, Inkwell, Storybrook and Fizzlebury have histories, and their streets do not follow them yet. Each page's table of
+Ravensgate, Futura, Inkwell and Fizzlebury have histories, and their streets do not follow them yet. Each page's table of
 buildings is the list of types to draw. A map change below can be turned down without losing the rest of that city's history.
+Storybrook's streets follow its history (`tools/storybrooklots.ts`).
 
 ### Ravensgate
 
@@ -380,14 +381,6 @@ buildings is the list of types to draw. A map change below can be turned down wi
    the town.
 4. **Map: street names.** The streets have stock names, such as 5th St and Laurel Ave. They would take names from the history, and its
    history page would be changed to match.
-
-### Storybrook
-
-1. **The buildings.** Today's crooked houses, corner shops and centre pieces stay as the types of 1914 to 2010. The printed houses, the
-   moving shopfronts, the castles, the concertina flats and the tissue towers are new, and each needs a fold that
-   `test/popupclip.ts` accepts.
-2. **Map: the brook.** The town has no water. A brook of blue paper would run down the east side past the box works.
-3. **Map: street names.** The streets have stock names here too.
 
 ### Fizzlebury
 

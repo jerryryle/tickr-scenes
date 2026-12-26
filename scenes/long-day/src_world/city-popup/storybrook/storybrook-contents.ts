@@ -36,10 +36,10 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [540, -720, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,rs,sn,sp,ns|kkkk|s"],
     ],
     10: [
-      ["ppBlock", [600, -720, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "sr,ss,ps,ss,sp,ss,sp,ss|kkkk|s"],
+      ["ppBlock", [600, -720, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "s,r,s,s,p,s,s,s|kkkk|_"],
     ],
     11: [
-      ["ppBlock", [-660, -660, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,sn,sp,ss,ss|kkkk|s"],
+      ["ppBlock", [-660, -660, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,sp,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     12: [
       ["ppBlock", [-600, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
@@ -51,7 +51,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-480, -660, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "u,e,u,ss,u,ss,l,e|Kkkk|s__"],
     ],
     15: [
-      ["ppBlock", [-420, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,ss,ss,ss,ss,ss,ss,ss|Kkkk|s"],
+      ["ppBlock", [-420, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "sn,sp,ss,ss,ss,ss,ss,ss|Kkkk|s"],
     ],
     16: [
       ["ppBlock", [-360, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,p,p,s,f|kkkk|s"],
@@ -66,10 +66,10 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-180, -660, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "l,e,e,s,p,s,e,l|Kkkk|s__"],
     ],
     20: [
-      ["ppBlock", [-120, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "sn,ss,ss,ss,ss,ss,sp,ps|Kkkk|s"],
+      ["ppBlock", [-120, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,ss,ss,sn,ss,ss,ss|Kkkk|s"],
     ],
     21: [
-      ["ppBlock", [-60, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,ps,ps,sp,sn,ns,ss,ss|Kkhk|s"],
+      ["ppBlock", [-60, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,ss,sp,ps,ss,ps,ps,sp|Kkhk|s"],
     ],
     22: [
       ["ppBlock", [0, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ps,sp,ss,ws,qf,ts,sf|kknk|s"],
@@ -90,7 +90,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [300, -660, 0], 0, [18, 18, 60, 60], "mixed", "fire", "fan", "s,q,w,n,s,s,t,s|wKkw|s"],
     ],
     28: [
-      ["ppBlock", [360, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,sr,ss,ss|kkkk|s"],
+      ["ppBlock", [360, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ns,ss,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     29: [
       ["ppBlock", [420, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,n,n,t,s,s,s,s|hkkk|s"],
@@ -99,10 +99,10 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [480, -660, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     31: [
-      ["ppBlock", [540, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ps,ns,sn,ss,rs,ss,ss|kkkp|s"],
+      ["ppBlock", [540, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sr,ss,ss,ss,ps,ns,sn|kkkp|s"],
     ],
     32: [
-      ["ppBlock", [600, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "sn,ss,ss,sr,ss,ss,sn,ps|kkkk|s"],
+      ["ppBlock", [600, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,s,r,s,s,s,s,s|kkkk|_"],
     ],
     33: [
       ["ppBlock", [-660, -600, 0], 0, [18, 18, 60, 60], null, 0, "park"],
@@ -132,10 +132,10 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-180, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "qt,sn,ss,qs,tn,ss,ss,sp|tkkf|s"],
     ],
     42: [
-      ["ppBlock", [-120, -600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ps,ss,ss,ss,rs,ss|kpkk|s"],
+      ["ppBlock", [-120, -600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sn,ss,ss,sr,ss,ss,sn,ps|kpkk|s"],
     ],
     43: [
-      ["ppBlock", [-60, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sp,ss,ss,ps,sn,ss,ss|kkkk|s"],
+      ["ppBlock", [-60, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ps,ss,ss,ss,rs,ss|kkkk|s"],
     ],
     44: [
       ["ppBlock", [0, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,n,s,f,s,s,q,n|kfkf|s"],
@@ -156,31 +156,31 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [300, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "t,t,s,w,s,s,n,s|kkfk|s"],
     ],
     50: [
-      ["ppBlock", [360, -600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ns,ss,sp,ss,ss,sp|kpkk|s"],
+      ["ppBlock", [360, -600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,ss,ps,sn,ss,ss|kpkk|s"],
     ],
     51: [
       ["ppBlock", [420, -600, 0], 0, [18, 18, 60, 60], "mixed", "fire", "theatre", "f,q,s,s,t,s,s,s|Kkkf|s"],
     ],
     52: [
-      ["ppBlock", [480, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ns,ss,ss,ss,ss,rn|kkkh|s"],
+      ["ppBlock", [480, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ns,ss,sp,ss,ss,sp|kkkh|s"],
     ],
     53: [
       ["ppBlock", [540, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     54: [
-      ["ppBlock", [600, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ps,cc,ss,ss,cs,ss,sp,ss|ppkk|c"],
+      ["ppBlock", [600, -600, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,c,s,s,c,s,s,s|ppkk|c"],
     ],
     55: [
       ["ppBlock", [-720, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     56: [
-      ["ppBlock", [-660, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sr,ss,sp,ss,sp,ss,sr,ss|kkkk|s"],
+      ["ppBlock", [-660, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,rn,ps,rs,ss,ss|kkkk|s"],
     ],
     57: [
       ["ppBlock", [-600, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     58: [
-      ["ppBlock", [-540, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,p,s,s,s,p,s|kkkk|s"],
+      ["ppBlock", [-540, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,p,s,s|kkkk|s"],
     ],
     59: [
       ["ppBlock", [-480, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sw,ps,ts,ss,ss,ts,sw,pq|kkkk|s"],
@@ -195,7 +195,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-300, -540, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pp,pq,qp,pq,pq,qp,pp,qp|qppq|pp_p"],
     ],
     63: [
-      ["ppBlock", [-240, -540, 0], 0, [18, 18, 60, 60], "terrace", "fire", "honeycomb", "ss,ss,ss,ss,ps,ss,ss,sn|Kkkh|s"],
+      ["ppBlock", [-240, -540, 0], 0, [18, 18, 60, 60], "terrace", "fire", "honeycomb", "sr,ss,sp,ss,sp,ss,sr,ss|Kkkh|s"],
     ],
     64: [
       ["ppBlock", [-180, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,t,s,s,s,s,s,s|kkkk|s"],
@@ -204,7 +204,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-120, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,q,s,s,s|kttw|s"],
     ],
     66: [
-      ["ppBlock", [-60, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,ss,sn,ss,sn,ss|kknh|s"],
+      ["ppBlock", [-60, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,ss,ps,ss,ss,ss,ss|kknh|s"],
     ],
     67: [
       ["ppBlock", [0, -540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "honeycomb", "sn,ns,ss,ss,ss,sf,sp,ns|Kkkk|s"],
@@ -228,43 +228,43 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [360, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,f,s,s|tktt|s"],
     ],
     74: [
-      ["ppBlock", [420, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ps,ns,ss,ss,ss,ss,ps|kkkk|s"],
+      ["ppBlock", [420, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ps,ss,ss,sn,ss,sp,ss,ss|kkkk|s"],
     ],
     75: [
-      ["ppBlock", [480, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,sp,ps,ss,ns,ss,ss|kkkk|s"],
+      ["ppBlock", [480, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "sn,ss,sn,ss,ss,ps,ns,ss|kkkk|s"],
     ],
     76: [
-      ["ppBlock", [540, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,nr,nr,ss,ss,sp,sp|kkkn|s"],
+      ["ppBlock", [540, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ps,ss,ss,sp,ps|kkkn|s"],
     ],
     77: [
-      ["ppBlock", [600, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ts,ws,ss,sw,sf,sw,ss,fs|hkkh|s"],
+      ["ppBlock", [600, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "t,s,w,s,s,s,s,w|hkkh|_"],
     ],
     78: [
-      ["ppBlock", [660, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sn,ss,ss,ss,sr,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [660, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ns,ss,ss,ss,ss,nr,nr|kkkk|s"],
     ],
     79: [
-      ["ppBlock", [-720, -480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sn,ss,ss,ss,ss,sp,ss|kkpn|s"],
+      ["ppBlock", [-720, -480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sp,sp,sn,ss,ss,ss|kkpn|s"],
     ],
     80: [
-      ["ppBlock", [-660, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,r,s,s,p,n,p,s|kkkk|s"],
+      ["ppBlock", [-660, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,r,s,s,s,s,s,s|kkkk|s"],
     ],
     81: [
-      ["ppBlock", [-600, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ps,ss,sp|kkkk|s"],
+      ["ppBlock", [-600, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,ss,ss,ss,ss,sp,ss|kkkk|s"],
     ],
     82: [
       ["ppBlock", [-540, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     83: [
-      ["ppBlock", [-480, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,w,s,s,s,s,s,s|kknk|s"],
+      ["ppBlock", [-480, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,f,s,w,s,s,f,s|kknk|s"],
     ],
     84: [
-      ["ppBlock", [-420, -480, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pp,qp,qp,pp,pq,qp,pp,qp|pqqp|pp_p"],
+      ["ppBlock", [-420, -480, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pq,pq,qp,pq,qp,pq,pp,pq|pqqp|pp_p"],
     ],
     85: [
-      ["ppBlock", [-360, -480, 0], 0, [18, 18, 60, 60], "gable", 1, null, "qp,pq,qp,qp,pq,pp,qp,pq|qppq|pp_p"],
+      ["ppBlock", [-360, -480, 0], 0, [18, 18, 60, 60], "gable", 1, null, "qp,pq,pq,pp,qp,qp,pq,pp|pqqp|pp_p"],
     ],
     86: [
-      ["ppBlock", [-300, -480, 0], 0, [18, 18, 60, 60], "gable", "fire", null, "pq,qp,pq,pp,pq,qp,pq,pq|pqqp|pp_p"],
+      ["ppBlock", [-300, -480, 0], 0, [18, 18, 60, 60], "gable", "fire", null, "pp,pp,pq,pq,pq,pp,pq,pp|qppq|pp_p"],
     ],
     87: [
       ["ppBlock", [-240, -480, 0], 0, [18, 18, 60, 60], "gable", "fire", "flats", "s,q,w,n,s,s,s,t|Kkkk|s"],
@@ -273,136 +273,136 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-180, -480, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     89: [
-      ["ppBlock", [-120, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ts,qf,nf,ss,fp,ss,ss|kknk|s"],
+      ["ppBlock", [-120, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sw,ss,ss,ss,ss,ts,qf,nf|kknk|s"],
     ],
     90: [
-      ["ppBlock", [-60, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ns,ss,ps,ss,sn,ss,ss,nr|kkkk|s"],
+      ["ppBlock", [-60, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "sr,ss,pn,ps,ss,ss,ss,ss|kkkk|s"],
     ],
     91: [
-      ["ppBlock", [0, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "f,s,s,s,s,t,s,s|kkkk|s"],
+      ["ppBlock", [0, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,f,p,s,s,s,s|tkkk|s"],
     ],
     92: [
-      ["ppBlock", [60, -480, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "p,t,t,p,n,s,n,s|Ktkk|s"],
+      ["ppBlock", [60, -480, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "f,s,s,s,s,t,s,s|Kktk|s"],
     ],
     93: [
-      ["ppBlock", [120, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,n,s,p,s,w,n,q|khkt|s"],
+      ["ppBlock", [120, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "p,t,t,p,n,s,n,s|knwk|s"],
     ],
     94: [
-      ["ppBlock", [180, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "q,s,q,t,s,n,t,n|nkkh|s"],
+      ["ppBlock", [180, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,n,s,p,s,w,n,q|kkkh|s"],
     ],
     95: [
-      ["ppBlock", [240, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "p,f,s,s,s,q,s,s|knkk|s"],
+      ["ppBlock", [240, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,s,q,t,s,n,t,n|kkkt|s"],
     ],
     96: [
-      ["ppBlock", [300, -480, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,sp,ss,ps,ss,ss,sp,ss|kkkh|s"],
+      ["ppBlock", [300, -480, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ps,ss,ns,ss,ss,ss,ss|kkkh|s"],
     ],
     97: [
-      ["ppBlock", [360, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,s,s,n,s,f|kffh|s"],
+      ["ppBlock", [360, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "p,f,s,s,s,s,n,s|kkkk|s"],
     ],
     98: [
       ["ppBlock", [420, -480, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     99: [
-      ["ppBlock", [480, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,ss,sf,ns,fs,qs,ns|kthk|s"],
+      ["ppBlock", [480, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ws,fs,qs,ss|kkkk|s"],
     ],
     100: [
-      ["ppBlock", [540, -480, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,n,s,p,s,s,s,s|kkkk|s"],
+      ["ppBlock", [540, -480, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "r,s,s,s,s,s,s,n|kkkk|s"],
     ],
     101: [
-      ["ppBlock", [600, -480, 0], 0, [18, 18, 60, 60], null, 1, "brook-ns", "gg,gg,gg,gg,gg,gg,gg,gg|____|_"],
+      ["ppBlock", [600, -480, 0], 0, [18, 18, 60, 60], null, 1, "brook-ns", "g,g,g,g,g,g,g,g|____|_"],
     ],
     102: [
-      ["ppBlock", [660, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "sp,ss,ss,ss,ss,ss,ss,sn|kkkk|s"],
+      ["ppBlock", [660, -480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ps,sr,ss,ss,rs|kkkk|s"],
     ],
     103: [
-      ["ppBlock", [-720, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,rs,ss,ps,ss,ss,ss,ss|kpkk|s"],
+      ["ppBlock", [-720, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,ps,ss,ss,ss,ss,ss|kpkk|s"],
     ],
     104: [
-      ["ppBlock", [-660, -420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ss,ss,sr,ss,ss,rn,ss|kkkk|s"],
+      ["ppBlock", [-660, -420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ps,ss,ss,ns,ps,ss,sn,rs|kkkk|s"],
     ],
     105: [
-      ["ppBlock", [-600, -420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ss,ss,ss,ss,ss,sr|kkkh|s"],
+      ["ppBlock", [-600, -420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ps,ss,ss,ps,ss,ns|kkkh|s"],
     ],
     106: [
-      ["ppBlock", [-540, -420, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ts,fs,fs,ss,fs,ss,st|Kkfn|s"],
+      ["ppBlock", [-540, -420, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,fs,sf,sq,sn,ws,st,fp|Kkkk|s"],
     ],
     107: [
-      ["ppBlock", [-480, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "w,n,s,w,s,s,s,s|knkh|s"],
+      ["ppBlock", [-480, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,p,n,s,n,n,n,s|tffh|s"],
     ],
     108: [
-      ["ppBlock", [-420, -420, 0], 0, [18, 18, 60, 60], "gable", 1, null, "qp,qp,pp,qp,pq,pp,pp,qp|pqqp|pp_p"],
+      ["ppBlock", [-420, -420, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pp,pp,pq,qp,qp,pq,pp,pq|qppq|pp_p"],
     ],
     109: [
-      ["ppBlock", [-360, -420, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pp,qp,pq,ps,qp,pp,qp,pp|qppq|pp_p"],
+      ["ppBlock", [-360, -420, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pq,pp,pq,ps,qp,pq,qp,pp|qppq|pp_p"],
     ],
     110: [
-      ["ppBlock", [-300, -420, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pp,pp,pq,pp,pq,sp,pq,qp|pqqp|pp_p"],
+      ["ppBlock", [-300, -420, 0], 0, [18, 18, 60, 60], "gable", 1, null, "pp,pq,pq,pp,pq,sq,pp,qp|qppq|pp_p"],
     ],
     111: [
       ["ppBlock", [-240, -420, 0], 0, [18, 18, 60, 60], "gable", "fire", "castle", "s,s,w,s,n,s,s,p|Kwkk|s"],
     ],
     112: [
-      ["ppBlock", [-180, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,w,s,s,s,s,p|kwkk|s"],
+      ["ppBlock", [-180, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "w,s,w,t,t,p,t,q|kttk|s"],
     ],
     113: [
-      ["ppBlock", [-120, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,n,s,p,q,t,s|kkkk|s"],
+      ["ppBlock", [-120, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,p,s,t|kkkk|s"],
     ],
     114: [
-      ["ppBlock", [-60, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,ss,ss,np,ss|kkkk|s"],
+      ["ppBlock", [-60, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ps,ss,ps,ss,sn,ss,ps|kkkk|s"],
     ],
     115: [
-      ["ppBlock", [0, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "p,s,p,s,p,s,s,p|kkkk|s"],
+      ["ppBlock", [0, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,r,s,s,s,s,n|kkkk|s"],
     ],
     116: [
-      ["ppBlock", [60, -420, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school", "s,s,f,s,s,s,s,t|Kkkk|s"],
+      ["ppBlock", [60, -420, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school", "s,p,q,s,s,s,s,t|Kkfk|s"],
     ],
     117: [
-      ["ppBlock", [120, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,n,s,n,s,s,w,q|kkfk|s"],
+      ["ppBlock", [120, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,t,s,f,s,f,s,f|fkkt|s"],
     ],
     118: [
-      ["ppBlock", [180, -420, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "fq,ps,ss,st,ss,ps,nw,ts|Kkkk|s"],
+      ["ppBlock", [180, -420, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,sf,sn,ns,ss,sw,ss,ns|Kkkn|s"],
     ],
     119: [
-      ["ppBlock", [240, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ts,fs,ss,ss,sn,ss,sn,ss|kfkk|s"],
+      ["ppBlock", [240, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,ss,sq,ss,ts,sn,tp|khkk|s"],
     ],
     120: [
-      ["ppBlock", [300, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,n,p,t,s,n,s|kkht|s"],
+      ["ppBlock", [300, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,s,p,f,s,s,s,s|kkkk|s"],
     ],
     121: [
-      ["ppBlock", [360, -420, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,ss,ss,ss,ns,ss,ns,np|Kkkp|s"],
+      ["ppBlock", [360, -420, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,ss,ns,ss,ps,ss,sr,ss|Kkkp|s"],
     ],
     122: [
-      ["ppBlock", [420, -420, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,r,s,s,p,n,s|kkkk|s"],
+      ["ppBlock", [420, -420, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,p,s,s,s,s,s,s|kkkk|s"],
     ],
     123: [
-      ["ppBlock", [480, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,fn,ss,ns,ss,sf,sw,ss|kkfk|s"],
+      ["ppBlock", [480, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "st,ss,sw,ts,ss,ns,nw,ns|kkkk|s"],
     ],
     124: [
-      ["ppBlock", [540, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ps,sp,sr,ss,ss,ps,ss|kkkk|s"],
+      ["ppBlock", [540, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ps,sp,ss,ss,sn,ps,sp,ss|kkkk|s"],
     ],
     125: [
-      ["ppBlock", [600, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ss,cc,ss,sn,cs,ss,ss,ss|kkkk|c"],
+      ["ppBlock", [600, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,c,s,n,c,s,s,s|kkkk|c"],
     ],
     126: [
-      ["ppBlock", [660, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ns,ss,rp|kpkk|s"],
+      ["ppBlock", [660, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,pr,ss,ss,sn,ss,ss|kpkk|s"],
     ],
     127: [
-      ["ppBlock", [-720, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,p,s,s,r,s,s|kkkp|s"],
+      ["ppBlock", [-720, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,n,s,s,s,s,s,s|kkkp|s"],
     ],
     128: [
-      ["ppBlock", [-660, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sr,pn,ss,sp,ps,ss,sp,ss|kpkk|s"],
+      ["ppBlock", [-660, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ps,pn,ss,ss,ss,ss|kpkk|s"],
     ],
     129: [
-      ["ppBlock", [-600, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "sp,ss,ss,ss,sr,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-600, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,pr,ss,ss,ss,ns,ss,ps|kkkk|s"],
     ],
     130: [
-      ["ppBlock", [-540, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ts,sn,sp,ws,st,ss,sn|wkkk|s"],
+      ["ppBlock", [-540, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "qs,nt,sq,sf,fs,ss,ss,pt|kkkk|s"],
     ],
     131: [
-      ["ppBlock", [-480, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,q,s,t,s,s,s,t|wkkk|s"],
+      ["ppBlock", [-480, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,s,n,s,s,s,q|kkkk|s"],
     ],
     132: [
-      ["ppBlock", [-420, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "p,f,t,s,s,q,s,s|kkkf|s"],
+      ["ppBlock", [-420, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "s,s,s,s,s,w,s,n|nkwk|s"],
     ],
     133: [
       ["ppBlock", [-360, -360, 0], 0, [18, 18, 60, 60], "gable", 1, "theatre", "q,n,s,n,s,n,s,n|tkhn|s"],
@@ -411,556 +411,556 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-300, -360, 0], 0, [18, 18, 60, 60], "gable", 1, "flats", "n,s,n,s,s,s,s,s|kthk|s"],
     ],
     135: [
-      ["ppBlock", [-240, -360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "theatre", "q,f,s,w,s,n,s,f|Kwtk|s"],
+      ["ppBlock", [-240, -360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "theatre", "s,s,s,f,s,s,s,n|hKkf|s"],
     ],
     136: [
-      ["ppBlock", [-180, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "w,s,q,s,s,s,s,s|tkkk|s"],
+      ["ppBlock", [-180, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "p,s,s,f,s,q,n,t|khwk|s"],
     ],
     137: [
-      ["ppBlock", [-120, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "honeycomb", "ss,ps,qf,ps,ss,ws,ss,ss|wkkt|s"],
+      ["ppBlock", [-120, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "honeycomb", "sw,sf,ss,ss,ss,qn,wp,ss|knkk|s"],
     ],
     138: [
-      ["ppBlock", [-60, -360, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,sp,ss,ss,ss,sn,sn,sn|Kkkk|s"],
+      ["ppBlock", [-60, -360, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "rs,ss,sp,ps,sp,sr,ns,sp|Kkkk|s"],
     ],
     139: [
-      ["ppBlock", [0, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "f,p,w,n,w,q,s,s|nkkk|s"],
+      ["ppBlock", [0, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,f,s,s,f,s,f,s|nfwh|s"],
     ],
     140: [
-      ["ppBlock", [60, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ss,ss,ss|kkkp|s"],
+      ["ppBlock", [60, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,ss,ps,ss,ss,ss,ss|pkkk|s"],
     ],
     141: [
-      ["ppBlock", [120, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ps,sn,ss,sn,ss,ss,ss|hkkk|s"],
+      ["ppBlock", [120, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ns,ps,ss,ss|kkkk|s"],
     ],
     142: [
-      ["ppBlock", [180, -360, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,ss,ss,ss,ss,np,sn|Kkkk|s"],
+      ["ppBlock", [180, -360, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "rp,ns,ss,ss,ss,ss,ps,ss|Kkkk|s"],
     ],
     143: [
-      ["ppBlock", [240, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rp,sn,ss,ss,sp,ss,ss,rs|kkkk|s"],
+      ["ppBlock", [240, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sr,ss,ss,sn,ns,ss,ss,ss|kkkk|s"],
     ],
     144: [
       ["ppBlock", [300, -360, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     145: [
-      ["ppBlock", [360, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,ss,ss,ss,ss,ss,sr|kkkk|s"],
+      ["ppBlock", [360, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,ss,ss,ss,ss,ss,ss|kknk|s"],
     ],
     146: [
       ["ppBlock", [420, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     147: [
-      ["ppBlock", [480, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ss,ps,ss|kknk|s"],
+      ["ppBlock", [480, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ps,sp,ps,sr,ss,sn|hkkk|s"],
     ],
     148: [
       ["ppBlock", [540, -360, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ps,ss,e,ps,e,e,e,u|Kkhh|s__"],
     ],
     149: [
-      ["ppBlock", [600, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ss,l,ss,ss,l,u,e,ss|kuuk|s__"],
+      ["ppBlock", [600, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,s,l,s,s,s,l,l|kuuk|_"],
     ],
     150: [
-      ["ppBlock", [660, -360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,s,e,u,e,e,l,e|Kkkk|s__"],
+      ["ppBlock", [660, -360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "u,e,s,s,s,s,e,u|Kkkk|s__"],
     ],
     151: [
       ["ppBlock", [-720, -300, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     152: [
-      ["ppBlock", [-660, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "sp,sp,sp,ss,ss,ss,ss,ss|pkkk|s"],
+      ["ppBlock", [-660, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "rs,ns,sn,ps,ss,ps,ss,ss|kknk|s"],
     ],
     153: [
-      ["ppBlock", [-600, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sr,ss,ss,ss,ps,sn,sn,ss|kpkk|s"],
+      ["ppBlock", [-600, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,sp,ss,ss,rs,ns,ss|kkkk|s"],
     ],
     154: [
-      ["ppBlock", [-540, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,sn,pn,ss,sn|hkkk|s"],
+      ["ppBlock", [-540, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ss,sn,ns,ss|kkkh|s"],
     ],
     155: [
-      ["ppBlock", [-480, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "pn,ss,ss,ps,sp,ss,ss,ss|pkkk|s"],
+      ["ppBlock", [-480, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,sp,ss,ss,ss,ss,ss|kpkk|s"],
     ],
     156: [
-      ["ppBlock", [-420, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,s,s,s,q,p,s|kkkk|s"],
+      ["ppBlock", [-420, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,n,f,s,s,s,s|kkfw|s"],
     ],
     157: [
-      ["ppBlock", [-360, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,s,s,s,s,s,s,f|kkkw|s"],
+      ["ppBlock", [-360, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "n,s,q,t,n,s,s,s|kkkw|s"],
     ],
     158: [
-      ["ppBlock", [-300, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,p,n,w,s,s,w,s|kkth|s"],
+      ["ppBlock", [-300, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,p,s,p,f,s,p|kkkk|s"],
     ],
     159: [
-      ["ppBlock", [-240, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sf,ss,ns,qs,sn,ts,ss|tfkk|s"],
+      ["ppBlock", [-240, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ts,st,ss,ft,ss,st,sq,fs|kkkw|s"],
     ],
     160: [
-      ["ppBlock", [-180, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,t,s,s,s,n,s,n|khkk|s"],
+      ["ppBlock", [-180, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,f,s,s,w,s,n,w|thkk|s"],
     ],
     161: [
-      ["ppBlock", [-120, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,sp,ss,ss,ps,sp,ss,ss|kkkk|s"],
+      ["ppBlock", [-120, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,ss,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     162: [
-      ["ppBlock", [-60, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rs,ss,ss,ss,ps,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-60, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "nr,ss,ss,ss,ss,sp,ss,ss|kkkk|s"],
     ],
     163: [
       ["ppBlock", [0, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     164: [
-      ["ppBlock", [60, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ns,nr,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [60, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,ss,ss,ss,ss,ss,sp|kkkp|s"],
     ],
     165: [
       ["ppBlock", [120, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     166: [
-      ["ppBlock", [180, -300, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,ss,ss,ss,ss,sp,ns|nKkk|s"],
+      ["ppBlock", [180, -300, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "rs,rs,ps,sp,ss,sp,ns,ps|Kkkk|s"],
     ],
     167: [
       ["ppBlock", [240, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     168: [
-      ["ppBlock", [300, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "sr,ns,rs,sp,ss,ss,ps,ss|kkkk|s"],
+      ["ppBlock", [300, -300, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,np,sp,ns,ss,ss|kkkk|s"],
     ],
     169: [
       ["ppBlock", [360, -300, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     170: [
-      ["ppBlock", [420, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,sn,ss,ss,sn,sr|pkkk|s"],
+      ["ppBlock", [420, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "rs,ss,ss,ss,sn,sn,ss,ss|kpkk|s"],
     ],
     171: [
-      ["ppBlock", [480, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "l,s,e,s,u,u,p,l|kukk|s__"],
+      ["ppBlock", [480, -300, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "e,e,l,e,l,s,e,s|kukk|s__"],
     ],
     172: [
-      ["ppBlock", [540, -300, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-se", "u,l,ps,e,ss,e,ss,ss|Kuuu|s__"],
+      ["ppBlock", [540, -300, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-se", "u,u,p,l,u,l,p,s|Kuuu|_"],
     ],
     173: [
-      ["ppBlock", [600, -300, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-nw", "ss,e,e,l,ss,u,u,e|hhKu|s__"],
+      ["ppBlock", [600, -300, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-nw", "e,s,s,e,s,l,s,e|hhKu|_"],
     ],
     174: [
-      ["ppBlock", [660, -300, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "u,ss,e,l,ps,e,u,ss|uuKk|s__"],
+      ["ppBlock", [660, -300, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,e,ps,ps,u,e,u,ss|uuKk|s__"],
     ],
     175: [
-      ["ppBlock", [-720, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,t,s,p,t,s,s|kkkk|s"],
+      ["ppBlock", [-720, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,q,s,s,s,q,s,w|kwwh|s"],
     ],
     176: [
-      ["ppBlock", [-660, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ss,ss,sn,ss,ss,ps,ss|kkkk|s"],
+      ["ppBlock", [-660, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ns,ss,ss,ss,sp,ss,ss|kkkk|s"],
     ],
     177: [
-      ["ppBlock", [-600, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ps,ss,sr,ps,sr,ss|kkkk|s"],
+      ["ppBlock", [-600, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sn,ss,ss,ss,ss,ps,ns,ss|kkpk|s"],
     ],
     178: [
-      ["ppBlock", [-540, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ps,ss,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-540, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,sp,ps,ss,ss,ss,sn,ps|kkkk|s"],
     ],
     179: [
-      ["ppBlock", [-480, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "f,n,s,s,f,s,s,s|kkfk|s"],
+      ["ppBlock", [-480, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,p,s,n,s,s,t,w|kfkk|s"],
     ],
     180: [
-      ["ppBlock", [-420, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,s,s,t,s,s,s|tkkh|s"],
+      ["ppBlock", [-420, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "n,s,s,f,s,s,s,q|kkkk|s"],
     ],
     181: [
-      ["ppBlock", [-360, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,fn,wf,pq,ns,nt,ss,ss|kkkk|s"],
+      ["ppBlock", [-360, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,st,ws,ps,ns,sn,ss,ss|wkkf|s"],
     ],
     182: [
-      ["ppBlock", [-300, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ss,fs,ss,sn,ps,st,sq|nkkf|s"],
+      ["ppBlock", [-300, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sn,ss,sf,sp,sf,fs|hkkk|s"],
     ],
     183: [
-      ["ppBlock", [-240, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ws,ns,ps,qs,st,st,ss,ns|kktk|s"],
+      ["ppBlock", [-240, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sw,ss,ns,ss,ss,qs,sf,ss|fkth|s"],
     ],
     184: [
       ["ppBlock", [-180, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     185: [
-      ["ppBlock", [-120, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ps,ss,sr,ps,ns,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-120, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "rs,ss,sn,ss,ss,ss,ss,ps|kkhk|s"],
     ],
     186: [
-      ["ppBlock", [-60, -240, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "s,s,n,s,s,s,s,p|Knkk|s"],
+      ["ppBlock", [-60, -240, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "s,p,s,s,s,s,s,s|Knkk|s"],
     ],
     187: [
-      ["ppBlock", [0, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,ss,ps,ps,sn,ss,ps|khkk|s"],
+      ["ppBlock", [0, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,sn,ns,ps,ss|kpkk|s"],
     ],
     188: [
-      ["ppBlock", [60, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,n,s,s,s,s,s|kkpk|s"],
+      ["ppBlock", [60, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "r,n,s,s,s,s,s,s|kkkk|s"],
     ],
     189: [
-      ["ppBlock", [120, -240, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,pn,sr,ps,ss,ss,sp,ss|Kkkk|s"],
+      ["ppBlock", [120, -240, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ps,rs,ss,ss,ss,ss,sr,sp|Kkkk|s"],
     ],
     190: [
-      ["ppBlock", [180, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,sr,ss,ss,ss,ps|kkkk|s"],
+      ["ppBlock", [180, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,sr,ss,ps,sn,ss,ss|kkkn|s"],
     ],
     191: [
-      ["ppBlock", [240, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "s,f,f,n,s,p,s,s|hkkk|s"],
+      ["ppBlock", [240, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "t,s,t,s,s,s,s,s|kkkk|s"],
     ],
     192: [
-      ["ppBlock", [300, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,np,ss,ss,ss,sr|pkkk|s"],
+      ["ppBlock", [300, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ns,ss,ss,pr,sp,ss|kkkk|s"],
     ],
     193: [
-      ["ppBlock", [360, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,n,s,n,s,s,s|kkkp|s"],
+      ["ppBlock", [360, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,s,s|kkkk|s"],
     ],
     194: [
-      ["ppBlock", [420, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "castle", "s,s,s,s,s,s,s,n|kkkk|s"],
+      ["ppBlock", [420, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "castle", "s,s,s,s,r,s,p,s|kkkk|s"],
     ],
     195: [
-      ["ppBlock", [480, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,e,u,e,ps,ss,l,e|kuuu|s__"],
+      ["ppBlock", [480, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "e,ss,ps,l,e,ss,e,e|kuuu|s__"],
     ],
     196: [
-      ["ppBlock", [540, -240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-ns", "l,u,e,ss,ss,ss,e,ss|Kkkk|s__"],
+      ["ppBlock", [540, -240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-ns", "l,u,l,u,u,e,u,e|Kkkk|_"],
     ],
     197: [
-      ["ppBlock", [600, -240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,s,s,p,s,e,u,s|Khkk|s__"],
+      ["ppBlock", [600, -240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,l,l,l,e,e,p,u|Khkk|s__"],
     ],
     198: [
-      ["ppBlock", [660, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "l,e,e,e,u,s,s,e|kuku|s__"],
+      ["ppBlock", [660, -240, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,e,s,l,s,s,e,e|kuku|s__"],
     ],
     199: [
-      ["ppBlock", [-660, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,ps,ss,ss,pr|kkhk|s"],
+      ["ppBlock", [-660, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,ss,sn,ss,sp|kkkk|s"],
     ],
     200: [
-      ["ppBlock", [-600, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,ss,ps,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-600, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sp,ps,ss,ps,ss,ss,sp|kkhk|s"],
     ],
     201: [
-      ["ppBlock", [-540, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "s,s,s,s,s,s,s,r|kkkp|s"],
+      ["ppBlock", [-540, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "s,s,s,s,s,s,s,s|khpk|s"],
     ],
     202: [
-      ["ppBlock", [-480, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "s,s,n,s,s,p,p,s|pKkh|s"],
+      ["ppBlock", [-480, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "s,n,s,s,s,r,s,s|Kkkk|s"],
     ],
     203: [
-      ["ppBlock", [-420, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ps,ss,rs,rs,ss,ss,ps|kkkk|s"],
+      ["ppBlock", [-420, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "pn,ss,sn,ss,sn,ns,rs,ss|kkkk|s"],
     ],
     204: [
-      ["ppBlock", [-360, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ss,ss,ps|kkkk|s"],
+      ["ppBlock", [-360, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ss,ss,np|hpkk|s"],
     ],
     205: [
-      ["ppBlock", [-300, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,p,n,s,s,s|hkkn|s"],
+      ["ppBlock", [-300, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,p,s,s|kpkk|s"],
     ],
     206: [
-      ["ppBlock", [-240, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,s,s,s|kkpk|s"],
+      ["ppBlock", [-240, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,s,s,n,s,s|kkkk|s"],
     ],
     207: [
-      ["ppBlock", [-180, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sn,sp,ns,ss,rn,ss|kknk|s"],
+      ["ppBlock", [-180, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ns,sr,ss,rs,ss,ss,ps|kkkk|s"],
     ],
     208: [
-      ["ppBlock", [-120, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,p,s,s,n,s,s|kkkk|s"],
+      ["ppBlock", [-120, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,p,n,s,s,s,s,s|kkkk|s"],
     ],
     209: [
-      ["ppBlock", [-60, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ps,ss,ss,ss,ps,ss,ss,ns|Kkkk|s"],
+      ["ppBlock", [-60, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ps,ss,ss,ss,ss,ss,ss,sp|Kkkk|s"],
     ],
     210: [
-      ["ppBlock", [0, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ps,ss,rs,ss|kkkk|s"],
+      ["ppBlock", [0, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,rs,ss,ss,ss|kkkk|s"],
     ],
     211: [
       ["ppBlock", [60, -180, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     212: [
-      ["ppBlock", [120, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "np,ps,ss,ss,sr,ss,ss,ss|kknk|s"],
+      ["ppBlock", [120, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,ns,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     213: [
-      ["ppBlock", [180, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,ss,pr,ss,ss,sn|kkkk|s"],
+      ["ppBlock", [180, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ps,ss,ss,ss,rs,pn,ps,ss|kknk|s"],
     ],
     214: [
-      ["ppBlock", [240, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "f,w,t,n,s,s,n,s|wkkk|s"],
+      ["ppBlock", [240, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,n,n,s,s,t,s|kkkk|s"],
     ],
     215: [
-      ["ppBlock", [300, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,p,s,s,s,s|kpkk|s"],
+      ["ppBlock", [300, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "r,s,s,s,s,s,s,s|pkkp|s"],
     ],
     216: [
-      ["ppBlock", [360, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ss,ss,ns,sp,ps,ss|kkkk|s"],
+      ["ppBlock", [360, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sn,ss,ss,sp,sp,ps,sp,ss|kkkk|s"],
     ],
     217: [
-      ["ppBlock", [420, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ns,sr,ss,ns,ns,ss,ss|kkkk|s"],
+      ["ppBlock", [420, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,ss,ss,ns,ss,sp,ss|kkkk|s"],
     ],
     218: [
-      ["ppBlock", [480, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "sp,ns,ps,ss,sp,ss,ss,ss|Kkkk|s"],
+      ["ppBlock", [480, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,ss,ss,ss,sr,rs,sn|pnKk|s"],
     ],
     219: [
-      ["ppBlock", [540, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", "brook-ns", "ss,cc,ss,ss,cs,ss,ss,ss|Kkkk|c"],
+      ["ppBlock", [540, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire", "brook-ns", "s,c,s,s,c,s,s,s|Kkkk|c"],
     ],
     220: [
-      ["ppBlock", [600, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "u,ss,ss,e,u,sp,u,ss|kkhu|s__"],
+      ["ppBlock", [600, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,e,e,u,e,ss,ps,e|kkhu|s__"],
     ],
     221: [
-      ["ppBlock", [660, -180, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "e,p,l,l,s,e,u,s|Kkkk|s__"],
+      ["ppBlock", [660, -180, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "s,l,s,e,u,s,s,u|Kkkk|s__"],
     ],
     222: [
-      ["ppBlock", [-660, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,sp,sn,ss,sn,ss,sr,ss|kkkk|s"],
+      ["ppBlock", [-660, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "sn,ss,ss,ss,ps,ss,ss,ns|kkkk|s"],
     ],
     223: [
-      ["ppBlock", [-600, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,ps,sn,ss,ss,sn|kkkk|s"],
+      ["ppBlock", [-600, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,pr,sp,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     224: [
-      ["ppBlock", [-540, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,sr,ss,sr,ss,sn,ss,ss|kkkk|s"],
+      ["ppBlock", [-540, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ns,rp,ss,ps,ss,ss|pkpk|s"],
     ],
     225: [
-      ["ppBlock", [-480, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,rs,ss,ss,ss,ps|hkkk|s"],
+      ["ppBlock", [-480, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ns,ns,ss,ss|hkkk|s"],
     ],
     226: [
-      ["ppBlock", [-420, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,n,s,s,s,s,s|kpkk|s"],
+      ["ppBlock", [-420, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,p,s,s,s,s|kkkk|s"],
     ],
     227: [
-      ["ppBlock", [-360, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,rs,ss,sr,ss,ns|kkkk|s"],
+      ["ppBlock", [-360, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ps,ss,ps,sp|hkkk|s"],
     ],
     228: [
-      ["ppBlock", [-300, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "f,s,t,t,s,f,s,s|kkkk|s"],
+      ["ppBlock", [-300, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,t,q,q,s,t,s,t|kkkk|s"],
     ],
     229: [
-      ["ppBlock", [-240, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,pn,sp,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-240, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,rn,ss,sp|kkkk|s"],
     ],
     230: [
-      ["ppBlock", [-180, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sp,ss,ss,ss,ss,ss,sn|kkkk|s"],
+      ["ppBlock", [-180, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,rs,ss,ps,ss,ss,ss,ns|kkkk|s"],
     ],
     231: [
-      ["ppBlock", [-120, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ps,ss,sr,sn,ss,ns|kkkk|s"],
+      ["ppBlock", [-120, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ps,ss,ss,ns,rs|kkkk|s"],
     ],
     232: [
       ["ppBlock", [-60, -120, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     233: [
-      ["ppBlock", [0, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,sp,ss,ns|kkhk|s"],
+      ["ppBlock", [0, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "qs,sp,ss,ss,ws,wt,ss,ps|knkf|s"],
     ],
     234: [
-      ["ppBlock", [60, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,sp,sn,ss,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [60, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sr,ss,ps,ss,ss,ss,ss|knkk|s"],
     ],
     235: [
-      ["ppBlock", [120, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,s,r,s,p,s|khkk|s"],
+      ["ppBlock", [120, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,s,s,p|kkkk|s"],
     ],
     236: [
-      ["ppBlock", [180, -120, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "p,s,s,s,s,s,p,s|Kkkh|s"],
+      ["ppBlock", [180, -120, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "p,s,s,s,p,r,n,s|Kkkk|s"],
     ],
     237: [
-      ["ppBlock", [240, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,sp,sn,sp,ss|kkkk|s"],
+      ["ppBlock", [240, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,np,ss,sn,ss,ss|kkkk|s"],
     ],
     238: [
-      ["ppBlock", [300, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,n,q,f,w,s,w,t|kkkk|s"],
+      ["ppBlock", [300, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,n,s,s,q,s,f|kkkf|s"],
     ],
     239: [
-      ["ppBlock", [360, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ns,ss,rs,sr,sn,ss,ns|kkkk|s"],
+      ["ppBlock", [360, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ps,ss,sn,ss,ss,ss,ps|kkkk|s"],
     ],
     240: [
-      ["ppBlock", [420, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ns,ss,ss,ps,ps,sr|kkkk|s"],
+      ["ppBlock", [420, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sn,ps,sr,ss,ss,ss,ss|kkkk|s"],
     ],
     241: [
-      ["ppBlock", [480, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,p,r,s|kpnk|s"],
+      ["ppBlock", [480, -120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,n,s,s,s,s,s|kkkk|s"],
     ],
     242: [
-      ["ppBlock", [540, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "sp,ss,ss,ss,ss,ss,ps,ss|kkkk|s"],
+      ["ppBlock", [540, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "s,s,s,p,s,s,s,s|kknk|_"],
     ],
     243: [
-      ["ppBlock", [600, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ns,ss,ss,sp,ps,sp|kkkk|s"],
+      ["ppBlock", [600, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,ss,pn,sp,ss,ss,ss|kkkk|s"],
     ],
     244: [
-      ["ppBlock", [660, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,sn,ss,ss,ss,ss|kkkp|s"],
+      ["ppBlock", [660, -120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sp,ps,ss,ss,sr,sp|kkkk|s"],
     ],
     245: [
-      ["ppBlock", [-660, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,s,p|kkpk|s"],
+      ["ppBlock", [-660, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "r,s,n,s,s,s,s,s|kpkk|s"],
     ],
     246: [
       ["ppBlock", [-600, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     247: [
-      ["ppBlock", [-540, -60, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,ss,ss,rs,ns,ss,ss|Kkkk|s"],
+      ["ppBlock", [-540, -60, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,rs,ss,ps,ss,ss,sp,sr|Kkkk|s"],
     ],
     248: [
-      ["ppBlock", [-480, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ps,ss,ns,ss,ss|pkkk|s"],
+      ["ppBlock", [-480, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,sn,ss,ns,ss,ns,ss,ss|kkkk|s"],
     ],
     249: [
-      ["ppBlock", [-420, -60, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "s,l,s,e,l,s,p,l|uuuK|s__"],
+      ["ppBlock", [-420, -60, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "l,s,s,u,u,l,s,s|uuuK|s__"],
     ],
     250: [
-      ["ppBlock", [-360, -60, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "e,e,l,e,ss,sp,e,l|Khuk|s__"],
+      ["ppBlock", [-360, -60, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "e,ss,ps,ss,ss,ss,u,ss|Khuk|s__"],
     ],
     251: [
-      ["ppBlock", [-300, -60, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "u,s,s,p,s,e,u,s|uKku|s__"],
+      ["ppBlock", [-300, -60, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "l,u,s,e,e,s,s,l|uKku|s__"],
     ],
     252: [
-      ["ppBlock", [-240, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,l,u,l,ss,l,e,ss|uukk|s__"],
+      ["ppBlock", [-240, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "e,u,ss,l,ps,e,u,sp|uukk|s__"],
     ],
     253: [
-      ["ppBlock", [-180, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,sn,rs,sn,ss,ns,ss,ps|kkkk|s"],
+      ["ppBlock", [-180, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sp,ss,ss,ss,ns,ss|kpkh|s"],
     ],
     254: [
-      ["ppBlock", [-120, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ss,ss,sp,ss,ns,ss|kkkn|s"],
+      ["ppBlock", [-120, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ps,ps,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     255: [
-      ["ppBlock", [-60, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,p,s,s,s,s,s|pkkk|s"],
+      ["ppBlock", [-60, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,s,s|kkkk|s"],
     ],
     256: [
-      ["ppBlock", [0, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "castle", "s,s,s,p,s,s,s,p|kkkk|s"],
+      ["ppBlock", [0, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "castle", "s,s,s,s,s,s,p,s|kkpk|s"],
     ],
     257: [
-      ["ppBlock", [60, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sr,ps,ss,ss,pn,ss|kkkn|s"],
+      ["ppBlock", [60, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "nr,ps,ss,ss,ss,ps,ns,rn|pkkn|s"],
     ],
     258: [
-      ["ppBlock", [120, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ns,ss,ss,rs,sn,ss,ps,ss|kkkk|s"],
+      ["ppBlock", [120, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,sn,ss,rs,ss,sn,ss|kppk|s"],
     ],
     259: [
-      ["ppBlock", [180, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,s,s,n|kkkk|s"],
+      ["ppBlock", [180, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,p,s,p,s,s,s,s|kkpk|s"],
     ],
     260: [
-      ["ppBlock", [240, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,n,s,s,s,s,s|kkhk|s"],
+      ["ppBlock", [240, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,p,s,s,s,s,s,s|kkkk|s"],
     ],
     261: [
-      ["ppBlock", [300, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ps,ss,ps,ps,rs,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [300, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "rs,ss,ss,sp,ss,ss,ss,ns|kkkk|s"],
     ],
     262: [
-      ["ppBlock", [360, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rs,ns,ss,ss,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [360, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ss,ns,ss,rs,ss,sn|hkkk|s"],
     ],
     263: [
-      ["ppBlock", [420, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,p,s,s,s|kkkk|s"],
+      ["ppBlock", [420, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,s,s|kkkk|s"],
     ],
     264: [
       ["ppBlock", [480, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     265: [
-      ["ppBlock", [540, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ss,cc,ps,sp,cs,sp,rp,ss|kkkk|c"],
+      ["ppBlock", [540, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,c,n,s,c,s,p,s|kpkk|c"],
     ],
     266: [
-      ["ppBlock", [600, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "n,s,s,s,s,p,s,s|kkkk|s"],
+      ["ppBlock", [600, -60, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,n,s|kkkk|s"],
     ],
     267: [
-      ["ppBlock", [660, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,wq,fs,ns,qs,ss,ss|khtk|s"],
+      ["ppBlock", [660, -60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,fn,ss,wn,ss,ns,fs,ns|tfkk|s"],
     ],
     268: [
-      ["ppBlock", [-660, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "n,s,n,s,s,p,s,s|kkkk|s"],
+      ["ppBlock", [-660, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,p,s,s,s|kkkk|s"],
     ],
     269: [
-      ["ppBlock", [-600, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,rs,pn,sp,sp,ss,sp|knhk|s"],
+      ["ppBlock", [-600, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ps,ss,ss,ps,ss,ss|kpkk|s"],
     ],
     270: [
-      ["ppBlock", [-540, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,r,s,s|kkkk|s"],
+      ["ppBlock", [-540, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,r,s,s,r,s,s,s|kkkk|s"],
     ],
     271: [
-      ["ppBlock", [-480, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "e,ss,ss,e,sp,e,u,l|ukuu|s__"],
+      ["ppBlock", [-480, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "u,l,e,ps,e,e,ss,u|ukuu|s__"],
     ],
     272: [
-      ["ppBlock", [-420, 0, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "e,e,u,s,e,l,u,e|uKuu|s__"],
+      ["ppBlock", [-420, 0, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "e,e,e,s,u,s,e,e|uKuu|s__"],
     ],
     273: [
-      ["ppBlock", [-360, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "honeycomb", "sn,ss,ss,ps,ns,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-360, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "honeycomb", "sp,ss,ss,ss,ps,sp,sp,ns|kkkk|s"],
     ],
     274: [
-      ["ppBlock", [-300, 0, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ss,tw,ns,ps,sp,ss,qs|Kknn|s"],
+      ["ppBlock", [-300, 0, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ps,sn,ns,fs,ss,ss,fs,ts|Kkhk|s"],
     ],
     275: [
-      ["ppBlock", [-240, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,f,f,n,s,s,s|kkkk|s"],
+      ["ppBlock", [-240, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,w,w,s,s,t,s,s|tkkk|s"],
     ],
     276: [
-      ["ppBlock", [-180, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "f,s,f,s,w,s,s,s|kftf|s"],
+      ["ppBlock", [-180, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "w,s,n,s,s,f,s,s|kknk|s"],
     ],
     277: [
-      ["ppBlock", [-120, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ns,ss,sn,sp,ss,ss|kkkh|s"],
+      ["ppBlock", [-120, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,rs,ns,ss,sp,ss,ss,ps|kkkk|s"],
     ],
     278: [
-      ["ppBlock", [-60, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sr,ss,ss,sp,ps,ss,sr,ss|kpkn|s"],
+      ["ppBlock", [-60, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sn,ss,sn,ss,ss,ss,ss|kkkk|s"],
     ],
     279: [
-      ["ppBlock", [0, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,s,s,s|kkkk|s"],
+      ["ppBlock", [0, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,s,p,n,s,p|kkpk|s"],
     ],
     280: [
-      ["ppBlock", [60, 0, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,ss,ss,ss,ss,sp,ns,ps|Kkkk|s"],
+      ["ppBlock", [60, 0, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church", "ss,sr,ss,ns,ss,ss,ss,ss|Kkkk|s"],
     ],
     281: [
-      ["ppBlock", [120, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,sp,ss,ss,ss,ss,ss,ss|kpkk|s"],
+      ["ppBlock", [120, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "sp,ss,ss,ss,ps,ps,rs,ss|kkhk|s"],
     ],
     282: [
       ["ppBlock", [180, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     283: [
-      ["ppBlock", [240, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ps,rs,ss,pr,ss,ss|pkkk|s"],
+      ["ppBlock", [240, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rs,sn,ss,sr,sp,ss,ss,ss|knkk|s"],
     ],
     284: [
-      ["ppBlock", [300, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ps,ss,ss,ss,pr,ss|kkkk|s"],
+      ["ppBlock", [300, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,sp,ss,sp,ss,ss|knkk|s"],
     ],
     285: [
       ["ppBlock", [360, 0, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     286: [
-      ["ppBlock", [420, 0, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ps,sn,ss,ss,ss,ps,ns,rs|Kkkk|s"],
+      ["ppBlock", [420, 0, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ps,ss,ss,ss,ss,ss,ns,ss|Kkkk|s"],
     ],
     287: [
-      ["ppBlock", [480, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,n,s,s|kkkk|s"],
+      ["ppBlock", [480, 0, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,n,p,s,s,s,s|kkkk|s"],
     ],
     288: [
-      ["ppBlock", [540, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "sn,cc,ss,sn,cs,ss,ss,ss|kpkp|c"],
+      ["ppBlock", [540, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,c,s,s,c,s,r,s|kkhn|c"],
     ],
     289: [
-      ["ppBlock", [600, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ns,sn,ss,rs,ss|kkkk|s"],
+      ["ppBlock", [600, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sp,sn,ns,sr,ss,ss|kkkk|s"],
     ],
     290: [
-      ["ppBlock", [660, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,rs,ss,ss,ps,ss,ss|kknp|s"],
+      ["ppBlock", [660, 0, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ps,ss,sn,pn|kkkk|s"],
     ],
     291: [
-      ["ppBlock", [-660, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,sp,ss,pn,ps,ss,ns,ss|kkkk|s"],
+      ["ppBlock", [-660, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,sp,rs,ss,sn|kkkk|s"],
     ],
     292: [
-      ["ppBlock", [-600, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,sn,ss,ss,ss,ss,ns,ss|kkhk|s"],
+      ["ppBlock", [-600, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,sp,ss,ss,ss,ss,sp|kpkk|s"],
     ],
     293: [
-      ["ppBlock", [-540, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,ss,sr,ps,ss,ss,sp|kkkk|s"],
+      ["ppBlock", [-540, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sr,ss,sn,ss,ps,sp,ss,ss|kkkk|s"],
     ],
     294: [
-      ["ppBlock", [-480, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ss,ss,ss,ss|ppkk|s"],
+      ["ppBlock", [-480, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sr,ps,ss,ns,ss,ss,sr|kkkk|s"],
     ],
     295: [
-      ["ppBlock", [-420, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ws,sf,sq,ss,ss,sn,ts,sp|nfkw|s"],
+      ["ppBlock", [-420, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,ss,fn,ts,sp,ss,sn|kkkk|s"],
     ],
     296: [
-      ["ppBlock", [-360, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,f,n,s,s|kkkt|s"],
+      ["ppBlock", [-360, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,f,s,n,s,s,q,q|kkkt|s"],
     ],
     297: [
-      ["ppBlock", [-300, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,p,s,t,s,s,f,s|kkkk|s"],
+      ["ppBlock", [-300, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,f,t,s,f,n,w|nkkt|s"],
     ],
     298: [
-      ["ppBlock", [-240, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ts,ss,ss,ss,st,ns,sn|fkkw|s"],
+      ["ppBlock", [-240, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "wn,ss,ns,ps,ss,ss,ss,ns|ktkk|s"],
     ],
     299: [
-      ["ppBlock", [-180, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "f,w,s,s,s,p,s,n|kknw|s"],
+      ["ppBlock", [-180, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,q,p,t,t,s,s,s|fknk|s"],
     ],
     300: [
-      ["ppBlock", [-120, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "st,ss,ss,ns,nt,qs,qs,ws|kkkk|s"],
+      ["ppBlock", [-120, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,np,fs,sf,ss,ss,ss,ss|knhk|s"],
     ],
     301: [
-      ["ppBlock", [-60, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,s,s,q,f,s,s|fnkk|s"],
+      ["ppBlock", [-60, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,t,s,s,q,s,n,s|kkkk|s"],
     ],
     302: [
-      ["ppBlock", [0, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ps,ss,ss,sr,ss,ss,ss,sp|pkkk|s"],
+      ["ppBlock", [0, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sn,ss,ss,ss,sp,ss|kphk|s"],
     ],
     303: [
-      ["ppBlock", [60, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ss,ss,ps,ss,rs,ss,ss|kkkk|s"],
+      ["ppBlock", [60, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,sr,ps,ss,ss,np,ss,ss|kkkk|s"],
     ],
     304: [
-      ["ppBlock", [120, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,ss,np,ss,ns,ss|kkpk|s"],
+      ["ppBlock", [120, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,ss,ss,rn,ps,ss|pkkk|s"],
     ],
     305: [
       ["ppBlock", [180, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,s,s,s|kkkk|s"],
     ],
     306: [
-      ["ppBlock", [240, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ps,sn,ss,sr,ss,ss|knkn|s"],
+      ["ppBlock", [240, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sn,sp,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     307: [
-      ["ppBlock", [300, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ss,ps,ss,pn,sn,ss,ss|pkkk|s"],
+      ["ppBlock", [300, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,sr,rs,sn,sn,ss,ss,ps|kpkk|s"],
     ],
     308: [
-      ["ppBlock", [360, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rs,ps,ss,ss,ss,sp,ss,sp|kkkk|s"],
+      ["ppBlock", [360, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ss,ss,ss,ss,rs,ss,ss|nnkk|s"],
     ],
     309: [
-      ["ppBlock", [420, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,pr,ss,ns,sn,ss,sr,ss|kkkk|s"],
+      ["ppBlock", [420, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ss,ss,ss,ss,ss,ss,ps|kkkk|s"],
     ],
     310: [
-      ["ppBlock", [480, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,rs,pr,ss,sp,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [480, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,sp,ss,ss,ss,ss,rs,sp|kkkk|s"],
     ],
     311: [
-      ["ppBlock", [540, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ne", "ss,ss,ss,ss,ss,sn,ss,ss|kkkk|s"],
+      ["ppBlock", [540, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ne", "s,s,s,p,p,s,s,s|kkkk|_"],
     ],
     312: [
-      ["ppBlock", [600, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-sw", "sp,ss,sn,sp,ss,sp,ns,ss|kkkk|s"],
+      ["ppBlock", [600, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-sw", "s,p,s,s,s,s,p,s|kkkk|_"],
     ],
     313: [
-      ["ppBlock", [660, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ps,rn,ss,ss,ss,ss|kknk|s"],
+      ["ppBlock", [660, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,sp,ss,ss,ss,ss|kpkk|s"],
     ],
     314: [
       ["ppBlock", [-660, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     315: [
-      ["ppBlock", [-600, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,s,p,s|kkkh|s"],
+      ["ppBlock", [-600, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,n,s,r,s,s|kkkk|s"],
     ],
     316: [
-      ["ppBlock", [-540, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,sp,ss,ss,ss,ss,ns,ps|kkkk|s"],
+      ["ppBlock", [-540, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,ss,sp,ps,ss|kkkk|s"],
     ],
     317: [
-      ["ppBlock", [-480, 120, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,tf,ts,sp,ss,nf,ns,ss|Kkkk|s"],
+      ["ppBlock", [-480, 120, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ts,ns,sf,ss,ws,sw,qp|Kwkk|s"],
     ],
     318: [
-      ["ppBlock", [-420, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,ss,ts,sw,ps,sw,sn|kkkk|s"],
+      ["ppBlock", [-420, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "qt,sq,ss,ps,fn,ss,sf,ss|kkkk|s"],
     ],
     319: [
       ["ppBlock", [-360, 120, 0], 0, [18, 18, 60, 60], null, 0, "park"],
@@ -972,67 +972,67 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-240, 120, 0], 0, [18, 18, 60, 60], "gable", 1, "flats", "q,q,s,s,f,s,s,s|kwkt|s"],
     ],
     322: [
-      ["ppBlock", [-180, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "qw,ss,ss,ns,qs,pw,st,fp|wtkk|s"],
+      ["ppBlock", [-180, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,tp,sp,ns,tf,ss,qs,st|kknk|s"],
     ],
     323: [
-      ["ppBlock", [-120, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,q,t,s,s,p,s,s|hkfk|s"],
+      ["ppBlock", [-120, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "n,s,s,s,s,n,s,t|kkfk|s"],
     ],
     324: [
-      ["ppBlock", [-60, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ns,ft,ss,ns,ss,ss,ss|kkkw|s"],
+      ["ppBlock", [-60, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sq,ws,ns,ss,ns,sf,ss,ss|fnkk|s"],
     ],
     325: [
-      ["ppBlock", [0, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fn,st,ss,sq,ss,ws,ss,ns|kkkk|s"],
+      ["ppBlock", [0, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,st,sn,ss,ns,fs,ss,fs|ntkk|s"],
     ],
     326: [
-      ["ppBlock", [60, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ns,ss,np,ss,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [60, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,pn,ss,ss,ss,ss|kkhk|s"],
     ],
     327: [
-      ["ppBlock", [120, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ns,ss,ss,ss,rs,ss,ss|kkkp|s"],
+      ["ppBlock", [120, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,pn,ss,sn,ps,ss,ss,ps|kkkn|s"],
     ],
     328: [
-      ["ppBlock", [180, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sp,ss,ss,ss,ps,ss,ss|kkkk|s"],
+      ["ppBlock", [180, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sp,sp,ss,ss,ss,ss,ss|hpkk|s"],
     ],
     329: [
-      ["ppBlock", [240, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,rs,np,ss,ns,ss,rs|kkkk|s"],
+      ["ppBlock", [240, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,sr,ss,ss,ns,ss|kkkk|s"],
     ],
     330: [
       ["ppBlock", [300, 120, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     331: [
-      ["ppBlock", [360, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,f,s,f,n,p,s,s|kfkk|s"],
+      ["ppBlock", [360, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,p,s,s,w,s|wkkh|s"],
     ],
     332: [
       ["ppBlock", [420, 120, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     333: [
-      ["ppBlock", [480, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rn,ss,ps,ps,ss,ps,ss,ss|kkkk|s"],
+      ["ppBlock", [480, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,nr,sn,ss,sr,ss,ns|kkkk|s"],
     ],
     334: [
-      ["ppBlock", [540, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ss,sp,ss,ss|kkkk|s"],
+      ["ppBlock", [540, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sr,ss,ss,ss,rs,ss,pr,sn|kkkk|s"],
     ],
     335: [
-      ["ppBlock", [600, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "ss,cc,ps,ss,cs,ss,ss,ss|kkkh|c"],
+      ["ppBlock", [600, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "s,c,s,s,c,r,s,s|kkkk|c"],
     ],
     336: [
-      ["ppBlock", [660, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ns,ss,ps,sn,ss,sn|kkkk|s"],
+      ["ppBlock", [660, 120, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,ss,ss,ss,ps,ps,ss|kkkk|s"],
     ],
     337: [
-      ["ppBlock", [-660, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,sn,ss,ss,pr,ss|kknk|s"],
+      ["ppBlock", [-660, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,sp,ss,sn,ss,ss|kkkk|s"],
     ],
     338: [
       ["ppBlock", [-600, 180, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     339: [
-      ["ppBlock", [-540, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sp,ss,ns,ss,ss,ss,ns,ps|kkkk|s"],
+      ["ppBlock", [-540, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ps,sn,ss,ss,sn,ss,ss|knkk|s"],
     ],
     340: [
-      ["ppBlock", [-480, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "s,f,s,f,n,w,s,s|kkfk|s"],
+      ["ppBlock", [-480, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "w,s,f,s,s,s,w,t|khfk|s"],
     ],
     341: [
-      ["ppBlock", [-420, 180, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ss,st,ss,sf,fs,sw,ss|Khtn|s"],
+      ["ppBlock", [-420, 180, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "sn,ss,ts,ss,ft,sn,ss,sp|Ktwn|s"],
     ],
     342: [
-      ["ppBlock", [-360, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sq,pw,ns,ps,st,nt|fkkk|s"],
+      ["ppBlock", [-360, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "nf,qs,ss,nt,ps,wf,sp,sw|kktk|s"],
     ],
     343: [
       ["ppBlock", [-300, 180, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "ts,ws,tn,sn,ts,ns,fs,ss|kwhn|s"],
@@ -1044,34 +1044,34 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-180, 180, 0], 0, [18, 18, 60, 60], "gable", 1, "fan", "n,s,s,n,s,p,f,s|nhkk|s"],
     ],
     346: [
-      ["ppBlock", [-120, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sn,sn,nf,ts,ss,ss|kknk|s"],
+      ["ppBlock", [-120, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ts,fs,ss,ss,nt,ss,ns|nwkk|s"],
     ],
     347: [
       ["ppBlock", [-60, 180, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     348: [
-      ["ppBlock", [0, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ws,ss,sw,fs,st,st,sf,pt|ktkk|s"],
+      ["ppBlock", [0, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ws,ns,ns,ss,qs,ss,ss,ws|kfkk|s"],
     ],
     349: [
-      ["ppBlock", [60, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,sp,ss,sr,ss,ss|kkkk|s"],
+      ["ppBlock", [60, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ps,ss,ss,ss,ss,ss,ns,sp|pkkk|s"],
     ],
     350: [
-      ["ppBlock", [120, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,sn,ss,rs,ss,ss|kkkk|s"],
+      ["ppBlock", [120, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sn,ss,ss,ss,sp,ss|kkkk|s"],
     ],
     351: [
-      ["ppBlock", [180, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,q,p,s,s,s,s,s|thnk|s"],
+      ["ppBlock", [180, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,f,s,s,s,s,s,s|kktk|s"],
     ],
     352: [
-      ["ppBlock", [240, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,np,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [240, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ps,ss,ss,ss,ss|kkkk|s"],
     ],
     353: [
-      ["ppBlock", [300, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ns,ps,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [300, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,ss,ss,ss,ss|knpk|s"],
     ],
     354: [
-      ["ppBlock", [360, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,s,q,s,n,n,q|kkhk|s"],
+      ["ppBlock", [360, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "f,s,s,q,f,s,t,p|fhkk|s"],
     ],
     355: [
-      ["ppBlock", [420, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,n,q,s,f,s,s,s|kkkk|s"],
+      ["ppBlock", [420, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,f,s,s,s,n,s,n|kkhk|s"],
     ],
     356: [
       ["ppBlock", [480, 180, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
@@ -1081,58 +1081,58 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["dock", [540, 180, 0], 0, { kind: "dock", side: 1, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.3, 16.9, 20.5, 24.1, 27.7], active: 1, activeBox: 0, stair: "end", look: 0.6601414508186281 }, "industrial", 0],
     ],
     358: [
-      ["ppBlock", [600, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ss,u,ss,ss,e,ss,e,l|ukuu|s__"],
+      ["ppBlock", [600, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,s,u,e,l,p,p,l|ukuu|_"],
     ],
     359: [
-      ["ppBlock", [660, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "e,p,s,u,u,s,p,p|kkku|s__"],
+      ["ppBlock", [660, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,s,e,s,s,u,l|hkuk|s__"],
     ],
     360: [
-      ["ppBlock", [-660, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sr,ns,sp,ss,ss,ss,sp,ss|pkkk|s"],
+      ["ppBlock", [-660, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,pr,ps,sp,sp,sn,sr,ss|kkkk|s"],
     ],
     361: [
-      ["ppBlock", [-600, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ps,ss,ns,ns,ss,rp,ss|kkkk|s"],
+      ["ppBlock", [-600, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,sn,ps,ns,ss|kkkk|s"],
     ],
     362: [
       ["ppBlock", [-540, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     363: [
-      ["ppBlock", [-480, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school", "s,s,s,s,s,s,s,s|tKkk|s"],
+      ["ppBlock", [-480, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school", "p,s,s,s,q,s,s,s|tKkk|s"],
     ],
     364: [
-      ["ppBlock", [-420, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ps,sq,ss,qs,ns,ss,sn,pw|hfKk|s"],
+      ["ppBlock", [-420, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ft,ns,ss,ss,ss,nt,pn,ns|tKfk|s"],
     ],
     365: [
-      ["ppBlock", [-360, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,ss,ns,ss|pkhk|s"],
+      ["ppBlock", [-360, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,ss,pn,ss,ns,sn,ss|kkpk|s"],
     ],
     366: [
-      ["ppBlock", [-300, 240, 0], 0, [18, 18, 60, 60], "gable", 1, "theatre", "s,s,s,t,n,s,s,s|hkkn|s"],
+      ["ppBlock", [-300, 240, 0], 0, [18, 18, 60, 60], "gable", 1, "theatre", "n,s,s,s,s,n,w,s|hkkn|s"],
     ],
     367: [
-      ["ppBlock", [-240, 240, 0], 0, [18, 18, 60, 60], "gable", "fire", "flats", "t,n,s,f,s,t,s,w|Kkkk|s"],
+      ["ppBlock", [-240, 240, 0], 0, [18, 18, 60, 60], "gable", "fire", "flats", "s,s,s,s,n,s,s,q|Kkkk|s"],
     ],
     368: [
-      ["ppBlock", [-180, 240, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "pn,ss,st,sn,ns,sf,fs,qs|wtkh|s"],
+      ["ppBlock", [-180, 240, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "ps,sq,qs,pq,ss,sn,ss,fs|wtkh|s"],
     ],
     369: [
-      ["ppBlock", [-120, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "theatre", "s,s,s,s,n,t,s,f|Kkkk|s"],
+      ["ppBlock", [-120, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "theatre", "s,s,s,n,s,s,s,s|Kfwk|s"],
     ],
     370: [
       ["ppBlock", [-60, 240, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     371: [
-      ["ppBlock", [0, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,ss,sp,ps,ss,sr|kphk|s"],
+      ["ppBlock", [0, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "rs,rs,ss,ss,ps,ss,sp,ss|kkkk|s"],
     ],
     372: [
-      ["ppBlock", [60, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ps,ps,ss,ns,ss,rs,sp,ss|kkkk|s"],
+      ["ppBlock", [60, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "sn,ss,sn,sr,ss,sn,ps,ss|kkkk|s"],
     ],
     373: [
-      ["ppBlock", [120, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ps,sr,ps,ss,ss,sp,ss,ss|kkkk|s"],
+      ["ppBlock", [120, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sr,ns,ss,ss,ss,ns,ss,ss|hkkk|s"],
     ],
     374: [
-      ["ppBlock", [180, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,r,s,s,s,n,s,s|kkkk|s"],
+      ["ppBlock", [180, 240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,p,s,s,s,s,s,s|knkk|s"],
     ],
     375: [
-      ["ppBlock", [240, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,f,s,s,n,t,s,s|kkkk|s"],
+      ["ppBlock", [240, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,p,s,q,t,s,p|khkk|s"],
     ],
     376: [
       ["ppBlock", [300, 240, 0], 0, [18, 18, 60, 60], null, 0, "park"],
@@ -1141,163 +1141,163 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [360, 240, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     378: [
-      ["ppBlock", [420, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,f,s,n,s,s,q,w|ktkk|s"],
+      ["ppBlock", [420, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,w,s,f,f,s,t,s|kkkt|s"],
     ],
     379: [
-      ["ppBlock", [480, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "pn,ss,ss,ss,ss,ss,ws,sf|kkwk|s"],
+      ["ppBlock", [480, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,pq,ns,sf,ss,ws,sp|kkkk|s"],
     ],
     380: [
-      ["ppBlock", [540, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "st,ts,st,ts,np,np,sn,st|nwfk|s"],
+      ["ppBlock", [540, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,fn,sf,ws,ss,fw,ss|kkkk|s"],
     ],
     381: [
-      ["ppBlock", [600, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-ns", "sp,u,u,u,l,e,ss,e|uKhk|s__"],
+      ["ppBlock", [600, 240, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-ns", "s,e,s,u,e,p,l,e|uKuh|_"],
     ],
     382: [
-      ["ppBlock", [660, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "s,e,s,s,u,e,l,s|kkkk|s__"],
+      ["ppBlock", [660, 240, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "l,s,s,u,s,s,l,u|uuku|s__"],
     ],
     383: [
-      ["ppBlock", [-660, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,sf,fs,sq,ws,ss|ktkk|s"],
+      ["ppBlock", [-660, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "tq,tq,ws,sn,ss,ss,ss,ss|khkk|s"],
     ],
     384: [
       ["ppBlock", [-600, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     385: [
-      ["ppBlock", [-540, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,s,s,s,s,s|kkpk|s"],
+      ["ppBlock", [-540, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,p,s,s,s,s|kkkk|s"],
     ],
     386: [
-      ["ppBlock", [-480, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "n,f,s,q,s,s,t,s|kkwh|s"],
+      ["ppBlock", [-480, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,s,s,s,s,t,s,s|kkkk|s"],
     ],
     387: [
-      ["ppBlock", [-420, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,ss,ss,ss,ps,ss,ss|hkkk|s"],
+      ["ppBlock", [-420, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,ss,ss,ss,ss,ps,rs|pkkk|s"],
     ],
     388: [
-      ["ppBlock", [-360, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,ss,ss,ws,sn,ss,ss,ns|kwwk|s"],
+      ["ppBlock", [-360, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,fs,tn,sf,sp,ss,sf,qp|kkhk|s"],
     ],
     389: [
-      ["ppBlock", [-300, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "s,s,f,p,w,t,f,n|knkt|s"],
+      ["ppBlock", [-300, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "fan", "n,s,s,t,f,s,s,s|wkkk|s"],
     ],
     390: [
-      ["ppBlock", [-240, 300, 0], 0, [18, 18, 60, 60], "gable", 1, "honeycomb", "ts,wn,sp,ns,ss,ns,fs,sq|kkkk|s"],
+      ["ppBlock", [-240, 300, 0], 0, [18, 18, 60, 60], "gable", 1, "honeycomb", "ss,sn,nt,sf,tf,ss,pt,qs|kkkk|s"],
     ],
     391: [
-      ["ppBlock", [-180, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ns,ss,ss,ss,ps,qs,st|kktk|s"],
+      ["ppBlock", [-180, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sq,qs,ns,ss,ss,ss,fs,sn|kkfk|s"],
     ],
     392: [
-      ["ppBlock", [-120, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "n,s,s,s,t,s,s,s|kktk|s"],
+      ["ppBlock", [-120, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "w,s,s,s,w,q,s,n|khkk|s"],
     ],
     393: [
       ["ppBlock", [-60, 300, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     394: [
-      ["ppBlock", [0, 300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,sp,ss,sn,rs,sp|knnk|s"],
+      ["ppBlock", [0, 300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sr,ss,ns,sp,ps,sp,sn|kkkk|s"],
     ],
     395: [
       ["ppBlock", [60, 300, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     396: [
-      ["ppBlock", [120, 300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "sn,ss,ss,ss,ss,ss,ss,sn|kkkk|s"],
+      ["ppBlock", [120, 300, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sp,ps,ss,ss,ss,ss|kkkk|s"],
     ],
     397: [
-      ["ppBlock", [180, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,fq,ss,ss,ws,ps,fn,sf|nwhk|s"],
+      ["ppBlock", [180, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "nw,sp,sn,ss,tf,sn,ss,sf|kktn|s"],
     ],
     398: [
-      ["ppBlock", [240, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ws,ss,nq,qt,fs,st|kkkk|s"],
+      ["ppBlock", [240, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ts,st,ss,ss,ws,sq,ns,ps|kwkk|s"],
     ],
     399: [
-      ["ppBlock", [300, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,p,n,n,s,t,s|hkkk|s"],
+      ["ppBlock", [300, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,t,s,s,s,s,s|kkkk|s"],
     ],
     400: [
-      ["ppBlock", [360, 300, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "sq,ws,ts,sn,tf,sw,ss,ss|khkk|s"],
+      ["ppBlock", [360, 300, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "ss,ns,ws,qs,ps,ns,nt,fs|khkk|s"],
     ],
     401: [
-      ["ppBlock", [420, 300, 0], 0, [18, 18, 60, 60], "gable", 1, "flats", "s,s,q,s,n,s,s,n|khhw|s"],
+      ["ppBlock", [420, 300, 0], 0, [18, 18, 60, 60], "gable", 1, "flats", "s,s,s,p,w,w,s,s|khhw|s"],
     ],
     402: [
-      ["ppBlock", [480, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,sw,qp,ns,sf,ss,ns,ss|kkkf|s"],
+      ["ppBlock", [480, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,wf,pf,ss,ts,ns,ss,ss|kkkk|s"],
     ],
     403: [
-      ["ppBlock", [540, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "f,s,s,f,s,s,t,s|kkkf|s"],
+      ["ppBlock", [540, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,t,q,s,s,t,s,s|tfkw|s"],
     ],
     404: [
-      ["ppBlock", [600, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "rs,cc,ss,ns,cs,ss,ps,ss|kkkk|c"],
+      ["ppBlock", [600, 300, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "s,c,s,s,c,p,s,s|kkkp|c"],
     ],
     405: [
-      ["ppBlock", [660, 300, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,e,ss,ss,u,ss,e,e|hKku|s__"],
+      ["ppBlock", [660, 300, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ps,l,ss,l,u,ss,e|Khku|s__"],
     ],
     406: [
       ["ppBlock", [-660, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     407: [
-      ["ppBlock", [-600, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ps,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-600, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,ss,ss,rs,ss,rs,ss|kkkk|s"],
     ],
     408: [
-      ["ppBlock", [-540, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ps,ns,sr,ss,ss,sr,ss|kkkk|s"],
+      ["ppBlock", [-540, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,rp,sp,sn|kkkk|s"],
     ],
     409: [
-      ["ppBlock", [-480, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,rs,sn,ss,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-480, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,sn,ss,ss,ps,ns,sp|kkkk|s"],
     ],
     410: [
-      ["ppBlock", [-420, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,wt,sn,ts,sf,ss|kkfk|s"],
+      ["ppBlock", [-420, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sf,ts,sw,nf,ss,fs,ss,ts|kkhk|s"],
     ],
     411: [
-      ["ppBlock", [-360, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ns,ss,ss,ss,ss,sp,sp|kkkk|s"],
+      ["ppBlock", [-360, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ns,ss,ps,sp,ns,sn|hkkk|s"],
     ],
     412: [
-      ["ppBlock", [-300, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,t,s,w,s,p|kkkk|s"],
+      ["ppBlock", [-300, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "w,t,t,s,n,s,s,s|kkkk|s"],
     ],
     413: [
-      ["ppBlock", [-240, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "qs,ws,ss,sn,ss,sn,wq,fs|kkkf|s"],
+      ["ppBlock", [-240, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ns,ss,ss,ss,ns,sn,sf,ps|ktkt|s"],
     ],
     414: [
-      ["ppBlock", [-180, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,p,s,s,s,p,r,s|kkpk|s"],
+      ["ppBlock", [-180, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,p,s,s,s|kkkk|s"],
     ],
     415: [
-      ["ppBlock", [-120, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,p,f,s,n,q,n,s|kknh|s"],
+      ["ppBlock", [-120, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "s,s,n,s,q,s,s,s|kkkk|s"],
     ],
     416: [
       ["ppBlock", [-60, 360, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     417: [
-      ["ppBlock", [0, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,ss,ts,st,tf,sn,qs,ss|tnkk|s"],
+      ["ppBlock", [0, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sq,sf,qn,fn,ss,st,ps|kkkh|s"],
     ],
     418: [
-      ["ppBlock", [60, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,sp,ss,ss,ss,ps|kpkk|s"],
+      ["ppBlock", [60, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,ss,ss,ss,ss,ss,ss,ss|hkkk|s"],
     ],
     419: [
-      ["ppBlock", [120, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,p,p,s,s,s,n|kkkk|s"],
+      ["ppBlock", [120, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,p,s,s,s,s,r|kkpk|s"],
     ],
     420: [
-      ["ppBlock", [180, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,n,s,s,s,s,n,s|pkkk|s"],
+      ["ppBlock", [180, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,p,s,s,s,n|kkkk|s"],
     ],
     421: [
-      ["ppBlock", [240, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,s,s,s,s,s,s|kkkt|s"],
+      ["ppBlock", [240, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "p,s,n,w,s,w,s,s|knkk|s"],
     ],
     422: [
-      ["ppBlock", [300, 360, 0], 0, [18, 18, 60, 60], "gable", "fire", "clock", "fn,ss,sq,sf,sw,ss,qn,qs|Khwn|s"],
+      ["ppBlock", [300, 360, 0], 0, [18, 18, 60, 60], "gable", "fire", "clock", "ss,ts,sn,ss,ss,nf,sn,sw|Khwn|s"],
     ],
     423: [
-      ["ppBlock", [360, 360, 0], 0, [18, 18, 60, 60], "gable", 1, "clock", "sp,ns,sw,sn,pn,sp,ss,ss|hkwk|s"],
+      ["ppBlock", [360, 360, 0], 0, [18, 18, 60, 60], "gable", 1, "clock", "ns,ft,ns,fw,ns,ns,ts,sw|nkkt|s"],
     ],
     424: [
-      ["ppBlock", [420, 360, 0], 0, [18, 18, 60, 60], "gable", 1, "castle", "s,s,s,s,n,n,s,s|nkkt|s"],
+      ["ppBlock", [420, 360, 0], 0, [18, 18, 60, 60], "gable", 1, "castle", "s,s,s,s,n,s,p,s|hkht|s"],
     ],
     425: [
-      ["ppBlock", [480, 360, 0], 0, [18, 18, 60, 60], "gable", 1, "flats", "t,w,f,w,n,w,p,f|nkkk|s"],
+      ["ppBlock", [480, 360, 0], 0, [18, 18, 60, 60], "gable", 1, "flats", "f,w,t,p,s,s,s,s|kkkk|s"],
     ],
     426: [
-      ["ppBlock", [540, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,ss,ss,ns,ps,fs,ss|kkkk|s"],
+      ["ppBlock", [540, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,pf,ss,ss,nq,sp,ss,ws|kkkh|s"],
     ],
     427: [
-      ["ppBlock", [600, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "ss,ss,ss,ss,ss,ss,ss,ss|kpkk|s"],
+      ["ppBlock", [600, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "brook-ns", "s,s,s,s,s,s,s,s|kkkk|_"],
     ],
     428: [
-      ["ppBlock", [660, 360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "e,l,u,l,s,l,p,e|Kkuk|s__"],
+      ["ppBlock", [660, 360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "l,e,p,p,s,u,s,s|Kkkk|s__"],
     ],
     429: [
-      ["ppBlock", [-660, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,sn,ss,ss,ss,ns,ss|kkkk|s"],
+      ["ppBlock", [-660, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ss,sp,ss,ss|kkpk|s"],
     ],
     430: [
-      ["ppBlock", [-600, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sp,sp,ss,ps,sr,ss,ss,ss|kkkp|s"],
+      ["ppBlock", [-600, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,sp,sp,sr,ss,ns,sp,ss|kkkk|s"],
     ],
     431: [
       ["ppBlock", [-540, 420, 0], 0, [18, 18, 60, 60], null, 0, "park"],
@@ -1306,103 +1306,103 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-480, 420, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     433: [
-      ["ppBlock", [-420, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,p,s|kkkk|s"],
+      ["ppBlock", [-420, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,s,s|kkkk|s"],
     ],
     434: [
-      ["ppBlock", [-360, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sf,ps,sw,ss,nf,ss,sq|nkkt|s"],
+      ["ppBlock", [-360, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,fq,ss,ts,ss,ps,qs|fkkt|s"],
     ],
     435: [
-      ["ppBlock", [-300, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "f,w,s,t,s,s,t,n|kkkk|s"],
+      ["ppBlock", [-300, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "t,s,s,s,t,s,s,s|kfkn|s"],
     ],
     436: [
-      ["ppBlock", [-240, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,n,w,s,s,s,n,f|kkhk|s"],
+      ["ppBlock", [-240, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,s,s,s,p,s,t,s|kwkk|s"],
     ],
     437: [
-      ["ppBlock", [-180, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,sp,sq,ns,ss,ss,ss,ss|hhkk|s"],
+      ["ppBlock", [-180, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,ws,sp,ss,ss,ws,ss,sn|kkkk|s"],
     ],
     438: [
       ["ppBlock", [-120, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
     ],
     439: [
-      ["ppBlock", [-60, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,sr,ss,ns,ss,ss,ss,ss|kpkk|s"],
+      ["ppBlock", [-60, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,ss,ss,sr,ss,sp,ss,ps|phkk|s"],
     ],
     440: [
       ["ppBlock", [0, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     441: [
-      ["ppBlock", [60, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "n,p,p,r,s,s,s,s|kkkk|s"],
+      ["ppBlock", [60, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,n,s,s|kkkk|s"],
     ],
     442: [
-      ["ppBlock", [120, 420, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "p,s,p,s,r,s,s,s|Kkpk|s"],
+      ["ppBlock", [120, 420, 0], 0, [18, 18, 60, 60], "terrace", "fire", "school", "s,p,r,p,s,n,n,n|Kkkk|s"],
     ],
     443: [
-      ["ppBlock", [180, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sn,ss,sn,ss,ps,ps,sp|kkkk|s"],
+      ["ppBlock", [180, 420, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,rs,ss,ss,ss,np|kkkk|s"],
     ],
     444: [
-      ["ppBlock", [240, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,s,s,s,w,w,t,s|kkkf|s"],
+      ["ppBlock", [240, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,p,n,s,n|tktk|s"],
     ],
     445: [
-      ["ppBlock", [300, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "fan", "p,q,s,s,s,s,t,q|hkkk|s"],
+      ["ppBlock", [300, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "fan", "n,f,n,n,s,s,w,s|kkkk|s"],
     ],
     446: [
-      ["ppBlock", [360, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "sp,sn,ns,fn,ss,ss,wf,qs|hknk|s"],
+      ["ppBlock", [360, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "church", "nt,sn,fs,qs,sn,ns,sn,np|hnkk|s"],
     ],
     447: [
-      ["ppBlock", [420, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "clock", "ns,sn,ss,ss,ss,sq,ss,sq|hkkk|s"],
+      ["ppBlock", [420, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "clock", "sn,sw,ss,ss,nf,sw,ps,qs|whth|s"],
     ],
     448: [
-      ["ppBlock", [480, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "honeycomb", "sn,st,ts,fs,sn,sn,ns,sp|khkk|s"],
+      ["ppBlock", [480, 420, 0], 0, [18, 18, 60, 60], "gable", 1, "honeycomb", "fs,ts,ns,sq,ss,ns,ss,st|nhkn|s"],
     ],
     449: [
-      ["ppBlock", [540, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "tn,ss,sn,sp,ss,ss,ss,fs|kkkw|s"],
+      ["ppBlock", [540, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,tq,ws,sf,pn,qs,ts|fknf|s"],
     ],
     450: [
-      ["ppBlock", [600, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "ps,sn,ss,ts,sf,qs,ns,ts|kkkk|s"],
+      ["ppBlock", [600, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "f,f,s,n,s,w,s,f|khkn|_"],
     ],
     451: [
-      ["ppBlock", [660, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "u,sp,ss,ss,e,ss,ss,e|ukuu|s__"],
+      ["ppBlock", [660, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "e,u,l,u,e,ss,l,ss|huuk|s__"],
     ],
     452: [
-      ["ppBlock", [-660, 480, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "q,p,s,s,q,s,s,s|Kfkw|s"],
+      ["ppBlock", [-660, 480, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "n,s,s,s,s,s,s,s|Kkkk|s"],
     ],
     453: [
-      ["ppBlock", [-600, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,pn,ts,ss,st,ss,ns|tkkf|s"],
+      ["ppBlock", [-600, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ts,ss,qn,sw,sn,nf,ss,ss|wkfk|s"],
     ],
     454: [
-      ["ppBlock", [-540, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, "castle", "n,p,p,s,s,s,n,s|kkkk|s"],
+      ["ppBlock", [-540, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, "castle", "s,s,p,s,s,s,s,s|pkkk|s"],
     ],
     455: [
-      ["ppBlock", [-480, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ps,ns,ss,rs|kkkk|s"],
+      ["ppBlock", [-480, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ns,ss,sp,ss,ps,ss,ss|pkkk|s"],
     ],
     456: [
-      ["ppBlock", [-420, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,s,p,s,n|kkkk|s"],
+      ["ppBlock", [-420, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,n,s,s,s,s,p|kkkk|s"],
     ],
     457: [
-      ["ppBlock", [-360, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ss,ss,ss,ns|hkkk|s"],
+      ["ppBlock", [-360, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ns,ss,ss,sn,sn,rs,ss,ss|kkkk|s"],
     ],
     458: [
-      ["ppBlock", [-300, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ts,ss,ss,ss,sn,fs,ss,ss|kkkn|s"],
+      ["ppBlock", [-300, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,ss,nt,ss,sp,ts,ns,sf|kkkk|s"],
     ],
     459: [
-      ["ppBlock", [-240, 480, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ps,ss,ss,ss,ss,ss,sp,ps|Kkkk|s"],
+      ["ppBlock", [-240, 480, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,sp,ss,ss,ps,ss,ss|Kkkk|s"],
     ],
     460: [
-      ["ppBlock", [-180, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,ns,ss,sr,ss|nkkk|s"],
+      ["ppBlock", [-180, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,rs,ss,ss,ss,ps,sp,ss|kkkk|s"],
     ],
     461: [
-      ["ppBlock", [-120, 480, 0], 0, [18, 18, 60, 60], "terrace", "fire", "honeycomb", "sn,sr,ss,ss,ss,ss,ss,ss|hKkk|s"],
+      ["ppBlock", [-120, 480, 0], 0, [18, 18, 60, 60], "terrace", "fire", "honeycomb", "ss,sr,ss,ss,rs,sn,ps,ss|nKkh|s"],
     ],
     462: [
-      ["ppBlock", [-60, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ps,rs,ss,ns,ns,ss|kkkk|s"],
+      ["ppBlock", [-60, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "rs,ss,ss,ss,ss,ss,sp,sn|kkkn|s"],
     ],
     463: [
-      ["ppBlock", [0, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "n,s,s,s,s,s,p,s|kkkk|s"],
+      ["ppBlock", [0, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,n,s,s,s,s,r,s|knkk|s"],
     ],
     464: [
-      ["ppBlock", [60, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,ss,sp,ss,ss|pkkn|s"],
+      ["ppBlock", [60, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ps,rs,ss,ss,sp,ss,ss,ss|kkkk|s"],
     ],
     465: [
-      ["ppBlock", [120, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,sn,rs,ss,ps,ss|kkkk|s"],
+      ["ppBlock", [120, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ns,ps,ss,ss,ss,sp,ss|kkkk|s"],
     ],
     466: [
       ["ppBlock", [180, 480, 0], 0, [18, 18, 60, 60], null, 0, "park"],
@@ -1411,181 +1411,181 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [240, 480, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     468: [
-      ["ppBlock", [300, 480, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school", "q,s,f,p,f,s,p,s|Ktkk|s"],
+      ["ppBlock", [300, 480, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school", "w,f,f,s,s,s,s,f|Kkkh|s"],
     ],
     469: [
-      ["ppBlock", [360, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,p,s,s,n|kknk|s"],
+      ["ppBlock", [360, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "p,s,p,s,s,s,s,s|kkhk|s"],
     ],
     470: [
-      ["ppBlock", [420, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sr,ss,ss,ss,sr,ps,sp|kkkh|s"],
+      ["ppBlock", [420, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rp,ps,ns,ss,ss,ss,ss,ss|kkkk|s"],
     ],
     471: [
       ["ppBlock", [480, 480, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     472: [
-      ["ppBlock", [540, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,ss,ss,pn,pn,ss,ss|kkkk|s"],
+      ["ppBlock", [540, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,sn,ss,ss,ss,ps,ss|kpkk|s"],
     ],
     473: [
-      ["ppBlock", [600, 480, 0], 0, [18, 18, 60, 60], null, 1, "brook-ns", "gg,gg,gg,gg,gg,gg,gg,gg|____|_"],
+      ["ppBlock", [600, 480, 0], 0, [18, 18, 60, 60], null, 1, "brook-ns", "g,g,g,g,g,g,g,g|____|_"],
     ],
     474: [
-      ["ppBlock", [-660, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,ss,ss,sp,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-660, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ns,ss,ss,ss,sp,ss,ss|kkkk|s"],
     ],
     475: [
-      ["ppBlock", [-600, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "e,s,l,l,e,e,u,s|Khuu|s__"],
+      ["ppBlock", [-600, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,e,e,e,e,s,s,l|uKku|s__"],
     ],
     476: [
-      ["ppBlock", [-540, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ps,ss,ns,sn,ns,ss,ss|kkkk|s"],
+      ["ppBlock", [-540, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sp,ps,sn,ss,ps,sn|kkpk|s"],
     ],
     477: [
-      ["ppBlock", [-480, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ns,ss,ns,ss,ss,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-480, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "sp,ss,ss,ss,rs,ss,ss,sp|kkkk|s"],
     ],
     478: [
-      ["ppBlock", [-420, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "p,p,s,r,s,s,s,s|kkkk|s"],
+      ["ppBlock", [-420, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,n,s,s|kpkk|s"],
     ],
     479: [
-      ["ppBlock", [-360, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sn,ss,ss,ss,ss,sp,ss|kkkk|s"],
+      ["ppBlock", [-360, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sn,ss,ss,sp,ss,ss,pr,ss|kkkk|s"],
     ],
     480: [
-      ["ppBlock", [-300, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sr,ss,ps,rs,sp,ns,ss|kkkk|s"],
+      ["ppBlock", [-300, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,rn,sp,ss,rs,ss,ss|kkkk|s"],
     ],
     481: [
-      ["ppBlock", [-240, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ss,ss,sp,ss,pr,ss,pn,ss|kkpk|s"],
+      ["ppBlock", [-240, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "church", "ps,ns,ss,sn,ss,ss,ss,ss|kkkk|s"],
     ],
     482: [
-      ["ppBlock", [-180, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ps,ss,rs,ss,ss|kkkk|s"],
+      ["ppBlock", [-180, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,rs,np,ss,ss,ps,ss,ss|kkpk|s"],
     ],
     483: [
       ["ppBlock", [-120, 540, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     484: [
-      ["ppBlock", [-60, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,ss,sn,sp,ss|kkkk|s"],
+      ["ppBlock", [-60, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,sp,ss,ss,ss,ss,ps,ss|kkkk|s"],
     ],
     485: [
       ["ppBlock", [0, 540, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     486: [
-      ["ppBlock", [60, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,p,s,s,s,n|kkkk|s"],
+      ["ppBlock", [60, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,p,s,s,n,p,s|kkkk|s"],
     ],
     487: [
-      ["ppBlock", [120, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,e,l,ss,ss,e,u,l|Khhk|s__"],
+      ["ppBlock", [120, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "e,ss,e,e,u,e,l,e|Kukk|s__"],
     ],
     488: [
-      ["ppBlock", [180, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "honeycomb", "ss,ps,u,ss,ss,e,ss,e|Kkuk|s__"],
+      ["ppBlock", [180, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "honeycomb", "u,l,ps,l,e,u,ss,e|uuuK|s__"],
     ],
     489: [
-      ["ppBlock", [240, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,ns,sn,ss,ss,ss,sf,ss|fhwk|s"],
+      ["ppBlock", [240, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,sn,qw,ws,fs,ss,sp|kkkf|s"],
     ],
     490: [
-      ["ppBlock", [300, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,s,w,s,q,n,s,t|tkkt|s"],
+      ["ppBlock", [300, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,q,n,n,s,s,s,s|kkkf|s"],
     ],
     491: [
-      ["ppBlock", [360, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,w,n,s,s,s|kfkk|s"],
+      ["ppBlock", [360, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,s,s,q,n,p,t|twkk|s"],
     ],
     492: [
-      ["ppBlock", [420, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ps,ss,ss,ss,sn,ns,ss,ns|kkkk|s"],
+      ["ppBlock", [420, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ss,ss,ss,ns,ss,ps|kkkk|s"],
     ],
     493: [
-      ["ppBlock", [480, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "qt,ss,fw,wn,sp,wt,qp,ns|fKkk|s"],
+      ["ppBlock", [480, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ss,ss,ss,sq,sn,ss,ts|Kktk|s"],
     ],
     494: [
-      ["ppBlock", [540, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,f,f,s,t,s,s,s|Kkkn|s"],
+      ["ppBlock", [540, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,t,p,n,s,s,s,n|tKkk|s"],
     ],
     495: [
-      ["ppBlock", [600, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "e,e,ps,ss,u,ss,sp,e|kuku|s__"],
+      ["ppBlock", [600, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "brook-ns", "e,s,s,s,e,e,e,u|uuku|_"],
     ],
     496: [
       ["ppBlock", [-660, 600, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     497: [
-      ["ppBlock", [-600, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "p,e,s,l,u,s,l,s|kuuk|s__"],
+      ["ppBlock", [-600, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "s,p,s,e,u,e,p,l|kkuu|s__"],
     ],
     498: [
-      ["ppBlock", [-540, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,s,s,s,s|nkkk|s"],
+      ["ppBlock", [-540, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,s,s,p,s,r,s|kpkk|s"],
     ],
     499: [
-      ["ppBlock", [-480, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "sr,ss,sr,pr,ps,ss,ss,ss|kkkk|s"],
+      ["ppBlock", [-480, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,ss,sp,rs,ns,ss|hkkk|s"],
     ],
     500: [
-      ["ppBlock", [-420, 600, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ps,ss,ss,ps,sp,ss,sn|Kkhp|s"],
+      ["ppBlock", [-420, 600, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ss,ss,sn,rs,ss,pn,ss,ns|Kkkk|s"],
     ],
     501: [
-      ["ppBlock", [-360, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,sn,rs,ss,sp,sp,ss|kkkn|s"],
+      ["ppBlock", [-360, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sp,ss,ss,sn,sp,ss|kpkn|s"],
     ],
     502: [
-      ["ppBlock", [-300, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "np,ss,ps,rs,ss,ss,ss,ss|kkhh|s"],
+      ["ppBlock", [-300, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "rs,ss,ss,ss,ss,ps,ss,ps|kkkk|s"],
     ],
     503: [
-      ["ppBlock", [-240, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ns,ss,ss,ss,ss,ss,sp,ss|kkkk|s"],
+      ["ppBlock", [-240, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "church", "ss,ss,ps,ns,ss,sp,ss,sn|kkkk|s"],
     ],
     504: [
       ["ppBlock", [-180, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     505: [
-      ["ppBlock", [-120, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,s,s,s,s,s,s,p|nhkk|s"],
+      ["ppBlock", [-120, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre", "q,w,s,s,s,w,s,s|tnkk|s"],
     ],
     506: [
-      ["ppBlock", [-60, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,s,t,s,s,t,q,s|kkkw|s"],
+      ["ppBlock", [-60, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "t,s,s,n,f,s,t,s|kwhf|s"],
     ],
     507: [
-      ["ppBlock", [0, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ss,ss,sp,ss,sp,ss|kkkk|s"],
+      ["ppBlock", [0, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,sp,ss,ps,sp,ss,sp|pkkk|s"],
     ],
     508: [
-      ["ppBlock", [60, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "e,e,ps,ss,ps,u,u,l|uuku|s__"],
+      ["ppBlock", [60, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,e,e,u,ss,ps|kuku|s__"],
     ],
     509: [
-      ["ppBlock", [120, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "u,s,l,s,u,s,s,s|Kkkk|s__"],
+      ["ppBlock", [120, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", "slots", "s,e,u,e,s,e,e,l|uKku|s__"],
     ],
     510: [
-      ["ppBlock", [180, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "e,u,e,e,e,ss,ps,ss|Kkkk|s__"],
+      ["ppBlock", [180, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "u,ps,l,e,ps,u,ss,ss|uuhK|s__"],
     ],
     511: [
-      ["ppBlock", [240, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ss,e,ps,e,u,e,ss|Kuuu|s__"],
+      ["ppBlock", [240, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ps,l,ss,e,e,e,e|huhK|s__"],
     ],
     512: [
-      ["ppBlock", [300, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "l,ss,l,l,ps,e,e,e|ukuu|s__"],
+      ["ppBlock", [300, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "e,ss,ss,ss,ss,sp,e,ss|kkhk|s__"],
     ],
     513: [
-      ["ppBlock", [360, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "s,w,s,s,s,t,q,s|kkkf|s"],
+      ["ppBlock", [360, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "school", "f,s,s,p,n,f,s,s|kkkk|s"],
     ],
     514: [
-      ["ppBlock", [420, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ss,sf,nw,qs,ss,ss|wfhk|s"],
+      ["ppBlock", [420, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ws,ns,ss,fp,ss,ts,ns,qt|kkkk|s"],
     ],
     515: [
-      ["ppBlock", [480, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "s,u,s,l,p,u,l,l|kuku|s__"],
+      ["ppBlock", [480, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "slots", "s,u,s,u,s,l,u,e|kkuu|s__"],
     ],
     516: [
-      ["ppBlock", [540, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "e,l,e,ss,ss,ps,ss,ps|Kukh|s__"],
+      ["ppBlock", [540, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,ss,ss,ss,ss,u,e,ss|Kkuk|s__"],
     ],
     517: [
-      ["ppBlock", [600, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-ns", "e,e,ps,ss,l,e,u,ss|Kkuk|s__"],
+      ["ppBlock", [600, 600, 0], 0, [18, 18, 60, 60], "mixed", "fire", "brook-ns", "e,s,s,e,e,p,u,e|uKku|_"],
     ],
     518: [
-      ["ppBlock", [-660, 660, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "e,ss,ss,e,ss,ss,e,e|uuKu|s__"],
+      ["ppBlock", [-660, 660, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "ss,e,e,ss,e,ps,l,e|Kkkk|s__"],
     ],
     519: [
-      ["ppBlock", [-600, 660, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "s,e,s,s,s,s,e,s|uuKh|s__"],
+      ["ppBlock", [-600, 660, 0], 0, [18, 18, 60, 60], "mixed", "fire", "market", "l,l,s,s,e,s,s,s|Kukk|s__"],
     ],
     520: [
-      ["ppBlock", [-540, 660, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "u,u,ps,e,l,ss,e,ss|uKhk|s__"],
+      ["ppBlock", [-540, 660, 0], 0, [18, 18, 60, 60], "mixed", "fire", null, "u,e,e,u,e,ss,e,ss|Kuuu|s__"],
     ],
     521: [
-      ["ppBlock", [-480, 660, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ns,ss,ss,sp,ss,rs,sn,ss|pKpk|s"],
+      ["ppBlock", [-480, 660, 0], 0, [18, 18, 60, 60], "terrace", "fire", null, "ns,ss,sr,ss,ss,ss,sr,ss|pKkk|s"],
     ],
     522: [
-      ["ppBlock", [-420, 660, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "n,s,n,s,t,t,s,t|kkfk|s"],
+      ["ppBlock", [-420, 660, 0], 0, [18, 18, 60, 60], "mixed", 1, "market", "s,f,s,s,w,f,w,n|kkkk|s"],
     ],
     523: [
-      ["ppBlock", [-180, 660, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,p,n,s,s,s,s,s|kkkk|s"],
+      ["ppBlock", [-180, 660, 0], 0, [18, 18, 60, 60], "terrace", 1, "school", "s,s,r,s,s,s,s,s|kkkk|s"],
     ],
     524: [
-      ["ppBlock", [-120, 660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,fs,ss,fs,ws,ps,fs,ss|kwnk|s"],
+      ["ppBlock", [-120, 660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "fs,ts,st,ss,qs,ss,sn,ps|kkwh|s"],
     ],
     525: [
-      ["ppBlock", [-60, 660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,sr,ss,sn,ss,ss,ns,rs|kkkk|s"],
+      ["ppBlock", [-60, 660, 0], 0, [18, 18, 60, 60], "mixed", 1, null, "ss,ss,ns,ss,ss,ss,sn,sn|khkk|s"],
     ],
     526: [
-      ["ppBlock", [0, 660, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ps,sn,ss,ss,ss,rs,sn|knkk|s"],
+      ["ppBlock", [0, 660, 0], 0, [18, 18, 60, 60], "terrace", 1, null, "ss,ss,ns,ss,ss,ss,ps,ss|khkk|s"],
     ],
   },
   streets: {
@@ -2051,7 +2051,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [10, -10], 28, 2.4, 28, 4],
       ["lamp", 0, [10, -10], 49, 15.6, 49, 14],
       ["tree", 0, [10, -10], 33.5, 1.6, 7.67, 1.92, 0, 2, null, null, true],
-      ["tree", 0, [10, -10], 50, 1.6, 7.55, 1.72, 0, 2, null, null, true],
+      ["tree", 0, [10, -10], 51, 1.6, 7.55, 1.72, 0, 2, null, null, true],
       ["tree", 0, [10, -10], 37.25, 1.6, 6.8, 1.52, 0, 0, null, null, true],
       ["tree", 0, [10, -10], 37.5, 16.4, 6.95, 1.92, 0, 2, null, null, true],
       ["tree", 0, [10, -10], 46.5, 16.4, 6.82, 1.87, 0, 0, null, null, true],
@@ -2649,7 +2649,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [8, -7], 49, 15.6, 49, 14],
       ["tree", 0, [8, -7], 24.5, 1.6, 7.01, 1.59, 0, 2, null, null, true],
       ["tree", 0, [8, -7], 33.5, 1.6, 6.8, 1.86, 0, 2, null, null, true],
-      ["tree", 0, [8, -7], 42.5, 1.6, 7.95, 1.71, 0, 2, null, null, true],
+      ["tree", 0, [8, -7], 42.25, 1.6, 7.95, 1.71, 0, 2, null, null, true],
       ["tree", 0, [8, -7], 55.75, 1.6, 6.58, 1.51, 0, 0, null, null, true],
       ["tree", 0, [8, -7], 46.5, 16.4, 6.84, 1.54, 0, 1, null, null, true],
     ],
@@ -3715,7 +3715,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [11, -2], 24.5, 1.6, 6.56, 1.64, 0, 1, null, null, true],
       ["tree", 0, [11, -2], 33.5, 1.6, 7.64, 1.98, 0, 0, null, null, true],
       ["tree", 0, [11, -2], 39.5, 1.6, 7.2, 1.92, 0, 1, null, null, true],
-      ["tree", 0, [11, -2], 51.5, 1.6, 6.98, 1.59, 0, 0, null, null, true],
+      ["tree", 0, [11, -2], 51.75, 1.6, 6.98, 1.59, 0, 0, null, null, true],
       ["tree", 0, [11, -2], 37.5, 16.4, 7.88, 1.75, 0, 2, null, null, true],
       ["tree", 0, [11, -2], 46.5, 16.4, 7.34, 1.74, 0, 2, null, null, true],
     ],
@@ -4471,7 +4471,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [6, 2], 49, 15.6, 49, 14],
       ["tree", 0, [6, 2], 24.5, 1.6, 6.94, 1.79, 0, 0, null, null, true],
       ["tree", 0, [6, 2], 33.5, 1.6, 7.17, 1.96, 0, 0, null, null, true],
-      ["tree", 0, [6, 2], 42.5, 1.6, 7.71, 1.95, 0, 1, null, null, true],
+      ["tree", 0, [6, 2], 42.25, 1.6, 7.71, 1.95, 0, 1, null, null, true],
       ["tree", 0, [6, 2], 51.5, 1.6, 6.61, 1.9, 0, 1, null, null, true],
       ["tree", 0, [6, 2], 46.5, 16.4, 7.69, 1.8, 0, 1, null, null, true],
     ],
@@ -4497,7 +4497,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [9, 2], 28, 2.4, 28, 4],
       ["lamp", 0, [9, 2], 49, 15.6, 49, 14],
       ["tree", 0, [9, 2], 33, 1.6, 7.14, 1.77, 0, 1, null, null, true],
-      ["tree", 0, [9, 2], 50, 1.6, 7.09, 1.56, 0, 2, null, null, true],
+      ["tree", 0, [9, 2], 51, 1.6, 7.09, 1.56, 0, 2, null, null, true],
       ["tree", 0, [9, 2], 36.25, 1.6, 7.67, 1.93, 0, 0, null, null, true],
       ["tree", 0, [9, 2], 37.5, 16.4, 7.41, 1.88, 0, 0, null, null, true],
       ["tree", 0, [9, 2], 46.5, 16.4, 7.89, 1.74, 0, 1, null, null, true],
@@ -6273,7 +6273,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
     ],
     554: [
       ["lamp", 0, [-12, -6], 2.4, 28, 4, 28],
-      ["lamp", 0, [-12, -6], 15.6, 51.75, 14, 51.75],
+      ["lamp", 0, [-12, -6], 15.6, 52, 14, 52],
       ["tree", 0, [-12, -6], 1.6, 24.5, 7.87, 1.51, 0, 1, null, null, true],
       ["tree", 0, [-12, -6], 1.6, 33.5, 6.63, 1.69, 0, 0, null, null, true],
       ["tree", 0, [-12, -6], 1.6, 42.5, 7.79, 1.64, 0, 0, null, null, true],
@@ -6850,7 +6850,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [-9, 0], 1.6, 42.5, 7.47, 1.73, 0, 0, null, null, true],
       ["tree", 0, [-9, 0], 1.6, 51.5, 6.8, 1.6, 0, 1, null, null, true],
       ["tree", 0, [-9, 0], 16.4, 37.5, 7.21, 1.97, 0, 1, null, null, true],
-      ["tree", 0, [-9, 0], 16.4, 52.25, 7.57, 1.97, 0, 0, null, null, true],
+      ["tree", 0, [-9, 0], 16.4, 57.25, 7.57, 1.97, 0, 0, null, null, true],
     ],
     618: [
       ["lamp", 0, [-9, 1], 2.4, 27.75, 4, 27.75],
@@ -7423,7 +7423,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [-6, -5], 16.4, 54, 7.98, 1.87, 0, 0, null, null, true],
     ],
     685: [
-      ["lamp", 0, [-6, -4], 2.4, 27, 4, 27],
+      ["lamp", 0, [-6, -4], 2.4, 22, 4, 22],
       ["lamp", 0, [-6, -4], 15.6, 55.75, 14, 55.75],
       ["tree", 0, [-6, -4], 1.6, 24.5, 7.65, 1.57, 0, 2, null, null, true],
       ["tree", 0, [-6, -4], 1.6, 38.25, 6.82, 2, 0, 0, null, null, true],
@@ -8061,7 +8061,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [-3, 3], 16.4, 52.5, 6.85, 1.95, 0, 1, null, null, true],
     ],
     763: [
-      ["lamp", 0, [-3, 4], 2.4, 27, 4, 27],
+      ["lamp", 0, [-3, 4], 2.4, 21, 4, 21],
       ["lamp", 0, [-3, 4], 15.6, 58.5, 14, 58.5],
       ["tree", 0, [-3, 4], 1.6, 24.5, 6.6, 1.66, 0, 0, null, null, true],
       ["tree", 0, [-3, 4], 1.6, 37, 6.69, 1.94, 0, 2, null, null, true],
@@ -9896,7 +9896,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [6, 9], 1.6, 24.5, 6.96, 1.68, 0, 1, null, null, true],
       ["tree", 0, [6, 9], 1.6, 42.25, 7.59, 1.77, 0, 0, null, null, true],
       ["tree", 0, [6, 9], 1.6, 51.5, 7.63, 1.54, 0, 1, null, null, true],
-      ["tree", 0, [6, 9], 16.4, 52.25, 7.2, 1.59, 0, 0, null, null, true],
+      ["tree", 0, [6, 9], 16.4, 52.75, 7.2, 1.59, 0, 0, null, null, true],
     ],
     972: [
       ["lamp", 0, [6, 10], 2.4, 22, 4, 22],
@@ -10355,7 +10355,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
     ],
     1026: [
       ["lamp", 0, [9, -4], 2.4, 19.75, 4, 19.75],
-      ["lamp", 0, [9, -4], 15.6, 50.25, 14, 50.25],
+      ["lamp", 0, [9, -4], 15.6, 50.75, 14, 50.75],
     ],
     1027: [
       ["lamp", 0, [9, -3], 2.4, 28, 4, 28],
@@ -10394,7 +10394,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [9, 0], 1.6, 42.5, 7.1, 1.52, 0, 1, null, null, true],
       ["tree", 0, [9, 0], 1.6, 51.5, 7.5, 1.66, 0, 2, null, null, true],
       ["tree", 0, [9, 0], 16.4, 37.5, 7.79, 1.65, 0, 0, null, null, true],
-      ["tree", 0, [9, 0], 16.4, 50.75, 7.65, 1.7, 0, 0, null, null, true],
+      ["tree", 0, [9, 0], 16.4, 51, 7.65, 1.7, 0, 0, null, null, true],
     ],
     1031: [
       ["lamp", 0, [9, 1], 2.4, 27.75, 4, 27.75],
@@ -10481,7 +10481,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [10, -12], 1.6, 42.5, 6.76, 1.71, 0, 1, null, null, true],
       ["tree", 0, [10, -12], 1.6, 51.5, 7.77, 1.98, 0, 1, null, null, true],
       ["tree", 0, [10, -12], 16.4, 37.5, 7.67, 1.51, 0, 0, null, null, true],
-      ["tree", 0, [10, -12], 16.4, 50.75, 7.56, 1.79, 0, 0, null, null, true],
+      ["tree", 0, [10, -12], 16.4, 51, 7.56, 1.79, 0, 0, null, null, true],
     ],
     1042: [
       ["lamp", 0, [10, -11], 2.4, 20.75, 4, 20.75],
@@ -10491,7 +10491,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [10, -11], 1.6, 42.5, 6.63, 1.69, 0, 2, null, null, true],
       ["tree", 0, [10, -11], 1.6, 51.5, 6.83, 1.88, 0, 0, null, null, true],
       ["tree", 0, [10, -11], 16.4, 37.5, 6.99, 1.68, 0, 1, null, null, true],
-      ["tree", 0, [10, -11], 16.4, 50.75, 6.92, 1.76, 0, 2, null, null, true],
+      ["tree", 0, [10, -11], 16.4, 55.75, 6.92, 1.76, 0, 2, null, null, true],
     ],
     1043: [
       ["lamp", 0, [10, -10], 2.4, 22, 4, 22],
@@ -10500,7 +10500,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [10, -10], 1.6, 28, 6.82, 1.9, 0, 1, null, null, true],
       ["tree", 0, [10, -10], 1.6, 51.5, 7.78, 1.65, 0, 2, null, null, true],
       ["tree", 0, [10, -10], 16.4, 37.5, 6.67, 1.73, 0, 0, null, null, true],
-      ["tree", 0, [10, -10], 16.4, 50.75, 7.28, 1.91, 0, 2, null, null, true],
+      ["tree", 0, [10, -10], 16.4, 55.75, 7.28, 1.91, 0, 2, null, null, true],
     ],
     1044: [
       ["lamp", 0, [10, -9], 2.4, 28, 4, 28],
@@ -10544,7 +10544,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
     ],
     1050: [
       ["lamp", 0, [10, -3], 2.4, 26.25, 4, 26.25],
-      ["lamp", 0, [10, -3], 15.6, 50.25, 14, 50.25],
+      ["lamp", 0, [10, -3], 15.6, 50.5, 14, 50.5],
     ],
     1051: [
       ["lamp", 0, [10, -2], 2.4, 22, 4, 22],
@@ -10567,7 +10567,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [10, -1], 16.4, 41, 6.91, 1.55, 0, 0, null, null, true],
     ],
     1053: [
-      ["lamp", 0, [10, 0], 2.4, 28, 4, 28],
+      ["lamp", 0, [10, 0], 2.4, 21.75, 4, 21.75],
       ["lamp", 0, [10, 0], 15.6, 52, 14, 52],
       ["tree", 0, [10, 0], 1.6, 24.5, 6.98, 1.86, 0, 2, null, null, true],
       ["tree", 0, [10, 0], 1.6, 39.25, 6.94, 1.95, 0, 0, null, null, true],
@@ -10593,10 +10593,10 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [10, 2], 1.6, 42.5, 6.95, 1.62, 0, 1, null, null, true],
       ["tree", 0, [10, 2], 1.6, 51.5, 6.51, 1.82, 0, 1, null, null, true],
       ["tree", 0, [10, 2], 16.4, 37.5, 6.89, 1.83, 0, 1, null, null, true],
-      ["tree", 0, [10, 2], 16.4, 50.75, 7.47, 1.87, 0, 2, null, null, true],
+      ["tree", 0, [10, 2], 16.4, 55.75, 7.47, 1.87, 0, 2, null, null, true],
     ],
     1056: [
-      ["lamp", 0, [10, 3], 15.6, 50.5, 14, 50.5],
+      ["lamp", 0, [10, 3], 15.6, 51.25, 14, 51.25],
     ],
     1057: [
       ["lamp", 0, [10, 4], 2.4, 27.75, 4, 27.75],
@@ -10655,7 +10655,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [11, -12], 16.4, 46.5, 7.05, 2, 0, 0, null, null, true],
     ],
     1065: [
-      ["lamp", 0, [11, -11], 2.4, 28, 4, 28],
+      ["lamp", 0, [11, -11], 2.4, 22, 4, 22],
       ["lamp", 0, [11, -11], 15.6, 49, 14, 49],
       ["tree", 0, [11, -11], 1.6, 24.5, 7.93, 1.73, 0, 1, null, null, true],
       ["tree", 0, [11, -11], 1.6, 37, 6.72, 1.99, 0, 0, null, null, true],
@@ -10665,7 +10665,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [11, -11], 16.4, 46.5, 7.13, 1.83, 0, 1, null, null, true],
     ],
     1066: [
-      ["lamp", 0, [11, -10], 2.4, 28, 4, 28],
+      ["lamp", 0, [11, -10], 2.4, 27.25, 4, 27.25],
       ["lamp", 0, [11, -10], 15.6, 49, 14, 49],
       ["tree", 0, [11, -10], 1.6, 24.5, 7.97, 1.57, 0, 2, null, null, true],
       ["tree", 0, [11, -10], 1.6, 37, 7.96, 1.53, 0, 0, null, null, true],
@@ -10675,7 +10675,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [11, -10], 16.4, 46.5, 6.67, 1.53, 0, 0, null, null, true],
     ],
     1067: [
-      ["lamp", 0, [11, -9], 2.4, 27.75, 4, 27.75],
+      ["lamp", 0, [11, -9], 2.4, 27.25, 4, 27.25],
       ["lamp", 0, [11, -9], 15.6, 58.25, 14, 58.25],
       ["tree", 0, [11, -9], 1.6, 24.5, 7.57, 1.62, 0, 1, null, null, true],
       ["tree", 0, [11, -9], 1.6, 38.25, 6.56, 1.91, 0, 0, null, null, true],
@@ -10693,7 +10693,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [11, -8], 16.4, 51, 7.93, 1.54, 0, 0, null, null, true],
     ],
     1069: [
-      ["lamp", 0, [11, -7], 2.4, 27.75, 4, 27.75],
+      ["lamp", 0, [11, -7], 2.4, 27.25, 4, 27.25],
       ["lamp", 0, [11, -7], 15.6, 52, 14, 52],
       ["tree", 0, [11, -7], 1.6, 24.5, 6.76, 1.98, 0, 1, null, null, true],
       ["tree", 0, [11, -7], 1.6, 37, 6.89, 1.97, 0, 0, null, null, true],
@@ -10715,7 +10715,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [11, -4], 15.6, 51.25, 14, 51.25],
     ],
     1073: [
-      ["lamp", 0, [11, -3], 2.4, 27.75, 4, 27.75],
+      ["lamp", 0, [11, -3], 2.4, 27.5, 4, 27.5],
       ["lamp", 0, [11, -3], 15.6, 51.5, 14, 51.5],
     ],
     1074: [
@@ -10748,7 +10748,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [11, 0], 16.4, 41, 7.02, 1.89, 0, 0, null, null, true],
     ],
     1077: [
-      ["lamp", 0, [11, 1], 2.4, 28, 4, 28],
+      ["lamp", 0, [11, 1], 2.4, 21.5, 4, 21.5],
       ["lamp", 0, [11, 1], 15.6, 53.75, 14, 53.75],
       ["tree", 0, [11, 1], 1.6, 24.5, 6.75, 1.88, 0, 2, null, null, true],
       ["tree", 0, [11, 1], 1.6, 37, 7.15, 1.8, 0, 2, null, null, true],
@@ -10759,7 +10759,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [11, 2], 2.4, 19.75, 4, 19.75],
       ["lamp", 0, [11, 2], 15.6, 35, 14, 35],
       ["tree", 0, [11, 2], 1.6, 45.75, 7.29, 1.73, 0, 1, null, null, true],
-      ["tree", 0, [11, 2], 1.6, 28, 7.17, 1.77, 0, 2, null, null, true],
+      ["tree", 0, [11, 2], 1.6, 27, 7.17, 1.77, 0, 2, null, null, true],
       ["tree", 0, [11, 2], 1.6, 42.5, 7.28, 1.89, 0, 1, null, null, true],
       ["tree", 0, [11, 2], 1.6, 51.5, 7.3, 1.76, 0, 0, null, null, true],
       ["tree", 0, [11, 2], 16.4, 32.5, 7.28, 1.67, 0, 2, null, null, true],
@@ -10783,7 +10783,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
     ],
     1083: [
       ["lamp", 0, [11, 7], 2.4, 27, 4, 27],
-      ["lamp", 0, [11, 7], 15.6, 50.25, 14, 50.25],
+      ["lamp", 0, [11, 7], 15.6, 50.5, 14, 50.5],
     ],
     1084: [
       ["lamp", 0, [11, 8], 2.4, 28, 4, 28],

@@ -46,6 +46,23 @@ tissue.
 | 1923 to 1959 | It left most of the town. |
 | 1960 on | It left castles, concertina flats and tissue towers. |
 
+| Period | Buildings that stand |
+|---|---|
+| 1811 to 1856 | 42 |
+| 1857 to 1883 | 900 |
+| 1884 to 1913 | 516 |
+| 1914 to 1959 | 10,122 |
+| 1960 on | 702 |
+
+A crooked house of 1970 looks the same as one of 1914, because a child cut both, so the third boom's crooked houses are
+counted with the children's town. The box works is not counted.
+
+The streets are named after the parts of a book and the tools of the trade. Spine Road and Middle Fold Road cross in the
+middle of the town, as the folds of a leaf do. The outer streets on the north and south are Overleaf Street and Last Leaf
+Lane, and Preface Avenue is the first street from the west. Bookbinder Avenue, Colophon Avenue, Quire Street and Folio
+Street run through the First Edition. Brookside Lane, Sluice Avenue and Papermill Road keep to the brook's side of the
+town.
+
 ## Why Storybrook is zoned as it is
 
 1. **The square grid** comes from the fold. A leaf that shuts on either of its middle lines has to be square, or its
@@ -94,13 +111,14 @@ The limits are the same in every zone and every year, because they come from the
 
 ## What survives against the rules
 
-1. **The First Edition** is the protected quarter. It lies in the north-western downtown, round 42nd Street and Folsom
-   Avenue. Its houses are printed in brown and blue ink on cream card, with stepped gables, ruled brickwork and small
+1. **The First Edition** is the protected quarter. It lies in the north-western downtown, round Imprint Street and Quire
+   Street. Its houses are printed in brown and blue ink on cream card, with stepped gables, ruled brickwork and small
    neat windows, and they look very quiet beside the rest. They break the Small Hands Rule in every line. The quarter
    is on the far side of the town from the brook, and the flood of 1914 stopped at its kerb. In 1923 the children were
    asked what should be done with it. They voted to keep it, because it was where their grandparents lived. A torn
    wall is mended with a strip of plain tape, and the ink is touched in by hand.
-2. **The mill cottages** of plain cream card stand beside the brook. They have been soaked so often that no crease in
+2. **The mill cottages** of plain cream card stand beside the brook. The brook comes in from the north between Brookside Lane
+   and Sluice Avenue, bends a street west to pass the first works, and bends back round the box works. They have been soaked so often that no crease in
    them is straight.
 3. **Cereal-box houses** break the Rub Rule, because their walls show printing. The town lets each one stand until it
    wears out, and none has.
