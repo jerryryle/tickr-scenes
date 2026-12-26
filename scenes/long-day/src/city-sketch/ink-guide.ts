@@ -50,9 +50,9 @@ const gdLoft = inkOn((p, b, rnd) => {
   gdBox(p, 0, y0, 0, w, top, d, SK_PAPER);
   k.seg(0, y0, 0, w, y0, 0); k.seg(0, top, d, w, top, d);
   for (const x of [0, w]) { k.seg(x, y0, d, x, top, d); if (b.open[x ? 1 : 0]) k.seg(x, y0, 0, x, y0, d); }
-  // How far a line at height y runs on past side i. Beside a neighbour it does so from the roof's edge up.
-  const past = (i: number, y: number, s: number) => b.open[i] ? 0.7 + 1.7 * h(s + i * 0.5) : y >= top ? 0.4 + 0.8 * h(s + i * 0.5) : 0;
-  const line = (y: number, s: number) => k.seg(-past(0, y, s), y, Z, w + past(1, y, s), y, Z), beam = (y: number, s: number, x0 = 0, x1 = w) => gdBox(p, x0 > 0 ? x0 : -past(0, y, s), y - T / 2, Z - T / 2, x1 < w ? x1 : w + past(1, y, s), y + T / 2, Z + T / 2);
+  // How far a line at height y runs on past side i: far over a street, a little into a gap, and beside a neighbour from the roof's edge up.
+  const past = (i: number, y: number, s: number) => b.street[i] ? 0.7 + 1.7 * h(s + i * 0.5) : b.open[i] && y < top ? 0.25 + 0.3 * h(s + i * 0.5) : y >= top ? 0.4 + 0.8 * h(s + i * 0.5) : 0;
+  const line = (y: number, s: number) => k.seg(-past(0, y, s), y, Z, w + past(1, y, s), y, Z), beam = (y: number, s: number, x0 = 0, x1 = w) => gdBox(p, x0 > 0 ? x0 : -(past(0, y, s) || -0.005), y - T / 2, -0.107, x1 < w ? x1 : w + (past(1, y, s) || -0.005), y + T / 2, 0.013);
   // (The lowest line is a beam, and so are the ends that stand out over the pavement.)
   let low = -1; line(top, 9);
   for (let f = 0; f < floors; f++) if (f || !full) { const y = y0 + f * fh + (full ? 0 : head); if (y > top - 0.1) continue; if (low < 0) beam(low = y, 10 + f); else line(y, 10 + f); }
@@ -60,7 +60,7 @@ const gdLoft = inkOn((p, b, rnd) => {
   for (let i = 0; i <= n; i++) if (i % n === 0 || h(80 + i) < 0.3) { const x = Math.max(T / 2, Math.min(w - T / 2, i * bw)); gdBox(p, x - T / 2, low - T / 2, -0.55 - 0.6 * h(32 + i), x + T / 2, low + T / 2, 0); }
   // The frame over the roof: a storey that was only ruled, or posts of all heights under one long wire, or one tall bay.
   const H = kind === 0 ? 2.3 + 0.7 * h(8) : 3 + 0.5 * h(8), wide = Math.max(1, Math.round(n * 0.35)) * bw, B = Math.min(d - 1, 4);
-  const post = (x: number, up: number, z = 0) => gdBox(p, x - T / 2, top, z, x + T / 2, top + up, z + T), up = [0, 0];
+  const post = (at: number, up: number, z = 0) => { const x = Math.max(T / 2, Math.min(w - T / 2, at)); gdBox(p, x - T / 2, top, z, x + T / 2, top + up, z + T); }, up = [0, 0];
   for (let i = 0; i <= n; i++) {
     const x = i * bw, edge = i % n === 0, tall = kind === 0 ? H + 0.3 + 0.6 * h(40 + i) : kind === 1 ? 1 + 2.8 * h(40 + i) : 0, foot = Math.abs(x - b.door) < 1.25 ? y0 + fh : y0;
     if (edge) { k.seg(x, y0, 0, x, top, 0); up[i ? 1 : 0] = tall; if (kind < 2) post(x, tall); }
@@ -188,7 +188,7 @@ const gdCutaway = inkOn((p, b, rnd) => {
     for (const [a, c] of runs) {
       if (c - a < 1) continue;
       if (f) bar([[a, y - T], [c, y - T], [c, y], [a, y]]);
-      else gdBox(p, a, y0, 0, c, y0 + 0.12, 0.08);
+      else gdBox(p, a + 0.01, y0, 0, c - 0.01, y0 + 0.12, 0.08);
       const l = a === 0 ? T : 0, r = c === w ? T : 0, x0 = a + l, x1 = c - r;
       if (l) bar(shapeOf(0, T, y, v)); if (r) bar(shapeOf(w - T, w, y, v));
       if (x1 - x0 < 5.6) rooms.push({ x0, x1, y, v });

@@ -117,9 +117,9 @@ function cmBowl(p: SkPen, cx: number, y: number, half: number, w: number) {
   const N = (i: number): CmDir => { const c = Math.cos(A(cmClamp(i, 0, n))) * 0.8; return [-c, 0, -1]; };
   for (let i = 1; i <= n; i++) { cmQuad(p, R[i - 1], R[i], K[i], K[i - 1], [N(i)[0], -0.4, -1]); if (i < n) p.s.tri(R[0][0], rim - 0.15, -0.02, R[i][0], rim - 0.15, R[i][2], R[i + 1][0], rim - 0.15, R[i + 1][2], SK_PAPER); }
   for (let i = 2; i < n - 1; i += 2) p.k.seg(R[i][0], R[i][1], R[i][2] - 0.02, K[i][0], K[i][1], K[i][2] - 0.02);
-  const c0 = cmCurl(cx - half, rim - r, r, -1, -0.03, 1.15, 10).reverse(), c1 = cmCurl(cx + half, rim - r, r, 1, -0.03, 1.15, 10);
-  cmBrush(p, [...c0, ...R.slice(1, n).map(([x, v, z]) => [x, v, z - 0.03]), ...c1], w, (i) => i < 10 || i > n + 8 ? CM_OUT : N(i - 9), 0.5, 0.3);
-  cmBrush(p, K.map(([x, v, z]) => [x, v, z - 0.03]), w * 0.85, [0, -0.3, -1]);
+  const c0 = cmCurl(cx - half, rim - r, r, -1, -0.05, 1.15, 10).reverse(), c1 = cmCurl(cx + half, rim - r, r, 1, -0.05, 1.15, 10);
+  cmBrush(p, [...c0, ...R.slice(1, n).map(([x, v, z]) => [x, v, z - 0.05]), ...c1], w, (i) => i < 10 || i > n + 8 ? CM_OUT : N(i - 9), 0.5, 0.3);
+  cmBrush(p, K.map(([x, v, z]) => [x, v, z - 0.05]), w * 0.85, [0, -0.3, -1]);
 }
 const cmHotel = inkOn((p, b, rnd) => {
   const { w, d, y0 } = b, gf = 5.6, fh = 3.4, top = y0 + gf + (b.floors - 1) * fh, crest = Math.floor(b.h(1) * 3), style = Math.floor(b.h(2) * 3), flip = b.h(3) < 0.5, line = 0.72;
@@ -280,7 +280,7 @@ const cmStudio = inkOn((p, b, rnd) => {
   cmBrush(p, [E[0], cmMix(E[0], E[1], 0.5), E[1]].map(([x, y, z]) => [x, y - 0.1, z - 0.03]), 0.34); line(W[0], W[1]);
   for (const k of [0, 1]) {
     const a = cmCorners(foot)[k], c = cmCorners(neck)[k], q = k ? -0.06 : 0.06; line(E[k], W[k]);
-    cmBrush(p, [a, cmMix(a, c, 0.5), c, W[k]].map(([x, y, z]) => [x + q, y, z - 0.03]), 0.24, CM_OUT, 0.8);
+    cmBrush(p, [a, cmMix(a, c, 0.5), c, W[k]].map(([x, y, z]) => [x + q, y, z - 0.043]), 0.24, CM_OUT, 0.8);
     if (b.open[k]) { const e = cmCorners(eave)[k ? 2 : 3]; p.k.seg(E[k][0], E[k][1], E[k][2], e[0], e[1], e[2], 0.1); }
   }
   // The studio's great window, in the plane that leans over the street.
@@ -297,7 +297,7 @@ const cmStudio = inkOn((p, b, rnd) => {
     p.k.poly(pts); cmBrush(p, [[xa - dir * 0.3, ya - 0.3, zf - 0.03], [xa + (xb - xa) * 0.3, ya + fh * 0.27 - th, zf - 0.03], [xa + (xb - xa) * 0.7, ya + fh * 0.7 - th, zf - 0.03], [xb, yb - th, zf - 0.03]], 0.26);
     // (Its rail is one line that sags between two posts.)
     const ry = 0.95; for (const x of [end + dir * 0.06, xa]) p.k.seg(x, ya, zf, x, ya + ry, zf);
-    cmBrush(p, [[end, ya + ry, zf], [xa, ya + ry, zf], [xa + (xb - xa) * 0.4, ya + fh * 0.36 + ry, zf], [xb, Math.min(yb + ry, cap + 0.1), zf]], 0.14, CM_OUT, 0.5, 0.4);
+    cmBrush(p, [[end, ya + ry, zf - 0.05], [xa, ya + ry, zf - 0.05], [xa + (xb - xa) * 0.4, ya + fh * 0.36 + ry, zf - 0.05], [xb, Math.min(yb + ry, cap + 0.1), zf - 0.05]], 0.14, CM_OUT, 0.5, 0.4);
     p.s.box((xa + end) / 2, ya + 0.95, -0.01, 0.72, 1.9, 0.04, SK_INK);
     cmWindow(p, cmFront, xb - dir * 0.75, ya + 0.65, 0.95, 1.05, 0.15 + rnd(), { tilt: tl(), sill: true });
     for (const [a, c] of [[X0, L0 - 0.2], [L0 + lane + 0.2, X1]]) { const m = Math.floor((c - a) / 2.2); for (let i = 0; i < m; i++) cmWindow(p, cmFront, a + (i + 0.5) * (c - a) / m, ya + 0.85, 1.1, 1.5, 0.15 + rnd(), { tilt: tl(), sill: true }); }

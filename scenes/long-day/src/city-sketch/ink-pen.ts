@@ -68,7 +68,7 @@ const pnCabin = inkOn((p, b, rnd) => {
   const { y0, h } = b, x0 = 0.5, x1 = b.w - 0.5, d = b.d, W = x1 - x0, eave = y0 + 2.55, rise = d * 0.36, sag = 0.3 + 0.3 * h(1), lean = (h(2) - 0.5) * 0.5, N = 5;
   p.s.box((x0 + x1) / 2, (y0 + eave) / 2, d / 2, W, eave - y0, d, SK_PAPER);
   // The roof sags along its ridge and a little along its eaves.
-  const X = (t: number) => x0 - 0.3 + (W + 0.6) * t, S = (t: number) => sag * Math.sin(Math.PI * t), R = (t: number): PnVec => [X(t), eave + rise - S(t) + lean * (t - 0.5), d / 2], E = (t: number, z: number): PnVec => [X(t), eave - S(t) * 0.35, z];
+  const X = (t: number) => x0 - 0.34 + (W + 0.68) * t, S = (t: number) => sag * Math.sin(Math.PI * t), R = (t: number): PnVec => [X(t), eave + rise - S(t) + lean * (t - 0.5), d / 2], E = (t: number, z: number): PnVec => [X(t), eave - S(t) * 0.35, z];
   for (let i = 0; i < N; i++) {
     const a = i / N, c = (i + 1) / N;
     for (const [z, nz] of [[-0.35, -1], [d + 0.35, 1]] as const) { const n: PnVec = [0, 0.8, nz * 0.6]; p.s.tri(...E(a, z), ...E(c, z), ...R(c), SK_PAPER, n); p.s.tri(...E(a, z), ...R(c), ...R(a), SK_PAPER, n); }
