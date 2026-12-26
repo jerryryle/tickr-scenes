@@ -13,10 +13,24 @@
 // The town's own card material (popup-cards.ts ppCardMaterial) always has the finish. The truck's,
 // the traffic's, the people's and the crew's materials, which every town shares, have it by PCF.on,
 // which popup-theme.ts sets to how far the pop-up town has reached the trucks: 0 elsewhere,
-// where the finish adds nothing.
+// where the finish adds nothing. The buildings' shader has no registers to spare for it on the
+// board (docs/board-performance.md), so their material is **gated**: it draws with a program that
+// has the finish only while PCF.on is over 0 (pcfReach), and with one that has none elsewhere. The
+// one with the finish has no blinds or shop goods in its windows (facade.ts).
 import * as THREE from "three@0.187.0";
 
-export const PCF = { on: { value: 0 } };
+export const PCF = { on: { value: 0 }, gated: [] as THREE.Material[] };
+// The pop-up town has reached the trucks by `pop` (0 to 1).
+export function pcfReach(pop: number) {
+  PCF.on.value = pop;
+  for (const m of PCF.gated) pcfGate(m, pop > 0);
+}
+// Gives a gated material its program with the finish, or the one without. (three.js keeps both, so
+// each compiles once.)
+export function pcfGate(m: THREE.Material, on: boolean) {
+  if (!!m.defines === on) return;
+  m.defines = on ? { PCF_PAPER: "" } : undefined; m.needsUpdate = true;
+}
 // How much darker a dyed edge is than its face, as a factor on each sRGB channel.
 const PCF_EDGE = 0.66;
 // The colour of a card's cut edge for a face of colour `col`.
@@ -73,13 +87,15 @@ vec3 pcfPaper(vec3 c) {
 `;
 
 // Gives material `m` the paper finish, scaled by `on` (PCF.on by default). It chains onto whatever
-// m.onBeforeCompile already does, as cutaway.ts applyCutaway does.
-export function applyCraftPaper(m: THREE.Material, on: { value: number } = PCF.on) {
+// m.onBeforeCompile already does, as cutaway.ts applyCutaway does. A gated material has the finish
+// only in the program pcfGate turns on.
+export function applyCraftPaper(m: THREE.Material, on: { value: number } = PCF.on, gated = false) {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   const tint = new THREE.Color(PCF_TINT_EDGE), tv = `vec3(${tint.r.toFixed(5)}, ${tint.g.toFixed(5)}, ${tint.b.toFixed(5)})`;
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
-    sh.uniforms.uPcfOn = on;
+    sh.uniforms.uPcfOn = on;   // (in both of a gated material's programs, which share their uniforms)
+    if (gated && !m.defines) return;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uPcfOn; varying vec3 vPcfP; varying vec3 vPcfN;")
       .replace("#include <project_vertex>", `vPcfP = position; vPcfN = normal;
 #if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )

@@ -28,7 +28,7 @@ import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps
 import { weatherMix } from "./climate.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
-import { applyCraftPaper } from "./city-popup/popup-craft.ts";
+import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
 import { BLOCK, RING } from "./grid.ts";
 import type { CityMaterials } from "./city.ts";
 import { siteLayout } from "./facilities.ts";
@@ -182,11 +182,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   let holdNext: ThemeId | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
+  let buildingPaper: THREE.Material;   // (the buildings' material with the pop-up town's paper finish: setup)
   let roadCandy: THREE.Material;   // (the shared ground with the candy paving too: the country road's stretch by the whimsy city)
   // Stand-ins of what only a theme's land draws, for the programs its city needs: the grounds with
-  // its paving (the country road's candy stretch among them) and the theme's samples (theme.ts).
+  // its paving (the country road's candy stretch among them), the buildings' paper finish and the
+  // theme's samples (theme.ts).
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
-    ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : []).map((m) => materialSpeck(m)),
+    ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? [buildingPaper] : []).map((m) => materialSpeck(m)),
+    ...(id === "popup" ? [materialSpeck(buildingPaper, "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
@@ -861,10 +864,16 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       atmosphere.wall0 = o.wall0 + base * 1000;
       atmosphere.hourOf = (t) => journey.hourAt(base + t - holdBy);   // (less a sign's holds: render)
 
-      const facadeMat = makeFacadeMaterial();
-      applyCutaway(facadeMat); applyDriverSpot(facadeMat);
-      for (const m of [facadeMat, engine.mats.solid]) applyCraftPaper(m);   // (the pop-up town's street furniture, trees and docks are paper too, flat lit: city-popup/popup-craft.ts)
-      for (const m of [facadeMat, engine.mats.solid, seaLife.surface]) applyLampLight(m);   // streetlights and headlights light the world (the sea and the harbour too: their material is the ground's clone, made before this)
+      // (Made twice: the second has the pop-up town's paper finish always, a stand-in whose program is
+      // the one the first takes up as the town nears. readyItems, popup-craft.ts pcfReach)
+      const [facadeMat, facadePaper] = [0, 1].map(() => {
+        const m = makeFacadeMaterial();
+        applyCutaway(m); applyDriverSpot(m); applyCraftPaper(m, PCF.on, true); applyLampLight(m); applyExactFog(m);
+        return m;
+      });
+      PCF.gated = [facadeMat]; pcfGate(facadePaper, true); buildingPaper = facadePaper;
+      applyCraftPaper(engine.mats.solid);   // (the pop-up town's street furniture, trees and docks are paper too, flat lit: city-popup/popup-craft.ts)
+      for (const m of [engine.mats.solid, seaLife.surface]) applyLampLight(m);   // streetlights and headlights light the world (the sea and the harbour too: their material is the ground's clone, made before this)
       applyLampLight(engine.mats.ground);
       // The shared ground (the country road, the freeway, the docks and the rest) has the modern
       // pavings alone (paving.ts), on what the other pavings read from applySetts. The country road's
@@ -873,7 +882,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       applySetts(engine.mats.ground, engine.sky, false); applyModernPaving(engine.mats.ground);
       roadCandy = new THREE.MeshLambertMaterial({ vertexColors: true });
       applySketchTone(roadCandy); applyLampLight(roadCandy); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
-      for (const m of [facadeMat, engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
+      for (const m of [engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
       // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the whimsy's,
       // the modern pavings anywhere). Each paving a ground leaves out makes its program quicker to
