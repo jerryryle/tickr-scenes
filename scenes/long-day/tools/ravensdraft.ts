@@ -18,7 +18,7 @@ import type { District } from "../src/cityplan.ts";
 import { CityGraph, inPoly } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import { insidePoint, lotFace } from "../src/cityfile.ts";
-import type { CityFile, CityFileBlock, CityFileContents, CityFileGate, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
+import type { CityFile, CityFileBlock, CityFileContents, CityFileGate, CityFileNode, CityFileStreet, StreetTag } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
 import { HillGround, maxRise } from "../src/ground.ts";
@@ -56,7 +56,7 @@ const RG = {
 // gate's line meets it.
 const RG_COLS: { x: number; crest: number | null; crestNorth: boolean; under: boolean; north: "bridge" | "quay" | "none"; stations?: number[] }[] = [
   { x: -594.32, crest: 0, crestNorth: true, under: false, north: "bridge" },
-  { x: -475, crest: 6, crestNorth: true, under: false, north: "quay" },
+  { x: -475, crest: 6, crestNorth: true, under: false, north: "quay", stations: [-225, -178, -90] },   // (the Shambles' lanes, RG_SHAMBLES)
   { x: -354.33, crest: 12, crestNorth: true, under: true, north: "bridge" },
   { x: -229.64, crest: 18, crestNorth: true, under: true, north: "quay" },
   { x: -110, crest: 24, crestNorth: false, under: true, north: "bridge" },
@@ -66,6 +66,15 @@ const RG_COLS: { x: number; crest: number | null; crestNorth: boolean; under: bo
   { x: 429, crest: null, crestNorth: false, under: false, north: "bridge" },
   { x: 600, crest: null, crestNorth: false, under: false, north: "none" },
 ];
+// The Shambles, the quarter the fire never reached: its lanes, level at 0, cut the one block between Shambles and Bell Street
+// under Castle Hill into small ones. The lanes from west to east meet both streets, and the lane from north to south runs from the
+// first of them down to Victoria Road. The land between the first two lanes, west of the middle one, is the market place (`cross`).
+// The truck goes a little out of its way to drive the lanes and the street Shambles beside them.
+const RG_SHAMBLES = { x0: -594.32, x1: -475, lanes: [[-225, "Tallow Lane"], [-178, "Cross Lane"], [-90, "Bucket Lane"]] as [number, string][], mid: { x: -534.66, name: "Fleshers Lane" }, cross: [-564, -201] as HdPt };
+const rgInShambles = (x: number, z: number) => x > RG_SHAMBLES.x0 && x < RG_SHAMBLES.x1 && z > RG.crest && z < RG.foot;
+const rgLane = (n: string, x: number, z: number) => n === RG_SHAMBLES.mid.name || RG_SHAMBLES.lanes.some(([, l]) => l === n) || (x === RG_SHAMBLES.x0 && z > RG.crest && z < RG.foot);
+// The railway's station fills one block of the wharves, between Moor Lane and Fish Street.
+const RG_STATION: HdPt = [180, -665];
 // The steam brewery stands on the north bank's wharves, on the level block nearest this point.
 const RG_BREWERY: HdPt = [200, -575];
 const RG_RENTAL: HdPt[] = [[-120, -575], [530, 87]];
@@ -142,6 +151,10 @@ function rgLayout(F0: CityFile): RgDraft {
     south.push([c.x, RG.foot, 0], ...RG.footRows.map((z) => [c.x, z, 0] as [number, number, number]), [c.x, S, 0]);
     chain(south, "foot", name);
   }
+  // The Shambles' lanes.
+  const Sh = RG_SHAMBLES;
+  for (const [z, name] of Sh.lanes) chain([[Sh.x0, z, 0], [Sh.mid.x, z, 0], [Sh.x1, z, 0]], "foot", name);
+  chain([...Sh.lanes.map(([z]) => [Sh.mid.x, z, 0] as [number, number, number]), [Sh.mid.x, RG.foot, 0]], "foot", Sh.mid.name);
   for (const x of RG_BANK_COLS) chain([[x, N, 0], [x, RG.mid, 0], [x, RG.nquay, 0]], "foot", colName(x));
   // The gates: each on the rim at its old line, its street out to its old outer end. A gate's line
   // that meets no column or row at the rim runs in from it to the first street it meets.
@@ -213,6 +226,7 @@ function rgTown() {
   const district: District[] = G.blocks.map((B, i) => {
     const I = info[i];
     if (water[i]) return "industrial";
+    if (rgInShambles(B.cx, B.cz)) return "commercial";
     if (I.kind === "tier") return I.upper.some((f) => D.streets[f >> 1].name === RG_ROW_NAMES.esp) ? "commercial" : h(B, 0xd15) < 0.25 ? "commercial" : "residential";
     if (B.cz < RG.nquay) return h(B, 0xd15) < 0.6 ? "industrial" : "commercial";
     if (I.kind === "foot" && B.cx > RG_DOWNTOWN.x0 && B.cx < RG_DOWNTOWN.x1 && B.cz > RG_DOWNTOWN.z0 && B.cz < RG_DOWNTOWN.z1) return "downtown";
@@ -235,7 +249,7 @@ function rgTown() {
   const tries = G.blocks.map(() => 0), rows: ({ rd: number; depth: number } | undefined)[] = [];
   const fileOfTwin = (): CityFile => {
     const nodes: CityFileNode[] = L.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, k: D.outerOf.includes(i) ? [8000 + D.outerOf.indexOf(i), 8000] : [i, 7000] }));
-    const streets: CityFileStreet[] = D.streets.map((s, i) => ({ id: i, a: s.a, b: s.b, ...(s.name ? { name: s.name } : {}), ...(s.role === "gate" ? { outside: true as const } : {}) }));
+    const streets: CityFileStreet[] = D.streets.map((s, i) => ({ id: i, a: s.a, b: s.b, ...(s.name ? { name: s.name } : {}), ...(s.role === "gate" ? { outside: true as const } : {}), ...(rgLane(s.name, L.nodes[s.a].x, (L.nodes[s.a].z + L.nodes[s.b].z) / 2) && L.nodes[s.a].x === L.nodes[s.b].x || RG_SHAMBLES.lanes.some(([, l]) => l === s.name) ? { tags: ["scenic"] as StreetTag[] } : {}) }));
     const blocks: CityFileBlock[] = G.blocks.map((B, i) => {
       const p = insidePoint(B.poly, B.cx, B.cz), q: HdPt = [hdCm(p[0]), hdCm(p[1])];
       if (water[i]) return { at: inPoly(B.poly, q[0], q[1]) ? q : p, k: [B.kx, B.kz], district: district[i], water: true as const, outside: true as const };

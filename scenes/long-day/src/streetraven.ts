@@ -4,7 +4,8 @@
 import type { Building } from "./streetbuild.ts";
 import type { FykKit, FykLine } from "./streetferry.ts";
 import { shade } from "./colour.ts";
-import { fykBox, fykFine, fykPipe, fykQuad, fykRoof, fykTop } from "./streetferry.ts";
+import { SB_SASH } from "./streetblocks.ts";
+import { fykBox, fykFine, fykPipe, fykQuad, fykRoof, fykStart, fykTop } from "./streetferry.ts";
 
 // The colours a type is built and painted in: its walls, its stone or painted trim, its doors and shopfronts, and its roof.
 export interface RvnInk { walls: number[]; trims: number[]; accents: number[]; roofs: number[] }
@@ -33,7 +34,7 @@ export function rvnRoof(K: FykKit, y: number, rise: number, o: { n0?: number; n1
   const n0 = o.n0 ?? 0, n1 = o.n1 ?? K.rear, c = o.wall ?? K.wall, L: FykLine = o.line ?? [[n0, y], [n0 + (n1 - n0) * (o.at ?? 0.5), y + rise], [n1, y]], [ridge, top] = L.reduce((a, q) => (q[1] > a[1] ? q : a));
   fykRoof(K, "P", L, 0, K.w, { e0: o.eave ?? 0.2, e1: 0.15, fo: 0, bo: 0, end: c, back: true, k: "slate", c: K.roof, edge: shade(K.roof, 0.8), lines: "none", th: 0.12 });
   // (The Building's a runs the same way in every house of a row, so the wall drawn is the one at a0.)
-  const low = K.left ? 0 : 1; if (K.b.flank[0] === "party") rvnWall(K, low ? K.w - 0.3 : 0.002, low ? K.w - 0.002 : 0.3, L, c);
+  const low = K.left ? 0 : 1; if (K.b.flank[0] === "party") rvnWall(K, low ? K.w - 0.3 : -0.06, low ? K.w + 0.06 : 0.3, L, c);   // (6 cm past the line, to where the next roof starts)
   const stacks = o.stacks ?? [true, false];
   ([[0, stacks[0]], [1, stacks[1]]] as const).forEach(([e, on]) => { if (on) rvnStack(K, (e === 0) === K.left ? 0.05 : K.w - 0.65, ridge, top, { pots: o.pots, c }); });
   fykTop(K, top + 1.6);
@@ -55,3 +56,5 @@ export function rvnStack(K: FykKit, p: number, n: number, y: number, o: { pots?:
   fykFine(K, () => { fykBox(K, p - 0.05, p + w + 0.05, n - half - 0.05, n + half + 0.05, y + h - 0.3, y + h - 0.12, shade(c, 0.76), "fblrt"); for (let i = 0; i < pots; i++) fykPipe(K, p + w / 2, n - half + (i + 0.5) * half * 2 / pots, y + h, y + h + 0.42, 0.11, RVN_POT, 4); });
 }
 export const rvnOld = (b: Building) => b.year < 1851;   // (built under the window tax, so it may have a window bricked up)
+// The kit's start for a Ravensgate building. Its plain windows are the Victorian sash, which only gaslight lights after dark.
+export function rvnStart(...a: Parameters<typeof fykStart>): FykKit { const K = fykStart(...a); K.win = SB_SASH; return K; }

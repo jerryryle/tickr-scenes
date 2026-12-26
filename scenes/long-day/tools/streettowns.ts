@@ -1,7 +1,10 @@
 // What is particular to each city whose streets tools/streethistory.ts builds: when it was founded, what its zoning
 // admits, its booms and its fires, and what its builders and painters favoured.
 import { PVI_TALL, PVI_TOWER } from "../src/city-desert/palm-vista-look.ts";
-import type { Material } from "../src/streetbuild.ts";
+import type { Building, Flank, Material } from "../src/streetbuild.ts";
+import type { CBlock } from "../src/citygraph.ts";
+import type { CityPlan } from "../src/cityplan.ts";
+import { RAVENSGATE_TOWN, RVT_HOUSES } from "./ravenstown.ts";
 import { BKP_MARKS, BKP_ROOM } from "../src/city-brick/brickport-look.ts";
 import { FFL_MARKS, FFL_ROOM } from "../src/city-brick/foundry-falls-look.ts";
 import { MBK_MARKS, MBK_ROOM } from "../src/city-brick/millbrook-look.ts";
@@ -74,6 +77,12 @@ export interface Town {
   pools?: number;                                // the share of its house blocks with a pool in the middle
   palms?: true;                                  // whether its buildings are hung with Palm Vista's stars, neon words, posters and globe lamps (tools/streetpalms.ts)
   springs?: true;                                // whether its buildings are hung with Saguaro Springs' signs, murals, lanterns, chillies and flowers (tools/streetsprings.ts)
+  // What a town whose page sets its own periods and trades answers for itself (tools/ravenstown.ts): the buildings of a front (which then
+  // builds the back rows of a hill town's lots too), the blocks it fills beside those of houses, shops and offices, the kinds of its old buildings that go
+  // with them, and the blocks that keep no garden trees in the middle.
+  front?: (plan: CityPlan, B: CBlock, F: { side: number; lo: number; hi: number; ends: [Flank, Flank]; depth: number }) => Building[];
+  takes?: (plan: CityPlan, B: CBlock) => boolean; clears?: string[]; bare?: (plan: CityPlan, B: CBlock) => boolean;
+  treeless?: (plan: CityPlan, street: number) => boolean;   // the streets whose pavements have no trees
   neon?: true;                                   // whether its buildings are hung with Sun Mesa's neon words, bulbs, roof letters and pictures (tools/streetneon.ts)
   rock?: true;                                   // whether its buildings are hung with signs and lanterns, and Red Rock's with pictures (tools/streetledges.ts)
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
@@ -950,6 +959,7 @@ export const TOWNS: Record<string, Town> = {
     },
     clear: FYP_MARKS.map(([x, z, , kind]) => [x, z, FYP_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.1], gardens: true, often: ["anchorpub", "marinershall"],
   },
+  "victorian-ravensgate": RAVENSGATE_TOWN,
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
     booms: [
@@ -1527,6 +1537,7 @@ export function hyHeight(zone: HyZone, year: number, core: number) {
 
 // How each kind of house sits: the setback its period liked, as the least and most of its tract's own, and its usual storeys.
 export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }> = {
+  ...RVT_HOUSES,
   italianate: { set: [0.4, 1.3], floors: 2 }, queenanne: { set: [0.9, 2.4], floors: 2 }, cottage: { set: [2.2, 3.8], floors: 1 }, edwardian: { set: [0.4, 1], floors: 3 },
   companyrow: { set: [0.4, 0.4], floors: 2 }, brickrow: { set: [0.6, 1.2], floors: 3 }, threedecker: { set: [2.2, 2.8], floors: 3 }, twoflat: { set: [1.2, 2.2], floors: 2 },
   workercottage: { set: [1.8, 3], floors: 1 }, brickbungalow: { set: [2.8, 3.6], floors: 1 }, postwarflat: { set: [1, 2.4], floors: 2 },

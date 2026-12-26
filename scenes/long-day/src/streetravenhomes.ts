@@ -7,14 +7,14 @@ import type { FykKit, FykP, FykPath } from "./streetferry.ts";
 import { shade } from "./colour.ts";
 import { SB_G, SB_LOW, sbFlat, sbQ, sbRound, sbWall } from "./streetblocks.ts";
 import { ENTRY } from "./streetdoors.ts";
-import { fykBox, fykCurve, fykDoor, fykEnd, fykFace, fykFine, fykFit, fykGable, fykKeep, fykLamp, fykLess, fykLid, fykMass, fykOut, fykPane, fykPipe, fykQuad, fykRail, fykRoof, fykShop, fykSolid, fykStart, fykTaper, fykTop, fykTri } from "./streetferry.ts";
-import { rvnRoof, rvnStack } from "./streetraven.ts";
+import { fykBox, fykCurve, fykDoor, fykEnd, fykFace, fykFine, fykFit, fykGable, fykKeep, fykLamp, fykLess, fykLid, fykMass, fykOut, fykPane, fykPipe, fykQuad, fykRail, fykRoof, fykShop, fykSolid, fykTaper, fykTop, fykTri } from "./streetferry.ts";
+import { rvnRoof, rvnStack, rvnStart } from "./streetraven.ts";
 
 // ---- what several types share --------------------------------------------------------------------------
 const RVH_IRON = 0x23292b, RVH_HEDGE = [0x3c5a30, 0x46633a, 0x34512f], RVH_BLUE = 0x3b3836;
 const RVH_YELLOW = [0xb89c66, 0xac905c, 0xbfa572], RVH_RED = [0x9c5a40, 0x8f4e3a, 0x9a4a38];
 // The kit with this town's paint: dark iron, and pale window frames and trim.
-function rvhKit(...a: Parameters<typeof fykStart>): FykKit { const K = fykStart(...a); K.iron = RVH_IRON; K.line = K.frame = K.white; return K; }
+function rvhKit(...a: Parameters<typeof rvnStart>): FykKit { const K = rvnStart(...a); K.iron = RVH_IRON; K.line = K.frame = K.white; return K; }
 // The brick of the date: yellow until 1875 and red after it. A wall that is the date's colour already stays as it is.
 function rvhBrick(K: FykKit) { const late = K.b.year >= 1875, yellow = (K.wall >> 8 & 255) > (K.wall >> 16 & 255) * 0.72; if (yellow === late) K.wall = late ? RVH_RED[K.Mi(80, 3)] : RVH_YELLOW[K.Mi(80, 3)]; return late; }
 // A flat band on the front and on an end that is a front too, clear of the entrance.

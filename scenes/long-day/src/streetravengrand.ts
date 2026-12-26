@@ -10,8 +10,8 @@ import { lerpColor, shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
 import { SB_ARCHED, SB_G, SB_LOW, sbArch, sbPic, sbQ, sbRound, sbVar } from "./streetblocks.ts";
 import { ENTRY } from "./streetdoors.ts";
-import { FYK_GLOW, FYK_LIGHT, FYK_WARM, fykArc, fykBar, fykBarrel, fykBox, fykCurve, fykDoor, fykEnd, fykFace, fykFine, fykFit, fykFloor, fykGable, fykGrow, fykHip, fykLess, fykLid, fykMass, fykPipe, fykQuad, fykRoof, fykSkinQ, fykSolid, fykStack, fykStart, fykTaper, fykTop, fykTri, fykY } from "./streetferry.ts";
-import { RVN_SHOPS, rvnRoof } from "./streetraven.ts";
+import { FYK_GLOW, FYK_LIGHT, FYK_WARM, fykArc, fykBar, fykBarrel, fykBox, fykCurve, fykDoor, fykEnd, fykFace, fykFine, fykFit, fykFloor, fykGable, fykGrow, fykHip, fykLess, fykLid, fykMass, fykPipe, fykQuad, fykRoof, fykSkinQ, fykSolid, fykStack, fykTaper, fykTop, fykTri, fykY } from "./streetferry.ts";
+import { RVN_SHOPS, rvnRoof, rvnStart } from "./streetraven.ts";
 
 const RVG_IRON = 0x23282a, RVG_GILT = 0xd2a94e, RVG_RED = 0x9a3f2e, RVG_BLACK = 0x35302f, RVG_ETCHED = 0xdcb66c, RVG_OPAL = 0xe9c88c, RVG_VAULT = 0xb0a074;   // (the last three are glass that glows in its own colour after dark: etched, opal and a sooty roof's)
 // Windows' pictures: a pair of lancets, one tall lancet, sashes under a pediment, under a cornice and in a plain moulded frame.
@@ -86,7 +86,7 @@ function rvgClock(K: FykKit, p: number, n: number, y: number, r: number, dir: -1
 // A public house: a ground floor of dark glazed tiles whose etched windows all shine, under a plain old upper house, with one great lamp. On a street corner the corner is cut off, with a pair of glazed doors in it and the lamp over them. Its heads: a round pediment on a parapet; a shaped gable; a slate mansard with dormers.
 const rvgGin: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 4.2, fh: 3.1 }), { w, d, h1, M, Mi, F } = K, T = fykY(K, b.floors), e = rvgCorner(K), st = e >= 0 && rvgStreet(K, e as 0 | 1), c = 1.5, ok = st && (e ? K.q1 < w - c - 0.2 : K.q0 > c + 0.2), cut: RvgCut = ok ? (e ? [0, c] : [c, 0]) : [0, 0], L = rvgLine(K, cut), tile = lerpColor(K.hue, 0xffffff, 0.06), Fs = rvgFaces(K, cut, 0.2), f0 = h1 - 0.95, W = K.trim;
+  const K = rvnStart(b, s, rnd, { gh: 4.2, fh: 3.1 }), { w, d, h1, M, Mi, F } = K, T = fykY(K, b.floors), e = rvgCorner(K), st = e >= 0 && rvgStreet(K, e as 0 | 1), c = 1.5, ok = st && (e ? K.q1 < w - c - 0.2 : K.q0 > c + 0.2), cut: RvgCut = ok ? (e ? [0, c] : [c, 0]) : [0, 0], L = rvgLine(K, cut), tile = lerpColor(K.hue, 0xffffff, 0.06), Fs = rvgFaces(K, cut, 0.2), f0 = h1 - 0.95, W = K.trim;
   rvgBody(K, SB_G, h1, tile, { cut, k: "plain" }); rvgBody(K, h1, T, K.wall, { cut, rows: b.floors - 1 });
   // The etched windows, in round-headed frames of tile.
   const etched = (G: SbFace, a: number, z: number) => { const n = sbRound((z - a) / 1.75, 1, 6), q = (z - a) / n, y = SB_G + 1; if (z - a < 0.7) return; for (let i = 0; i < n; i++) { const t0 = a + q * i + 0.13, t1 = a + q * (i + 1) - 0.13; rvgShine(G, t0, t1, 0.03, y, f0 - 0.15, RVG_ETCHED); fykFine(K, () => { sbArch(G, t0, t1, f0 - 0.6, 0.38, f0 - 0.13, 0.05, tile, 4); sbQ(G, (t0 + t1) / 2 - 0.03, (t0 + t1) / 2 + 0.03, 0.045, y, f0 - 0.25, tile); sbQ(G, t0, t1, 0.055, y + 0.85, y + 0.92, tile); }); } sbQ(G, a, z, 0.05, y - 0.14, y - 0.03, RVG_GILT); };
@@ -113,7 +113,7 @@ const rvgGin: SbDraw = (b, _g, s, rnd) => {
 // Lawyers' and merchants' chambers: yellow brick with a red and a black stripe on every storey, pointed windows in pairs, a steep slate roof, and a turret with a spire at one end. Its shapes: one broad gable at the other end; a row of small gables; no gable, but a taller turret.
 const rvgGothic: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 4.2, fh: 3.35 }), { w, d, h1, M, F } = K, f = b.floors, T = fykY(K, f), v = b.model % 3, e = rvgTowerEnd(K), st = rvgStreet(K, e), X = (p: number) => (e ? w - p : p), Fs = rvgFaces(K, [0, 0], 0), L = rvgLine(K), stone = 0xd9ceb4;
+  const K = rvnStart(b, s, rnd, { gh: 4.2, fh: 3.35 }), { w, d, h1, M, F } = K, f = b.floors, T = fykY(K, f), v = b.model % 3, e = rvgTowerEnd(K), st = rvgStreet(K, e), X = (p: number) => (e ? w - p : p), Fs = rvgFaces(K, [0, 0], 0), L = rvgLine(K), stone = 0xd9ceb4;
   rvgBody(K, SB_G, T, K.wall, { rows: f }); rvgStripe(K, Fs, SB_G, SB_G + 0.6, shade(stone, 0.8), 0.04);
   for (let i = 0; i < f; i++) { const y = fykY(K, i), t = i ? 2.05 : 2.6; if (i) rvgStripe(K, Fs, y - 0.14, y + 0.3, RVG_RED); rvgStripe(K, Fs, y + t, y + t + 0.3, RVG_RED); fykFine(K, () => rvgStripe(K, Fs, y + t - 0.55, y + t - 0.37, RVG_BLACK)); }
   // (The bays leave the turret's stretch of the wall to it.)
@@ -134,7 +134,7 @@ const rvgGothic: SbDraw = (b, _g, s, rnd) => {
 // A bank: a cliff of pale stone with small barred windows low down, tall ones under pediments on the first floor and one deep cornice over all. It has nothing on its roof but two broad chimneys. Its shapes: plain, with a hipped roof; with arched windows on the first floor; with a balustrade over the cornice.
 const rvgPalazzo: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 4.4, fh: 3.6 }), { w, d, h1, wall, trim } = K, f = b.floors, T = fykY(K, f), v = b.model % 3, Fs = rvgFaces(K, [0, 0], 0), L = rvgLine(K), low = shade(wall, 0.86);
+  const K = rvnStart(b, s, rnd, { gh: 4.4, fh: 3.6 }), { w, d, h1, wall, trim } = K, f = b.floors, T = fykY(K, f), v = b.model % 3, Fs = rvgFaces(K, [0, 0], 0), L = rvgLine(K), low = shade(wall, 0.86);
   rvgBody(K, SB_G, h1, low, { k: "plain" }); rvgBody(K, h1, T + 0.3, wall, { k: "plain" }); rvgStripe(K, Fs, SB_G, SB_G + 0.7, shade(low, 0.88), 0.06);
   fykFine(K, () => { for (let i = 0; i < 5; i++) rvgStripe(K, Fs, SB_G + 1.25 + i * 0.6, SB_G + 1.32 + i * 0.6, shade(low, 0.72), 0.025); });
   for (const W of Fs) {
@@ -152,7 +152,7 @@ const rvgPalazzo: SbDraw = (b, _g, s, rnd) => {
 // The coal exchange: a hall behind a row of giant columns, under a round dome of iron and glass that glows after dark. Its floor of merchants has no windows on the street but tall ones behind the columns. There is one in the town, so its model changes little: a dome on a tall or a low drum.
 const rvgCoal: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { open: true, gh: 4.4, fh: 4 }), { w, d, wall, trim, F, h1 } = K, T = fykY(K, b.floors), N = K.N, L = rvgLine(K), Fs = rvgFaces(K, [0, 0], 0), H = T + 1.5, back = shade(wall, 0.82);
+  const K = rvnStart(b, s, rnd, { open: true, gh: 4.4, fh: 4 }), { w, d, wall, trim, F, h1 } = K, T = fykY(K, b.floors), N = K.N, L = rvgLine(K), Fs = rvgFaces(K, [0, 0], 0), H = T + 1.5, back = shade(wall, 0.82);
   // The columns stand at even spaces out from the door. What is left at either end is a plain pier with a niche of a window.
   const q = w < 26 ? 3.3 : 3.7, left = Math.floor((K.pd - q / 2 - 0.9) / q), right = Math.floor((w - K.pd - q / 2 - 0.9) / q), P = Array.from({ length: Math.max(0, left) + Math.max(0, right) + 2 }, (_, i) => K.pd - q / 2 + (i - Math.max(0, left)) * q), p0 = P[0] - 0.75, p1 = P[P.length - 1] + 0.75, sill = Math.max(K.sill, SB_G + 0.05);
   if (N) { fykMass(K, 0, w, N, d, SB_G, T, wall, { rows: 2, sd: ".", fr: ".", bare: true }); fykFloor(K, 0, w, shade(wall, 0.75)); for (const [a, z] of [[0, p0], [p1, w]]) fykMass(K, a, z, 0, N + 0.05, sill - 0.1, T, wall, { fr: ".", sd: ".", bare: true }); fykQuad(K, [p0, 0, T - 0.02], [p1, 0, T - 0.02], [p1, N, T - 0.02], [p0, N, T - 0.02], [0, 0, -1], shade(wall, 0.6)); sbQ(F, p0, p1, 0.02 - N, K.ky + 0.5, T, back); }
@@ -172,7 +172,7 @@ const rvgCoal: SbDraw = (b, _g, s, rnd) => {
 // A department store: four floors of plate glass between thin iron columns, with a line of gaslight under every ceiling. A round corner under a dome stands at the end that is free, and a store between two neighbours has a round gable in the middle. The model changes the dome, the gable and how wide the bays are.
 const rvgStore: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 4.3, fh: 3.5 }), { w, d, h1, wall, trim, M, Mi } = K, f = b.floors, T = fykY(K, f), e = rvgCorner(K), c = 2.5, m = 4, ok = e >= 0 && (e ? K.q1 < w - c - 0.1 : K.q0 > c + 0.1), cut: RvgCut = ok ? (e ? [0, c] : [c, 0]) : [0, 0], L = rvgLine(K, cut, m), Fs = rvgFaces(K, cut, ok ? 0.12 : 0.2), hue = Math.max(0, RVN_SHOPS.indexOf(b.accent)), glass: SbCrop = [sbVar(FACADE.VICT_SHOPWIN, hue), 9, 30, 119, 106], pitch = 2.9 + M(2) * 0.7;
+  const K = rvnStart(b, s, rnd, { gh: 4.3, fh: 3.5 }), { w, d, h1, wall, trim, M, Mi } = K, f = b.floors, T = fykY(K, f), e = rvgCorner(K), c = 2.5, m = 4, ok = e >= 0 && (e ? K.q1 < w - c - 0.1 : K.q0 > c + 0.1), cut: RvgCut = ok ? (e ? [0, c] : [c, 0]) : [0, 0], L = rvgLine(K, cut, m), Fs = rvgFaces(K, cut, ok ? 0.12 : 0.2), hue = Math.max(0, RVN_SHOPS.indexOf(b.accent)), glass: SbCrop = [sbVar(FACADE.VICT_SHOPWIN, hue), 9, 30, 119, 106], pitch = 2.9 + M(2) * 0.7;
   rvgBody(K, SB_G, T, wall, { cut, m, k: "plain", rows: f });
   const floor = (G: SbFace, a: number, z: number, n: number, main: boolean) => { const q = (z - a) / n; for (let i = 0; i < f; i++) { const y = fykY(K, i), v = fykY(K, i + 1) - (i ? 0.32 : 1.02), u = y + (i ? 0.38 : 0.55); for (const [x0, x1] of main && !i ? fykLess(a, z, [{ a: K.q0 - 0.08, z: K.q1 + 0.08, u: 0, v: 9, k: "" }], 0, 1) : [[a, z]]) { const k = sbRound((x1 - x0) / q, 1), g = (x1 - x0) / k; if (x1 - x0 < 0.5) continue; for (let j = 0; j < k; j++) sbPic(G, x0 + g * j + 0.05, x0 + g * (j + 1) - 0.05, 0.03, u, v - 0.5, glass, 0xffffff, K.cell++); rvgShine(G, x0 + 0.05, x1 - 0.05, 0.03, v - 0.5, v, RVG_OPAL); if (!i) sbQ(G, x0, x1, 0.045, y, u, K.hue); fykFine(K, () => sbQ(G, x0, x1, 0.05, v - 0.55, v - 0.47, wall)); } }
     for (let j = 0; j <= n; j++) { const t = a + q * j; for (const [u, v] of main && t > K.q0 - 0.1 && t < K.q1 + 0.1 ? [[K.ky, T]] : [[SB_G, T]]) { sbQ(G, t - 0.1, t + 0.1, 0.1, u, v, trim); fykFine(K, () => { for (let i = 1; i <= f; i++) { const y = fykY(K, i) - (i === 1 ? 1.05 : 0.36); sbQ(G, t - 0.2, t + 0.2, 0.12, y - 0.16, y, trim); } }); } } };
@@ -194,7 +194,7 @@ const rvgStore: SbDraw = (b, _g, s, rnd) => {
 // Offices of red moulded clay: tall piers, a row of round arches under the eaves and a square clock tower. The tower stands at the free end, or on some wide fronts between two neighbours in the middle. Its shapes: a shaped gable at the other end; a pair of small gables; a plain steep roof.
 const rvgClay: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 4.2, fh: 3.4 }), { w, d, h1, wall, F, M } = K, f = b.floors, T = fykY(K, f), Fs = rvgFaces(K, [0, 0], 0), L = rvgLine(K), buff = 0xd8b090, e = rvgTowerEnd(K), mid = rvgCorner(K) < 0 && w > 20 && M(1) < 0.45, k = Math.min(4.6, w * 0.3), t0 = mid ? Math.max(3, Math.min(w - 3 - k, w / 2 - k / 2)) : e ? w - k : 0, t1 = t0 + k, st = !mid && rvgStreet(K, e), v = b.model % 3;
+  const K = rvnStart(b, s, rnd, { gh: 4.2, fh: 3.4 }), { w, d, h1, wall, F, M } = K, f = b.floors, T = fykY(K, f), Fs = rvgFaces(K, [0, 0], 0), L = rvgLine(K), buff = 0xd8b090, e = rvgTowerEnd(K), mid = rvgCorner(K) < 0 && w > 20 && M(1) < 0.45, k = Math.min(4.6, w * 0.3), t0 = mid ? Math.max(3, Math.min(w - 3 - k, w / 2 - k / 2)) : e ? w - k : 0, t1 = t0 + k, st = !mid && rvgStreet(K, e), v = b.model % 3;
   rvgBody(K, SB_G, T, wall, { rows: f, k: "brick" });
   // The bays run between the tower and the ends of the front.
   const own = Fs.flatMap((W): RvgFront[] => (W.main ? fykLess(0, w, [{ a: t0, z: t1, u: 0, v: 9, k: "" }], 0, 1).map(([a, z]) => ({ ...W, t0: a, t1: z })) : [st && W.G.which === (K.left === (e === 0) ? 1 : 2) ? { ...W, t0: k } : W])).filter((W) => W.t1 - W.t0 > 1.6);
@@ -219,7 +219,7 @@ const rvgClay: SbDraw = (b, _g, s, rnd) => {
 // An arcade: two tall arches in a plain front, each the mouth of a passage of shops that runs back through the block under a lamplit ceiling, and over the roof the long glass vault that lights them. The arches stand either side of the door, or both on one side of it where the door is near an end. Its shapes: a round vault set back from the front; one that comes out to it; a glass roof with a ridge.
 const rvgArcade: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 5.2, fh: 3.3 }), { w, d, h1, wall, trim, F } = K, f = b.floors, T = fykY(K, f), L = rvgLine(K), Fs = rvgFaces(K, [0, 0], 0.3), v = b.model % 3, two = w - K.q1 - 0.75 >= 2.5, A: (readonly [number, number])[] = [];
+  const K = rvnStart(b, s, rnd, { gh: 5.2, fh: 3.3 }), { w, d, h1, wall, trim, F } = K, f = b.floors, T = fykY(K, f), L = rvgLine(K), Fs = rvgFaces(K, [0, 0], 0.3), v = b.model % 3, two = w - K.q1 - 0.75 >= 2.5, A: (readonly [number, number])[] = [];
   { const lo = 0.55, a = K.q0 - 0.3 - lo, z = w - K.q1 - 0.85; if (two) { const g = Math.min(4.2, a, z); A.push([K.q0 - 0.3 - g, K.q0 - 0.3], [K.q1 + 0.3, K.q1 + 0.3 + g]); } else { const g = Math.min(4.2, (a - 0.6) / 2); A.push([K.q0 - 0.9 - 2 * g, K.q0 - 0.9 - g], [K.q0 - 0.3 - g, K.q0 - 0.3]); } }
   // The ground floor, open at the arches.
   fykMass(K, 0, w, 0, d, SB_G, h1, wall, { parts: "blr", fr: ".", sd: ".", bare: true, k: "plain" }); const ys = h1 - 0.55, H: FykPane[] = A.map(([a, z]) => ({ a, z, u: 0, v: 99, k: "" })); for (const [a, z] of fykLess(0, w, H, 0, 1)) fykSkinQ(F, a, z, 0, SB_G, h1, wall, "plain"); fykSolid(K, "fb", 0, w, 0, d, h1, T);

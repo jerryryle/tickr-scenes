@@ -68,7 +68,7 @@ srFile.blocks.forEach((L, i) => {
   for (let k = 1; k < list.length; k++) if (srFront(list[k]) === srFront(list[k - 1])) { srPairs++; if (list[k].type === list[k - 1].type && list[k].model === list[k - 1].model) srSame++; }
   for (const s of new Set(list.map(srFront))) { const f = list.filter((r) => srFront(r) === s); if (f.length > 3 && f.every((r) => r.model === f[0].model && r.type === f[0].type)) { srRows++; srZones.push(`row: ${B.cx},${B.cz} side ${s} (${f[0].type}, ${f.length})`); } }
 });
-const srBuilt: CityFileContents = { blocks: srBlocks, streets: srListed.streets, outskirts: srListed.outskirts };
+const srBuilt: CityFileContents = { blocks: srBlocks, streets: srTown.treeless ? Object.fromEntries(Object.entries(srListed.streets).map(([i, l]) => [i, srTown.treeless!(srPlan, Number(i)) ? l.filter((r) => r[0] !== "tree") : l])) : srListed.streets, outskirts: srListed.outskirts };
 if (srTown.shows) streetShows(srFile, srBuilt);
 if (srTown.signs) streetSigns(srFile, srBuilt);
 if (srTown.clocks) streetClocks(srFile, srBuilt);
