@@ -63,7 +63,7 @@ function rvoTimber(b: Parameters<SbDraw>[0], s: Parameters<SbDraw>[2], rnd: Para
 function rvoFoot({ K, oak }: RvoHouse, sd = ".") {
   const { F, w, d, N, wall } = K; fykMass(K, 0, w, N, d, SB_G, K.h1, wall, { k: "plain", fr: ".", sd, base: RVO_STONE, bh: 0.5 }); if (K.open) fykFloor(K, 0, w, shade(RVO_STONE, 0.8), shade(RVO_STONE, 0.9));
   for (const p of [0.13, w - 0.13]) if (p < K.q0 - 0.1 || p > K.q1 + 0.1) rvoStrip(K, F, p, SB_G, p, K.h1, 0.24, -N + 0.05, oak); for (const p of [K.q0 - 0.02, K.q1 + 0.02]) if (p > 0.4 && p < w - 0.4) rvoStrip(K, F, p, SB_G, p, K.h1, 0.17, -N + 0.03, oak);
-  for (const e of [0, 1] as const) if (K.ends[e] === "street") { const S = fykEnd(K, e), Q = [0.3, 0.7].map((k): FykPane => ({ a: d * k - 0.6, z: d * k + 0.6, u: SB_G + 1.1, v: SB_G + 2.15, k: "p" })); rvoFrame(K, S, 0, N, d, SB_G + 0.5, K.h1, Q, 1, oak); for (const h of Q) rvoLights(K, S, 0, h, 2, oak); }
+  for (const e of [0, 1] as const) if (K.ends[e] === "street") { const S = fykEnd(K, e), Q = [0.3, 0.7].map((k): FykPane => ({ a: d * k - 0.6, z: d * k + 0.6, u: SB_G + 1.1, v: SB_G + 2.15, k: "p" })); rvoFrame(K, S, 0.006, N, d, SB_G + 0.5, K.h1, Q, 1, oak); for (const h of Q) rvoLights(K, S, 0, h, 2, oak); }
 }
 const rvoJettyhouse: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return; const T = rvoTimber(b, s, rnd), { K, oak } = T, { F, w, N } = K; rvoFoot(T);
@@ -93,7 +93,7 @@ const rvoBowshop: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return; const K = rvnStart(b, s, rnd, { open: true, gh: 3.95, fh: 2.85 }), { F, w, d, N, M, Mi, wall } = K, k = fykLum(wall) > 0.6 ? "plain" as const : "brick" as const, white = K.white, paint = b.accent, h1 = K.h1, f0 = h1 - 0.62, top = h1 + (b.floors - 1) * K.fh, v = [0, 0, 1, 1, 2][Mi(41, 5)], n = w > 7.6 ? 3 : 2;
   fykMass(K, 0, w, N, d, SB_G, h1, wall, { k, fr: ".", sd: "w.w" });
   if (K.open) { fykFloor(K, 0, w, shade(RVO_STONE, 0.9), RVO_STONE); fykCeil(K, 0.06, w - 0.06, 0.04, N - 0.03, f0, FYK_WARM); for (const e of [0, 1] as const) if (K.ends[e] !== "street") fykBox(K, e ? w - 0.22 : 0, e ? w : 0.22, 0, N, SB_G, f0, paint, e ? "fl" : "fr"); }
-  sbQ(F, 0.02, w - 0.02, -N + 0.025, K.E ? K.E.top + 0.02 : SB_G + 2.6, f0, paint); fykBox(K, 0, w, -0.07, N, f0, h1, paint, "flr"); fykBox(K, 0, w, -0.22, 0, h1, h1 + 0.14, white, "flrtu");
+  sbQ(F, 0.02, w - 0.02, -N + 0.012, K.E ? K.E.top + 0.02 : SB_G + 2.6, f0, paint); fykBox(K, 0, w, -0.07, N, f0, h1, paint, "flr"); fykBox(K, 0, w, -0.22, 0, h1, h1 + 0.14, white, "flrtu");
   // The bows, one to each stretch beside the door with the room, and two where the stretch is long.
   const P: [number, number][] = []; for (const [a, z] of [[0.28, K.q0 - 0.1], [K.q1 + 0.1, w - 0.28]]) if (z - a > 0.5) { const m = z - a > 4.6 ? 2 : 1; for (let i = 0; i < m; i++) P.push([a + (z - a) * i / m + (i ? 0.12 : 0), a + (z - a) * (i + 1) / m - (i < m - 1 ? 0.12 : 0)]); }
   const crop = sbOldShop(b.shop), cell = 3 * (1 + b.model % 997) + (3 - Math.floor(crop[0] * 7.13) % 3) % 3, y0 = SB_G + 0.62, y1 = SB_G + 2.85;

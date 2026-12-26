@@ -41,9 +41,9 @@ export function rvnRoof(K: FykKit, y: number, rise: number, o: { n0?: number; n1
 }
 // The wall between two houses where it rises `up` m over the slates, from p = q0 to q1 along the front: its coping, its two sides and its front end, over the roof line L.
 export function rvnWall(K: FykKit, q0: number, q1: number, L: FykLine, c: number, up = 0.45) {
-  const P = (p: number, n: number, h: number) => [p, n, h] as const, [n, y] = L[0];
+  const P = (p: number, n: number, h: number) => [p, n, h] as const, y = L[0][1], n = L[0][0] - 0.02;   // (2 cm before the slates' edge, so that the two never share a plane)
   for (let i = 0; i + 1 < L.length; i++) {
-    const [a, u] = L[i], [z, v] = L[i + 1];
+    const [e, u] = L[i], [z, v] = L[i + 1], a = i ? e : n;
     fykQuad(K, P(q0, a, u + up), P(q1, a, u + up), P(q1, z, v + up), P(q0, z, v + up), [0, 0, 1], shade(c, 1.12));
     for (const [q, h] of [[q0, -1], [q1, 1]] as const) fykQuad(K, P(q, a, u - 0.1), P(q, z, v - 0.1), P(q, z, v + up), P(q, a, u + up), [h, 0, 0], shade(c, 0.86));
   }
@@ -59,5 +59,8 @@ export const rvnOld = (b: Building) => b.year < 1851;   // (built under the wind
 // The kit's start for a Ravensgate building. Its plain windows are the Victorian sash, which only gaslight lights after dark.
 // A front that stands a step back from the pavement (up to 0.9 m) has the pavement's stone up to its wall, where a hill town's lot would show grass.
 export function rvnStart(...a: Parameters<typeof fykStart>): FykKit {
-  const K = fykStart(...a), n = K.b.n0; K.win = SB_SASH; if (n > 0.03 && n < 0.9) sbFlat(K.F, 0, K.w, 0, n, SB_G + 0.015, RVN_FLAGS); return K;
+  const K = fykStart(...a), n = K.b.n0; K.win = SB_SASH;
+  // (A building with no entrance of its own has the double doors of a trade that takes goods by the barrow, 2.4 m wide: src/facilities.ts wideDoor.)
+  if (!K.E) { K.q0 = Math.max(0.05, Math.min(K.q0, K.pd - 1.38)); K.q1 = Math.min(K.w - 0.05, Math.max(K.q1, K.pd + 1.38)); }
+  if (n > 0.03 && n < 0.9) sbFlat(K.F, 0, K.w, 0, n, SB_G + 0.015, RVN_FLAGS); return K;
 }

@@ -39,7 +39,7 @@ function rvhCols(K: FykKit, n: number): number[] {
 }
 // The wall at the back of the pavement, `h` tall, with a pier either side of the gate and, with `rail`, iron railings on it. A hedge may grow behind it. It is left out where the garden is too shallow.
 function rvhGarden(K: FykKit, h: number, o: { c?: number; rail?: number; pier?: number; pw?: number; hedge?: number } = {}) {
-  const { b, w, F } = K, n = -(b.n0 - 0.08), c = o.c ?? K.wall, pw = o.pw ?? 0.3, steps = K.E ? K.E.out : 0; if (b.n0 < 1.1 || b.n0 - steps < 0.05) return;
+  const { b, w, F } = K, n = -(b.n0 - 0.068), c = o.c ?? K.wall, pw = o.pw ?? 0.3, steps = K.E ? K.E.out : 0; if (b.n0 < 1.1 || b.n0 - steps < 0.05) return;
   const g = K.lane + 0.06, y = SB_G + h, side = (a: number, z: number) => {
     if (z - a < 0.15) return; sbQ(F, a, z, -n, SB_G, y, c); sbFlat(F, a, z, -n - 0.24, -n, y, K.white); fykFine(K, () => sbWall(F, a, -n - 0.24, z, -n - 0.24, 0, -1, SB_G, y, shade(c, 0.9)));
     if (o.rail) { const r = y + o.rail; sbQ(F, a, z, -n - 0.1, r - 0.07, r, RVH_IRON); fykFine(K, () => { const m = sbRound((z - a) / 0.42, 2, 12); for (let i = 1; i < m; i++) { const t = a + (z - a) * i / m; sbQ(F, t - 0.022, t + 0.022, -n - 0.1, y, r + 0.08, RVH_IRON); } }); }
@@ -53,7 +53,7 @@ function rvhGarden(K: FykKit, h: number, o: { c?: number; rail?: number; pier?: 
 function rvhShop(K: FykKit, awning = true) {
   const { b, w, h1, F } = K, c = b.accent, y = h1 - 0.62, turn = Math.min(4, K.d * 0.4), H = [fykKeep(K, 0.1)], o = { bay: 1.9, c, base: shade(c, 0.8), stall: 0.5, old: true } as const;
   fykShop(K, F, 0.28, w - 0.28, SB_G, y, { ...o, H, at: 0.02 }); for (const p of [0.02, w - 0.28]) if (p + 0.26 < K.q0 || p > K.q1) fykBox(K, p, p + 0.26, -0.12, 0, SB_G, y, c, "flr");
-  const E = K.E, g = K.lane, v = (E ? E.top : K.ky - 0.5) + (E?.kind === ENTRY.recess ? 0.22 : 0.42); for (const [p, q] of [[K.q0 - 0.1, K.pd - g], [K.pd + g, K.q1 + 0.1]]) sbQ(F, Math.max(0.02, p), Math.min(w - 0.02, q), 0.026, SB_G, y, c); if (y - v > 0.05) sbQ(F, K.pd - g, K.pd + g, 0.026, v, y, c);
+  const E = K.E, g = K.lane, v = (E ? E.top : K.ky - 0.5) + (E?.kind === ENTRY.recess ? 0.22 : 0.42); for (const [p, q] of [[K.q0 - 0.1, K.pd - g], [K.pd + g, K.q1 + 0.1]]) sbQ(F, Math.max(0.02, p), Math.min(w - 0.02, q), 0.014, SB_G, y, c); if (y - v > 0.05) sbQ(F, K.pd - g, K.pd + g, 0.014, v, y, c);
   fykBox(K, 0, w, -0.16, 0, y, h1 - 0.1, c, "flru"); fykBox(K, 0, w, -0.28, 0, h1 - 0.1, h1 + 0.04, K.white, "flrtu");
   for (const e of [0, 1] as const) if (K.ends[e] === "street") { const S = fykEnd(K, e); fykShop(K, S, 0.2, turn, SB_G, y, { ...o, at: 0.02 }); sbQ(S, 0, turn + 0.2, 0.04, y, h1, c); sbQ(S, turn, turn + 0.2, 0.04, SB_G, y, c); }
   if (awning && K.Mi(70, 5) < 2) { const lo = Math.max(SB_LOW + 0.1, h1 - 0.15), out = Math.min(1.1, b.n0 + 0.7), a = 0.3, z = w - 0.3, n = sbRound((z - a) / 0.6, 7, 13), hue = [0x8c2f2a, 0x2f5a44, 0x2c4468][K.Mi(71, 3)];
