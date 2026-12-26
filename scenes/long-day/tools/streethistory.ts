@@ -279,7 +279,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     let lots: HyLot[] = [], a = F.lo, run = 0;
     for (const k of w) { const a1 = a + k / sum * len; lots.push({ a0: a, a1, year: 0, run: 0 }); a = a1; }
     // The first buildings, a builder at a time. Shops and offices were always built one by one.
-    const start = Math.max(tract.year, burnt, houses ? 0 : quarter?.from ?? 0) + (houses ? 0 : 4);
+    const start = quarter?.first ?? Math.max(tract.year, burnt, houses ? 0 : quarter?.from ?? 0) + (houses ? 0 : 4);
     for (let i = 0; i < lots.length;) {
       const r = rnd() * (T.lone ?? 1), many = row ? lots.length : houses ? (r < 0.8 ? 1 : r < 0.94 ? 2 : r < 0.985 ? 3 : 4) : r < 0.93 ? 1 : 2;
       const year = Math.round(start + (row ? 6 : (houses ? 14 : 30) * rnd() * rnd() + (rnd() < 0.1 ? 10 + 25 * rnd() : 0)));   // (a few lots stand empty for years)
@@ -350,7 +350,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       const fit = (T.trades?.[fac!] ?? hyFacType(fac)) === type && Math.abs((L.a0 + L.a1) / 2 - (F.mid ?? 25)) < 9 ? 12 : 1;
       list.push([type, weight * fit]);
     }
-    if (!list.length) list = [[Object.keys(mix).find((t) => BUILDING_TYPES[t]) ?? Object.keys(BUILDING_TYPES)[0], 1]];
+    if (!list.length) list = [[only || (Object.keys(mix).find((t) => BUILDING_TYPES[t]) ?? Object.keys(BUILDING_TYPES)[0]), 1]];
     let r = rnd() * list.reduce((s, l) => s + l[1], 0), type = list[0][0];
     for (const [t, k] of list) { r -= k; type = t; if (r <= 0) break; }
     const K = BUILDING_TYPES[type], year = hyClamp(L.year, K.years[0], K.years[1]);

@@ -61,7 +61,7 @@ export interface Town {
   trades?: Record<string, string>;               // the types some facilities' trades take, over hyFacType's
   // A quarter whose own people built and altered it: where it is (metres), the types they put up (and on the streets of houses, `homes`, where those differ) and how many of its shop fronts'
   // and house fronts' lots are theirs, and its paint and masonry.
-  quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
+  quarter?: { at: (x: number, z: number) => boolean; first?: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
     from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number; spare?: number; accents?: number[] };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, its own height limits, and, where it is protected, the share of each boom that still reaches it, and the colours of its doors and signs
   // The streets beside the works (blocks with at least this share of industry round them): the types that grew there, and their share of the lots.
   beside?: { near: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number } };

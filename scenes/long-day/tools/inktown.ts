@@ -4,12 +4,12 @@ import type { HyZone, Town } from "./streettowns.ts";
 
 // The three filled trenches, and the Block Yard: the blocks along Diagonal Street in the north-west.
 const INK_SEAMS = ["Diagonal St", "Shaft Ave", "Union Circle", "Shepherd Ave"];
-const inkYard = (x: number, z: number) => x > -360 && x < -100 && z > -665 && z < -395 && Math.abs(x - z - 297) < 52;
+const inkYard = (x: number, z: number) => x > -360 && x < -100 && z > -665 && z < -395 && Math.abs(x - z - 297) < 62;
 // What replaced the few houses of the Block Yard that were pulled down.
 const inkLater = (home: boolean, year: number) => (year < 1893 ? (home ? "penterrace" : "nibarcade") : year < 1931 ? (home ? "attichouse" : "slumberstudio") : home ? "clearhouse" : "outlineshop");
 
 export const INKWELL_TOWN: Town = {
-  entries: true, founded: 1861, growth: 3.4, tract: 3, lots: [6.1, 7.6], least: 5.8, rows: 0, lone: 0.78, wide: true,
+  entries: true, founded: 1861, growth: 2.2, tract: 3, lots: [6, 8.2], least: 5.8, rows: 0, lone: 0.78, wide: true,
   plots: { shops: [6.2, 10], backstreet: [16, 28], downtown: [12, 19] }, widest: 30, slim: 0.8, flats: 1.6,
   // (The North Light Rule of 1866 holds a street's southern side, whose fronts look north, one storey lower. A works' light comes in through its roof.)
   high: (zone, year, core, north) => {
@@ -28,9 +28,9 @@ export const INKWELL_TOWN: Town = {
     { from: 1978, to: 2023, zones: { houses: 0.16, flats: 0.22, shops: 0.2, backstreet: 0.18, downtown: 0.24 }, join: { houses: 0.9, flats: 0.95, shops: 0.5, downtown: 0.4 } },
   ],
   mix: {
-    houses: { penterrace: 5, gablecottage: 3, attichouse: 2.2, slumberstudio: 0.8, clearhouse: 5, cutawayhouse: 4 },
-    flats: { penterrace: 4, attichouse: 1.2, pageflats: 5, clearflats: 5, guidelineloft: 4 },
-    shops: { nibarcade: 5, attichouse: 1, slumberstudio: 2, outlineshop: 5, guidelineloft: 4 },
+    houses: { penterrace: 5, gablecottage: 5, attichouse: 1.4, slumberstudio: 0.8, clearhouse: 5, cutawayhouse: 4 },
+    flats: { penterrace: 4, attichouse: 0.6, pageflats: 5, clearflats: 5, guidelineloft: 3, unfinishedblock: 1.5 },
+    shops: { nibarcade: 5, attichouse: 0.6, slumberstudio: 1.6, outlineshop: 5, guidelineloft: 3 },
     backstreet: { penworks: 5, guidelineloft: 3 },
     downtown: { nibarcade: 4, curlhotel: 3, gazetteblock: 2.4, pageflats: 1.4, clearflats: 4, guidelineloft: 3, unfinishedblock: 3 },
   },
@@ -45,8 +45,8 @@ export const INKWELL_TOWN: Town = {
   margin: (zone, year, type, w) => (type === "seamcabin" ? Math.max(0.5, (w - 6.6) / 2) : year >= 1931 && zone !== "downtown" ? (zone === "shops" ? 0.6 : 1.1) : type === "gablecottage" ? 0.4 : 0),
   // The cabins stand in ones and twos beside the seams.
   only: (street, x, z, zone, year) => (inkYard(x, z) && year > 1860 ? inkLater(zone === "houses" || zone === "flats", year)
-    : INK_SEAMS.includes(street) && !inkYard(x, z) && zone !== "downtown" && zone !== "backstreet" && hash2(Math.floor(x / 14), Math.floor(z / 14), 1789, 7) < 0.09 ? "seamcabin" : undefined),
-  quarter: { at: inkYard, mix: { blockhouse: 1, blockshop: 3 }, homes: { blockhouse: 1 }, part: { shops: 1, houses: 1 }, from: 1824, plots: [5.8, 8.4], high: () => 3, spare: 0.1 },
+    : INK_SEAMS.includes(street) && !inkYard(x, z) && zone !== "downtown" && zone !== "backstreet" && hash2(Math.floor(x / 14), Math.floor(z / 14), 1789, 7) < 0.2 ? "seamcabin" : undefined),
+  quarter: { at: inkYard, mix: { blockhouse: 1, blockshop: 3 }, homes: { blockhouse: 1 }, part: { shops: 1, houses: 1 }, first: 1826, plots: [5.8, 8.4], high: () => 3, spare: 0.1 },
 };
 // The types that stand once at most on a block: the town's loud ones.
 export const INKWELL_ONCE = ["curlhotel", "gazetteblock", "sheetschool", "unfinishedblock"];
