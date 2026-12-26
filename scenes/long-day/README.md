@@ -493,7 +493,8 @@ Three things make the look (`src/sketch.ts`).
 1. Ink lines are geometry. A drawer writes its lines into the chunk's `InkBatch` beside its
    fills: edges that run past their corners, hatching on the faces turned from a fixed drawing
    light, window frames, glints and lettering. The lines boil, nudged a little twelve times a
-   second, and fade towards the paper with distance.
+   second, and fade towards the paper with distance. A block beyond `INK_FAR` (`pickBuildings` in
+   `src/longday.ts`) is drawn without its lines.
 2. Fills are flat paper. They are unlit, and a drawer paints only paper and ink.
 3. A pass turns the frame into the drawing. It draws the silhouettes, maps every colour to a
    tone between paper and ink and adds the paper's grain. Light alone keeps its colour: lit

@@ -188,12 +188,16 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // Each city block's buildings in view take the material for this frame: whole where the cutaway, a spot or
   // the truck's dome lights could reach them, else the one without those. That one never discards a pixel, so
   // the board's GPU skips what is hidden behind it (cutaway.ts cutReaches).
-  const reachS = new THREE.Sphere();
+  // The sketch city's lines (sketch.ts) are drawn only for the blocks that come within INK_FAR.
+  const reachS = new THREE.Sphere(), INK_FAR = 150;   // m
   const pickBuildings = () => {
     for (const { obj } of streamer.chunks.values()) for (const m of obj.children as THREE.Mesh[]) {
-      if (!m.visible || (m.material !== mats.solid && m.material !== buildingFree)) continue;
+      const ink = (m as THREE.Object3D as THREE.LineSegments).isLineSegments;
+      if (!m.visible || (!ink && m.material !== mats.solid && m.material !== buildingFree)) continue;
       m.updateWorldMatrix(true, false);   // (a chunk new this frame has not been placed yet)
       reachS.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+      // (By layer, since `visible` is chunkCull's, which leaves some chunks' pieces as they are.)
+      if (ink) { if (reachS.distanceToPoint(engine.camera.position) <= INK_FAR) m.layers.enable(0); else m.layers.disable(0); continue; }
       m.material = cutReaches(reachS) || domeReaches(reachS) ? mats.solid : buildingFree;
     }
   };
