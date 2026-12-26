@@ -15,7 +15,8 @@
 // which popup-theme.ts sets to how far the pop-up town has reached the trucks: 0 elsewhere,
 // where the finish adds nothing. The buildings' shader has no registers to spare for it on the
 // board (docs/board-performance.md), so their material is **gated**: it draws with a program that
-// has the finish only while PCF.on is over 0 (pcfReach), and with one that has none elsewhere.
+// has the finish only while PCF.on is over 0 (pcfReach), and with one that has none elsewhere. The
+// one with the finish has no blinds or shop goods in its windows (facade.ts).
 import * as THREE from "three@0.187.0";
 
 export const PCF = { on: { value: 0 }, gated: [] as THREE.Material[] };

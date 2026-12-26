@@ -184,6 +184,9 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     else if (vAux.z < -4.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.66, 0.2) * 1.05;
     else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
   }
+  // (Near the pop-up town, whose own houses are cards, the glass is left plain: its program has the
+  // paper finish to hold, and no registers to spare for blinds and goods too: popup-craft.ts pcfGate.)
+#ifndef PCF_PAPER
   // By day each room's glass has its own depth, and one in three has the sky across it in a slanting band.
   // A blind hangs from the top of its window part of the way down, or curtains stand at its sides. (Edges
   // are as soft as a pixel is wide, so they do not shimmer far off.) Offices have fewer blinds, and grey ones.
@@ -205,8 +208,10 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       fac.rgb = mix(fac.rgb, cloth * (0.86 + 0.14 * step(0.5, fract(inb.x * across * 9.0)) * style), veil);
     } else if (shopWindow) fac.rgb *= mix(1.0, 0.7 + 0.3 * smoothstep(0.0, 0.1 + 0.12 * much, pn.y - inb.y), gl);   // (the floor of the room, darker than its back wall)
   }
+#endif
   diffuseColor.rgb = fac.rgb * tint;
   totalEmissiveRadiance += flood * diffuseColor.rgb + room * (1.0 - 0.45 * veil);
+#ifndef PCF_PAPER
   if (shopWindow) {
     // A shop keeps one kind of window over about three bays, and each window in it differs a little. Most are
     // plain glass on a dim room. The rest have a half curtain on a rail, posters, one large thing on a plinth,
@@ -249,7 +254,8 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     vec3 ware = paint < 0.5 ? vec3(0.42, 0.25, 0.08) : paint < 1.5 ? vec3(0.32, 0.07, 0.05) : paint < 2.5 ? vec3(0.05, 0.10, 0.20) : paint < 3.5 ? vec3(0.07, 0.17, 0.08) : paint < 4.5 ? vec3(0.55, 0.49, 0.36) : paint < 5.5 ? vec3(0.40, 0.17, 0.16) : paint < 6.5 ? vec3(0.15, 0.24, 0.34) : vec3(0.16, 0.11, 0.07);
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(ware, vec3(0.58, 0.53, 0.42), blend) * shade * tint, veil);
     totalEmissiveRadiance -= room * 0.45 * veil;
-  }`);
+  }
+#endif`);
   };
   mat.customProgramCacheKey = () => "facade-v19";
   return mat;

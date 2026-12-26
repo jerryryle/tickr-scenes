@@ -494,7 +494,8 @@ Long Day's building shader (`scenes/long-day/src/facade.ts`):
 | before the blinds and shop goods | 1,897 | 0 | 0 |
 | with them | 2,661 | 12 | 16 |
 | with them, reordered, in every town but Storybrook | 2,244 | 0 | 0 |
-| the same in Storybrook, with its paper finish | 2,582 | 5 | 6 |
+| the same near Storybrook, with its paper finish | 2,582 | 5 | 6 |
+| near Storybrook, without the blinds and shop goods | 1,935 | 0 | 0 |
 
 These are counts from the compiler, and what a spill costs in milliseconds has not been measured on a
 board. What brought the spills down was finishing one part of the pixel (its light, its tint) before
