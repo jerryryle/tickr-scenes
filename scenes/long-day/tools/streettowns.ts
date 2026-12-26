@@ -1,5 +1,6 @@
 // What is particular to each city whose streets tools/streethistory.ts builds: when it was founded, what its zoning
 // admits, its booms and its fires, and what its builders and painters favoured.
+import { INKWELL_HOUSES, INKWELL_ONCE, INKWELL_TOWN } from "./inktown.ts";
 import { PVI_TALL, PVI_TOWER } from "../src/city-desert/palm-vista-look.ts";
 import type { Material } from "../src/streetbuild.ts";
 import { BKP_MARKS, BKP_ROOM } from "../src/city-brick/brickport-look.ts";
@@ -45,7 +46,7 @@ export interface Town {
   rays?: true;                                   // whether its shops and houses are hung with Empire Point's lit canopies, fans, wheels and pictures (tools/streetrays.ts)
   leaves?: true;                                 // whether its shops and houses are hung with New Harbor City's planted awnings, lanterns, signs and pictures (tools/streetleaves.ts)
   // What a denser city does its own way, where the defaults are a low city's (tools/streethistory.ts):
-  high?: (zone: HyZone, year: number, core: number) => number;   // its height limits, in place of hyHeight's
+  high?: (zone: HyZone, year: number, core: number, north?: boolean) => number;   // its height limits (`north`: on a front that looks north), in place of hyHeight's
   plots?: Partial<Record<HyZone, [number, number]>>;             // the widths its shops' and offices' lots were first cut to
   through?: number;                              // the share of its downtown blocks whose buildings run through to the street behind
   widest?: number;                               // the most metres of front a project puts together downtown (42)
@@ -76,9 +77,16 @@ export interface Town {
   springs?: true;                                // whether its buildings are hung with Saguaro Springs' signs, murals, lanterns, chillies and flowers (tools/streetsprings.ts)
   neon?: true;                                   // whether its buildings are hung with Sun Mesa's neon words, bulbs, roof letters and pictures (tools/streetneon.ts)
   rock?: true;                                   // whether its buildings are hung with signs and lanterns, and Red Rock's with pictures (tools/streetledges.ts)
+  // What Inkwell's own laws ask (tools/inktown.ts):
+  zone?: (district: string, fac: string) => HyZone | undefined;  // the zone of all of a block's fronts, over the rules above; a town that gives it has its industry built up too
+  seam?: (street: string, x: number, z: number) => number;       // how far back, in metres, the fronts of a block at (x, z) must stand from a street; 0 for no such rule
+  margin?: (zone: HyZone, year: number, type: string, w: number) => number;   // the blank ground a building on a lot w wide leaves on either side
+  only?: (street: string, x: number, z: number, zone: HyZone, year: number) => string | undefined;   // the type a lot must have, where one is given
+  whole?: Record<string, string>;                // the types of the trades that take several lots, by facility
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
 }
 export const TOWNS: Record<string, Town> = {
+  "sketch-inkwell": INKWELL_TOWN,
   "coastal-fogcrest": {
     entries: true, founded: 1858, growth: 6.4, tract: 3.4, lots: [7.4, 11.8], least: 6.6,
     plots: { downtown: [12, 19], shops: [7.4, 15], backstreet: [13, 18] }, through: 0.1, widest: 40, slim: 0.4, flats: 1.4, masonry: 0.3,
@@ -1509,7 +1517,7 @@ export const TOWNS: Record<string, Town> = {
 };
 
 // The types that stand once at most on a block.
-export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall", "railhotel", "ticketoffice", "concourse", "stationtavern", "dinercar", "freighthouse", "fairpavilion", "radiohouse", "powerhouse", "starlite", "skyhotel", "clubhouse", "motorhall", "fishmarket", "shellhall", "coldstore", "shadehotel", "capsuletower", "starcafe", "starlounge", "goldbank", "civicpavilion", "winterhotel", "motorcourt", "wingservice", "packhouse", "wavehotel", "chapelhall", "bathhouse", "sanatorium", "pueblocivic", "terracehotel", "sunoffice", "motorlodge", "woolhouse", "giantshop", "bowlhall", "casinohall", "sidinghotel", "rangecivic", "drumhotel", "mirrorhotel", "fancyhotel", "fuelstop", "rocketstop", "domehouse", "silvertrailer"];
+export const HY_ONCE = [...INKWELL_ONCE, "cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall", "railhotel", "ticketoffice", "concourse", "stationtavern", "dinercar", "freighthouse", "fairpavilion", "radiohouse", "powerhouse", "starlite", "skyhotel", "clubhouse", "motorhall", "fishmarket", "shellhall", "coldstore", "shadehotel", "capsuletower", "starcafe", "starlounge", "goldbank", "civicpavilion", "winterhotel", "motorcourt", "wingservice", "packhouse", "wavehotel", "chapelhall", "bathhouse", "sanatorium", "pueblocivic", "terracehotel", "sunoffice", "motorlodge", "woolhouse", "giantshop", "bowlhall", "casinohall", "sidinghotel", "rangecivic", "drumhotel", "mirrorhotel", "fancyhotel", "fuelstop", "rocketstop", "domehouse", "silvertrailer"];
 // The trims of the types whose trim is most of what shows: an iron front is painted all over, and a church's or a hall's is its stone.
 export const HY_TRIMS: Record<string, number[]> = {
   ironfront: [0xe8dcc0, 0xc8bc9c, 0x35524a, 0x5e7a6e, 0x7a4232, 0x4a5a62, 0xb9a47c, 0x8a9aa0], church: [0xe0d6bc, 0xcac0a8], hall: [0xe0d6bc, 0xcfc4a8, 0xd8ccb0],
@@ -1527,6 +1535,7 @@ export function hyHeight(zone: HyZone, year: number, core: number) {
 
 // How each kind of house sits: the setback its period liked, as the least and most of its tract's own, and its usual storeys.
 export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }> = {
+  ...INKWELL_HOUSES,
   italianate: { set: [0.4, 1.3], floors: 2 }, queenanne: { set: [0.9, 2.4], floors: 2 }, cottage: { set: [2.2, 3.8], floors: 1 }, edwardian: { set: [0.4, 1], floors: 3 },
   companyrow: { set: [0.4, 0.4], floors: 2 }, brickrow: { set: [0.6, 1.2], floors: 3 }, threedecker: { set: [2.2, 2.8], floors: 3 }, twoflat: { set: [1.2, 2.2], floors: 2 },
   workercottage: { set: [1.8, 3], floors: 1 }, brickbungalow: { set: [2.8, 3.6], floors: 1 }, postwarflat: { set: [1, 2.4], floors: 2 },
