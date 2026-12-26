@@ -397,7 +397,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     objs("people", [new Character(mat.solid, DRIVER_LOOK).root, new Character(mat.solid, WORKER_LOOK, true).root,
       ...([0, 1, 2] as const).map((c) => new Cow(mat.solid, c).root), new Horse(mat.solid).root, new Tractor(mat.solid, mat.lamp).root,
       ...fresh((sc) => new Figures(sc, mat.solid, 1))]);
-    objs("traffic", fresh((sc) => new TrafficView(sc, mat.solid, null)));
+    objs("traffic", fresh((sc) => new TrafficView(sc, mat.solid, mat.solid.clone(), null)));
     objs("trains", fresh((sc) => new Ambient(sc, mat.solid)));
     // (A town on the sea's: the first of CITIES that is, else of the catalogue.)
     for (const F of [...CITIES, ...catalogue()]) {

@@ -831,14 +831,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // driver spotlight, the vignettes' big props (a food truck, a couch) included. Passers-by (the
       // crowd and the vignettes' people) don't: they're small and soon gone, so they may hide the
       // driver for a moment.
-      const movers = engine.mats.ground.clone(); applyDriverSpot(movers); applyLampGlow(movers); applyLampLight(movers); applyPaintTint(movers);
+      const [movers, rigs] = [0, 1].map(() => { const m = engine.mats.ground.clone(); applyDriverSpot(m); applyLampGlow(m); applyLampLight(m); applyPaintTint(m); return m; });   // (rigs: a city's own vehicles, trafficview.ts)
       const people = engine.mats.ground.clone(); applyLampGlow(people); applyLampLight(people);
       // (In the sketch city the movers, the people, the crew and what the ground material draws are
       // drawn in the sketch's tones: sketch.ts applySketchTone.)
-      for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
-      for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
+      for (const m of [movers, rigs, engine.mats.ground, crewMat, people]) applySketchTone(m);
+      for (const m of [movers, rigs, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = run.life.traffic;
-      trafficView = new TrafficView(engine.scene, movers, (model, look) => fleet.vehicle(model, look));
+      trafficView = new TrafficView(engine.scene, movers, rigs, (model, look) => fleet.vehicle(model, look));
       crowd = run.life.crowd;
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
@@ -917,7 +917,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // first draw came at the first hand-over, 60 ms each on a Mac. The exhaust's puffs are drawn
       // too: their streetlight makes the puffs' program a long one, and the first puff comes in the
       // first seconds.)
-      engine.warm((o: any) => o.material === movers || o.material === people || o.material === puffs.mesh.material);
+      engine.warm((o: any) => o.material === movers || o.material === rigs || o.material === people || o.material === puffs.mesh.material);
       // (And a skyline and its lights, which first show on the road to a city: drawn without fog and
       // with it, since three.js makes the skyline's material another program for each.)
       const skyFog = backdrop.scene.fog;

@@ -270,7 +270,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   const fail = (s: string) => { if (fails.length < 40) fails.push(s); };
   const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { 0: parseVisitSpec(`city=brick-millbrook${model ? `,truck=${model}` : ""}`) } });
   const P = j.plan, gr = P.ground, S = truckStats(), t0 = Date.now();
-  const T = new Traffic(), V = new TrafficView(new THREE.Scene(), new THREE.MeshLambertMaterial(), null), m4 = new THREE.Matrix4(), w = new THREE.Vector3();
+  const T = new Traffic(), V = new TrafficView(new THREE.Scene(), new THREE.MeshLambertMaterial(), new THREE.MeshLambertMaterial(), null), m4 = new THREE.Matrix4(), w = new THREE.Vector3();
   const kinds: Record<string, number> = {};
   let frame = 0, wheels = 0, worstWheel = 0, was = j.st.mode;
   const r = playTrucks(`seed ${seed}`, j, gr, new TruckKit(), fail, S, () => true, (j, p) => {
@@ -1092,7 +1092,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       j.frac = 0;
     }
     // (Traffic round the steepest street's middle, drawn: each car's four wheels' contacts.)
-    const T = new Traffic(), V = new TrafficView(new THREE.Scene(), new THREE.MeshLambertMaterial(), null), m4 = new THREE.Matrix4(), w = new THREE.Vector3();
+    const T = new Traffic(), V = new TrafficView(new THREE.Scene(), new THREE.MeshLambertMaterial(), new THREE.MeshLambertMaterial(), null), m4 = new THREE.Matrix4(), w = new THREE.Vector3();
     let wheels = 0, worstWheel = 0;
     for (let i = 0; i < 60 / SIM_DT; i++) {
       T.step(P, i * SIM_DT, [], { x: steepMid.x, z: steepMid.z }, [], 0, []);

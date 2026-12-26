@@ -1,7 +1,7 @@
 // Town traffic as drawn (traffic.ts steps it). Each kind of vehicle (vehiclekinds.ts) is one
-// InstancedMesh, tinted per vehicle with instanceColor; a city's rigs are posed part by part; and a
-// Ryder truck is a baked copy of the real model. Main makes one and draws the traffic with it each
-// frame, `alpha` of the way from its last step to this one.
+// InstancedMesh, tinted per vehicle with instanceColor; a city's rigs are too, their parts posed in the
+// vertex shader (applyRigParts); and a Ryder truck is a baked copy of the real model. Main makes one and
+// draws the traffic with it each frame, `alpha` of the way from its last step to this one.
 import * as THREE from "three@0.187.0";
 import { whimsyRigs } from "./whimsyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
@@ -32,11 +32,41 @@ const KIND_MODELS: Record<string, (b: Batch) => void> = {
   icecream: (b) => iceCreamTruck(b), cablecar: cableCarBody,
 };
 
-// A kind as drawn: its mesh, or its rig with the rig's parts' meshes (made the first time one is
-// wanted: rigMeshesOf).
-interface ViewKind {
-  spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null;
-  rig?: WhimsyRig; rigMeshes?: { mesh: THREE.InstancedMesh; part: number; tint: boolean }[];
+// A kind as drawn: its mesh, which a rig's kind gets the first time one is wanted (rigMeshOf). A rig's
+// vehicles keep their parts' poses in the rows of rigPoses from `row` on, and `reach` is how far a
+// rig comes from the point RIG_MID over its origin.
+interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; rig?: WhimsyRig; row: number; reach: number }
+
+const RIG_PARTS = 24;    // a rig's most parts: a horse-drawn one's (victorian-vehicles.ts)
+const RIG_MID = 1.5;     // m
+const RIG_SWING = 1;     // m a rig's parts may swing out past where they stand at rest
+
+// Has `mat` pose the parts of an instanced rig: vertex attribute aPart is twice the vertex's part, plus
+// one where the vehicle's colour repaints it (cars.ts applyPaintTint), and instance attribute aRow is the
+// row of `poses` that holds the vehicle's parts, each as the three rows of its matrix.
+function applyRigParts(mat: THREE.Material, poses: THREE.DataTexture) {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev(shader, renderer);
+    shader.uniforms.uRigPoses = { value: poses };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+attribute float aPart;
+attribute float aRow;
+uniform highp sampler2D uRigPoses;
+// (What is not repainted takes white for the vehicle's colour, wherever that is read below.)
+vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
+#define instanceColor rigTint()`)
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
+  ivec2 rigAt = ivec2(int(aPart) / 2 * 3, int(aRow));
+  vec4 rig0 = texelFetch(uRigPoses, rigAt, 0), rig1 = texelFetch(uRigPoses, rigAt + ivec2(1, 0), 0), rig2 = texelFetch(uRigPoses, rigAt + ivec2(2, 0), 0);
+  // (A scaled part's normal is divided by its scale squared, as three.js does for an instance's.)
+  objectNormal /= max(rig0.xyz * rig0.xyz + rig1.xyz * rig1.xyz + rig2.xyz * rig2.xyz, vec3(1e-9));
+  objectNormal = vec3(dot(rig0.xyz, objectNormal), dot(rig1.xyz, objectNormal), dot(rig2.xyz, objectNormal));`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+  { vec4 p = vec4(transformed, 1.0); transformed = vec3(dot(rig0, p), dot(rig1, p), dot(rig2, p)); }`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + "|rigparts-v1";
 }
 
 export class TrafficView {
@@ -71,11 +101,15 @@ export class TrafficView {
     return this.lift;
   }
 
-  constructor(private scene: THREE.Scene, private material: THREE.Material, private makeRyder: ((model: TruckModel, look: ParkedLook) => THREE.Object3D | null) | null) {
-    // The cities' rigs (whimsyvehicles.ts and each city's vehicles) have their parts' meshes made the
-    // first time one is wanted (rigMeshesOf: the start has a budget, and most journeys meet these late).
+  private rigPoses: THREE.DataTexture;   // every rig's parts' poses (applyRigParts), a row to a vehicle
+
+  // `rigMaterial` is the vehicles' material again, for the rigs alone.
+  constructor(private scene: THREE.Scene, private material: THREE.Material, readonly rigMaterial: THREE.Material, private makeRyder: ((model: TruckModel, look: ParkedLook) => THREE.Object3D | null) | null) {
+    // The cities' rigs (whimsyvehicles.ts and each city's vehicles) have their meshes made the
+    // first time one is wanted (rigMeshOf: the start has a budget, and most journeys meet these late).
     const rigs = new Map<string, WhimsyRig>();
     for (const r of [...whimsyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs()]) rigs.set(r.id, r);
+    let rows = 0;
     for (const spec of VEHICLE_KINDS) {
       const build = KIND_MODELS[spec.id];
       let mesh: THREE.InstancedMesh | null = null;
@@ -86,9 +120,15 @@ export class TrafficView {
         for (let i = 0; i < spec.cap + LIFT_CAP; i++) mesh.setColorAt(i, this.col.set(0xffffff));
         scene.add(mesh);
       }
-      const k: ViewKind = { spec, mesh, rig: rigs.get(spec.id) };
+      const k: ViewKind = { spec, mesh, rig: rigs.get(spec.id), row: rows, reach: 0 };
+      if (k.rig) rows += spec.cap + LIFT_CAP;
       this.kinds.push(k); this.byKind.set(spec.id, k);
     }
+    this.rigPoses = new THREE.DataTexture(new Float32Array(RIG_PARTS * 12 * rows), RIG_PARTS * 3, rows, THREE.RGBAFormat, THREE.FloatType);
+    this.rigPoses.needsUpdate = true;
+    applyRigParts(rigMaterial, this.rigPoses);
+    const rb = new Batch(); rb.box(0, 0, 0, 1, 1, 1, 0xffffff);
+    keepWarm(scene, rigGeometry([rb.build(rigMaterial)!.geometry], 0, 1), rigMaterial, true);
     const bb = new Batch(); bb.box(0, 0, 0, 0.28, 0.14, 0.5, 0xffffff);
     const bm = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.beacons = new THREE.InstancedMesh(bb.build(bm)!.geometry, bm, 4);
@@ -132,36 +172,39 @@ export class TrafficView {
   }
   private drawnAlpha = 1;
 
-  // This makes a contraption's parts as instanced meshes the first time (its first part's pure white is kept
-  // apart and tinted per vehicle).
-  // A rig's parts are posed (whimsyvehicles.ts) and placed by `base`.
-  private rigMeshesOf(k: ViewKind) {
-    if (k.rigMeshes) return k.rigMeshes;
-    const meshes: { mesh: THREE.InstancedMesh; part: number; tint: boolean }[] = [];
-    k.rig!.parts.forEach((build, part) => {
-      const b = new Batch(); build(b);
-      const g = b.build(this.material)!.geometry;
-      (part === 0 ? splitWhite(g) : [g, null]).forEach((geo, i) => {
-        if (!geo) return;
-        const mesh = new THREE.InstancedMesh(packGeometry(geo), this.material, k.spec.cap + LIFT_CAP);
-        mesh.count = 0; mesh.frustumCulled = false; mesh.visible = false;
-        for (let j = 0; j < k.spec.cap + LIFT_CAP; j++) mesh.setColorAt(j, this.col.set(0xffffff));
-        this.scene.add(mesh); meshes.push({ mesh, part, tint: i === 1 });
-      });
+  // A rig's kind's mesh, made the first time, all its parts in one geometry.
+  private rigMeshOf(k: ViewKind): THREE.InstancedMesh {
+    if (k.mesh) return k.mesh;
+    const cap = k.spec.cap + LIFT_CAP;
+    const parts = k.rig!.parts.map((build) => { const b = new Batch(); build(b); return b.build(this.rigMaterial)!.geometry; });
+    k.rig!.pose({ odo: 0, v: 0, t: 0, seed: 0 }, this.rigPose);
+    parts.forEach((g, part) => {
+      const P = g.getAttribute("position");
+      for (let v = 0; v < P.count; v++) k.reach = Math.max(k.reach, this.v3.fromBufferAttribute(P, v).applyMatrix4(this.rigPose[part]).setY(this.v3.y - RIG_MID).length());
     });
-    return (k.rigMeshes = meshes);
+    const mesh = k.mesh = new THREE.InstancedMesh(rigGeometry(parts, k.row, cap), this.rigMaterial, cap);
+    mesh.count = 0; mesh.frustumCulled = false;
+    for (let j = 0; j < cap; j++) mesh.setColorAt(j, this.col.set(0xffffff));
+    this.scene.add(mesh);
+    return mesh;
   }
-  private rigPose: THREE.Matrix4[] = Array.from({ length: 24 }, () => new THREE.Matrix4());   // (a rig's most parts: a horse-drawn one's, victorian-vehicles.ts)
-  private rigM = new THREE.Matrix4();
+  private rigPose: THREE.Matrix4[] = Array.from({ length: RIG_PARTS }, () => new THREE.Matrix4());
   private bendPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
+  // Whether a ball of radius r round the point `up` metres over (x, y, z) is out of the camera's view.
+  // (What is out of view is left out: the board would work through its triangles all the same.)
+  private outOfView(camera: THREE.Camera | null, x: number, y: number, z: number, up: number, r: number) {
+    return camera !== null && !this.view.intersectsSphere(this.ball.set(this.v3.set(x, y + up, z), r));
+  }
   private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number) {
+    const mesh = this.rigMeshOf(k);
+    if (mesh.count >= mesh.instanceMatrix.count) return;
+    const i = mesh.count++, D = this.rigPoses.image.data as Float32Array, n = k.rig!.parts.length;
     k.rig!.pose(s, this.rigPose);
-    for (const r of this.rigMeshesOf(k)) {
-      if (r.mesh.count >= r.mesh.instanceMatrix.count) continue;
-      const i = r.mesh.count++;
-      r.mesh.setMatrixAt(i, this.rigM.multiplyMatrices(base, this.rigPose[r.part]));
-      r.mesh.setColorAt(i, this.col.set(r.tint ? color : 0xffffff));
+    for (let part = 0, o = (k.row + i) * RIG_PARTS * 12; part < n; part++) {
+      const e = this.rigPose[part].elements;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) D[o++] = e[c * 4 + r];
     }
+    mesh.setMatrixAt(i, base); mesh.setColorAt(i, this.col.set(color));
   }
 
   // Write instance matrices and colours, `alpha` of the way from the last step's poses to these.
@@ -170,7 +213,7 @@ export class TrafficView {
   draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT, camera: THREE.Camera | null = null) {
     this.ground = ground;
     if (camera) { camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
-    for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.rigMeshes) for (const r of k.rigMeshes) r.mesh.count = 0; }
+    for (const k of this.kinds) if (k.mesh) k.mesh.count = 0;
     let beacon = 0;
     const live = new Set<number>();
     this.drawn.length = 0; this.drawnAlpha = alpha;
@@ -197,13 +240,14 @@ export class TrafficView {
         continue;
       }
       if (vk.rig) {
+        this.rigMeshOf(vk);
+        if (this.outOfView(camera, x, y, z, RIG_MID, vk.reach + RIG_SWING)) continue;
         const odo = (c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha;
         const k = c.kind.bends ? c.path.peek(c.s, this.bendPose).k : 0;   // (a bus's bend: popup-vehicles.ts)
         this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color);
         continue;
       }
-      // (One out of the camera's view is left out: the board would work through its triangles all the same.)
-      if (camera && !this.view.intersectsSphere(this.ball.set(this.v3.set(x, y + 1.5, z), hl + 2.5))) continue;
+      if (this.outOfView(camera, x, y, z, 1.5, hl + 2.5)) continue;
       const mesh = vk.mesh!;
       const i = mesh.count++;
       mesh.setMatrixAt(i, this.m4.compose(this.v3.set(x, y, z), this.q, this.one));
@@ -245,23 +289,27 @@ export class TrafficView {
       this.release(g); this.groups.delete(id);
     }
     for (const k of this.kinds) if (k.mesh) markInstances(k.mesh);
-    for (const k of this.kinds) if (k.rigMeshes) for (const { mesh } of k.rigMeshes) {
-      mesh.visible = mesh.count > 0; markInstances(mesh);
-    }
+    if (this.kinds.some((k) => k.rig && k.mesh?.count)) this.rigPoses.needsUpdate = true;
     this.beacons.count = beacon; markInstances(this.beacons);
   }
 }
 
-// This splits a geometry's triangles in two: those not all pure white, and those that are (or null when
-// none are). It keeps a whimsy contraption's tinted body apart from the rest.
-function splitWhite(g: THREE.BufferGeometry): [THREE.BufferGeometry, THREE.BufferGeometry | null] {
-  const C = g.getAttribute("color"), names = Object.keys(g.attributes), out: [number[][], number[][]] = [names.map(() => []), names.map(() => [])];
-  const white = (i: number) => C.getX(i) > 0.999 && C.getY(i) > 0.999 && C.getZ(i) > 0.999;
-  for (let i = 0; i + 2 < C.count; i += 3) {
-    const o = out[white(i) && white(i + 1) && white(i + 2) ? 1 : 0];
-    names.forEach((n, j) => { const a = g.getAttribute(n); for (let v = i; v < i + 3; v++) for (let k = 0; k < a.itemSize; k++) o[j].push(a.getComponent(v, k)); });
-  }
-  const make = (o: number[][]) => { const r = new THREE.BufferGeometry(); names.forEach((n, j) => r.setAttribute(n, new THREE.BufferAttribute(new Float32Array(o[j]), g.getAttribute(n).itemSize))); r.computeBoundingSphere(); return r; };
-  return [make(out[0]), out[1][0].length ? make(out[1]) : null];
+// The parts' geometries (each a Batch's, unindexed) in one, packed, for a rig's kind with its `cap`
+// vehicles from row `row` on (applyRigParts). The first part's pure white triangles are repainted.
+function rigGeometry(parts: THREE.BufferGeometry[], row: number, cap: number): THREE.BufferGeometry {
+  const pos: number[] = [], nrm: number[] = [], col: number[] = [], aux: number[] = [], tag: number[] = [];
+  parts.forEach((g, part) => {
+    const { position, normal, color, aAux } = g.attributes, C = color.array;
+    for (let v = 0; v < position.count; v += 3) {
+      let white = part === 0;
+      for (let k = v * 3; k < v * 3 + 9; k++) if (C[k] <= 0.999) white = false;
+      for (let k = v * 3; k < v * 3 + 9; k++) { pos.push(position.array[k]); nrm.push(normal.array[k]); col.push(C[k]); aux.push(aAux ? aAux.array[k] : 0); }
+      for (let k = 0; k < 3; k++) tag.push(part * 2 + (white ? 1 : 0));
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  for (const [name, a, w] of [["position", pos, 3], ["normal", nrm, 3], ["color", col, 3], ["aAux", aux, 3], ["aPart", tag, 1]] as const) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), w));
+  packGeometry(g);
+  g.setAttribute("aRow", new THREE.InstancedBufferAttribute(Float32Array.from({ length: cap }, (_, i) => row + i), 1));
+  return g;
 }
-

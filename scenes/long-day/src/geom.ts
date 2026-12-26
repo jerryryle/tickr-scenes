@@ -634,9 +634,10 @@ export function keepWarm(parent: THREE.Object3D, geometry: THREE.BufferGeometry,
 }
 // An instanced mesh refilled this frame: its first `count` instances go to the GPU. (three.js sends
 // the whole buffer of a mesh marked without a range, and a crowd's is sized for thousands while it
-// draws tens.)
+// draws tens.) A mesh with none is hidden, since three.js sets up a draw for it all the same.
 export function markInstances(m: THREE.InstancedMesh) {
-  if (m.count === 0) return;
+  m.visible = m.count > 0;
+  if (!m.visible) return;
   m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true;
   if (m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; }
 }

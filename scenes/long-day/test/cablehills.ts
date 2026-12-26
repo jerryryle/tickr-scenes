@@ -98,7 +98,7 @@ for (const [ID, LINES] of CITIES) {
   for (const l of lines) for (const at of [l.reduce((a, b) => (gr.node(b.n0) + gr.node(b.n1) > gr.node(a.n0) + gr.node(a.n1) ? b : a)), l[0], l[l.length - 1]]) {
     const end = at === l[0] ? 0 : at === l[l.length - 1] ? 1 : -1, stop = G.nodes[end ? at.n1 : at.n0];
     const focus = G.streetPt(at.id, end === 0 ? 0 : at.len, 0), name = `${at.name} at z ${focus.z}`;
-    const T = new Traffic(), V = new TrafficView(new THREE.Scene(), new THREE.MeshLambertMaterial(), null);
+    const T = new Traffic(), V = new TrafficView(new THREE.Scene(), new THREE.MeshLambertMaterial(), new THREE.MeshLambertMaterial(), null);
     const was = new Map<number, number>(), ids = new Set<number>(), turnedAt = new Map<number, number>();
     let frames = 0, grade = 0, slow = 0, worstWheel = 0, least = Infinity, turns = 0, crests = 0, fastest = 0, nearest = Infinity;
     for (let i = 0; i < RUN_SECS / SIM_DT; i++) {
