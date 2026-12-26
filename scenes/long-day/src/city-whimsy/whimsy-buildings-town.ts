@@ -79,10 +79,13 @@ export function whimsyLamp(s: Batch, px: number, pz: number, hx: number, hz: num
     const a = (t - 1 / 6) / (5 / 6) * Math.PI * 0.95, f = (1 - Math.cos(a)) / k;
     return [px + dx * f, top + Math.sin(a) * 0.9, pz + dz * f];
   });
-  whTube(s, pts, (i) => (i < 1 ? 0.1 : 0.075), () => WH.ink, 5, px * 1.7 + pz);
-  const [ex, ey, ez] = pts[pts.length - 1];
+  // (From far off only the pole and the lamp's glass are drawn: Batch.fineFrom.)
+  whTube(s, pts.slice(0, 2), (i) => (i < 1 ? 0.1 : 0.075), () => WH.ink, 5, px * 1.7 + pz);
+  const [ex, ey, ez] = pts[pts.length - 1], m0 = s.mark();
+  whTube(s, pts.slice(1), () => 0.075, () => WH.ink, 5, px * 1.7 + pz);
   s.cyl(ex, ey - 0.25, ez, 0.03, 0.5, WH.ink, 4);
   s.cone(ex, ey - 0.55, ez, 0.42, 0.36, WH.ink, 7, 0, px + pz);
+  s.fineFrom(m0);
   const k2 = whSpot(px, pz, 0x1a3b), glass = k2 < 0.6 ? WH.lamp : k2 < 0.8 ? WH.pink : WH.aqua;
   s.aux.set(0, 0, WH_GLOW); s.ico(ex, ey - 0.86, ez, 0.26, glass, 1.15, px * 0.7 + pz); s.aux.set(0, 0, -1);
   return [ex, ey - 0.9, ez];
@@ -93,19 +96,21 @@ export function whimsyLamp(s: Batch, px: number, pz: number, hx: number, hz: num
 // by turns, and glows after dark in its own colour (WH_GLOW).
 export function bunting(s: Batch, ax: number, az: number, bx: number, bz: number, y0: number, salt: number) {
   const H = y0 + 8.6, sag = 1.4, n = Math.max(6, Math.round(Math.hypot(bx - ax, bz - az) / 1.4));
+  let m0 = s.mark();   // (From far off only the pennants are drawn: Batch.fineFrom.)
   for (const [x, z] of [[ax, az], [bx, bz]]) {
     whTube(s, whCurve(3, (t) => [x, y0 + t * (H - y0 + 0.4), z]), () => 0.09, (i) => (i % 2 ? WH.white : WH.red), 5, x + z);
     s.ico(x, H + 0.55, z, 0.2, WH.mustard, 1, x - z);
   }
   const at = (t: number): WhP3 => [ax + (bx - ax) * t, H - Math.sin(t * Math.PI) * sag, az + (bz - az) * t];
   whTube(s, whCurve(Math.ceil(n / 2), at), () => 0.025, () => WH.ink, 3, salt);
+  s.fineFrom(m0);
   const ux = bx - ax, uz = bz - az, L = Math.hypot(ux, uz) || 1, nx = -uz / L * 0.02, nz = ux / L * 0.02;
   for (let i = 0; i < n; i++) {
     const p = at((i + 0.1) / n), q = at((i + 0.9) / n), c = WH_TUFTS[(i + salt) % WH_TUFTS.length];
     const mx = (p[0] + q[0]) / 2, mz = (p[2] + q[2]) / 2, my = Math.min(p[1], q[1]) - 0.6;
     s.tri(p[0] + nx, p[1], p[2] + nz, q[0] + nx, q[1], q[2] + nz, mx + nx, my, mz + nz, c, [nx, 0, nz]);
     s.tri(p[0] - nx, p[1], p[2] - nz, mx - nx, my, mz - nz, q[0] - nx, q[1], q[2] - nz, c, [-nx, 0, -nz]);
-    if (i % 2 && i + 1 < n) { const b = at((i + 1) / n); s.aux.set(0, 0, WH_GLOW); s.ico(b[0], b[1] - 0.17, b[2], 0.15, WH_FESTOON[(i >> 1) % 4], 1, i); s.aux.set(0, 0, -1); }
+    if (i % 2 && i + 1 < n) { const b = at((i + 1) / n); m0 = s.mark(); s.aux.set(0, 0, WH_GLOW); s.ico(b[0], b[1] - 0.17, b[2], 0.15, WH_FESTOON[(i >> 1) % 4], 1, i); s.aux.set(0, 0, -1); s.fineFrom(m0); }
   }
 }
 const WH_FESTOON = [WH.lamp, WH.pink, WH.aqua, WH.lime];
@@ -168,13 +173,13 @@ export function whCap(s: Batch, cx: number, cz: number, R: number, n: number, ro
 // its top, clear of the shop rows' roofs beside it.)
 function whTrim(s: Batch, cx: number, cz: number, R: number, n: number, rot: number, y: number, color: number, sink = false) {
   const h = Math.sin(cx * 12.9898 + cz * 78.233) * 43758.5453, down = sink ? 0.0015 * Math.floor((h - Math.floor(h)) * 3) : 0;
-  s.cyl(cx, y - down, cz, R * 1.08, 0.34, color, n, 0, 0, Math.PI / 2 - rot);
+  const m0 = s.mark(); s.cyl(cx, y - down, cz, R * 1.08, 0.34, color, n, 0, 0, Math.PI / 2 - rot); s.fineFrom(m0);
 }
 // A storey's tile (or a pod's): WHIMSY's windows and WHIMSY_ALT's by turns up a building, so it shows two shapes.
 const whStorey = (tile: number, k: number) => (tile === FACADE.WHIMSY && k % 2 ? FACADE.WHIMSY_ALT : tile);
 const whBands = (tile: number, k: number, floors: number, floorH: number) => Array.from({ length: floors }, (_, i) => ({ tile: whStorey(tile, k + i), floors: 1, floorH }));
 
-export interface TowerLook { walls: readonly number[]; roofs: readonly number[]; trims?: readonly number[]; ground: number; upper: number; door?: number; storeys: number }
+export interface TowerLook { walls: readonly number[]; roofs: readonly number[]; trims?: readonly number[]; ground: number; upper: number; door?: number; storeys: number; crown?: number }
 // whimsyTower builds a tower of pods on a lot. Its foot is centred on (cx, cz) in the lot's frame (the street
 // is at -z), R is the foot's radius measured to its corners, and the tower has `storeys` storeys of facade in
 // pods of one or two. The pods above lean off true along a bending spine, each a little wider or narrower
@@ -239,15 +244,15 @@ export function whimsyTower(s: Batch, cx: number, cz: number, R: number, room: T
     // (A shop's foot: its door on the front side, shop windows round the rest. Where the front side
     // is two bays wide, every side keeps WHIMSY_SHOP's doors, as the kerb's door is found over one.)
     if (first && look.ground === FACADE.WHIMSY_SHOP && Math.round(2 * R * Math.sin(Math.PI / n) / BAY) <= 1) { bands = [{ tile: FACADE.WHIMSY_SHOPWIN, floors: 1, floorH: 4.2 + jit }]; doorFacet = 0; doorTile = FACADE.WHIMSY_SHOP; }
-    if (!first && r > prevR * 1.08) whCap(s, px, pz, r, n, rot, y, w, true);   // this caps an overhang's underside
+    const m0 = s.mark(); if (!first && r > prevR * 1.08) whCap(s, px, pz, r, n, rot, y, w, true); s.fineFrom(m0);   // this caps an overhang's underside
     const top = facadePrism(s, px, pz, r, n, rot, y, bands, w, doorFacet, doorTile);
     whTrim(s, px, pz, r, n, rot, top - 0.17, trim[k % 2], !first);   // (the trim sits no higher than the pod's top, since the next pod's walls start there)
     whCap(s, px, pz, r, n, rot, top - 0.005, roof);
-    if (!first && !neck && rnd() < 0.25) whPatch(s, px, pz, r, n, rot, y, top - 0.4, w === wall ? wall2 : wall, rnd);
+    if (!first && !neck && rnd() < 0.25) { const m1 = s.mark(); whPatch(s, px, pz, r, n, rot, y, top - 0.4, w === wall ? wall2 : wall, rnd); s.fineFrom(m1); }
     pods.push({ x: px, z: pz, y0: y, y1: top, r });
     y = top; left -= fl; k++; prevR = r;
   }
-  whimsyHat(s, px, y, pz, r, dir, rnd, clock ? 0 : tippy ? 1 : undefined);
+  whimsyHat(s, px, y, pz, r, dir, rnd, clock ? 0 : tippy ? 1 : look.crown);
   // The crutches: from the foot's roof up to the underside of the lowest pod that overhangs the foot by
   // more than 1.2 m (and stands a storey or more above it); the Tippy Tower has two, splayed.
   const ux = Math.cos(dir), uz = Math.sin(dir), foot = pods[0];
@@ -293,7 +298,7 @@ export function whimsyHat(s: Batch, x: number, y: number, z: number, r: number, 
   const c = whPick(rnd, WH_ACCENTS), c2 = whPick(rnd, WH_TRIMS), t = x * 1.7 + z;
   if (kind === 0) {   // this is an onion dome, a spike and a gold ball
     s.lathe("onion", WH_ONION, x, y - 0.05, z, r * 1.02, r * 2.1, c, 10, t);
-    s.tubeSeg(x, y + r * 2.25, z, 0.06, 0.8, WH.ink, 4, 0, 0, t); s.lathe("bulb", WH_BULB, x, y + r * 2.55, z, 0.32, 0.62, WH.mustard, 8, t);
+    const m0 = s.mark(); s.tubeSeg(x, y + r * 2.25, z, 0.06, 0.8, WH.ink, 4, 0, 0, t); s.lathe("bulb", WH_BULB, x, y + r * 2.55, z, 0.32, 0.62, WH.mustard, 8, t); s.fineFrom(m0);
   } else if (kind === 1) {
     // This is a banded witch's hat, tapering smoothly as it bends over: its spine turns from upright by
     // 0.8 to 2.5 rad toward its tip. (A small one, on an oriel, has fewer and coarser pieces.)
@@ -307,7 +312,7 @@ export function whimsyHat(s: Batch, x: number, y: number, z: number, r: number, 
     }
     s.lathe("bulb", WH_BULB, ...pts[N], 0.16, 0.3, WH.mustard, 6, t);
   } else if (kind === 2) {   // this is a curly chimney
-    s.cyl(x, y + 0.2, z, r * 0.85, 0.4, c2, 12, 0, 0, t);
+    const m0 = s.mark(); s.cyl(x, y + 0.2, z, r * 0.85, 0.4, c2, 12, 0, 0, t); s.fineFrom(m0);
     const pts = whCurve(9, (u) => [x + Math.cos(u * 8 + dir) * r * 0.35 * (1 - u * 0.5), y + 0.4 + u * r * 2.3, z + Math.sin(u * 8 + dir) * r * 0.35 * (1 - u * 0.5)]);
     whTube(s, pts, () => 0.28, (i) => (i % 3 ? c : WH.ink), 6, t);
     const e = pts[pts.length - 1]; s.cone(e[0], e[1] + 0.3, e[2], 0.5, 0.6, WH.ink, 8, Math.PI, t);
@@ -370,7 +375,9 @@ export function whimsyShopRow(s: Batch, b: { x0: number; z0: number; x1: number;
   // (Over the storey's front 7.5 m at most: a deeper storey's back keeps its flat lid, the trim.)
   const rz1 = Math.min(z1, z0 + 7.5), hd = (rz1 - z0) / 2, rc = (z0 + rz1) / 2, ridge = whBellRoof(s, x0, z0, x1, rz1, y, roof, wall, true);
   if (hd >= 2.8 && x1 - x0 >= 5 && rnd() < 0.6) whDormer(s, (x0 + x1) / 2 + (rnd() - 0.5) * (x1 - x0 - 3.5), rc - 0.55 * hd, rc - 0.55 * hd + 1.3, y + 0.75, 2, wall, roof);
+  let m0 = s.mark();
   whTube(s, whCurve(3, (u) => [x1 - 1.2 + Math.sin(u * 3) * 0.3, ridge - 1.6 + u * 3.2, rc + 0.6 * hd]), () => 0.3, (i) => (i % 2 ? WH.ink : WH.red), 6, x0);
+  s.fineFrom(m0);
   // the oriel: a round bay two storeys tall off one end of the front, from the first floor up, on a corbel
   if (storeys >= 2 && w >= 7 && rnd() < 1 / 3) {
     const ox = rnd() < 0.5 ? b.x0 + 1.75 : b.x1 - 1.75, oz = b.z0 + 0.25, yb = y0 + 4.2 + jit + 0.3, n = 8, rot = -Math.PI / 2 - Math.PI / n;
@@ -378,15 +385,19 @@ export function whimsyShopRow(s: Batch, b: { x0: number; z0: number; x1: number;
     const ot = facadePrism(s, ox, oz, 1.6, n, rot, yb, whBands(look.upper, 1, 2, 3.0), wall2);
     whTrim(s, ox, oz, 1.6, n, rot, ot - 0.17, trim);
     whCap(s, ox, oz, 1.6, n, rot, ot - 0.005, roof);
-    whimsyHat(s, ox, ot, oz, 1.6, -Math.PI / 2 + (rnd() - 0.5), rnd, 1);
+    whimsyHat(s, ox, ot, oz, 1.6, -Math.PI / 2 + (rnd() - 0.5), rnd, look.crown === undefined ? 1 : 0);
   }
   // the scalloped awning over the shop front is a sloping striped board and a row of hanging points
   const ac = whPick(rnd, [WH.red, WH_ACCENT.teal, WH_ACCENT.violet, WH_ACCENT.tangerine]), ns = Math.max(4, Math.round(w / 1.5));
+  // (From far off it is one board, which the strips hide from nearer.)
+  s.boxR(mid, y0 + 3.43 + jit, b.z0 - 0.74, w - 0.06, 0.05, 1.5, ac, -0.32, 0, 0);
+  m0 = s.mark();
   for (let i = 0; i < ns; i++) {
     const u = b.x0 + (i + 0.5) * w / ns, c = i % 2 ? WH.white : ac;
     s.boxR(u, y0 + 3.45 + jit, b.z0 - 0.75, w / ns - 0.004, 0.07, 1.55, c, -0.32, 0, 0);   // (the strips sit a hair apart, because when they overlapped, their tops shared a plane)
     s.cone(u, y0 + 2.98 + jit, b.z0 - 1.5, w / ns / 2 - 0.02, 0.34, c, 5, Math.PI, i * 0.3);
   }
+  s.fineFrom(m0);
   return Math.max(y, ridge);
 }
 // whimsyHouse builds a house: a squat pod of one or two storeys with its door (painted, on the front side) and
@@ -404,7 +415,9 @@ export function whimsyHouse(s: Batch, cx: number, cz: number, R: number, y0: num
   // the roof is bell-cast, its ridge sagging, with a dormer on the front slope and a corkscrew chimney
   const roof = whPick(rnd, look.roofs), ridge = whBellRoof(s, x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3, top, roof, wall);
   whDormer(s, cx + (rnd() - 0.5) * (w - 2.6), cz - d * 0.22, cz - 0.15, top + 0.55, 1.8, wall, roof);
+  const m0 = s.mark();
   whTube(s, whCurve(4, (u) => [x1 - 1 + Math.cos(u * 7) * 0.3, ridge - 1.6 + u * 3.2, z1 - 1.2 + Math.sin(u * 7) * 0.3]), () => 0.26, (i) => (i % 2 ? WH.cream : WH.red), 6, cx);
+  s.fineFrom(m0);
   return { front: z0, door: [x0, x1], top: ridge };
 }
 
@@ -500,20 +513,21 @@ export function whimsyWorks(s: Batch, b: WhRect, y0: number, floorH: number, wal
   // the barn door, in the end bay at x0
   const bays = Math.max(1, Math.round(w / BAY));
   if (bays >= 3) {
-    const bx = b.x0 + w * 0.5 / bays, hw = Math.min(1.4, w / bays / 2 - 0.3), dc = whPick(rnd, [WH.red, WH_ACCENT.teal, WH_ACCENT.navy, WH_ACCENT.violet]);
+    const m0 = s.mark(), bx = b.x0 + w * 0.5 / bays, hw = Math.min(1.4, w / bays / 2 - 0.3), dc = whPick(rnd, [WH.red, WH_ACCENT.teal, WH_ACCENT.navy, WH_ACCENT.violet]);
     whArch(s, bx, b.z0 - 0.02, y0, y0 + 3.2, hw + 0.18, hw + 0.18, trim);
     whArch(s, bx, b.z0 - 0.04, y0, y0 + 3.2, hw, hw, dc);
     const L = Math.hypot(2 * hw, 3.2), ang = Math.atan2(3.2, 2 * hw);
     s.boxR(bx, y0 + 1.6, b.z0 - 0.05, L - 0.2, 0.16, 0.02, WH.cream, 0, 0, ang);   // its brace, a Z's diagonal
     s.box(bx, y0 + 3.2 + hw * 0.45, b.z0 - 0.05, 0.06, hw * 0.9, 0.02, WH.cream);   // and the line between its leaves' tops
+    s.fineFrom(m0);
   }
   // a silo, one lot in three, at the back of the x0 end, leaning
   if (d >= 9 && w >= 8 && rnd() < 1 / 3) {
     const sx = b.x0 + 3, sz = b.z1 - 2.8, lx = (rnd() - 0.5) * 0.2, lz = (rnd() - 0.5) * 0.2, sh = 9, col = whPick(rnd, [WH.cream, WH_BODY.butter, WH_BODY.seafoam, WH_BODY.peach]);
     const at = (u: number): WhP3 => [sx - Math.sin(lx) * sh * u, y0 + 1.5 + sh * u, sz + Math.sin(lz) * sh * u];
     s.lathe("bulb", WH_BULB, sx, y0 + 1.5, sz, 2.4, sh, col, 10, 0, lz, lx);
-    for (const [u, rr] of [[0.3, 2.22], [0.62, 2.2]]) s.tubeSeg(...at(u), rr, 0.4, ra, 10, lz, lx);
-    s.cone(...at(1.02), 0.5, 0.8, WH.ink, 6, lz, 0, lx);
+    const m0 = s.mark(); for (const [u, rr] of [[0.3, 2.22], [0.62, 2.2]]) s.tubeSeg(...at(u), rr, 0.4, ra, 10, lz, lx);
+    s.cone(...at(1.02), 0.5, 0.8, WH.ink, 6, lz, 0, lx); s.fineFrom(m0);
   }
   whimsyWorkshop(s, b, top, rnd);
   return top;
@@ -666,7 +680,7 @@ export function whimsyTree(s: Batch, kind: string, x: number, y: number, z: numb
     let rr = r * 1.45;
     for (let i = 0; i < 3; i++) { const p = at(0.5 + i * 0.25); s.lathe("lens", WH_LENS, p[0], p[1] + i * 0.35 - rr * 0.3, p[2], rr, rr * 0.6, i % 2 ? shadeC(color, 0.8) : color, 7, t + i * 0.7); rr *= 0.7; }
     const p = at(1); if (snow) s.ico(p[0], p[1] + 0.9, p[2], r * 0.5, 0xf4f6f8, 0.4, t);
-    else s.lathe("bulb", WH_BULB, p[0], p[1] + 0.65, p[2], 0.3, 0.6, WH.red, 6, t);
+    else { const m0 = s.mark(); s.lathe("bulb", WH_BULB, p[0], p[1] + 0.65, p[2], 0.3, 0.6, WH.red, 6, t); s.fineFrom(m0); }
     return;
   }
   if (kind === "droop") {
@@ -675,12 +689,13 @@ export function whimsyTree(s: Batch, kind: string, x: number, y: number, z: numb
     whTube(s, whCurve(3, at), (i) => 0.26 - i * 0.05, () => WH.plum, 5, t);
     const [ex, ey, ez] = at(1);
     s.lathe("puff", WH_PUFF, ex, ey + 0.2 - r * 0.68, ez, r * 0.85, r * 1.36, snow ? 0xf4f6f8 : color, 7, t);
-    for (let i = 0; i < 4; i++) { const a = t + i * 1.57; s.cone(ex + Math.cos(a) * r * 0.7, ey - r * 0.55 - (i % 2) * 0.4, ez + Math.sin(a) * r * 0.7, 0.2, 1.6 + (i % 2) * 0.7, shadeC(color, 0.8), 3, Math.PI, a); }
+    const m0 = s.mark(); for (let i = 0; i < 4; i++) { const a = t + i * 1.57; s.cone(ex + Math.cos(a) * r * 0.7, ey - r * 0.55 - (i % 2) * 0.4, ez + Math.sin(a) * r * 0.7, 0.2, 1.6 + (i % 2) * 0.7, shadeC(color, 0.8), 3, Math.PI, a); }
+    s.fineFrom(m0);
     return;
   }
   if (kind === "spiral") {
     // a spiral is topiary: a pot, and balls clipped in a spiral up a stake
-    s.cyl(x, y + 0.4, z, 0.7, 0.8, WH.coral, 6, 0, 0, t); s.cyl(x, y + 0.84, z, 0.8, 0.12, WH.cream, 6, 0, 0, t + 0.5);
+    const m0 = s.mark(); s.cyl(x, y + 0.4, z, 0.7, 0.8, WH.coral, 6, 0, 0, t); s.cyl(x, y + 0.84, z, 0.8, 0.12, WH.cream, 6, 0, 0, t + 0.5); s.fineFrom(m0);
     const g = color === WH.pink || color === WH.magenta ? WH.mint : WH.lime;
     for (let i = 0; i < 4; i++) { const v = i / 4, a = t + v * 9, rr = 0.62 * (1 - v * 0.45); s.lathe("bulb", WH_BULB, x + Math.cos(a) * 0.65 * (1 - v), y + 1.4 + v * h * 0.55 - rr, z + Math.sin(a) * 0.65 * (1 - v), rr, rr * 2, snow && i === 3 ? 0xf4f6f8 : g, 6, a); }
     return;
@@ -691,7 +706,8 @@ export function whimsyTree(s: Batch, kind: string, x: number, y: number, z: numb
   whTube(s, whCurve(3, at), () => 0.15, (i) => (i % 2 ? c1 : c0), 5, t);
   const [tx, ty, tz] = at(1);
   s.lathe("puff", WH_PUFF, tx, ty - r * 0.5, tz, r * 1.0, r * 1.75, snow ? 0xf4f6f8 : color, 7, t);
-  for (let i = 0; i < 3; i++) { const a = t + i * 2.09; s.cone(tx + Math.cos(a) * r * 0.7, ty - r * 0.25, tz + Math.sin(a) * r * 0.7, 0.24, 0.9, color, 3, Math.PI, a); }
+  const m0 = s.mark(); for (let i = 0; i < 3; i++) { const a = t + i * 2.09; s.cone(tx + Math.cos(a) * r * 0.7, ty - r * 0.25, tz + Math.sin(a) * r * 0.7, 0.24, 0.9, color, 3, Math.PI, a); }
+  s.fineFrom(m0);
 }
 
 // ---- vehicles ---------------------------------------------------------------------------------

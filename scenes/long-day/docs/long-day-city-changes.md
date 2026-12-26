@@ -351,7 +351,7 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 
 ## The five special cities
 
-Ravensgate, Futura, Inkwell, Storybrook and Fizzlebury have histories, and their streets do not follow them yet. Each page's table of
+Ravensgate, Futura, Inkwell and Storybrook have histories, and their streets do not follow them yet. Each page's table of
 buildings is the list of types to draw. A map change below can be turned down without losing the rest of that city's history.
 
 ### Ravensgate
@@ -388,13 +388,3 @@ buildings is the list of types to draw. A map change below can be turned down wi
    `test/popupclip.ts` accepts.
 2. **Map: the brook.** The town has no water. A brook of blue paper would run down the east side past the box works.
 3. **Map: street names.** The streets have stock names here too.
-
-### Fizzlebury
-
-1. **The buildings.** Today's towers, pod houses, bell-roofed shops and barrel-roofed works stay, as the plainest buildings in the town.
-   Every type on the history page is a new drawing. Each is bendy and top-heavy, with plain walls round one silly thing, as the page's
-   habits of shape ask.
-2. **The Flummox.** It would be a second landmark, asleep in the Kite Meadow beside Crumpet Street, near the knitting works. Its side would
-   rise and fall as it breathes, and its blanket would run back to the works.
-3. **Map: the meadow.** The Kite Meadow is one block about 60 m across. It would be joined to a block or two beside it to hold a sleeping hill.
-4. **Map: the Queue.** The blocks along Crumpet Street from the west gate would be lotted for carts, in a line that faces the meadow.

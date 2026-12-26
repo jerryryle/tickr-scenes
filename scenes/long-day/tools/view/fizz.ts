@@ -3,7 +3,7 @@
 //   make view VIEW='fizz types=knothouse,hathouse n=2 cam=front; fizz types=knothouse night=1 cam=street'
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
-import { BUILDING_TYPES } from "../../src/streetbuild.ts";
+import { BUILDING_TYPES, drawBuilding } from "../../src/streetbuild.ts";
 import type { Building } from "../../src/streetbuild.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
@@ -27,10 +27,11 @@ export const SUBJECTS_FIZZ: Record<string, Subject> = {
         const ink = fizzInk(type, (q) => hash2(k, i, seed, q + 20), was); was = ink.wall;
         const b: Building = { side: 0, a0: a, a1: a + w, n0: FV_SET[type] ?? (T.floors[1] <= 3 && T.shop !== "always" && !type.endsWith("works") ? 2.6 : 0.4), d: num(p, "d", at(T.depth, 2)), type, year: Math.round(at(T.years, 3)), floors: num(p, "floors", Math.round(at(T.floors, 4))), model, mat: T.mats[0],
           ...ink, door: a + w / 2 + (FIZZ_DOORS[type] ?? 0) * w * (hash2(model, 7, 0, 0xd0) < 0.5 ? -1 : 1), flank: ["gap", "gap"], shop: T.shop === "always" || num(p, "shop", 0) ? 1 + i : 0, done: [], entry: [1, 1, 0, 0] };
-        const m = s.mark(); T.draw(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
-        const v = s.view(); let x0 = 99, x1 = -99, top = 0, z0 = 99, z1 = -99; for (let q = m; q < s.mark(); q++) { const x = v.pos[q * 3] - FV_X - a, z = v.pos[q * 3 + 2] - 18 - b.n0; top = Math.max(top, v.pos[q * 3 + 1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        const m = s.mark(); drawBuilding(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
+        const v = s.view(), fine = (s as unknown as { fine: number[] }).fine; let small = 0; for (let q = 0; q < fine.length; q += 2) if (fine[q] >= m) small += fine[q + 1] - fine[q];
+        let x0 = 99, x1 = -99, top = 0, z0 = 99, z1 = -99; for (let q = m; q < s.mark(); q++) { const x = v.pos[q * 3] - FV_X - a, z = v.pos[q * 3 + 2] - 18 - b.n0; top = Math.max(top, v.pos[q * 3 + 1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         high = Math.max(high, top);
-        ctx.sys.log(`fizz: ${type} model ${model}, ${w} m by ${b.d.toFixed(1)}, ${b.floors} floors, ${b.year}: ${(s.mark() - m) / 3} triangles, ${top.toFixed(1)} m high, x ${x0.toFixed(1)} to ${x1.toFixed(1)}, z ${z0.toFixed(1)} to ${z1.toFixed(1)}`);
+        ctx.sys.log(`fizz: ${type} model ${model}, ${w} m by ${b.d.toFixed(1)}, ${b.floors} floors, ${b.year}: ${(s.mark() - m) / 3} triangles (${(s.mark() - m - small) / 3} from afar), ${top.toFixed(1)} m high, x ${x0.toFixed(1)} to ${x1.toFixed(1)}, z ${z0.toFixed(1)} to ${z1.toFixed(1)}`);
         a += w + (p.even ? 1.2 : 0.6);
       });
       const root = new THREE.Group();

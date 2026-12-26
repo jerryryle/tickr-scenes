@@ -24,4 +24,4 @@ export function fizzInk(type: string, h: (k: number) => number, not = -1): FizzI
   return { wall, trim, roof, accent };
 }
 // Where a type's door stands: how far from the middle of its front, as a share of its width.
-export const FIZZ_DOORS: Record<string, number> = { ...FIZZHOUSE_DOORS, ...FIZZDREAM_DOORS, ...FIZZTOWER_DOORS, ...FIZZWORK_DOORS };
+export const FIZZ_DOORS: Record<string, number> = { tearhouse: 0.12, ...FIZZHOUSE_DOORS, ...FIZZDREAM_DOORS, ...FIZZTOWER_DOORS, ...FIZZWORK_DOORS };

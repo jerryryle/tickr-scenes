@@ -14,6 +14,7 @@ import { DC, pavementObstacle } from "../decor.ts";
 import { PK } from "../cityprobes.ts";
 import { CS } from "../palette.ts";
 import { C } from "../palette.ts";
+import "./whimsy-landmark-flummox.ts";   // (its recipe, `flummox`)
 import { DRAW, place } from "../contents.ts";
 import { cityTree, cm2, doorSpot, whPave } from "../citykit.ts";
 import { dot } from "../citystreets.ts";
@@ -31,7 +32,9 @@ import { frontPt, slab } from "../shapes.ts";
 // Its centre line, a row of polka dots, pink and gold by turns, along the street's frame from a0 to
 // a1 at `ac` across.
 function polkaDots(g: Batch, axis: 0 | 1, a0: number, a1: number, ac: number, M: number) {
+  const m0 = g.mark();   // (The dots are not drawn from far off: Batch.fineFrom.)
   for (let p = a0 + 4.5, k = 0; p < a1 - 4; p += 2.2, k++) dot(g, axis === 0 ? p : ac, M + 0.004, axis === 0 ? ac : p, 0.3, p, k % 2 ? WH.mustard : C.yellow);
+  g.fineFrom(m0);
 }
 
 // A candy pole's stripes, open tubes `band` long, a and c by turns (its top is capped by what stands
@@ -55,8 +58,9 @@ export const WHIMSY_BUILD: ThemeBuild = {
   // (Round-topped, whimsy-buildings-town.ts; drawn on side 0, as the chunk draws every door: frontPt.)
   kerbDoor(s, d) {
     if (d.plain || d.side !== 0) return false;
-    const [x, z] = frontPt(0, d.a, d.n);
+    const [x, z] = frontPt(0, d.a, d.n), m0 = s.mark();
     whimsyKerbDoor(s, x, z, d.y ?? CURB_H, d.half, d.h, d.panel, d.frame, d.wide);
+    s.fineFrom(m0);   // (From far off the building's own painted door does.)
     return true;
   },
   // (Its arch over the street in, its board carrying the town's name, hand-lettered: signs.ts
@@ -102,16 +106,18 @@ export const WHIMSY_BUILD: ThemeBuild = {
   // (Its wall from its own draws.)
   works(s, b, floorH, rnd) { whimsyWorks(s, b, CURB_H, floorH, CS.walls.industrial, rnd); },
   // (A trade's emblem over its door, lit after dark: whimsy-trades.ts.)
-  emblem(solid, fac, x, z, y0, y1) { const l = whimsyEmblem(solid, fac, x, z, y0, y1, true); if (l) DC.lampSites.push(...l); },
+  emblem(solid, fac, x, z, y0, y1) { const m0 = solid.mark(), l = whimsyEmblem(solid, fac, x, z, y0, y1, true); solid.fineFrom(m0); if (l) DC.lampSites.push(...l); },
   // (An iced biscuit on a peppermint post.)
   stopSign(solid, px, pz, ux, uz, rx, rz) {
     candyPole(solid, px, pz, 0, STOP_Y + 0.45, STOP_POST + 0.02, 0.6, WH.red, WH.cream);
     solid.ico(px, STOP_Y + 0.5, pz, 0.08, WH.mustard);
     // (A round biscuit with a crinkled white rim of icing, all within STOP_PLATE of the post.)
     stopPolygon(solid, px, pz, ux, uz, rx, rz, 24, STOP_PLATE, STOP_POST + 0.01, WH.cream, -ux, -uz, 0.035);
+    const m0 = solid.mark();   // (From far off it is a plain biscuit.)
     stopPolygon(solid, px, pz, ux, uz, rx, rz, 24, STOP_PLATE, STOP_POST + 0.02, WH.white, ux, uz, 0.035);
     stopPolygon(solid, px, pz, ux, uz, rx, rz, 16, 0.29, STOP_POST + 0.025, WH.red, ux, uz);
     stopLetters(solid, px, pz, ux, uz, rx, rz);
+    solid.fineFrom(m0);
   },
   // (A lollipop of gumball lamps on a candy pole, its name on a butter board: whimsy-street.ts.)
   signal(c) {

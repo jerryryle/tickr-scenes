@@ -24,8 +24,10 @@ could think what the quarrel had been about, and they had tea. The window is sti
 houses.
 
 **1900 to 1926, the Sneeze.** The Flummox caught cold in the winter of 1900. It sneezed once, and every roof in
-Fizzlebury blew off and was last seen going east. People put their hats on their houses until the roofs came back. The
-roofs did not come back. Meanwhile it was plain that the Flummox needed a blanket. The knitting works was built beside
+Fizzlebury blew off and was last seen going east. A few people put their hats on their houses until the roofs came
+back. The roofs did not come back, and at the next sneeze most of the hats went after them. So people began to draw the
+walls of a house up into one bent point, like a teardrop, which left no roof to lose. Meanwhile it was plain that the
+Flummox needed a blanket. The knitting works was built beside
 it to make one, and it has been knitting ever since, because the Flummox is growing slightly faster than the blanket.
 What is left over goes to the houses, which wear it.
 
@@ -40,14 +42,14 @@ by ramps and arches and ladders and little platforms on poles, and once they had
 to stop. There is now a ramp of eleven turns to a door that is one step up. The Queue has not moved. Barnaby Fizzle's
 great-great-granddaughter is at the front of it, and she says that it cannot be long now.
 
-| Period | What it left |
-|---|---|
-| 1801 to 1829 | It left houses made of whatever was on the cart. |
-| 1830 to 1866 | It left stacked, tied and buttoned houses. |
-| 1867 to 1899 | It left towers in quarrelling stripes, and the ones that made up. |
-| 1900 to 1926 | It left hats, scarves and the knitting works. |
-| 1927 to 1958 | It left everything that was dreamed. |
-| 1959 on | It left ramps, arches, pulleys and platforms on poles. |
+| Period | What it left | Buildings that stand |
+|---|---|---|
+| 1801 to 1829 | It left houses made of whatever was on the cart. | 47 |
+| 1830 to 1866 | It left stacked, tied and buttoned houses. | 266 |
+| 1867 to 1899 | It left towers in quarrelling stripes, and the ones that made up. | 515 |
+| 1900 to 1926 | It left teardrop houses, scarves, the knitting works and a very few hats. | 869 |
+| 1927 to 1958 | It left everything that was dreamed. | 1535 |
+| 1959 on | It left ramps, arches, pulleys and platforms on poles. | 967 |
 
 ## Why Fizzlebury is zoned as it is
 
@@ -90,12 +92,13 @@ The town clerk of 1830 could write only in rhyme, and no clerk since has liked t
 
    Each storey has another colour from the one below. It was meant to settle arguments in the Stacking Feud, and it
    started several more.
-   4. **The Hat Law (1901, in force).**
+   4. **The Teardrop Law (1901, in force).**
 
-   *If your roof is a roof, it will leave when it sneezes.*\
-   *A hat is tied on, and it bends in the breezes.*
+   *If your roof is a lid, it will leave when it sneezes.*\
+   *Draw the walls to a point, and they'll bend in the breezes.*
 
-   Every building wears a hat with a ribbon under its chin. A house without one is thought to be going out.
+   A building's top belongs to its walls, so that it bends and does not blow away. It may be a teardrop, a dome, an
+   onion or a cushion. No building wears a hat, apart from the handful that kept theirs from 1900.
    5. **The Breakfast Law (1927, in force).**
 
    *If it's there when you wake and it wasn't before,*\
@@ -114,7 +117,7 @@ The town clerk of 1830 could write only in rhyme, and no clerk since has liked t
 
 | Zone | Until 1866 | 1867 to 1899 | From 1900 |
 |---|---|---|---|
-| Houses | 2 | 3 | 3, and any number of hats |
+| Houses | 2 | 3 | 3 |
 | Flats | 3 | 7 | 7 |
 | Shops | 2 | 3 | 3 |
 | Works | 2 | 3 | 3 |
@@ -126,7 +129,7 @@ The town clerk of 1830 could write only in rhyme, and no clerk since has liked t
 1. **The Queue** is the protected quarter. It runs along Crumpet Street from the west gate towards the Kite Meadow,
    and its houses are the things that the first travellers had on their carts. A family lives in a teapot, the next in
    a top hat, and the next in a birdcage. They stand in a line in the order that they arrived, all facing the Flummox,
-   and they are still on wheels. They break the Stripe Law and the Hat Law, except for the hat, which is one. When the
+   and they are still on wheels. They break the Stripe Law and the Teardrop Law, above all the hat. When the
    council came to number them, the families explained that they did not live there and were only waiting. A law
    cannot be applied to people who are just leaving. Nobody may overtake, so no house in the Queue has ever been
    replaced, and each boom has had to go round.
@@ -172,11 +175,11 @@ all of them.
 | `quarreltower` | 1867 to 1899 | It climbs a bending line in two colours, with a spyglass at the top and a crutch at its side. | Someone wanted to see over someone else. |
 | `noddingpair` | 1867 to 1899 | Two towers bend over a gap until their top floors share one window. | They made up. |
 | `peepingshop` | 1867 to 1926 | A small shop leans out of the upper window of a larger one, and a smaller one leans out of that. | It wanted to see too. |
-| `hathouse` | 1900 to 1926 | A little round house is nearly hidden by its hat, whose brim covers the lawn. | The hat was bought in a hurry. |
+| `hathouse` | 1900 to 1926 | A little round house is nearly hidden by its hat, whose brim covers the lawn. | The hat was bought in a hurry, and very few of them stayed on. |
 | `scarfhouse` | 1900 to 1926 | It is wrapped to the eyebrows in one striped scarf that goes on to wrap the house next door. | The knitting works had some left over. |
 | `sneezetower` | 1900 to 1926 | Its floors are all blown sideways in one long curve, and its shutters stand straight out. | It was facing the Flummox at the time. |
 | `upsidehouse` | 1927 to 1958 | It stands on its chimney, with its garden overhead and a tree hanging down. | It was dreamed that way up. |
-| `stairhouse` | 1927 to 1958 | Staircases climb out of it, loop over the roof and go in again by another window. | The Flummox was dreaming of upstairs. |
+| `loopstairs` | 1927 to 1958 | Staircases climb out of it, loop over the roof and go in again by another window. | The Flummox was dreaming of upstairs. |
 | `stalkcottage` | 1927 to 1958 | A tiny cottage nods on a very tall bending stalk, with a porch at its foot and a basket on a pulley. | The Flummox dreamed it higher than it meant to. |
 | `domepalace` | 1927 to 1958 | Far too many onion domes, arches and balconies crowd on to one narrow foot, and the largest dome droops. | The Flummox had been told about palaces. |
 | `ramphouse` | 1959 to 2023 | A ramp with a striped rail winds many times round a fat post to a small round house at the top. | The tail was in the way. |
@@ -184,13 +187,26 @@ all of them.
 | `perchflats` | 1959 to 2023 | Round flats perch at different heights on a cluster of thin poles, joined by ladders, planks and washing lines. | Each neighbour went round by a different way. |
 | `funnelworks` | 1959 to 2023 | Funnels, elbow pipes and bellows sprout from a sagging shed and all lead to one very small spout. | It fills one jar at a time, and it is proud of it. |
 
+The rest of the town is the calm between them. These plain types stand on about two lots in three, and most of the
+houses at the edge are among them.
+
+| Type | Years | What it looks like | Why it is there |
+|---|---|---|---|
+| `podhouse` | 1830 to 2023 | It is a squat round pod or two under an onion, a bulb or a curly chimney. | It is the easiest shape to balance. |
+| `bellhouse` | 1830 to 2023 | It is a crooked cottage under a roof that flares like a bell. | It was put up by someone who had seen a house. |
+| `tearhouse` | 1900 to 2023 | It is one bent teardrop in one colour, with a stripe round its middle. | It has no roof that a sneeze could take. |
+| `bellshop` | 1830 to 2023 | Its storeys sit a little to one side of each other, over a scalloped awning. | Each floor was added by a different cousin. |
+| `podtower` | 1867 to 2023 | It is a leaning stack of round pods. | It began as a pod house in the Stacking Feud. |
+| `booktower` | 1867 to 2023 | It is a stack of square rooms, each turned a little, like a pile of books. | It was copied from a bedside table. |
+| `barrelroof` | 1830 to 2023 | It is a boarded shed under a striped barrel roof. | The barrels had been emptied and the hoops were still good. |
+
 ## Fizzlebury's materials and colours
 
 Walls are painted board, plaster, felt, wool, wicker and china, all of them soft at the edges. The colours are the
 candy colours of today, two to a building. A tower that took Pockle's side is orange with another colour, and one that
 took Twitchet's is mint.
 
-The town gets odder towards the middle. Houses at the edge bend and wear hats. Nearer in they are tied, scarfed and
+The town gets odder towards the middle. Houses at the edge are bent teardrops, pods and crooked cottages. Nearer in they are tied, scarfed and
 upside down, and round the Flummox no two parts of a building agree about which way is up. The Flummox itself is
 striped in cream and plum. It breathes about six times a minute, and the houses nearest to it have all been hung so
 that their curtains move at the same time.

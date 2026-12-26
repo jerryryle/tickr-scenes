@@ -32,12 +32,13 @@ import { SUBJECTS_POPUPWORKS } from "./view/popupworks.ts";
 import { SUBJECTS_FALLS } from "./view/falls.ts";
 import { SUBJECTS_STREET } from "./view/street.ts";
 import { SUBJECTS_FIZZ } from "./view/fizz.ts";
+import { SUBJECTS_FLUMMOX } from "./view/flummox.ts";
 
 const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
 const VIEW_SEASON: string = "";   // "season/weather", such as "winter/snow" (make view SEASON=): the drives' cities in it
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
-const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ };
+const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_FLUMMOX };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {

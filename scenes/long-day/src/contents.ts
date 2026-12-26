@@ -146,6 +146,7 @@ export const FIELDS: Record<string, string[]> = {
   shed: ["wall", "x", "z"],
   containers: ["n", "rows", "stacks"],
   whimsyTower: ["r", "storeys"],
+  flummox: [],
   close: ["x", "z", "lane", "verge"],
   closeHouse: ["wall", "floors"],
   paving: ["rect", "c"],

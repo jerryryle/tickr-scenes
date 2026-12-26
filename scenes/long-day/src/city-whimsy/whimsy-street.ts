@@ -53,8 +53,10 @@ export function whimsySignal(solid: Batch, lamps: Batch, px: number, pz: number,
   const H = 4.6, k = SS_HEAD, lean = 0.6 + 0.47 * (1 - k), dy = H + 0.35 * k, at = (y: number): WhP3 => [0, y, lean * (y / H) ** 2];
   whLocalBoth(solid, lamps, px, pz, rot, () => {
     whTube(solid, whCurve(5, (t) => at(t * H)), () => 0.11, (i) => (i % 2 ? WH.cream : WH.pink), 5, px + pz);
-    // The disc is a plum lollipop with an ink face and a gold ball on top.
+    // The disc is a plum lollipop with an ink face and a gold ball on top. (From far off the signal is its
+    // pole, its disc and the glow of the lamp that is lit: Batch.fineFrom.)
     solid.cyl(0, dy, lean, 0.47 * k, 0.12 * k, WH.plum, 12, 0, Math.PI / 2);
+    const m0 = solid.mark();
     for (let i = 0; i < 10; i++) {
       const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2, x = -f * 0.065 * k, R = 0.38 * k;
       solid.tri(x, dy, lean, x, dy + Math.sin(a0) * R, lean + Math.cos(a0) * R, x, dy + Math.sin(a1) * R, lean + Math.cos(a1) * R, WH.ink, [-f, 0, 0]);
@@ -62,9 +64,10 @@ export function whimsySignal(solid: Batch, lamps: Batch, px: number, pz: number,
     solid.ico(0, dy + 0.55 * k, lean, 0.11 * k, WH.mustard);
     // (The ribbon: from the ball, a loop over and back down the disc's far side.)
     whTube(solid, whCurve(4, (t): WhP3 => [f * 0.1 * k, dy + (0.62 + Math.sin(t * Math.PI) * 0.3) * k, lean + Math.sin(t * Math.PI * 1.6) * 0.32 * k]), () => 0.035 * k, () => WH.pink, 4, px);
+    solid.fineFrom(m0);
     for (const j of [0, 1, 2] as const) {
       const y = dy + (0.25 - j * 0.25) * k, x = -f * (0.075 + 0.003 * j) * k, G = 0.19 * k;
-      tag(j); lamps.ico(-f * 0.13 * k, y, lean, 0.11 * k, SS_LAMPS[j]);
+      const m1 = lamps.mark(); tag(j); lamps.ico(-f * 0.13 * k, y, lean, 0.11 * k, SS_LAMPS[j]); lamps.fineFrom(m1);
       tag(j, true);
       for (let i = 0; i < 10; i++) {
         const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2;
@@ -76,10 +79,12 @@ export function whimsySignal(solid: Batch, lamps: Batch, px: number, pz: number,
     if (letter) {
       const y = 3.45, len = Math.min(1.9, room + 0.45 - 0.35), zc = at(y)[2] + len / 2 - 0.55, d = -f * 0.13;
       if (len < 1.2) return;
+      const m2 = solid.mark();
       solid.box(d, y, zc, 0.05, 0.36, len, WH.butter);
       solid.box(d + f * 0.01, y, zc, 0.04, 0.44, len + 0.08, WH.plum);
       solid.boxR(d + f * 0.01, y, zc + len / 2 + 0.04, 0.04, 0.31, 0.31, WH.plum, Math.PI / 4, 0, 0);
       solid.boxR(d, y, zc + len / 2 + 0.01, 0.05, 0.25, 0.25, WH.butter, Math.PI / 4, 0, 0);
+      solid.fineFrom(m2);
       const [wx, wz] = frameXZ(d - f * 0.03, zc, px, pz, rot);
       letter(wx, y, wz, len - 0.12, 0.24, rot - f * Math.PI / 2);
     }
@@ -107,10 +112,12 @@ export const whLampGlass = (x: number, z: number) => { const h = hash2(Math.roun
 export function whimsyCrook(s: Batch, px: number, pz: number, hx: number, hz: number, top: number): WhP3 {
   const dx = hx - px, dz = hz - pz, k = 1 - Math.cos(Math.PI * 0.95);
   const pts = whCurve(4, (t): WhP3 => { const a = t * Math.PI * 0.95, f = (1 - Math.cos(a)) / k; return [px + dx * f, top + Math.sin(a) * 0.9, pz + dz * f]; });
+  const m0 = s.mark();
   whTube(s, pts, () => 0.075, () => WH.ink, 5, px * 1.3 + pz + hx);
   const [ex, ey, ez] = pts[pts.length - 1];
   s.cyl(ex, ey - 0.25, ez, 0.03, 0.5, WH.ink, 4);
   s.cone(ex, ey - 0.55, ez, 0.42, 0.36, WH.ink, 7, 0, hx + hz);
+  s.fineFrom(m0);
   s.aux.set(0, 0, WH_GLOW); s.ico(ex, ey - 0.86, ez, 0.26, whLampGlass(ex, ez), 1.15, hx * 0.7 + hz); s.aux.set(0, 0, -1);
   return [ex, ey - 0.9, ez];
 }
@@ -129,9 +136,13 @@ export function whimsyTwinLamp(s: Batch, px: number, pz: number, ux: number, uz:
 // are (decor.ts FurniturePiece): at (x, z) on the kerb's face, `inward` (ix, iz) from the road
 // towards the buildings, on ground y0. Each keeps to the footprint of the modern piece it stands in
 // for, which decor.ts records for the walkers, and stands as far in from the kerb (d) as that one.
+// None is drawn from far off, where it is under a pixel or two (Batch.fineFrom).
 // (In the piece's frame: +z inward, +x along the kerb. `h` hashes where it stands, for its colours.)
-const whPiece = (d: number, draw: (s: Batch, y0: number, h: number) => void): FurniturePiece => (s, x, z, ix, iz, y0) =>
+const whPiece = (d: number, draw: (s: Batch, y0: number, h: number) => void): FurniturePiece => (s, x, z, ix, iz, y0) => {
+  const m0 = s.mark();
   whLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0, hash2(Math.round(x * 10), Math.round(z * 10), 0, 0x5b7)));
+  s.fineFrom(m0);
+};
 const pickBy = <T,>(h: number, a: readonly T[]) => a[Math.floor(h * a.length) % a.length];
 
 // A squirter (for a hydrant): a round-bellied pump with a cream band, its curly gold spout over the
