@@ -12,7 +12,7 @@ export interface RvnInk { walls: number[]; trims: number[]; accents: number[]; r
 export const RVN_SHOPS = [0x1f4a34, 0x5c1a1e, 0x1c2f55, 0x1f2023], RVN_SLATES = [0x4b515a, 0x434a53, 0x555b62], RVN_TILES = [0x7a4a3a, 0x6b4438];
 const RVN_DOORS = [...RVN_SHOPS, 0x4a2c20], RVN_LEAD = 0x7f888c;
 const rvnInks = (walls: number[], trims: number[], roofs = RVN_SLATES, accents = RVN_DOORS): RvnInk => ({ walls, trims, accents, roofs });
-const RVN_PLASTER = [0xe8dcc0, 0xdfd0ae, 0xeee4cc], RVN_OAK = [0x3a2a20, 0x2f241d, 0x46342a], RVN_PLUM = [0x74424a, 0x6a3c42, 0x7d4b4c, 0x633a40], RVN_PALE = [0xcfc6b0, 0xc8bea6],
+const RVN_PLASTER = [0xe8dcc0, 0xdfd0ae, 0xeee4cc], RVN_OAK = [0x3a2a20, 0x2f241d, 0x46342a], RVN_PLUM = [0x7e4a50, 0x744448, 0x885453, 0x6c4045], RVN_PALE = [0xcfc6b0, 0xc8bea6],
   RVN_STUCCO = [0xece2cc, 0xe4d8bc, 0xcfc3a8, 0xbdb299], RVN_YELLOW = [0xb89c66, 0xac905c, 0xbfa572], RVN_RED = [0x9c4030, 0x8f382c, 0xa64a36], RVN_SOOT = [0x5f4c40, 0x6b4a3e, 0x55483f];
 export const RVN_INKS: Record<string, RvnInk> = {
   jettyhouse: rvnInks(RVN_PLASTER, RVN_OAK, RVN_TILES), shamblesshop: rvnInks(RVN_PLASTER, RVN_OAK, RVN_TILES), marketcross: rvnInks(RVN_PALE, RVN_OAK, RVN_TILES),
@@ -33,16 +33,20 @@ export function rvnRoof(K: FykKit, y: number, rise: number, o: { n0?: number; n1
   const n0 = o.n0 ?? 0, n1 = o.n1 ?? K.rear, c = o.wall ?? K.wall, L: FykLine = o.line ?? [[n0, y], [n0 + (n1 - n0) * (o.at ?? 0.5), y + rise], [n1, y]], [ridge, top] = L.reduce((a, q) => (q[1] > a[1] ? q : a));
   fykRoof(K, "P", L, 0, K.w, { e0: o.eave ?? 0.2, e1: 0.15, fo: 0, bo: 0, end: c, back: true, k: "slate", c: K.roof, edge: shade(K.roof, 0.8), lines: "none", th: 0.12 });
   // (The Building's a runs the same way in every house of a row, so the wall drawn is the one at a0.)
-  const low = K.left ? 0 : 1, q0 = low ? K.w - 0.3 : 0.002, q1 = low ? K.w - 0.002 : 0.3, up = 0.45;
-  if (K.b.flank[0] === "party") for (let i = 0; i + 1 < L.length; i++) {
-    const [a, u] = L[i], [z, v] = L[i + 1], P = (p: number, n: number, h: number) => [p, n, h] as const;
-    fykQuad(K, P(q0, a, u + up), P(q1, a, u + up), P(q1, z, v + up), P(q0, z, v + up), [0, 0, 1], shade(c, 1.12));
-    for (const [q, h] of [[q0, -1], [q1, 1]] as const) fykQuad(K, P(q, a, u - 0.1), P(q, z, v - 0.1), P(q, z, v + up), P(q, a, u + up), [h, 0, 0], shade(c, 0.86));
-  }
-  if (K.b.flank[0] === "party") fykBox(K, q0, q1, n0, n0 + 0.02, y - 0.1, y + up, c, "f");
+  const low = K.left ? 0 : 1; if (K.b.flank[0] === "party") rvnWall(K, low ? K.w - 0.3 : 0.002, low ? K.w - 0.002 : 0.3, L, c);
   const stacks = o.stacks ?? [true, false];
   ([[0, stacks[0]], [1, stacks[1]]] as const).forEach(([e, on]) => { if (on) rvnStack(K, (e === 0) === K.left ? 0.05 : K.w - 0.65, ridge, top, { pots: o.pots, c }); });
   fykTop(K, top + 1.6);
+}
+// The wall between two houses where it rises `up` m over the slates, from p = q0 to q1 along the front: its coping, its two sides and its front end, over the roof line L.
+export function rvnWall(K: FykKit, q0: number, q1: number, L: FykLine, c: number, up = 0.45) {
+  const P = (p: number, n: number, h: number) => [p, n, h] as const, [n, y] = L[0];
+  for (let i = 0; i + 1 < L.length; i++) {
+    const [a, u] = L[i], [z, v] = L[i + 1];
+    fykQuad(K, P(q0, a, u + up), P(q1, a, u + up), P(q1, z, v + up), P(q0, z, v + up), [0, 0, 1], shade(c, 1.12));
+    for (const [q, h] of [[q0, -1], [q1, 1]] as const) fykQuad(K, P(q, a, u - 0.1), P(q, z, v - 0.1), P(q, z, v + up), P(q, a, u + up), [h, 0, 0], shade(c, 0.86));
+  }
+  fykQuad(K, P(q0, n, y - 0.1), P(q1, n, y - 0.1), P(q1, n, y + up), P(q0, n, y + up), [0, -1, 0], c);
 }
 // A chimney across a ridge: 0.6 m along the front from p, its middle at n, standing 1.3 m over the ridge at y, with a row of clay pots.
 export function rvnStack(K: FykKit, p: number, n: number, y: number, o: { pots?: number; c?: number; h?: number; w?: number } = {}) {
