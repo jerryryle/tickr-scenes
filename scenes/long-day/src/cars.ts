@@ -9,7 +9,7 @@
 // and an instanced car's material (applyPaintTint) repaint only the pure white, and glass, tyres,
 // wheels, lamps and trim keep their own colours.
 import * as THREE from "three@0.187.0";
-import { Batch, BATCH, keepWarm, markInstances } from "./geom.ts";
+import { Batch, BATCH, keepWarm, markInstances, packGeometry } from "./geom.ts";
 import type { BatchModel } from "./geom.ts";
 import { PARKED_SEEN } from "./parkedcull.ts";
 import { CAR_SIZE } from "./vehiclekinds.ts";
@@ -254,7 +254,7 @@ export class CarFleet {
   private col = new THREE.Color();
   constructor(parent: THREE.Object3D, material: THREE.Material, cap: number, kinds: CarKind[] = CAR_KINDS) {
     for (const k of kinds) {
-      const m = new THREE.InstancedMesh(carGeometry(k, material), material, cap);
+      const m = new THREE.InstancedMesh(packGeometry(carGeometry(k, material)), material, cap);
       m.count = 0; m.frustumCulled = false;
       for (let i = 0; i < cap; i++) m.setColorAt(i, this.col.set(0xffffff));
       parent.add(m); this.meshes.set(k, m);
