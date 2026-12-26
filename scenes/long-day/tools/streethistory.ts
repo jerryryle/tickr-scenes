@@ -211,7 +211,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       const bare = (T.clear ?? []).flatMap(([x, z, r]): [number, number][] => { const [a, n] = toFace(f, x, z); return n > -r && n < depth + 4 + r ? [[a - r, a + r]] : []; });
       const runs: [number, number, Flank, Flank][] = (given ? given.filter((g) => g.f === f).flatMap((g) => hyLess([g.a0, g.a1], ways.get(f) ?? []).map(([a, z]): [number, number, Flank, Flank] => [a, z, a - g.a0 < 0.02 && a < lo + 1 && levelNext(f, 0) ? "street" : "gap", g.a1 - z < 0.02 && z > hi - 1 && levelNext(f, 1) ? "street" : "gap"])) : [[lo, hi, e0, e1] as [number, number, Flank, Flank]])
         .flatMap(([a0, a1, p, q]) => hyLess([a0, a1], bare).map(([a, z]): [number, number, Flank, Flank] => [a, z, a > a0 ? "gap" : p, z < a1 ? "gap" : q]));
-      for (const [lo, hi, e0, e1] of runs) if (hi - lo >= 5) {
+      for (const [lo, hi, e0, e1] of runs) if (hi - lo >= (T.sliver ?? 5)) {
         const row = buildFront({ side, zone: zoneOf(side), lo, hi, ends: [e0, e1], depth, mid: middle(side) });
         for (const b of row) {
           // (No building is so deep that it meets another front's.)
