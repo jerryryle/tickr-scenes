@@ -6,10 +6,10 @@ import type { BuildingType } from "./streetbuild.ts";
 import type { SbCrop, SbDraw, SbFace } from "./streetblocks.ts";
 import type { FykKit, FykPane } from "./streetferry.ts";
 import { shade } from "./colour.ts";
-import { SB_G, SB_OVER, SB_SASH, sbFlat, sbOldShop, sbPic, sbPt, sbQ, sbRound } from "./streetblocks.ts";
+import { SB_G, SB_OVER, sbFlat, sbOldShop, sbPic, sbPt, sbQ, sbRound } from "./streetblocks.ts";
 import { ENTRY } from "./streetdoors.ts";
 import { FYK_LIGHT, FYK_WARM, fykArc, fykBar, fykBow, fykBox, fykCeil, fykCurve, fykDoor, fykDormer, fykEnd, fykFace, fykFine, fykFloor, fykGable, fykLamp, fykLid, fykLum, fykMass, fykPane, fykParapet, fykPipe, fykPost, fykQuad, fykRoof, fykStart, fykTri } from "./streetferry.ts";
-import { rvnRoof, rvnStack } from "./streetraven.ts";
+import { rvnRoof, rvnStack, rvnStart } from "./streetraven.ts";
 
 const RVO_IRON = 0x24262a, RVO_LEATHER = 0x7a4a28, RVO_LEAD = 0x6f777b, RVO_STONE = 0xa39a88, RVO_BRICK = 0x7a4a3c;
 
@@ -38,9 +38,8 @@ function rvoFrame(K: FykKit, G: SbFace, o: number, t0: number, t1: number, y0: n
 interface RvoHouse { K: FykKit; oak: number; front: readonly number[]; ys: readonly number[] }
 // The two upper storeys and the gable of a timber house, over the ground floor whose wall stands at K.N. It returns where each storey's front stands and its floors.
 function rvoTimber(b: Parameters<SbDraw>[0], s: Parameters<SbDraw>[2], rnd: Parameters<SbDraw>[3]): RvoHouse {
-  const K = fykStart(b, s, rnd, { open: true, gh: 3.05, fh: 2.5 }), { F, w, d, M, Mi, wall } = K, oak = b.trim, over = Math.min(b.n0, 0.4), f1 = Math.max(-over + 0.09, -K.room + 0.05), f2 = -(over + SB_OVER - 0.03) + 0.09;
+  const K = rvnStart(b, s, rnd, { open: true, gh: 3.05, fh: 2.5 }), { F, w, d, M, Mi, wall } = K, oak = b.trim, over = Math.min(b.n0, 0.4), f1 = Math.max(-over + 0.09, -K.room + 0.05), f2 = -(over + SB_OVER - 0.03) + 0.09;
   const y1 = K.h1, y2 = y1 + 2.4 + 0.25 * M(11), y3 = y2 + 2.25 + 0.3 * M(12), rise = w * (0.62 + 0.14 * M(13)), at = 0.46 + 0.08 * M(14), pat = Mi(15, 3), up = pat === 2 ? 1 : M(16) < 0.6 ? pat : 1 - pat, skew = 0.16 * (M(24) - 0.5), front = [K.N, f1, f2], ys = [SB_G, y1, y2, y3];
-  K.win = SB_SASH;
   // (On a corner the top storey leans out over the side street as well.)
   const e0 = K.ends[0] === "street" ? -0.5 : 0, e1 = K.ends[1] === "street" ? w + 0.5 : w;
   for (const i of [1, 2]) {
@@ -91,8 +90,7 @@ const rvoShamblesshop: SbDraw = (b, _g, s, rnd) => {
 // ---- bowshop -----------------------------------------------------------------------------------------
 // A Georgian shop: a painted front of thin columns under a fascia, one or two bows of small panes that curve out between them, and sashes over. The shapes: a parapet, slates with dormers behind an eaves cornice, or a second bow on the first floor under a parapet.
 const rvoBowshop: SbDraw = (b, _g, s, rnd) => {
-  if (!b.floors) return; const K = fykStart(b, s, rnd, { open: true, gh: 3.95, fh: 2.85 }), { F, w, d, N, M, Mi, wall } = K, k = fykLum(wall) > 0.6 ? "plain" as const : "brick" as const, white = K.white, paint = b.accent, h1 = K.h1, f0 = h1 - 0.62, top = h1 + (b.floors - 1) * K.fh, v = [0, 0, 1, 1, 2][Mi(41, 5)], n = w > 7.6 ? 3 : 2;
-  K.win = SB_SASH;   // (The other sashes of the kit may be lit in white after dark.)
+  if (!b.floors) return; const K = rvnStart(b, s, rnd, { open: true, gh: 3.95, fh: 2.85 }), { F, w, d, N, M, Mi, wall } = K, k = fykLum(wall) > 0.6 ? "plain" as const : "brick" as const, white = K.white, paint = b.accent, h1 = K.h1, f0 = h1 - 0.62, top = h1 + (b.floors - 1) * K.fh, v = [0, 0, 1, 1, 2][Mi(41, 5)], n = w > 7.6 ? 3 : 2;
   fykMass(K, 0, w, N, d, SB_G, h1, wall, { k, fr: ".", sd: "w.w" });
   if (K.open) { fykFloor(K, 0, w, shade(RVO_STONE, 0.9), RVO_STONE); fykCeil(K, 0.06, w - 0.06, 0.04, N - 0.03, f0, FYK_WARM); for (const e of [0, 1] as const) if (K.ends[e] !== "street") fykBox(K, e ? w - 0.22 : 0, e ? w : 0.22, 0, N, SB_G, f0, paint, e ? "fl" : "fr"); }
   sbQ(F, 0.02, w - 0.02, -N + 0.025, K.E ? K.E.top + 0.02 : SB_G + 2.6, f0, paint); fykBox(K, 0, w, -0.07, N, f0, h1, paint, "flr"); fykBox(K, 0, w, -0.22, 0, h1, h1 + 0.14, white, "flrtu");
@@ -121,7 +119,7 @@ const rvoMarketcross: SbDraw = (b, _g, s, rnd) => {
   const K = fykStart(b, s, rnd, { gh: 2.75 }), { F, w, d, M, wall } = K, oak = b.trim, g = SB_G + 0.03, cob = 0x8d8577;
   sbFlat(F, 0, w, -d, b.n0, g, cob);
   // The hall: a tiled roof on oak posts, its gable to the street. The lock-up stands in its first bay, about the door.
-  const hw = Math.min(7.4, Math.max(5.2, w * 0.3)), h0 = Math.max(w * 0.45, Math.min(w - hw - 0.7, K.pd - 1.7)), lock = K.pd + 1.7 > h0 + hw - 1.6 ? h0 + hw : K.pd + 1.7, h9 = h0 + hw, hl = Math.min(d - 0.8, 15), eave = SB_G + 3, rise = hw * 0.58, n = sbRound((hl - 3) / 3, 2, 4), at = (i: number) => 3 + (hl - 3.2) * i / n;
+  const hw = Math.min(7.4, Math.max(5.2, w * 0.3)), h0 = Math.max(w * 0.45, Math.min(w - hw - 0.7, K.pd - 1.7)), lock = K.pd + 1.7 > h0 + hw - 1.6 ? h0 + hw : K.pd + 1.7, h9 = h0 + hw, hl = Math.min(d - 0.8, d > 30 ? 22 : 15), eave = SB_G + 3, rise = hw * 0.58, n = sbRound((hl - 3) / 3, 2, 4), at = (i: number) => 3 + (hl - 3.2) * i / n;
   sbFlat(F, h0 - 0.2, h9 + 0.2, -hl, -0.05, SB_G + 0.12, RVO_STONE); fykBox(K, h0 - 0.2, h9 + 0.2, 0.05, hl, SB_G, SB_G + 0.12, shade(RVO_STONE, 0.85), "fblr");
   fykMass(K, h0, lock, 0, 3, SB_G, eave, 0xd8caa8, { k: "plain", fr: ".", sd: ".", base: RVO_STONE, bh: 0.6 }); rvoFrame(K, F, 0, h0, lock, SB_G + 0.6, eave, [], 0, oak);
   if (lock < h9) { fykPost(K, h9 - 0.13, 0.13, SB_G + 0.1, eave, 0.26, oak, false, true); fykBox(K, lock, h9, 0, 0.22, eave - 0.02, eave + 0.22, oak, "fbu"); fykFine(K, () => fykBar(K, [h9 - 0.14, 0.13, eave - 0.9], [h9 - 1, 0.13, eave], 0.14, oak)); }
@@ -130,13 +128,13 @@ const rvoMarketcross: SbDraw = (b, _g, s, rnd) => {
   for (let i = 0; i <= n; i++) for (const p of [h0 + 0.12, h9 - 0.12]) { fykPost(K, p, at(i), SB_G + 0.1, eave + 0.05, 0.26, oak, false, true); const q = p < c ? 1 : -1; fykFine(K, () => { fykBar(K, [p, at(i), eave - 0.9], [p + q * 0.9, at(i), eave], 0.14, oak); fykBar(K, [p, at(i), eave - 0.8], [p, at(i) - 0.85, eave], 0.14, oak); }); }
   fykFine(K, () => { for (let i = 0; i < Math.min(3, n); i++) for (const q of [-1, 1]) { const m = c + q * hw * 0.2, y = (at(i) + at(i + 1)) / 2; fykBox(K, m - 0.6, m + 0.6, y - 0.45, y + 0.45, SB_G + 0.1, SB_G + 0.95, [0x9a7a52, 0x84663f][i % 2], "flrt"); fykBox(K, m - 0.35, m + 0.35, y - 0.25, y + 0.25, SB_G + 0.95, SB_G + 1.12, 0xe8d48a, "flrt"); } });
   // The cross, in the middle of the ground that the hall leaves open: eight-sided steps, a shaft and a small head with short arms.
-  const open = h0 - 0.6, x = open / 2 + 0.2, r = Math.max(1.6, Math.min(3.1, d * 0.17, open * 0.2)), y = Math.min(d * 0.5, 9.5), st = (k: number) => 1 - k * 0.24, ring = fykArc(x, y, r, r, 22.5, 382.5, 8);
-  if (r > 2) sbFlat(F, x - r - 1.2, x + r + 1.2, -(y + r + 1.2), b.n0, g + 0.025, 0xa89f8e);
+  const open = h0 - 0.6, x = open / 2 + 0.2, r = Math.max(1.6, Math.min(3.1, d * 0.17, open * 0.2)), y = d * 0.5, st = (k: number) => 1 - k * 0.24, ring = fykArc(x, y, r, r, 22.5, 382.5, 8);
+  if (r > 2) sbFlat(F, x - r - 1.2, x + r + 1.2, -(y + r + 1.2), d > 30 ? -(y - r - 1.2) : b.n0, g + 0.025, 0xa89f8e);
   fykLid(K, ring, [x, y], g, [[1, 0], [1, 0.26], [st(1), 0.27], [st(1), 0.52], [st(2), 0.53], [st(2), 0.78]], wall, { e: 0, under: false });
   const base = g + 0.78, tall = 3.7 + 0.8 * M(3); fykBox(K, x - 0.5, x + 0.5, y - 0.5, y + 0.5, base - 0.01, base + 0.7, shade(wall, 0.95)); fykPipe(K, x, y, base + 0.68, base + 0.7 + tall, 0.24, wall, 8); const hy = base + 0.7 + tall;
   fykBox(K, x - 0.32, x + 0.32, y - 0.32, y + 0.32, hy, hy + 0.36, shade(wall, 0.92), "fblrtu"); fykBox(K, x - 0.17, x + 0.17, y - 0.15, y + 0.15, hy + 0.36, hy + 1.7, wall); for (const [p0, p1] of [[x - 0.55, x - 0.17], [x + 0.17, x + 0.55]]) fykBox(K, p0, p1, y - 0.12, y + 0.12, hy + 0.9, hy + 1.24, wall, "fblrtu");
   // The stalls stand in two rows beside the cross, clear of its steps and of the hall.
-  const sw = 2.8, sd = 1.7, rows = [Math.max(2.4, y - r - 0.6), Math.min(d - 1.6, y + r + 1.4)], gap = r + 2.5, cols = [x - gap, x + gap, ...(open > 21 ? [x - gap - 4.4] : [])].filter((p) => p > sw / 2 + 0.3 && p < open - sw / 2 - 0.3); let made = 0;
+  const sw = 2.8, sd = 1.7, rows = d > 30 ? [y - 7.6, y - 1.6, y + 6.4] : [Math.max(2.4, y - r - 0.6), Math.min(d - 1.6, y + r + 1.4)], gap = r + 2.5, cols = [x - gap, x + gap, ...(open > 21 ? [x - gap - 4.4] : [])].filter((p) => p > sw / 2 + 0.3 && p < open - sw / 2 - 0.3); let made = 0;
   const stall = (p: number, q: number, i: number) => {
     const cloth = [0x8a2f2c, 0xd9ccae, 0x2f5a44, 0xc9b88e, 0x2f4468, 0x8a2f2c][(i + b.model) % 6], striped = (i + b.model) % 6 % 2 === 0, e = SB_G + 2.15, a = p - sw / 2, z = p + sw / 2, m = striped ? 5 : 1;
     for (const k of [-1, 1]) for (let j = 0; j < m; j++) { const u = a - 0.15 + (sw + 0.3) * j / m, v = a - 0.15 + (sw + 0.3) * (j + 1) / m, f = q + k * (sd / 2 + 0.3), c2 = striped && j % 2 ? 0xe9dfc6 : cloth; fykQuad(K, [u, f, e], [v, f, e], [v, q, e + 0.62], [u, q, e + 0.62], [0, k * 0.6, 1], c2); fykQuad(K, [u, f, e - 0.2], [v, f, e - 0.2], [v, f, e], [u, f, e], [0, k, 0], shade(c2, 0.9)); }

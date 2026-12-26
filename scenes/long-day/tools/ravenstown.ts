@@ -29,7 +29,7 @@ const RVT_SPOTS: { type: string; at: [number, number]; w: number; year: number; 
   { type: "coalexchange", at: [63, 19], w: 28, year: 1846, d: 18 },
   { type: "glassarcade", at: [-55, 137], w: 20, year: 1866 }, { type: "glassarcade", at: [180, 119], w: 18, year: 1878 },
   { type: "malthouse", at: [60, -611], w: 34, year: 1836 }, { type: "malthouse", at: [330, -539], w: 30, year: 1861 },
-  { type: "boardschool", at: [-650, 119], w: 30, year: 1874 }, { type: "boardschool", at: [-290, 377], w: 32, year: 1882 }, { type: "boardschool", at: [510, 241], w: 30, year: 1891 }, { type: "boardschool", at: [-410, -479], w: 26, year: 1873 },
+  { type: "boardschool", at: [-650, 119], w: 30, year: 1874 }, { type: "boardschool", at: [-410, 377], w: 32, year: 1882 }, { type: "boardschool", at: [664, 259], w: 30, year: 1891 }, { type: "boardschool", at: [-410, -461], w: 26, year: 1873 },
 ];
 // The booms, with the share of each quarter's older lots that they rebuilt.
 const RVT_BOOMS: { from: number; to: number; share: Partial<Record<Quarter, number>> }[] = [
@@ -46,7 +46,7 @@ const RVT_MIX: Record<Quarter, Record<string, Pick>> = {
   downtown: { palazzobank: { w: 3, lot: [15, 22] }, stuccoterrace: { w: 1, lot: [6, 6.6], run: [3, 4], set: 1.5 }, gothicchambers: { w: 9, lot: [15, 24] }, ironstore: { w: 9, lot: [20, 30], shop: true }, terracottaclock: { w: 5, lot: [18, 28], shop: true }, mansionflats: { w: 3, lot: [16, 22], shop: true }, ginpalace: { w: 3, lot: [9, 12], shop: true, corner: true } },
   wharf: { hoistwarehouse: { w: 10, lot: [14, 24], run: [1, 3] }, ginpalace: { w: 0.8, lot: [7, 10], shop: true, corner: true } },
   shops: { bowshop: { w: 8, lot: [5, 7], run: [1, 3], shop: true }, wyndhouse: { w: 1.5, lot: [4.8, 5.4], run: [1, 3] }, yardterrace: { w: 9, lot: [5.4, 7], run: [2, 6], shop: true }, mansionflats: { w: 4, lot: [12, 18], shop: true }, ginpalace: { w: 1.2, lot: [7, 11], shop: true, corner: true }, stuccoterrace: { w: 1, lot: [5.6, 6.4], run: rvtRow, set: 1.5 } },
-  flats: { wyndhouse: { w: 5, lot: [4.8, 5.4], run: rvtRow }, stuccoterrace: { w: 6, lot: [5.6, 6.5], run: rvtRow, set: 1.6 }, yardterrace: { w: 5, lot: [5.5, 6.5], run: rvtRow, set: 1.6 }, modeldwelling: { w: 12, lot: [18, 28] }, mansionflats: { w: 12, lot: [14, 22], set: 0.8 } },
+  flats: { wyndhouse: { w: 5, lot: [4.8, 5.4], run: rvtRow }, stuccoterrace: { w: 6, lot: [5.6, 6.5], run: rvtRow, set: 1.6 }, yardterrace: { w: 5, lot: [5.5, 6.5], run: rvtRow, set: 1.6 }, modeldwelling: { w: 26, lot: [18, 28] }, mansionflats: { w: 12, lot: [14, 22], set: 0.8 } },
   houses: { wyndhouse: { w: 6, lot: [4.8, 5.4], run: rvtRow }, stuccoterrace: { w: 6, lot: [5.6, 6.5], run: rvtRow, set: 1.6 }, yardterrace: { w: 9, lot: [5.5, 6.5], run: rvtRow, set: 1.6 } },
   villas: { villa: { w: 1, lot: [12, 15.5], run: [1, 2], set: 3.6 } },
   backs: { backtoback: { w: 1, lot: [4.2, 4.6], run: [4, 4] } },

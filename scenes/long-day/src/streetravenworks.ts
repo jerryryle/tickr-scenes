@@ -7,8 +7,8 @@ import { shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
 import { SB_ARCHED, SB_G, sbFlat, sbPic, sbQ, sbRound, sbVar } from "./streetblocks.ts";
 import { ENTRY } from "./streetdoors.ts";
-import { FYK_GLOW, FYK_WARM, fykBar, fykBox, fykDoor, fykEnd, fykFine, fykGable, fykGaps, fykLamp, fykLess, fykLo, fykMass, fykMix, fykOut, fykPipe, fykQuad, fykRoof, fykStart, fykTaper, fykTop, fykTri, fykY } from "./streetferry.ts";
-import { RVN_TILES, rvnStack } from "./streetraven.ts";
+import { FYK_GLOW, FYK_WARM, fykBar, fykBox, fykDoor, fykEnd, fykFine, fykGable, fykGaps, fykLamp, fykLess, fykLo, fykMass, fykMix, fykOut, fykPipe, fykQuad, fykRoof, fykTaper, fykTop, fykTri, fykY } from "./streetferry.ts";
+import { RVN_TILES, rvnStack, rvnStart } from "./streetraven.ts";
 
 // ---- what the types share ------------------------------------------------------------------------------
 // A small iron window under an arched head, a mill's wide one, and a school's tall white sash.
@@ -68,7 +68,7 @@ function rvwHousing(K: FykKit, p: number, y: number, h: number, n1: number, c: n
 }
 const rvwHoist: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 3.5, fh: 2.95 }), old = b.year < 1819, y = fykY(K, b.floors), F = K.F, { w, d } = K, cols = w > 18 ? [w * 0.25, w * 0.75] : [w * 0.5], half = RVW_DOORW + 0.3, shape = K.Mi(11, 2), wood = RVW_WOOD[K.Mi(12, 4)];
+  const K = rvnStart(b, s, rnd, { gh: 3.5, fh: 2.95 }), old = b.year < 1819, y = fykY(K, b.floors), F = K.F, { w, d } = K, cols = w > 18 ? [w * 0.25, w * 0.75] : [w * 0.5], half = RVW_DOORW + 0.3, shape = K.Mi(11, 2), wood = RVW_WOOD[K.Mi(12, 4)];
   if (old) K.wall = RVW_PLUM[K.Mi(10, 3)]; const c = K.wall, soot = shade(c, 0.72), frame = fykMix(K.trim, c, 0.18), name = fykMix(RVW_CREAM, c, 0.28), gaps = fykGaps(K, 0.15);
   fykMass(K, 0, w, 0, d, SB_G, y, c, { rows: b.floors, sd: ".", base: shade(c, 0.8), bh: 0.9 }); fykDoor(K, { head: 1, wood }); rvwLamp(K);
   // The ground floor's cart doors stand under the hoist where the entrance leaves room.
@@ -115,7 +115,7 @@ function rvwCowl(K: FykKit, p: number, n: number, y: number, r: number, turn: nu
 }
 const rvwMalt: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 3.3, fh: 2.15 }), y = fykY(K, b.floors), F = K.F, { w, d } = K, c = K.wall, two = w > 27 && K.Mi(10, 3) > 0, q = Math.max(6, Math.min(8.5, d * 0.62, w * 0.36)), kw = two ? q * 2 : q, gaps = fykGaps(K, 0.15), yk = y + 2.4, rise = q * 0.95, turn = K.M(14) * Math.PI * 2, slat = 0x4b4034;
+  const K = rvnStart(b, s, rnd, { gh: 3.3, fh: 2.15 }), y = fykY(K, b.floors), F = K.F, { w, d } = K, c = K.wall, two = w > 27 && K.Mi(10, 3) > 0, q = Math.max(6, Math.min(8.5, d * 0.62, w * 0.36)), kw = two ? q * 2 : q, gaps = fykGaps(K, 0.15), yk = y + 2.4, rise = q * 0.95, turn = K.M(14) * Math.PI * 2, slat = 0x4b4034;
   const L: FykLine = [[0, y], [d / 2, y + d * 0.36], [K.rear, y]], n1 = Math.min(d, q + 1.5), kiln = shade(c, 1.06);
   fykMass(K, kw, w, 0, d, SB_G, y, c, { rows: 3, sd: ".", base: shade(c, 0.8), bh: 0.7 }); fykDoor(K, { head: 2, wood: K.trim }); rvwLamp(K);
   fykRoof(K, "P", L, kw, w, { e0: 0.28, e1: 0.1, fo: 0, bo: K.ends[1] === "party" ? 0 : 0.2, end: c, c: K.roof, edge: shade(K.roof, 0.75), lines: "none", th: 0.14 }); if (!K.left) rvwParty(K, L);
@@ -149,7 +149,7 @@ function rvwShape(k: number, a: number, z: number, y: number, h: number): FykLin
 }
 const rvwSchool: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 4.2, fh: 4.1 }), y = fykY(K, b.floors), F = K.F, { w, d } = K, c = K.wall, red = (c >> 8 & 255) < 90, band = red ? K.trim : 0x9c4030, white = K.trim, gaps = fykGaps(K, 0.2), form = K.Mi(10, 3), rise = d * 0.42;
+  const K = rvnStart(b, s, rnd, { gh: 4.2, fh: 4.1 }), y = fykY(K, b.floors), F = K.F, { w, d } = K, c = K.wall, red = (c >> 8 & 255) < 90, band = red ? K.trim : 0x9c4030, white = K.trim, gaps = fykGaps(K, 0.2), form = K.Mi(10, 3), rise = d * 0.42;
   fykMass(K, 0, w, 0, d, SB_G, y, c, { rows: b.floors, sd: ".", base: shade(red ? c : 0x9c4030, 0.72), bh: 0.9 }); fykDoor(K, { head: 2, wood: white });
   const L: FykLine = [[0, y], [d / 2, y + rise], [K.rear, y]]; fykRoof(K, "P", L, 0, w, { e0: 0.45, e1: 0.15, fo: 0, bo: 0, end: c, c: K.roof, edge: white, lines: "none", th: 0.2 }); rvwParty(K, L);
   // The bays. A front of three has its gable in the middle, a wider one has one at each end, and some of five bays have a third between them.
@@ -242,7 +242,7 @@ const rvwTubeEnd = (K: FykKit, p: number, y: number, r: number, n: number, sy: n
 
 const rvwStation: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 5.6 }), F = K.F, { w, d } = K, c = K.wall, stone = K.trim, hd = Math.max(6.5, Math.min(9, d * 0.18)), e = 0.35, gaps = fykGaps(K, 0.25), slate = K.roof;
+  const K = rvnStart(b, s, rnd, { gh: 5.6 }), F = K.F, { w, d } = K, c = K.wall, stone = K.trim, hd = Math.max(6.5, Math.min(9, d * 0.18)), e = 0.35, gaps = fykGaps(K, 0.25), slate = K.roof;
   // The booking hall: a middle of two storeys about the entrance and a wing of one storey at each side.
   const wc = Math.max(13, Math.min(19, w * 0.36)), cp = Math.max(wc / 2 + 3, Math.min(w - wc / 2 - 3, K.pd)), c0 = cp - wc / 2, c1 = cp + wc / 2, y1 = 5.6, y2 = 9.4, base = shade(c, 0.72);
   for (const [a, z, parts] of [[0, c0, "flb"], [c1, w, "frb"]] as const) { if (z - a < 0.5) continue;

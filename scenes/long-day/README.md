@@ -437,7 +437,10 @@ buildings and every facility but its brewery is a kerb stop, so it has no docks,
 containers, car parks, painted lines, cars or modern signs. Its trades and streets have period
 names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
-1. `victorian-buildings-town.ts` draws its buildings: terraces with bays and area railings, shop
+1. Its street fronts follow its history (docs/histories/ravensgate.md). `src/streetravenold.ts`,
+   `streetravenwynd.ts`, `streetravenhomes.ts`, `streetravengrand.ts` and `streetravenworks.ts` draw
+   them, and `tools/ravenstown.ts` says where each type stands. `victorian-buildings-town.ts` draws
+   what is left between them, and the period buildings of a Victorian town without a history: terraces with bays and area railings, shop
    rows and pubs, banks, a department store and Gothic chambers downtown, chapels and merchants'
    warehouses in the block middles, walled yards with stables behind the shops, warehouses with
    hoists, mills with chimneys, back yards, railed parks and a toll lodge on every road out. A

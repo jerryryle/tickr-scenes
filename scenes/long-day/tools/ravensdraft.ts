@@ -73,8 +73,10 @@ const RG_COLS: { x: number; crest: number | null; crestNorth: boolean; under: bo
 const RG_SHAMBLES = { x0: -594.32, x1: -475, lanes: [[-225, "Tallow Lane"], [-178, "Cross Lane"], [-90, "Bucket Lane"]] as [number, string][], mid: { x: -534.66, name: "Fleshers Lane" }, cross: [-564, -201] as HdPt };
 const rgInShambles = (x: number, z: number) => x > RG_SHAMBLES.x0 && x < RG_SHAMBLES.x1 && z > RG.crest && z < RG.foot;
 const rgLane = (n: string, x: number, z: number) => n === RG_SHAMBLES.mid.name || RG_SHAMBLES.lanes.some(([, l]) => l === n) || (x === RG_SHAMBLES.x0 && z > RG.crest && z < RG.foot);
-// The railway's station fills one block of the wharves, between Moor Lane and Fish Street.
-const RG_STATION: HdPt = [180, -665];
+// The trades that a block's own building or quarter sets, each on the block that holds its point: the Shambles' food trades with the market place's
+// provisions among them, the station's parcels office on the wharf block between Moor Lane and Fish Street, the Board Schools (tools/ravenstown.ts RVT_SPOTS), and a trade among the villas that needs no wide door.
+const RG_TRADES: [HdPt, FacilityId][] = [[[-534.66, -258], "bakery"], [[-564.49, -201.5], "deli"], [[-504.83, -201.5], "grocery"], [[-564.49, -134], "deli"], [[-504.83, -134], "bar"], [[-564.49, -40], "grocery"], [[-504.83, -40], "hardware"],
+  [[183, -665], "parcelHub"], [[-652, 189], "school"], [[-414, 464], "school"], [[664, 309], "school"], [[399, 644], "dentist"]];
 // The steam brewery stands on the north bank's wharves, on the level block nearest this point.
 const RG_BREWERY: HdPt = [200, -575];
 const RG_RENTAL: HdPt[] = [[-120, -575], [530, 87]];
@@ -246,6 +248,7 @@ function rgTown() {
     const B = sited.filter((C) => !facility[C.id]).sort((p, q) => Math.hypot(p.cx - at[0], p.cz - at[1]) - Math.hypot(q.cx - at[0], q.cz - at[1]))[0];
     if (B) { district[B.id] = "industrial"; facility[B.id] = "rentalLot"; } else notes.push(`no block for a Ryder lot by ${at}`);
   }
+  for (const [at, id] of RG_TRADES) { const B = G.blocks.find((q) => inPoly(q.poly, at[0], at[1])); if (B && !facility[B.id]) facility[B.id] = id; else notes.push(`no block for a ${id} at ${at}`); }
   const tries = G.blocks.map(() => 0), rows: ({ rd: number; depth: number } | undefined)[] = [];
   const fileOfTwin = (): CityFile => {
     const nodes: CityFileNode[] = L.nodes.map((n, i) => ({ id: i, x: n.x, z: n.z, k: D.outerOf.includes(i) ? [8000 + D.outerOf.indexOf(i), 8000] : [i, 7000] }));

@@ -14,7 +14,7 @@ import { hash2 } from "./rng.ts";
 import { SB_G, SB_SASH, sbBar, sbFlat, sbPic, sbPt, sbQ, sbWall, sbWoodDoor } from "./streetblocks.ts";
 import { ENTRY } from "./streetdoors.ts";
 import { FYK_LIGHT, FYK_TEXEL, fykBox, fykDoor, fykDormer, fykEnd, fykFace, fykFine, fykGable, fykHip, fykKeep, fykMass, fykRoof, fykShop, fykSkinQ, fykStart } from "./streetferry.ts";
-import { rvnInk, rvnRoof, rvnStack, rvnWall } from "./streetraven.ts";
+import { rvnInk, rvnRoof, rvnStack, rvnStart, rvnWall } from "./streetraven.ts";
 
 // ---- windows and doors ---------------------------------------------------------------------------------
 const RVY_RUBBED = 0xa65f4a;   // (the soft red brick that was rubbed to shape for the arch over a window)
@@ -40,8 +40,7 @@ const rvyLight = (K: FykKit, y: number) => { if (K.E) sbPic(K.F, K.pd - K.E.half
 // A wynd house. Its model sets its door case, its dormer and whether pale bands mark its floors. One house in five has bricked a window up, which is its owner's own doing.
 const rvyWynd: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd, { gh: 3.15, fh: 2.8 }), { w, d, wall, trim } = K, fl = b.floors, top = K.h1 + (fl - 1) * K.fh - 0.35, cols = rvyCols(K), ww = 0.84, banded = K.Mi(1, 3) === 0;
-  K.win = SB_SASH;
+  const K = rvnStart(b, s, rnd, { gh: 3.15, fh: 2.8 }), { w, d, wall, trim } = K, fl = b.floors, top = K.h1 + (fl - 1) * K.fh - 0.35, cols = rvyCols(K), ww = 0.84, banded = K.Mi(1, 3) === 0;
   fykMass(K, 0, w, 0, d, SB_G, top, wall, { levels: Array.from({ length: fl - 1 }, (_, i) => K.h1 + i * K.fh), fr: "." });
   const blind = rnd() < 0.2 ? 1 + Math.floor(rnd() * (fl - 1)) : 0, which = Math.floor(rnd() * cols.length);
   for (let f = 0; f < fl; f++) {
@@ -82,8 +81,8 @@ function rvyCourse(G: SbFace, L: number, y0: number, y1: number, out: number, c:
 }
 const rvyEsplanade: SbDraw = (b, _g, s, rnd) => {
   if (!b.floors) return;
-  const K = fykStart(b, s, rnd), H = RVY_ESP, { w, d, wall, trim, F, E } = K, cols = rvyCols(K), low = shade(wall, 0.92), corner = b.flank.includes("street");
-  K.win = SB_SASH; K.line = trim;
+  const K = rvnStart(b, s, rnd), H = RVY_ESP, { w, d, wall, trim, F, E } = K, cols = rvyCols(K), low = shade(wall, 0.92), corner = b.flank.includes("street");
+  K.line = trim;
   fykMass(K, 0, w, 0, d, SB_G, H.cornice, wall, { levels: [H.first, H.second], fr: ".", sd: "." });
   const face = (G: SbFace, L: number, at: readonly number[], front: boolean) => {
     const ground = front ? rvyClear(K, at, 0.5) : at, shop = front && b.shop > 0, holes = [...(front ? [fykKeep(K, 0.02)] : []), ...ground.map((t) => ({ a: t - 0.62, z: t + 0.62, u: SB_G + 0.7, v: SB_G + 2.95, k: "" }))];

@@ -4,14 +4,14 @@
 import type { Building } from "./streetbuild.ts";
 import type { FykKit, FykLine } from "./streetferry.ts";
 import { shade } from "./colour.ts";
-import { SB_SASH } from "./streetblocks.ts";
+import { SB_G, SB_SASH, sbFlat } from "./streetblocks.ts";
 import { fykBox, fykFine, fykPipe, fykQuad, fykRoof, fykStart, fykTop } from "./streetferry.ts";
 
 // The colours a type is built and painted in: its walls, its stone or painted trim, its doors and shopfronts, and its roof.
 export interface RvnInk { walls: number[]; trims: number[]; accents: number[]; roofs: number[] }
 // (Shopfronts are bottle green, oxblood, navy or black, because those paints hid the soot.)
 export const RVN_SHOPS = [0x1f4a34, 0x5c1a1e, 0x1c2f55, 0x1f2023], RVN_SLATES = [0x4b515a, 0x434a53, 0x555b62], RVN_TILES = [0x7a4a3a, 0x6b4438];
-const RVN_DOORS = [...RVN_SHOPS, 0x4a2c20], RVN_LEAD = 0x7f888c, RVN_BOARDS = [0x4a2c20, 0x5e4030, 0x6e5240, 0x1f4a34];   // (the plank doors of the timber houses)
+const RVN_FLAGS = 0x93938d, RVN_DOORS = [...RVN_SHOPS, 0x4a2c20], RVN_LEAD = 0x7f888c, RVN_BOARDS = [0x4a2c20, 0x5e4030, 0x6e5240, 0x1f4a34];   // (the plank doors of the timber houses)
 const rvnInks = (walls: number[], trims: number[], roofs = RVN_SLATES, accents = RVN_DOORS): RvnInk => ({ walls, trims, accents, roofs });
 const RVN_PLASTER = [0xe8dcc0, 0xdfd0ae, 0xeee4cc], RVN_OAK = [0x3a2a20, 0x2f241d, 0x46342a], RVN_PLUM = [0x7e4a50, 0x744448, 0x885453, 0x6c4045], RVN_PALE = [0xcfc6b0, 0xc8bea6],
   RVN_STUCCO = [0xece2cc, 0xe4d8bc, 0xcfc3a8, 0xbdb299], RVN_YELLOW = [0xb89c66, 0xac905c, 0xbfa572], RVN_RED = [0x9c4030, 0x8f382c, 0xa64a36], RVN_SOOT = [0x5f4c40, 0x6b4a3e, 0x55483f];
@@ -57,4 +57,7 @@ export function rvnStack(K: FykKit, p: number, n: number, y: number, o: { pots?:
 }
 export const rvnOld = (b: Building) => b.year < 1851;   // (built under the window tax, so it may have a window bricked up)
 // The kit's start for a Ravensgate building. Its plain windows are the Victorian sash, which only gaslight lights after dark.
-export function rvnStart(...a: Parameters<typeof fykStart>): FykKit { const K = fykStart(...a); K.win = SB_SASH; return K; }
+// A front that stands a step back from the pavement (up to 0.9 m) has the pavement's stone up to its wall, where a hill town's lot would show grass.
+export function rvnStart(...a: Parameters<typeof fykStart>): FykKit {
+  const K = fykStart(...a), n = K.b.n0; K.win = SB_SASH; if (n > 0.03 && n < 0.9) sbFlat(K.F, 0, K.w, 0, n, SB_G + 0.015, RVN_FLAGS); return K;
+}
