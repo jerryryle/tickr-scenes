@@ -33,6 +33,8 @@
 #                              write a catalogue city's lotted blocks' contents afresh from the rules
 #                              into its contents file (tools/relot.ts); with SITES=1, only the blocks
 #                              whose listed site the rules no longer place; then clearstops and tractorturns
+#   make storybrooklots        name the building on each of Storybrook's lots from its history, into its
+#                              contents file (tools/storybrooklots.ts); then clearstops and tractorturns
 #   make redoor ARGS="<city id> ..." [DRY=1]
 #                              redraw the blocks whose kerb facility lacks a front door, under other
 #                              seeds, until each has one (tools/redoor.ts); then clearstops and tractorturns
@@ -125,7 +127,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets storybrooklots redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -280,6 +282,11 @@ streets: | prebuild $(DEPS)
 	@test -n "$(ARGS)" || { echo "usage: make streets ARGS='<city id> ...'" >&2; exit 2; }
 	@$(call node-program,tools/streets.ts,build/streets)
 	@printf '%s\n' $(ARGS) | xargs -P $(TEST_JOBS) -I{} node build/streets/streets.mjs {}
+
+# The building on each of Storybrook's lots, named from the town's history (tools/storybrooklots.ts).
+storybrooklots: | prebuild $(DEPS)
+	@$(call node-program,tools/storybrooklots.ts,build/storybrooklots)
+	@node build/storybrooklots/storybrooklots.mjs
 
 # A new city of another style drafted on a catalogue city's street plan (tools/restyle.ts).
 restyle: | prebuild $(DEPS)
