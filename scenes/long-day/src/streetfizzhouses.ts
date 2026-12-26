@@ -146,10 +146,10 @@ const fzhScarf = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   const X = m * w / 2, Y = Math.min(6.2, top - 0.6), z = cz - R * 0.6, h = 0.72, P = fzhLine([[-m * R * wide * 0.8, Y + 0.4, cz - R * 0.3], [-X, Y - 0.8, z], [-X - m * 1.2, Y - 0.6, z], [-X - m * 1.75, Y - 1.2, z], [-X - m * 1.7, Y - 2.1, z]], 5);
   const edge = (i: number, e: number): WhP3 => { const a = P[Math.max(0, i - 1)], c = P[Math.min(5, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [P[i][0] - (c[1] - a[1]) / l * h * e, P[i][1] + (c[0] - a[0]) / l * h * e, P[i][2]]; };
   for (let i = 0; i < 5; i++) for (const f of [-1, 1] as const) { s.tri(...edge(i, -1), ...edge(i, 1), ...edge(i + 1, 1), stripe(i), [0, 0, f]); s.tri(...edge(i, -1), ...edge(i + 1, 1), ...edge(i + 1, -1), stripe(i), [0, 0, f]); }
-  const f = s.mark(), [x0, y1] = edge(5, -1), x1 = edge(5, 1)[0];
+  const f = s.mark(), [x0, fy0] = edge(5, -1), [x1, fy1] = edge(5, 1);   // (The fringe hangs from the end's own slanted edge.)
   for (let i = 0; i < 4; i++) for (const q of [-1, 1] as const) {
-    const a = fzhMix(x0, x1, (i + 0.08) / 4), c = fzhMix(x0, x1, (i + 0.78) / 4), y = y1 - 0.5;
-    s.tri(a, y1, z, c, y1, z, c, y, z, L.roof, [0, 0, q]); s.tri(a, y1, z, c, y, z, a, y, z, L.roof, [0, 0, q]);
+    const u = (i + 0.08) / 4, v = (i + 0.78) / 4, a = fzhMix(x0, x1, u), c = fzhMix(x0, x1, v), ya = fzhMix(fy0, fy1, u), yc = fzhMix(fy0, fy1, v), y = Math.min(fy0, fy1) - 0.5;
+    s.tri(a, ya, z, c, yc, z, c, y, z, L.roof, [0, 0, q]); s.tri(a, ya, z, c, y, z, a, y, z, L.roof, [0, 0, q]);
   }
   s.fineFrom(f);
   fizDoor(L, cz - R * 0.7);

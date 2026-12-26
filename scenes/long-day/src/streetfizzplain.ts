@@ -22,8 +22,8 @@ const fpTower = (kind: "pods" | "books") => (b: Building, _g: Batch, s: Batch, r
 };
 // (whimsyHouse's first number picks a squat pod or a crooked house with a bell roof, so each is a type of its own.)
 const fpHouse = (first: number) => (b: Building, _g: Batch, s: Batch, rnd: Rand) => {
-  const { r, R, x, z } = fpRound(b); let n = 0;   // (Either stands with its front wall on the lot's front line.)
-  whimsyHouse(s, x, first < 0.6 ? z : r.z0 + 0.85 * R, R, CURB_H, fpLook(b, FACADE.WHIMSY, FACADE.WHIMSY_DOOR), () => (n++ ? rnd() : first));
+  const { r, R, x, z } = fpRound(b); let n = 0;   // (Either stands with its front wall on the lot's front line. A pod's rim and roof have its wall's colour, so that they are no brim under its dome.)
+  whimsyHouse(s, x, first < 0.6 ? z : r.z0 + 0.85 * R, R, CURB_H, { ...fpLook(b, FACADE.WHIMSY, FACADE.WHIMSY_DOOR), ...(first < 0.6 ? { roofs: [b.wall], trims: [b.wall] } : {}) }, () => (n++ ? rnd() : first));
 };
 // A house that is one bent teardrop, plain but for one stripe round its waist.
 const fpTear = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {

@@ -46,7 +46,8 @@ export function fizDoor(L: FizLot, depth: number, wall = L.c2, y1 = 2.3, hood = 
   }
   s.tri(...at(0, 1, 0.05), ...at(N - 1, 1, 0.05), ...at(N, 1, 0.05), wall, W);
   const m = s.mark();
-  whimsyKerbDoor(s, x, FIZ_DOOR.back, 0, half, h, L.pop, L.c1 === wall ? L.c2 : L.c1, false);
+  // (It is a little smaller than the crew's door, which is drawn round it at a stop, so that their frames share no plane.)
+  whimsyKerbDoor(s, x, FIZ_DOOR.back, 0, half - 0.03, h - 0.03, L.pop, L.c1 === wall ? L.c2 : L.c1, false);
   for (let i = 0; i < N; i++) {
     const a = Math.PI * (i + 0.5) / N, inn: WhP3 = [-Math.cos(a), -Math.sin(a), 0], A = at(i, 1.22, z0), E = at(i, 1.02, z0), F = at(i + 1, 1.02, z0), G = at(i + 1, 1.02, 0.05);
     s.tri(...A, ...at(i + 1, 1.22, z0), ...F, hood, W); s.tri(...A, ...F, ...E, hood, W);

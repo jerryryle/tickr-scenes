@@ -251,8 +251,8 @@ function fztArchheap(b: Building, _g: Batch, s: Batch) {
 
 // ---- perchflats: round flats on poles ---------------------------------------------------------
 const FZT_FLAT: FztProfile = [[0, 0], [0.98, 0.3], [0.86, 1]];
-// The flats' two tops: a round one, and one that runs up to a point.
-const FZT_LIDS: readonly FztProfile[] = [[[0.86, 0], [0.72, 0.6], [0, 1]], [[0.86, 0], [0.4, 0.5], [0, 1]]];
+// The flats' tops are all round.
+const FZT_LID: FztProfile = [[0.86, 0], [0.72, 0.6], [0, 1]];
 function fztLadder(s: Batch, a: WhP3, b: WhP3, c: number) {
   const n = Math.max(3, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.9)), w = 0.4, at = (t: number, e: number): WhP3 => [fztMix(a[0], b[0], t), fztMix(a[1], b[1], t), fztMix(a[2], b[2], t) + e];
   for (const e of [-w, w]) whTube(s, [at(0, e), at(1, e)], () => 0.09, () => c, 3);
@@ -270,7 +270,7 @@ function fztPerchflats(b: Building, _g: Batch, s: Batch) {
       const a = i / n * Math.PI * 2 + 0.4, fx = Math.cos(a) * 0.9, fz = zc + Math.sin(a) * 0.9;
       whTube(s, whCurve(2, (t): WhP3 => [fztMix(fx, f.x, Math.pow(t, 1.5)), fztMix(2.6, f.y + 0.1, t), fztMix(fz, f.z, t)]), () => 0.2, () => FZT_WOOD, 3);
       s.lathe("fztflat", FZT_FLAT, f.x, f.y, f.z, f.r, hf, i % 2 ? L.c1 : L.c2, 8);
-      s.lathe("fztlid" + i % 2, FZT_LIDS[i % 2], f.x, f.y + hf, f.z, f.r, i % 2 ? 1.7 : 1.25, L.roof, 8);
+      s.lathe("fztlid", FZT_LID, f.x, f.y + hf, f.z, f.r, 1.25, L.roof, 8);
       fizWinOn(s, f.x, f.y + hf * 0.52, f.z, f.r * 0.95, 0, 0.7, WH.cream);
     });
     const k = s.mark();

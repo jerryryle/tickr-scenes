@@ -44,12 +44,12 @@ great-great-granddaughter is at the front of it, and she says that it cannot be 
 
 | Period | What it left | Buildings that stand |
 |---|---|---|
-| 1801 to 1829 | It left houses made of whatever was on the cart. | 47 |
-| 1830 to 1866 | It left stacked, tied and buttoned houses. | 266 |
-| 1867 to 1899 | It left towers in quarrelling stripes, and the ones that made up. | 515 |
-| 1900 to 1926 | It left teardrop houses, scarves, the knitting works and a very few hats. | 869 |
-| 1927 to 1958 | It left everything that was dreamed. | 1535 |
-| 1959 on | It left ramps, arches, pulleys and platforms on poles. | 967 |
+| 1801 to 1829 | It left houses made of whatever was on the cart. | 42 |
+| 1830 to 1866 | It left stacked, tied and buttoned houses. | 270 |
+| 1867 to 1899 | It left towers in quarrelling stripes, and the ones that made up. | 525 |
+| 1900 to 1926 | It left teardrop houses, scarves, the knitting works and a very few hats. | 861 |
+| 1927 to 1958 | It left everything that was dreamed. | 1531 |
+| 1959 on | It left ramps, arches, pulleys and platforms on poles. | 965 |
 
 ## Why Fizzlebury is zoned as it is
 

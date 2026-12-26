@@ -72,20 +72,21 @@ function ftMeet(a: [number, number][], b: [number, number][]): boolean {
   F.blocks.forEach((L, bi) => {
     const B = G.blockAt(L.at[0], L.at[1])!, rows = C.blocks[bi] ?? [];
     if (!B || !B.inCity || B.water || B.id === plan.worksBlock) return;
-    const district = L.district, stay: unknown[][] = [], fronts = new Map<string, FtLot[]>();
+    const meadow = L.facility === "whKiteMeadow" && Math.hypot(B.cx - FT_MEADOW[0], B.cz - FT_MEADOW[1]) < 40, district = L.district, stay: unknown[][] = [], fronts = new Map<string, FtLot[]>();
     const put = (l: FtLot) => { const k = `${l.side}/${l.at.join()}`; if (!fronts.has(k)) fronts.set(k, []); fronts.get(k)!.push(l); };
     for (const row of rows) {
       const r = recipeOf(row) as any;
       if (r.k === "whimsyLot" && !r.clock) put({ at: r.at, side: r.side, x0: r.rect[0], x1: r.rect[2], z1: r.rect[3] });
       else if (r.k === "lotBuilding" && r.use === "works" && r.side >= 0) put({ at: r.at, side: r.side, x0: r.rect[0], x1: r.rect[2], z1: r.rect[3] });
       else if (r.k === "bldg") {
+        if (meadow) continue;   // (the first cart, which is put there again below)
         // (One of its own: its frame shifted back to the lots', and the side it fronts found from where it stands.)
         const [ox, oz] = ftWorld(r.at, 9, 18), at: FtFrame = [ox, oz, r.at[2]], [x, z] = ftWorld(at, (r.a0 + r.a1) / 2, 0);
         const near = B.sides.map((f, i) => { let d = 1e9; for (let a = 0; a <= G.faceLen(f); a += 1) { const p = G.facePt(f, a, 0), [qx, qz] = [p.x, p.z]; d = Math.min(d, Math.hypot(qx - x, qz - z)); } return [d, i]; }).sort((p, q) => p[0] - q[0])[0][1];
         put({ at, side: near, x0: r.a0, x1: r.a1, z1: r.n0 + r.d });
       } else if (r.k !== "flummox" && r.k !== "doorSpot" && r.k !== "whimsyTower") stay.push(row as unknown[]);
     }
-    if (!fronts.size && L.facility !== "whKiteMeadow") return;
+    if (!fronts.size && !meadow) return;
     const made: { b: Building; at: FtFrame; side: number }[] = [], boxes: [number, number][][] = [];
     const zoneOf = (): FtZone => district === "downtown" ? "downtown" : district === "commercial" ? "shops" : district === "industrial" ? "works" : hash2(B.kx, B.kz, 0xf122, 3) < 0.2 ? "flats" : "houses";
     const zone = zoneOf();
@@ -141,7 +142,7 @@ function ftMeet(a: [number, number][], b: [number, number][]): boolean {
     }
 
     // The front of the Queue: Barnaby Fizzle's place, at the meadow's edge.
-    if (L.facility === "whKiteMeadow" && Math.hypot(B.cx - FT_MEADOW[0], B.cz - FT_MEADOW[1]) < 20 && !made.length) {
+    if (meadow) {
       const f = B.sides[0], p = G.facePt(f, 0, 0), a0 = 5;
       const at: FtFrame = [ftCm(p.x), ftCm(p.z), Math.round(p.h * 1e6) / 1e6];
       const b: Building = { side: 0, a0, a1: a0 + 8.4, n0: 0.9, d: 7, type: "carthouse", year: 1801, floors: 1, model: 20, mat: BUILDING_TYPES.carthouse.mats[0], ...fizzInk("carthouse", (k) => hash2(k, 1, 0xf122, 9)), door: a0 + 4.2, flank: ["gap", "gap"], shop: 0, done: [] };
