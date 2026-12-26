@@ -349,9 +349,9 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 2. **The slipway.** The history begins with boats drawn up on a beach, and the quarter shows its houses and shops alone. A
    slip with a pilot boat on it would need a recipe of its own.
 
-## The five special cities
+## The special cities
 
-Ravensgate, Futura, Inkwell, Storybrook and Fizzlebury have histories, and their streets do not follow them yet. Each page's table of
+Ravensgate, Inkwell, Storybrook and Fizzlebury have histories, and their streets do not follow them yet. Each page's table of
 buildings is the list of types to draw. A map change below can be turned down without losing the rest of that city's history.
 
 ### Ravensgate
@@ -361,14 +361,6 @@ buildings is the list of types to draw. A map change below can be turned down wi
 2. **Map: the Shambles' lanes.** The quarter is one block of about 110 by 300 m, east of the street Shambles. Narrow lanes would cut it
    into small ones, with the market cross in the middle.
 3. **Map: a station.** An iron train shed would take one wharf block on Moor Lane.
-
-### Futura
-
-1. **The buildings.** The white slabs, saucer towers, pylons, pedestal and butterfly houses and vaulted works of today stay as the types
-   of 1955 to 1975. The other periods are new.
-2. **The Colour Wheel.** Trim colours are spread evenly over the town today. They would deepen with distance from the fairground.
-3. **Map: a larger Circle of Nations.** Its roundabout is about 60 m across. A circus as large as Inkwell's Union Circle would give its
-   pavilions room to stand round it.
 
 ### Inkwell
 

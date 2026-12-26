@@ -127,18 +127,18 @@ it. The second fair stays the largest share of the town, so that Futura still re
 | `masthouse` | 1947 to 1957 | It is a round aluminium house hung from one mast, with a vent turning on top. | One mast needs one pile. |
 | `trianglehome` | 1950 to 1970 | It is a dome of white triangles, some of them windows. | A dome is the lightest roof for its floor. |
 | `pedestalhouse` | 1958 to 1970 | Its four rounded wings stand on one stem. | It answers the Light Footing Rule with a single cluster. |
-| `butterflyhouse` | 1955 to 1968 | It is low and white under a roof that dips in the middle. | The dip collects rain for the lawn, which ash drains too fast. |
+| `fairbutterfly` | 1955 to 1968 | It is low and white under a roof that dips in the middle. | The dip collects rain for the lawn, which ash drains too fast. |
 | `ribbonslab` | 1958 to 1970 | It has white bands, blue glass and round ends, on a row of legs. | It was the second fair's office and hotel. |
 | `saucertower` | 1960 to 1972 | It is a round banded tower under a saucer. | It lifts its rooms above the Globe Rule's line. |
 | `pylonsign` | 1960 to 1966 | A saucer stands on a thin white stalk over a glass drum. | A pavilion had to be found in a crowd. |
-| `foldshop` | 1956 to 1968 | Its thin roof is folded like paper over a glass front. | A fold makes a thin sheet stiff. |
+| `foldroofshop` | 1956 to 1968 | Its thin roof is folded like paper over a glass front. | A fold makes a thin sheet stiff. |
 | `saucerdiner` | 1958 to 1968 | It is a flying saucer on three legs, with a ramp. | It could be bolted together in a week. |
 | `vaultworks` | 1958 to 1975 | It has rows of small white barrel roofs over ribbon windows. | Its shells are 8 cm thick and weigh little. |
 | `roomstack` | 1967 to 1979 | White box rooms are heaped with gaps, and each roof is the next one's terrace. | Rooms came by truck. |
 | `plugtower` | 1968 to 1979 | Pods with round windows hang on a bare shaft, and a few sockets are empty. | A room could be hooked on or taken away. |
 | `tentmarket` | 1967 to 1985 | White fabric peaks hang from tall masts. | It weighs less than the crowd inside it. |
 | `gardendome` | 1984 to 2019 | A clear dome covers a house and its trees. | It heats itself. |
-| `sailhouse` | 1984 to 2019 | A low white house carries one large tilted sail of dark glass. | It keeps the Free Power Promise. |
+| `sunsailhouse` | 1984 to 2019 | A low white house carries one large tilted sail of dark glass. | It keeps the Free Power Promise. |
 | `windtower` | 1996 to 2019 | It is a tall oval ring with wheels turning in its gap. | The gap also lets the globe be seen. |
 
 ## Futura's materials and colours

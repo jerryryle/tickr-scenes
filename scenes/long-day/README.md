@@ -642,7 +642,10 @@ The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 s
 Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
 shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
 
-1. `fair-buildings-town.ts` draws its buildings: low white banded slabs with rounded ends, round
+1. Its streets follow its history (`docs/histories/futura.md`). `src/streetfair.ts` is their drawing kit, and
+   `src/streetfairhouses.ts`, `src/streetfairshops.ts` and `src/streetfairtowers.ts` draw the types. `fair-wheel.ts`
+   picks the accents, which deepen with distance from the fairground. `fair-buildings-town.ts` draws the buildings of
+   its industry and its parks: low white banded slabs with rounded ends, round
    banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,
    glass-fronted shops under cantilevered roofs and works under rows of small white barrel vaults,
    in white, blue glass, gold and coral, most of them on lawns. Their walls are facade tiles, so the

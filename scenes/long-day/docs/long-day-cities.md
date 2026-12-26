@@ -2358,7 +2358,8 @@ goods move there.
 
 Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan, so it keeps
 that town's five roads (r19, r27, r49, r64 and r87), whose maps were then drafted again, and its
-streets were given names of the period by hand.
+streets were given names of the period by hand. Its Circle of Nations was widened to 90 m by hand, for the pavilions
+that stand round it (`docs/histories/futura.md`).
 
 ## Tractor-trailers' turns
 

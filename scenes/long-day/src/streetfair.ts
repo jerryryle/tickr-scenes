@@ -98,7 +98,7 @@ export function ftPane(K: FtKit, ax: number, az: number, bx: number, bz: number,
 // A window in the front wall at z, or in the back wall (`back`), in a frame of colour c.
 export function ftWindow(K: FtKit, x0: number, x1: number, y0: number, y1: number, z: number, c: number, i = 0, k: SbCrop = FT_PANE, back = false) {
   const [a, b, q] = back ? [x0, x1, 1] : [x1, x0, -1];
-  K.s.wall(a - q * 0.08 * (back ? 1 : -1) * -1, z + q * 0.015, b, z + q * 0.015, y0 - 0.08, y1 + 0.08, c, -1, 0, 0, 0, 0);
+  K.s.wall(a - q * 0.08, z + q * 0.015, b + q * 0.08, z + q * 0.015, y0 - 0.08, y1 + 0.08, c, -1, 0, 0, 0, 0);
   ftPane(K, a, z, b, z, y0, y1, k, 0.03, i);
 }
 // A round window r across on an upright face at (x, y, z) that looks along (nx, nz), in a ring of colour c.
