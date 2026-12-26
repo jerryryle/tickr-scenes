@@ -1253,7 +1253,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -2319,6 +2319,19 @@ works' dock is the town's only site. Its goods are `INK_CARGO` in `src/cargo.ts`
 Inkwell was drafted from scratch onto Tumbledown Tuft's five roads (r12, r35, r51, r69 and r83),
 whose maps were then drafted again; it is the a end of every one of them. Its look is described in
 the README, under "Source".
+
+Its houses, shops, works and offices come from its history (`docs/histories/inkwell.md`, and "Streets with a history").
+Three things set it apart from the other towns that follow one.
+
+1. **The seams.** Shaft Avenue, Diagonal Street and Shepherd Avenue each cross the whole town, side by side from the
+   north-west to the south-east. Fronts on them stand 2.2 m back behind a strip of paving, except in the Block Yard
+   (`seam` in `tools/inktown.ts`).
+2. **The Block Yard.** Its quarter lies along Diagonal Street in the north-west, and its walls are filled with ink and
+   drawn on in paper. After dark they turn pale.
+3. **Line for colour.** Every type is drawn in paper and ink by `src/city-sketch/ink-pen.ts`, `ink-yard.ts`, `ink-comic.ts`,
+   `ink-clear.ts` and `ink-guide.ts`, with what they share in `ink-kit.ts`. `tools/inkstreet.ts` renders rows of them.
+
+The town has 601 junctions, 1,051 streets and 451 blocks.
 
 ## The pop-up city's trades
 

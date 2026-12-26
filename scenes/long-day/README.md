@@ -503,8 +503,9 @@ Three things make the look (`src/sketch.ts`).
 
 The style's folder holds its parts.
 
-1. `sketch-buildings-town.ts` draws its houses, flats, shops, schools, works and downtown blocks,
-   its parks, yards and trees, with the pen they share (`skPen`).
+1. The `ink-*.ts` files draw its houses, flats, shops, schools, works and downtown blocks by the period they were
+   built in (`docs/histories/inkwell.md`). `sketch-buildings-town.ts` draws its parks, their pavilions, its yards and trees, and holds the pen
+   they all share (`skPen`).
 2. `sketch-street.ts` draws its street lines, lamps, signals, stop signs and street furniture, and
    `sketch-trades.ts` the emblems over its trades' doors.
 3. `sketch-landmark-printing-works.ts` is its landmark, the printing works on

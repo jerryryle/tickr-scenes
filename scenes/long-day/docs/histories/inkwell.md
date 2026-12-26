@@ -8,7 +8,7 @@ and all, has to be followed.
 **1789 to 1823, the three seams.** A shepherd marking sheep with a soft black stone led two prospectors to graphite in
 1789. It lay in three thin seams that ran side by side from the north-west to the south-east. Miners dug along them in
    open trenches and sold the lump graphite to gunfounders and artists. Their cabins stood beside the trenches, and a
-   shaft was sunk on the middle seam where it was thickest. Trees were few, and roofs were low.
+   shaft was sunk on the northern seam where it was thickest. Trees were few, and roofs were low.
 
 **1824 to 1860, the block cutters.** Shipping raw graphite paid little, and pencils and pictures paid more. The mine
 company brought engravers who cut pictures into blocks of boxwood. Two houses fell in 1823, because the builder and
@@ -45,19 +45,24 @@ and here and there a wall that has not been finished.
 
 ## Why Inkwell is zoned as it is
 
-1. **The diagonal streets** follow the three seams. Diagonal Street lies on the northern one and Bay Avenue on the
-   southern. Pennsylvania Avenue and Union Circle lie on the middle one, and the circle is the mouth of the old shaft.
+1. **The diagonal streets** follow the three seams. Shaft Avenue and Union Circle lie on the northern one, and the circle is
+   the mouth of the old shaft. Diagonal Street lies on the middle one, and Shepherd Avenue, named after the man who found
+   the graphite, on the southern. Each runs across the town without a break.
    All three run the same way because the seams did. Nobody could build on the filled trenches, which still settle,
    but a road can be levelled again.
 2. **Downtown** is in four places. Two are at the ends of seams, where graphite was weighed and sold: one along
-   Diagonal Street and one below Bay Avenue. The other two grew in the north-east and the south-west, round the halts
+   Diagonal Street and one below Shepherd Avenue. The other two grew in the north-east and the south-west, round the halts
    where paper came in and newspapers went out.
 3. **Industry** lies in a belt down the north and along the east. Paper, ink and pencils all needed the cedar, rags
    and coal that came in from that side.
 4. **Shops** surround each downtown.
 5. **Homes** fill the west, upwind of the ink works, whose lamp black settles on washing.
 6. **Parks** are mostly spoil heaps that have been grassed over. The largest, in the east, lies on the line of the
-   middle seam and was its heap.
+   northern seam and was its heap.
+
+The other streets are named after the town's trades and its paper. The oldest names are in the north, where the
+cutters worked: Graver St, Burin St, Boxwood St, Cutter Ave and Gouge Ave. The pen and pencil works named Nib St, Quill Row
+and Pencil Mill Ave, and the newspapers named Gazette Ave, Panel St and Gutter Lane.
 
 ## Inkwell's zoning and building laws
 
@@ -119,33 +124,39 @@ same, and even the houses of a terrace differ in small ways, because the engrave
 | 1946 to 1970 | 28% | 26% | 22% | 16% | 18% |
 | 1978 to 2023 | 16% | 22% | 20% | 18% | 24% |
 
-Each figure is the proposed share of older lots that the boom rebuilds. In the Block Yard it is one tenth of it.
+Each figure is the share of older lots that the boom rebuilt. In the Block Yard it is one tenth of it. A house built
+after 1931 nearly always took two old lots, because the Margin Rule wants blank ground on both sides.
+
+The generator in `tools/streethistory.ts` builds the streets from these figures, and the town's rules are in
+`tools/inktown.ts`. A works keeps its three storeys on both sides of the street, because its light comes in through its
+roof.
 
 ## Inkwell's buildings
 
-A date shows in the line here, because the town has no colour. The table gives each type's manner of drawing.
+A date shows in the line here, because the town has no colour. The table gives each type's manner of drawing
+and how many of the town's 4,268 buildings stand today.
 
-| Type | Years | What it looks like | Why it is there |
-|---|---|---|---|
-| `minercabin` | 1789 to 1840 | It is one storey of thick, broken strokes under a sagging roof. | It was never drawn first. |
-| `blockhouse` | 1824 to 1860 | It is solid black with white window bars and a white edge to its roof. | Block cutters drew white on black. |
-| `blockshop` | 1824 to 1860 | It is black, with its sign cut out in white letters. | It sold prints to travellers. |
-| `penterrace` | 1861 to 1892 | It has a stoop, a heavy cornice, bricks and crossed hatching. | The steel nib made fine detail cheap. |
-| `gablecottage` | 1861 to 1910 | It has a porch, a round window in its gable and a picket fence. | Pen makers and foremen lived in it. |
-| `arcadeshop` | 1861 to 1905 | Rows of small arches and columns are drawn in fine lines. | Shopkeepers paid the engravers by the hour. |
-| `penworks` | 1861 to 1930 | It is a long shed with a saw-toothed glass roof and a ringed chimney. | It needed light from the north. |
-| `attichouse` | 1866 to 1930 | Its top floor is one great sloping window. | An artist worked in it under the North Light Rule. |
-| `curlhotel` | 1893 to 1929 | Its balconies and roof curl in long lines that swell and thin. | Comic artists drew it with a brush. |
-| `gazetteblock` | 1893 to 1929 | It bulges at the corner under a giant name board and a water tower. | Newspapers competed in the size of their names. |
-| `panelflats` | 1900 to 1930 | Its front is divided into framed boxes, and each frame has windows of its own shape. | The artist laid it out as a comic page. |
-| `slumberstudio` | 1905 to 1929 | Its stair climbs outside and its top is wider than its foot. | The Fair Copy Rule made the builder follow a dream. |
-| `clearhouse` | 1931 to 1974 | It is one even outline with a flat roof, a long window and no hatching. | Small print left no room for shading. |
-| `clearflats` | 1946 to 1974 | It is a white block with plain balconies and one black shadow. | It is the same style at a larger size. |
-| `outlineshop` | 1931 to 1974 | It has a plain canopy and one large pane. | Its sign is the only thing drawn thick. |
-| `sheetschool` | 1950 to 1974 | It is low and wide with a zigzag roof. | The Margin Rule gave it a wide plot. |
-| `guidelineloft` | 1978 to 2023 | Its frame runs on past its corners into thin beams and wires. | The Guide Line Order asked for them. |
-| `unfinishedblock` | 1985 to 2023 | One corner is an open frame with stairs showing. | The drawing stopped there. |
-| `cutawayhouse` | 1990 to 2023 | One whole side is glass and shows the rooms. | Studios draw houses with a wall removed. |
+| Type | Years | Standing | What it looks like | Why it is there |
+|---|---|---|---|---|
+| `seamcabin` | 1789 to 1840 | 14 | It is one storey of thick, broken strokes under a sagging roof. | It was never drawn first. |
+| `blockhouse` | 1824 to 1860 | 25 | It is solid black with white window bars and a white edge to its roof. | Block cutters drew white on black. |
+| `blockshop` | 1824 to 1860 | 71 | It is black, with its sign cut out in white letters. | It sold prints to travellers. |
+| `penterrace` | 1861 to 1892 | 766 | It has a stoop, a heavy cornice, bricks and crossed hatching. | The steel nib made fine detail cheap. |
+| `gablecottage` | 1861 to 1910 | 217 | It has a porch, a round window in its gable and a picket fence. | Pen makers and foremen lived in it. |
+| `nibarcade` | 1861 to 1905 | 600 | Rows of small arches and columns are drawn in fine lines. | Shopkeepers paid the engravers by the hour. |
+| `penworks` | 1861 to 1930 | 425 | It is a long shed with a saw-toothed glass roof and a ringed chimney. | It needed light from the north. |
+| `attichouse` | 1866 to 1930 | 409 | Its top floor is one great sloping window. | An artist worked in it under the North Light Rule. |
+| `curlhotel` | 1893 to 1929 | 19 | Its balconies and roof curl in long lines that swell and thin. | Comic artists drew it with a brush. |
+| `gazetteblock` | 1893 to 1929 | 19 | It bulges at the corner under a giant name board and a water tower. | Newspapers competed in the size of their names. |
+| `pageflats` | 1900 to 1930 | 97 | Its front is divided into framed boxes, and each frame has windows of its own shape. | The artist laid it out as a comic page. |
+| `slumberstudio` | 1905 to 1929 | 189 | Its stair climbs outside and its top is wider than its foot. | The Fair Copy Rule made the builder follow a dream. |
+| `clearhouse` | 1931 to 1974 | 205 | It is one even outline with a flat roof, a long window and no hatching. | Small print left no room for shading. |
+| `clearflats` | 1946 to 1974 | 176 | It is a white block with plain balconies and one black shadow. | It is the same style at a larger size. |
+| `outlineshop` | 1931 to 1974 | 277 | It has a plain canopy and one large pane. | Its sign is the only thing drawn thick. |
+| `sheetschool` | 1950 to 1974 | 4 | It is low and wide with a zigzag roof. | The Margin Rule gave it a wide plot. |
+| `guidelineloft` | 1978 to 2023 | 523 | Its frame runs on past its corners into thin beams and wires. | The Guide Line Order asked for them. |
+| `unfinishedblock` | 1985 to 2023 | 38 | One corner is an open frame with stairs showing. | The drawing stopped there. |
+| `cutawayhouse` | 1990 to 2023 | 194 | One whole side is glass and shows the rooms. | Studios draw houses with a wall removed. |
 
 ## Inkwell's materials and lines
 
