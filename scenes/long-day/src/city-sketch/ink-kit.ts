@@ -1,7 +1,7 @@
 // What the drawers of Inkwell's street buildings share (docs/histories/inkwell.md, "Inkwell's buildings"): the
 // frame a building is drawn in, the white line of the block cutters, lines that swell and thin, and block letters.
 //
-// A building is drawn in a frame of its own: x runs along its front from 0 to `w`, z runs in from the front wall
+// A building is drawn in a frame of its own: x runs along its front from 0 to `w` (from right to left, seen from the street), z runs in from the front wall
 // (the street is at z < 0) to `d`, and `y0` is the pavement. inkOn turns and moves what it drew onto its lot.
 import type { Batch } from "../geom.ts";
 import type { Rand } from "../rng.ts";
@@ -11,15 +11,19 @@ import { DC } from "../decor.ts";
 import { frameRot } from "../citykit.ts";
 import { FRONT_NODE, frontPt } from "../shapes.ts";
 import { CURB_H } from "../grid.ts";
+import { entryOf, SE_RISER, SE_TREAD } from "../streetdoors.ts";
+import type { Entry } from "../streetdoors.ts";
 import { skPen } from "./sketch-buildings-town.ts";
 import type { SkPen } from "./sketch-buildings-town.ts";
-import { SK_PAPER } from "./sketch-style.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 
 export interface InkLot {
   w: number; d: number; y0: number; floors: number; year: number;
   door: number;                  // where its door's middle is along the front
   open: [boolean, boolean];      // whether its side at x = 0 and at x = w stands clear of a neighbour's
   street: [boolean, boolean];    // whether that side faces a street
+  entry: Entry | null;           // its entrance's measures, its planes `n` and `out` from the front wall; null is a flush door 1.1 m by 2.2 m
+  seam: number;                  // on a filled trench, how wide the strip of paving is that its front stands behind; else 0
   h: (salt: number) => number;   // a draw from its design (Building.model), the same for a salt each time
 }
 type InkDrawer = (p: SkPen, b: InkLot, rnd: Rand) => void;
@@ -28,9 +32,25 @@ export function inkOn(draw: InkDrawer): BuildingDrawer {
   return (b: Building, _g: Batch, s: Batch, rnd: Rand) => {
     const k = DC.ink ?? new InkBatch(), turn = FRONT_NODE[b.side][2] * Math.PI / 2, [ox, oz] = frontPt(b.side, b.a0, b.n0), m = s.mark(), i = k.mark();
     const h = (salt: number) => { const t = Math.sin((b.model + 1) * 12.9898 + salt * 78.233) * 43758.5453; return t - Math.floor(t); };
-    draw(skPen(s, k, frameRot() + turn, CURB_H), { w: b.a1 - b.a0, d: b.d, y0: CURB_H, floors: b.floors, year: b.year, door: b.door - b.a0, open: [b.flank[0] !== "party", b.flank[1] !== "party"], street: [b.flank[0] === "street", b.flank[1] === "street"], h }, rnd);
+    const E = entryOf(b), seam = b.done.includes("seam") ? b.n0 : 0, p = skPen(s, k, frameRot() + turn, CURB_H), w = b.a1 - b.a0;
+    if (seam) for (let i = 1, n = Math.round(w / 1.2); i < n; i++) p.k.seg(w * i / n, CURB_H + 0.02, -0.05, w * i / n, CURB_H + 0.02, -seam + 0.1);
+    if (seam) p.k.seg(0, CURB_H + 0.02, -seam + 0.05, w, CURB_H + 0.02, -seam + 0.05);
+    draw(p, { w, d: b.d, y0: CURB_H, floors: b.floors, year: b.year, door: b.door - b.a0, open: [b.flank[0] !== "party", b.flank[1] !== "party"], street: [b.flank[0] === "street", b.flank[1] === "street"], entry: E && { ...E, n: E.n - b.n0 }, seam, h }, rnd);
     const f = { ox, oz, rot: turn }; s.transformFrom(m, f); k.transformFrom(i, f);
   };
+}
+
+// The front door and the steps up to it, in the plane of the front wall: a panel of ink, or (`plain`) an outline with a
+// panel line in it. A type whose `entries` (streetbuild.ts) give it a stoop gets its steps drawn here too, on the crews' way.
+export function inkDoor(p: SkPen, b: InkLot, plain = false) {
+  const E = b.entry, half = E?.half ?? 0.55, h = E?.h ?? 2.2, y = E?.sill ?? b.y0, x = b.door, z = -0.02, L = E?.lane ?? half;
+  if (plain) { p.k.poly([[x - half, y, z], [x - half, y + h, z], [x + half, y + h, z], [x + half, y, z]]); p.k.seg(x + half * 0.6, y + 1, z, x + half * 0.6, y + 1.2, z); }
+  else { p.s.box(x, y + h / 2, z, half * 2, h, 0.02, SK_INK); p.k.seg(x - half - 0.12, y + h + 0.1, z - 0.03, x + half + 0.12, y + h + 0.1, z - 0.03, 0.05); }
+  for (let i = 0; i < (E?.steps ?? 0); i++) {   // (each a block from the wall out)
+    const top = y - i * SE_RISER, out = E!.way!.land + i * SE_TREAD;
+    p.s.box(x, (b.y0 + top) / 2, -out / 2, 2 * L, top - b.y0, out, SK_PAPER);
+    p.k.box(x - L, b.y0, -out, x + L, top, 0, 0.03);
+  }
 }
 
 // A flat strip from A to B in the plane whose outward normal is n, `w` wide at its middle. `taper` thins both

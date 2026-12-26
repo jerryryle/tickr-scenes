@@ -14,6 +14,7 @@ import { SK_PAPER } from "../src/city-sketch/sketch-style.ts";
 import { skLot, skPen } from "../src/city-sketch/sketch-buildings-town.ts";
 import { BUILDING_TYPES } from "../src/streetbuild.ts";
 import type { Building } from "../src/streetbuild.ts";
+import { entryOf } from "../src/streetdoors.ts";
 import { DC } from "../src/decor.ts";
 import { CURB_H } from "../src/grid.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
@@ -38,6 +39,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       const w = Math.round(at(T.width, 0.2 + 0.6 * h(1)) * 100) / 100, gap = T.width[0] >= 9 ? 0.8 : 0;
       const b: Building = { side: 0, a0: a + gap, a1: a + gap + w, n0: 0.4, d: at(T.depth, h(2)), type, year: Math.round(at(T.years, h(3))), floors: Math.round(at(T.floors, h(4))), model: Math.floor(h(5) * 1000), mat: T.mats[0], wall: 0, trim: 0, accent: 0, roof: 0,
         door: a + gap + Math.max(1.4, Math.min(w - 1.4, w * (h(6) < 0.4 ? 0.5 : h(6) < 0.7 ? 0.2 : 0.8))), flank: [i && !gap ? "party" : "gap", i < all.length - 1 && !gap ? "party" : "gap"], shop: T.shop ? 1 : 0, done: [] };
+      if (T.entries) { const E = T.entries[Math.floor(h(8) * T.entries.length)].e, out = entryOf({ ...b, entry: E })!.out; b.entry = E; b.n0 = Math.max(b.n0, out + 0.06); }
       T.draw(b, new Batch(), s, mulberry32(Math.floor(h(7) * 1e9)));
       const v = s.view(); for (let q = m; q < s.mark(); q++) high = Math.max(high, v.pos[q * 3 + 1]);
       sys.log(`${type} m${b.model} ${w.toFixed(1)} m, ${b.floors} floors: ${(s.mark() - m) / 3} triangles, ${(k.mark() - j) / 2} lines`);
