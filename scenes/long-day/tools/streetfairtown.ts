@@ -2,6 +2,7 @@
 import type { CBlock } from "../src/citygraph.ts";
 import type { Building } from "../src/streetbuild.ts";
 import type { Town } from "./streettowns.ts";
+import { sbModel } from "../src/streetblocks.ts";
 import { fairAccent, fairOut } from "../src/city-fair/fair-wheel.ts";
 import { lerpColor, shade } from "../src/colour.ts";
 
@@ -37,7 +38,7 @@ export const FUTURA_TOWN: Town = {
     backstreet: { vaultworks: 14, foldroofshop: 3, tentmarket: 4, sunsailhouse: 5, streamlineshop: 2 },
     downtown: { ribbonslab: 9, saucertower: 20, pylonsign: 7, plugtower: 16, roomstack: 4, windtower: 10 },
   },
-  empty: { houses: ["yard", 0.06], flats: ["yard", 0.05], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.03] },
+  empty: { houses: ["open", 0.06], flats: ["open", 0.05], shops: ["open", 0.03], backstreet: ["open", 0.05], downtown: ["open", 0.03] },
   quarter: {
     at: fnCircle, part: { shops: 1, houses: 1 }, first: 1935, spare: 0.1, plots: [12, 18], high: () => 3,
     mix: { nationhall: 16, streamlineshop: 5, foldroofshop: 2, sunsailhouse: 1 }, homes: { nationhall: 16, streamlineshop: 1.4, fairbutterfly: 1.5, sunsailhouse: 1 },
@@ -64,10 +65,13 @@ export const FUTURA_TOWN: Town = {
   finish: (B, built) => fnFinish(B, built),
 };
 // The Colour Wheel on a block's buildings, whose walls also darken a little on the way out, and the flags of the Circle's households.
+// Its pavilions take their eight designs in turn, so none stands beside its like.
+let fnHalls = 0;
 function fnFinish(B: CBlock, built: Building[]) {
+  for (const b of built) if (b.type === "nationhall") { const want = fnHalls++ % 8; for (let k = 0; k < 200 && sbModel(b).Mi(0, 8) !== want; k++) b.model = (b.model + 1) % 1000; }
   if (fnCircle(B.cx, B.cz)) { for (const b of built) if (b.floors) b.done = [...b.done, "flag"]; return; }
   const hue = fairAccent(B.cx, B.cz), out = fairOut(B.cx, B.cz);
   for (const b of built) if (b.floors) {
-    b.accent = shade(hue, [1, 0.94, 1.05][b.model % 3]); b.wall = lerpColor(b.wall, shade(hue, 0.9), 0.16 * out * out); b.trim = lerpColor(b.trim, hue, 0.3 * out);
+    b.accent = shade(hue, [1, 0.94, 1.05][b.model % 3]); b.wall = lerpColor(b.wall, shade(hue, 0.9), 0.09 * out * out); b.trim = lerpColor(b.trim, hue, 0.3 * out);
   }
 }
