@@ -106,15 +106,6 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   // is read from a smaller mip level, whose texels cover up to twice the pixel's share of the tile.
   float INSET = clamp(max(length(du), length(dv)), 0.5 / TILE, 0.25);
   vec4 msk = vec4(0.0), fac = vec4(1.0);
-  // The room behind this window, whose number sets its light after dark, its blind or curtains, and the
-  // sky in its glass: one to each window of a tile that has a number of them (FACADE_PANES), else one to a bay
-  // and floor (offices and lobbies: two to a bay). veil is how much of this pixel's glass is covered.
-  float work = step(abs(kind - 0.0), 0.5) + step(abs(kind - 10.0), 0.5) + step(abs(kind - 15.0), 0.5) + step(abs(kind - 14.0), 0.5) + step(abs(kind - 9.0), 0.5);
-  vec4 pn = vPane;   // (the tile's row of PANES, which the vertex shader reads)
-  float across = pn.x > 0.5 ? pn.x : 1.0 + work, veil = 0.0;
-  vec2 cid = floor(vAux.xy * vec2(across, 1.0)) + vec2(tileId * 7.13, tileId * 3.7);
-  float r1 = fract(sin(dot(cid, vec2(12.9898, 78.233))) * 43758.5453);
-  float r2 = fract(sin(dot(cid, vec2(39.3468, 11.1351))) * 24634.6345);
   if (mural + panel > 0.5) {
     vec2 uv = vAux.xy;
     if (panel > 0.5) {
@@ -134,12 +125,72 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       col += textureGrad(uFacade, sp, gx, gy) / NT;
     }
     fac = vec4(sRGBTransferEOTF(col).rgb, msk.r);
-    // By day each room's glass has its own depth, and one in three has the sky across it in a slanting band.
-    // A blind hangs from the top of its window part of the way down, or curtains stand at its sides. (Edges
-    // are as soft as a pixel is wide, so they do not shimmer far off.) Offices have fewer blinds, and grey ones.
-    float whim = ${kindIn(WHIMSY_WINDOW_KINDS)}, pick = fract(r1 * 13.7 + r2 * 5.3), much = fract(r2 * 31.7 + r1 * 3.1), soft = max(length(ax) + length(ay), 0.008);
-    vec2 inb = vec2(fract(vAux.x * across) / across, 1.0 - fract(vAux.y));
-    float gl = msk.g * (1.0 - whim) * (1.0 - pale);
+  }
+  // What follows is in the order it is for the board's GPU (V3D), which has 64 registers for a pixel's
+  // values and spills the rest to memory, a slow write and read for every pixel. The room's light,
+  // the wall's tint and its floodlight are finished first, then the blinds, then a shop's goods, so
+  // that each step holds only what is left to do. docs/board-performance.md has the counts.
+  // The room behind this window, whose number sets its light after dark, its blind or curtains, and the
+  // sky in its glass: one to each window of a tile that has a number of them (FACADE_PANES), else one to a bay
+  // and floor (offices and lobbies: two to a bay). veil is how much of this pixel's glass is covered.
+  float work = step(abs(kind - 0.0), 0.5) + step(abs(kind - 10.0), 0.5) + step(abs(kind - 15.0), 0.5) + step(abs(kind - 14.0), 0.5) + step(abs(kind - 9.0), 0.5);
+  vec4 pn = vPane;   // (the tile's row of PANES, which the vertex shader reads)
+  float across = pn.x > 0.5 ? pn.x : 1.0 + work, veil = 0.0;
+  vec2 cid = floor(vAux.xy * vec2(across, 1.0)) + vec2(tileId * 7.13, tileId * 3.7);
+  float r1 = fract(sin(dot(cid, vec2(12.9898, 78.233))) * 43758.5453);
+  float r2 = fract(sin(dot(cid, vec2(39.3468, 11.1351))) * 24634.6345);
+  float whim = ${kindIn(WHIMSY_WINDOW_KINDS)}, gl = msk.g * (1.0 - whim) * (1.0 - pale);   // (gl: how much of this pixel is glass that is dressed)
+  // After dark (atmosphere.ts): about half the windows lit, one room per bay and floor (offices
+  // and lobbies: two per bay, and more of them lit), in warm lamplight, cool office light or
+  // a television's blue (the Victorian city's tiles: only gaslight; the whimsy's: WHIMSY_WINDOW_KINDS), each a little brighter or dimmer; and the streetlight heads
+  // (aux.z = -2) glowing, gas lanterns (aux.z = -5) a dimmer orange, and the whimsy's lanterns (aux.z = -6, WH_GLOW) in their own colour. The mask says which pixels are glass and how brightly they glow
+  // (blinds, curtains).
+  vec3 room = vec3(0.0);   // (the light through the glass)
+  {
+    float glass = vAux.z < 0.0 ? 0.0 : msk.g * msk.b;
+    float lit = max(step(0.5 - 0.15 * work - 0.12 * whim, r1), ${kindIn(WHIMSY_SHOP_KINDS)});
+    vec3 warm = vec3(1.0, 0.75, 0.4), cool = vec3(0.7, 0.78, 0.9), tv = vec3(0.45, 0.55, 1.0) * 0.6;
+    vec3 lc = work > 0.5 ? mix(cool, warm, step(0.8, r2)) : r2 < 0.1 ? tv : r2 < 0.28 ? mix(warm, cool, 0.5) : warm;
+    lc = mix(lc, warm * vec3(1.0, 0.92, 0.8), step(18.5, kind) * step(kind, 26.5));   // (the Victorian city's kinds: warm gaslight only)
+    // (The whimsy's: candle, rose and butter, saturated in linear light so the hue survives sRGB.)
+    vec3 sc = r2 < 0.34 ? vec3(1.0, 0.4, 0.08) : r2 < 0.67 ? vec3(1.0, 0.3, 0.26) : vec3(1.0, 0.68, 0.19);
+    lc = mix(lc, sc * 0.9, whim);
+    float bright = 0.7 + 0.45 * fract(r2 * 7.0);
+    // (The fair's bands nearly all lit in cream, and its walls floodlit from the foot, brightest low.)
+    lit = max(lit, pale * step(0.1, r1)); lc = mix(lc, vec3(1.0, 0.78, 0.46), pale); bright = mix(bright, 1.05 + 0.15 * fract(r2 * 7.0), pale);
+    room = uNight * glass * lit * lc * 0.85 * bright;
+  }
+  if (vAux.z >= 0.0 && mural + panel < 0.5) {
+    // Pale glass (the fair's) keeps the atlas glass's light and shade, carried onto concept B's blue;
+    // a ribbon's frames and mullions turn to glass too, so each band is one stripe, and its walls are
+    // a flat white for the tint.
+    float lum = dot(fac.rgb, vec3(0.2126, 0.7152, 0.0722));
+    fac.rgb = mix(fac.rgb, min(vec3(0.144, 0.381, 0.578) * (0.82 + 3.0 * lum), 1.0), pale * max(msk.g, step(abs(kind - 15.0), 0.5) * (1.0 - msk.r)));
+    fac.rgb = mix(fac.rgb, vec3(1.0), pale * step(0.5, msk.r));
+  }
+  vec3 tint = diffuseColor.rgb;
+#ifdef USE_COLOR
+  tint *= mix(vec3(1.0), vColor.rgb, fac.a);
+#endif
+  vec3 flood = vec3(0.0);   // (the light on the surface, as a factor of its colour)
+  {
+    // (A mural is floodlit after dark by MURAL_LAMPS lamps along its top, yards.ts DRAW.mural: brightest
+    // just under each and fading down the wall.)
+    float pool = 0.55 + 0.45 * cos(6.2832 * ${glslFloat(MURAL_LAMPS)} * (vAux.x - 0.5 / ${glslFloat(MURAL_LAMPS)}));
+    flood += uNight * mural * vec3(1.0, 0.9, 0.75) * pool * (0.22 + 0.5 * smoothstep(0.1, 1.0, vAux.y));
+    flood += uNight * plit * 0.9 + video * (0.3 + 0.75 * uNight);
+    flood += uNight * pale * fac.a * vec3(1.0, 0.88, 0.7) * (0.08 + 0.30 * (1.0 - smoothstep(0.0, 2.5, vAux.y)));
+    if (vAux.z < -5.5) flood += uNight;
+    else if (vAux.z < -4.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.66, 0.2) * 1.05;
+    else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
+  }
+  // By day each room's glass has its own depth, and one in three has the sky across it in a slanting band.
+  // A blind hangs from the top of its window part of the way down, or curtains stand at its sides. (Edges
+  // are as soft as a pixel is wide, so they do not shimmer far off.) Offices have fewer blinds, and grey ones.
+  float pick = fract(r1 * 13.7 + r2 * 5.3), much = fract(r2 * 31.7 + r1 * 3.1), soft = max(length(ax) + length(ay), 0.008);
+  vec2 inb = vec2(fract(vAux.x * across) / across, 1.0 - fract(vAux.y));
+  bool shopWindow = gl > 0.0 && pn.x < 0.5 && pn.w > 0.0;
+  if (gl > 0.0) {
     fac.rgb *= mix(1.0, 0.72 + 0.62 * much, gl);
     float band = 1.0 - smoothstep(0.05, 0.05 + soft, abs(inb.x * across + inb.y * 0.7 - 0.25 - 1.2 * much));
     fac.rgb += gl * step(0.67, fract(pick * 7.0)) * band * vec3(0.05, 0.075, 0.11);
@@ -152,89 +203,55 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       vec3 cloth = r1 < 0.4 ? vec3(0.66, 0.60, 0.47) : r1 < 0.68 ? vec3(0.76, 0.75, 0.70) : r1 < 0.86 ? vec3(0.45, 0.36, 0.25) : style > 0.5 ? vec3(0.36, 0.12, 0.10) : vec3(0.36, 0.42, 0.40);
       cloth = mix(cloth, vec3(0.34, 0.37, 0.38) * (0.8 + 0.5 * r1), work);
       fac.rgb = mix(fac.rgb, cloth * (0.86 + 0.14 * step(0.5, fract(inb.x * across * 9.0)) * style), veil);
-    } else if (pn.w > 0.0) {
-      // A shop keeps one kind of window over about three bays, and each window in it differs a little. Most are
-      // plain glass on a dim room. The rest have a half curtain on a rail, posters, one large thing on a plinth,
-      // a low painted backdrop, small goods on shelves or a blind drawn down. (Nothing but the blind stands
-      // over 0.33 of the tile above the shelf: crops of the glass above that are plain.)
-      float t = (inb.x - pn.z) / (pn.w - pn.z), up = pn.y - inb.y, wide = (pn.w - pn.z), sx = soft / wide;
-      float shop = fract(sin(dot(vec2(floor(cid.x / 3.0), cid.y), vec2(26.651, 47.137))) * 31758.5453), sort = fract(shop * 23.7);
-      float inside = step(0.0, t) * step(t, 1.0) * step(0.0, up), hue = floor(6.0 * fract(shop * 91.3));
-      // (Six paints in linear light: ochre, brick, navy, green, cream and rose.)
-      vec3 ware = hue < 0.5 ? vec3(0.42, 0.25, 0.08) : hue < 1.5 ? vec3(0.32, 0.07, 0.05) : hue < 2.5 ? vec3(0.05, 0.10, 0.20) : hue < 3.5 ? vec3(0.07, 0.17, 0.08) : hue < 4.5 ? vec3(0.55, 0.49, 0.36) : vec3(0.40, 0.17, 0.16), pale2 = vec3(0.58, 0.53, 0.42);
-      // The floor of the room, darker than its back wall.
-      fac.rgb *= mix(1.0, 0.7 + 0.3 * smoothstep(0.0, 0.1 + 0.12 * much, up), gl);
-      if (sort < 0.34) veil = 0.0;
-      else if (sort < 0.50) {
-        float top = 0.19 + 0.09 * fract(shop * 7.0), folds = 0.82 + 0.18 * step(0.5, fract(t * 7.0));
-        veil = clamp((top - up) / soft + 0.5, 0.0, 1.0); ware = mix(ware, pale2, step(0.5, fract(shop * 41.0))) * folds;
-      } else if (sort < 0.62) {
-        // (One poster or two, of their own sizes, each with a paler band.)
-        float half1 = 0.13 + 0.09 * much, at = 0.2 + 0.6 * pick, low = 0.04 + 0.05 * r2, tall = 0.18 + 0.06 * fract(much * 9.0);
-        float one = clamp((half1 - abs(t - at)) / sx + 0.5, 0.0, 1.0) * step(low, up) * step(up, low + tall);
-        float at2 = at > 0.5 ? at - 0.42 : at + 0.42, two = step(0.55, much) * clamp((0.08 - abs(t - at2)) / sx + 0.5, 0.0, 1.0) * step(0.1, up) * step(up, 0.22);
-        veil = max(one, two); ware = two > one ? pale2 : mix(ware, pale2, step(abs(up - low - tall * 0.3), 0.022));
-      } else if (sort < 0.76) {
-        // (A plinth and what stands on it: a block, a cone or a round thing.)
-        float at = 0.3 + 0.4 * pick, x = abs(t - at) * wide, plinth = step(up, 0.055) * clamp((0.15 - x) / soft + 0.5, 0.0, 1.0), h = up - 0.055;
-        float tall = 0.15 + 0.12 * much, body = r2 < 0.3 ? 0.085 : r2 < 0.65 ? 0.12 * (1.0 - h / tall) + 0.015 : sqrt(max(0.0, 0.0081 - (h - 0.09) * (h - 0.09)));
-        float thing = step(0.0, h) * step(h, r2 < 0.65 ? tall : 0.18) * clamp((body - x) / soft + 0.5, 0.0, 1.0);
-        veil = max(plinth, thing); ware = plinth > thing ? pale2 * 0.7 : ware;
-      } else if (sort < 0.87) {
-        float top = 0.1 + 0.08 * fract(shop * 7.0);
-        veil = clamp((top - up) / soft + 0.5, 0.0, 1.0); ware = mix(hue > 1.5 && hue < 2.5 ? vec3(0.15, 0.24, 0.34) : ware, pale2, step(abs(up - top + 0.02), 0.008));
-      } else if (sort < 0.95) {
-        // (Jars and folded things: small, close together, in tones of one paint, on two shelves.)
-        float tier = step(0.13, up), n = 7.0 + floor(3.0 * much), h = up - 0.13 * tier, c = floor(t * n) + 17.0 * tier;
-        float g1 = fract(sin(c * 12.9898 + r1 * 91.0) * 43758.5453), gap = step(0.3, fract(g1 * 57.3));
-        float board = step(abs(h + 0.002), 0.007), thing = gap * step(h, 0.035 + 0.05 * g1) * clamp((0.36 - abs(fract(t * n) - 0.5)) / (sx * n) + 0.5, 0.0, 1.0);
-        veil = max(board, thing) * step(up, 0.24) * (1.0 - 0.6 * smoothstep(0.3, 1.2, sx * n)); ware = board > 0.5 ? vec3(0.16, 0.11, 0.07) : mix(ware, pale2, 0.6 * step(0.6, g1)) * (0.65 + 0.5 * g1);
-      } else veil = clamp((up - (0.05 + 0.3 * much)) / soft + 0.5, 0.0, 1.0) * step(up, 0.9), ware = mix(ware, pale2, 0.6);
-      veil *= gl * inside;
-      fac.rgb = mix(fac.rgb, ware, veil);
-    }
-    // Pale glass (the fair's) keeps the atlas glass's light and shade, carried onto concept B's blue;
-    // a ribbon's frames and mullions turn to glass too, so each band is one stripe, and its walls are
-    // a flat white for the tint.
-    float lum = dot(fac.rgb, vec3(0.2126, 0.7152, 0.0722));
-    fac.rgb = mix(fac.rgb, min(vec3(0.144, 0.381, 0.578) * (0.82 + 3.0 * lum), 1.0), pale * max(msk.g, step(abs(kind - 15.0), 0.5) * (1.0 - msk.r)));
-    fac.rgb = mix(fac.rgb, vec3(1.0), pale * step(0.5, msk.r));
+    } else if (shopWindow) fac.rgb *= mix(1.0, 0.7 + 0.3 * smoothstep(0.0, 0.1 + 0.12 * much, pn.y - inb.y), gl);   // (the floor of the room, darker than its back wall)
   }
-#ifdef USE_COLOR
-  diffuseColor.rgb *= mix(fac.rgb, fac.rgb * vColor.rgb, fac.a);
-#endif`)
-      // After dark (atmosphere.ts): about half the windows lit, one room per bay and floor (offices
-      // and lobbies: two per bay, and more of them lit), in warm lamplight, cool office light or
-      // a television's blue (the Victorian city's tiles: only gaslight; the whimsy's: WHIMSY_WINDOW_KINDS), each a little brighter or dimmer; and the streetlight heads
-      // (aux.z = -2) glowing, gas lanterns (aux.z = -5) a dimmer orange, and the whimsy's lanterns (aux.z = -6, WH_GLOW) in their own colour. The mask says which pixels are glass and how brightly they glow
-      // (blinds, curtains).
-      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-  {
-    float glass = vAux.z < 0.0 ? 0.0 : msk.g * msk.b * (1.0 - 0.45 * veil);
-    float whimsy = ${kindIn(WHIMSY_WINDOW_KINDS)};
-    float lit = max(step(0.5 - 0.15 * work - 0.12 * whimsy, r1), ${kindIn(WHIMSY_SHOP_KINDS)});
-    vec3 warm = vec3(1.0, 0.75, 0.4), cool = vec3(0.7, 0.78, 0.9), tv = vec3(0.45, 0.55, 1.0) * 0.6;
-    vec3 lc = work > 0.5 ? mix(cool, warm, step(0.8, r2)) : r2 < 0.1 ? tv : r2 < 0.28 ? mix(warm, cool, 0.5) : warm;
-    lc = mix(lc, warm * vec3(1.0, 0.92, 0.8), step(18.5, kind) * step(kind, 26.5));   // (the Victorian city's kinds: warm gaslight only)
-    // (The whimsy's: candle, rose and butter, saturated in linear light so the hue survives sRGB.)
-    vec3 sc = r2 < 0.34 ? vec3(1.0, 0.4, 0.08) : r2 < 0.67 ? vec3(1.0, 0.3, 0.26) : vec3(1.0, 0.68, 0.19);
-    lc = mix(lc, sc * 0.9, whimsy);
-    float bright = 0.7 + 0.45 * fract(r2 * 7.0);
-    // (The fair's bands nearly all lit in cream, and its walls floodlit from the foot, brightest low.)
-    lit = max(lit, pale * step(0.1, r1)); lc = mix(lc, vec3(1.0, 0.78, 0.46), pale); bright = mix(bright, 1.05 + 0.15 * fract(r2 * 7.0), pale);
-    // (A mural is floodlit after dark by MURAL_LAMPS lamps along its top, yards.ts DRAW.mural: brightest
-    // just under each and fading down the wall.)
-    float pool = 0.55 + 0.45 * cos(6.2832 * ${glslFloat(MURAL_LAMPS)} * (vAux.x - 0.5 / ${glslFloat(MURAL_LAMPS)}));
-    totalEmissiveRadiance += uNight * mural * diffuseColor.rgb * vec3(1.0, 0.9, 0.75) * pool * (0.22 + 0.5 * smoothstep(0.1, 1.0, vAux.y));
-    totalEmissiveRadiance += (uNight * plit * 0.9 + video * (0.3 + 0.75 * uNight)) * diffuseColor.rgb;
-    totalEmissiveRadiance += uNight * pale * fac.a * diffuseColor.rgb * vec3(1.0, 0.88, 0.7) * (0.08 + 0.30 * (1.0 - smoothstep(0.0, 2.5, vAux.y)));
-    totalEmissiveRadiance += uNight * glass * lit * lc * 0.85 * bright;
-    if (vAux.z < -5.5) totalEmissiveRadiance += uNight * diffuseColor.rgb;
-    else if (vAux.z < -4.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.66, 0.2) * 1.05;
-    else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
+  diffuseColor.rgb = fac.rgb * tint;
+  totalEmissiveRadiance += flood * diffuseColor.rgb + room * (1.0 - 0.45 * veil);
+  if (shopWindow) {
+    // A shop keeps one kind of window over about three bays, and each window in it differs a little. Most are
+    // plain glass on a dim room. The rest have a half curtain on a rail, posters, one large thing on a plinth,
+    // a low painted backdrop, small goods on shelves or a blind drawn down. (Nothing but the blind stands
+    // over 0.33 of the tile above the shelf: crops of the glass above that are plain.)
+    float t = (inb.x - pn.z) / (pn.w - pn.z), up = pn.y - inb.y, wide = (pn.w - pn.z), sx = soft / wide;
+    float shop = fract(sin(dot(vec2(floor(cid.x / 3.0), cid.y), vec2(26.651, 47.137))) * 31758.5453), sort = fract(shop * 23.7);
+    float inside = step(0.0, t) * step(t, 1.0) * step(0.0, up), hue = floor(6.0 * fract(shop * 91.3));
+    // (The goods' colour is held as a paint by number, how far it is blended to the pale paint, and a
+    // shade, and is mixed once at the end: three values where the colour and the pale paint are six.)
+    float paint = hue, blend = 0.0, shade = 1.0;
+    if (sort < 0.34) veil = 0.0;
+    else if (sort < 0.50) {
+      float top = 0.19 + 0.09 * fract(shop * 7.0), folds = 0.82 + 0.18 * step(0.5, fract(t * 7.0));
+      veil = clamp((top - up) / soft + 0.5, 0.0, 1.0); blend = step(0.5, fract(shop * 41.0)); shade = folds;
+    } else if (sort < 0.62) {
+      // (One poster or two, of their own sizes, each with a paler band.)
+      float half1 = 0.13 + 0.09 * much, at = 0.2 + 0.6 * pick, low = 0.04 + 0.05 * r2, tall = 0.18 + 0.06 * fract(much * 9.0);
+      float one = clamp((half1 - abs(t - at)) / sx + 0.5, 0.0, 1.0) * step(low, up) * step(up, low + tall);
+      float at2 = at > 0.5 ? at - 0.42 : at + 0.42, two = step(0.55, much) * clamp((0.08 - abs(t - at2)) / sx + 0.5, 0.0, 1.0) * step(0.1, up) * step(up, 0.22);
+      veil = max(one, two); blend = two > one ? 1.0 : step(abs(up - low - tall * 0.3), 0.022);
+    } else if (sort < 0.76) {
+      // (A plinth and what stands on it: a block, a cone or a round thing.)
+      float at = 0.3 + 0.4 * pick, x = abs(t - at) * wide, plinth = step(up, 0.055) * clamp((0.15 - x) / soft + 0.5, 0.0, 1.0), h = up - 0.055;
+      float tall = 0.15 + 0.12 * much, body = r2 < 0.3 ? 0.085 : r2 < 0.65 ? 0.12 * (1.0 - h / tall) + 0.015 : sqrt(max(0.0, 0.0081 - (h - 0.09) * (h - 0.09)));
+      float thing = step(0.0, h) * step(h, r2 < 0.65 ? tall : 0.18) * clamp((body - x) / soft + 0.5, 0.0, 1.0);
+      veil = max(plinth, thing); blend = plinth > thing ? 1.0 : 0.0; shade = plinth > thing ? 0.7 : 1.0;
+    } else if (sort < 0.87) {
+      float top = 0.1 + 0.08 * fract(shop * 7.0);
+      veil = clamp((top - up) / soft + 0.5, 0.0, 1.0); paint = hue == 2.0 ? 6.0 : hue; blend = step(abs(up - top + 0.02), 0.008);
+    } else if (sort < 0.95) {
+      // (Jars and folded things: small, close together, in tones of one paint, on two shelves.)
+      float tier = step(0.13, up), n = 7.0 + floor(3.0 * much), h = up - 0.13 * tier, c = floor(t * n) + 17.0 * tier;
+      float g1 = fract(sin(c * 12.9898 + r1 * 91.0) * 43758.5453), gap = step(0.3, fract(g1 * 57.3));
+      float board = step(abs(h + 0.002), 0.007), thing = gap * step(h, 0.035 + 0.05 * g1) * clamp((0.36 - abs(fract(t * n) - 0.5)) / (sx * n) + 0.5, 0.0, 1.0);
+      veil = max(board, thing) * step(up, 0.24) * (1.0 - 0.6 * smoothstep(0.3, 1.2, sx * n)); paint = board > 0.5 ? 7.0 : hue; blend = board > 0.5 ? 0.0 : 0.6 * step(0.6, g1); shade = board > 0.5 ? 1.0 : 0.65 + 0.5 * g1;
+    } else { veil = clamp((up - (0.05 + 0.3 * much)) / soft + 0.5, 0.0, 1.0) * step(up, 0.9); blend = 0.6; }
+    veil *= gl * inside;
+    // (Six paints in linear light: ochre, brick, navy, green, cream and rose; then the backdrops' slate and the shelves' wood.)
+    vec3 ware = paint < 0.5 ? vec3(0.42, 0.25, 0.08) : paint < 1.5 ? vec3(0.32, 0.07, 0.05) : paint < 2.5 ? vec3(0.05, 0.10, 0.20) : paint < 3.5 ? vec3(0.07, 0.17, 0.08) : paint < 4.5 ? vec3(0.55, 0.49, 0.36) : paint < 5.5 ? vec3(0.40, 0.17, 0.16) : paint < 6.5 ? vec3(0.15, 0.24, 0.34) : vec3(0.16, 0.11, 0.07);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(ware, vec3(0.58, 0.53, 0.42), blend) * shade * tint, veil);
+    totalEmissiveRadiance -= room * 0.45 * veil;
   }`);
   };
-  mat.customProgramCacheKey = () => "facade-v18";
+  mat.customProgramCacheKey = () => "facade-v19";
   return mat;
 }
 

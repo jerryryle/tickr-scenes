@@ -10,7 +10,7 @@ import type { Theme } from "../theme.ts";
 import { BoxWorksFx } from "./popup-landmark-box-works.ts";
 import type { PbMotion } from "./popup-blocks.ts";
 import { PP, ppCardSamples, ppShadowMaterials } from "./popup-cards.ts";
-import { PCF } from "./popup-craft.ts";
+import { pcfReach } from "./popup-craft.ts";
 import { KgSky } from "./popup-street.ts";
 import { ptkCabDoorMaterial, ptkRearMaterial } from "./popup-truck.ts";
 import { ppAtlasTexture } from "./popup-print.ts";
@@ -42,10 +42,12 @@ export const POPUP: Theme = {
     save(into?: { plan: CityPlan | null; blocks: PbMotion[] }) { const p = into ?? { plan: null, blocks: [] }; p.plan = ppStepped; if (ppStepped) popupBlocks(ppStepped).save(p.blocks); return p; },
     load(p: { plan: CityPlan | null; blocks: PbMotion[] }) { ppStepped = p.plan; if (p.plan) popupBlocks(p.plan).load(p.blocks); },
   },
+  // (Set at the setup too, so that a start in the town compiles the buildings' paper with the rest.)
+  looks(S) { pcfReach(S.journey.themeReach("popup")); },
   life(t) { boxFx.update(t); },
   frame(S, shown, weather) {
     const pop = S.journey.themeReach("popup");   // (as far as the collage has reached the land)
-    S.truck.popupCard(pop); S.other?.popupCard(pop); PCF.on.value = pop;
+    S.truck.popupCard(pop); S.other?.popupCard(pop); pcfReach(pop);
     PP.glow.value = NIGHT_GLOW.value;   // (the town's lit windows: popup-cards.ts)
     kgSky.update(pop >= 0.5, S.engine.camera, shown, S.atmosphere.night, weather); S.atmosphere.collage(pop, S.engine);
   },

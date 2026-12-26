@@ -483,6 +483,25 @@ texture on the CPU, and reading it once per pixel, took the 3.5 ms down to about
 painting and upload. Writing the loop out with a constant index avoids the memory read but makes
 the program link several times slower (see "Programs").
 
+A long fragment shader can run out of registers. V3D has 64 for the values a pixel is holding, and
+the compiler spills what does not fit to memory: each **spill** is a write and each **fill** a read,
+at every pixel. A Mac's GPU and SwiftShader show no sign of it. Mesa 26.2.7's own compiler, built
+with its no-op V3D 7.1 device (`drm-shim`) and run with `V3D_DEBUG=shaderdb`, gave these counts for
+Long Day's building shader (`scenes/long-day/src/facade.ts`):
+
+| Building shader | Instructions | Spills | Fills |
+| --- | --- | --- | --- |
+| before the blinds and shop goods | 1,897 | 0 | 0 |
+| with them | 2,661 | 12 | 16 |
+| with them, reordered, in every town but Storybrook | 2,244 | 0 | 0 |
+| the same in Storybrook, with its paper finish | 2,582 | 5 | 6 |
+
+These are counts from the compiler, and what a spill costs in milliseconds has not been measured on a
+board. What brought the spills down was finishing one part of the pixel (its light, its tint) before
+starting the next, holding a colour as a number until it is mixed, and leaving a town's own effect
+out of the program elsewhere. A branch on a uniform is not enough, because the inputs of a branch that
+is never taken still hold registers.
+
 ### Uploads
 
 | Upload | ms |
