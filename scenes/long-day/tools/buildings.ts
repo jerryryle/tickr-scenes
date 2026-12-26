@@ -98,7 +98,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
     },
     render(c2d, f) {
       captureCanvasClass(c2d); signAtlas.bake(Infinity); plateAtlas.bake(Infinity);
-      if (!atlas) { setFacadeAtlas(mat, paintFacadeAtlas()); atlas = true; }
+      if (!atlas) { setFacadeAtlas([mat], paintFacadeAtlas()); atlas = true; }
       // (One building a second.)
       const i = Math.min(list.length - 1, Math.floor(f.t + 1e-6)), o = list[i], b = o.r as unknown as Building;
       if (i !== now) {

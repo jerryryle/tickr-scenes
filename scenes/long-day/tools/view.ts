@@ -88,7 +88,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
     },
     render(c2d, f) {
       captureCanvasClass(c2d); signAtlas.bake(Infinity); plateAtlas.bake(Infinity);
-      if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); if (facade) setFacadeAtlas(facade, atlas); }
+      if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); if (facade) setFacadeAtlas([facade], atlas); }
       let i = 0; while (i + 1 < shots.length && starts[i + 1] <= f.t) i++;
       const s = shots[i], b = subjectOf(s), p = s.params, t = VIEW_VIDEO ? f.t - starts[i] : num(p, "t", 0);
       if (i !== logged) { console.log(`view: shot ${i} ${s.label}`); logged = i; }

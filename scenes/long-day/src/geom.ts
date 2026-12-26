@@ -662,6 +662,42 @@ export function materialSpeck(material: THREE.Material, instanced: boolean | "pl
   return speck(warmBox, material, instanced);
 }
 
+// ---- coarse models ----
+// A model for far off: its triangles with every vertex moved to the first one of its colour in the same cell of a grid
+// of COARSE_CELL, less those that come out with no area. (Its colours are kept apart so that a panel stays in front of
+// what it is laid on.) It takes and gives positions and colours three to a vertex, unindexed, and `keep` is the old
+// vertices the new ones were, whose other attributes they take. It pauses after every PACK_VERTS vertices.
+const COARSE_CELL = 0.15, COARSE_PX = 1 / 256;   // m, and how much of the picture's height a cell is at most where the model is drawn (half a pixel)
+export function* coarseSteps(pos: ArrayLike<number>, col: ArrayLike<number> | null): Generator<void, { pos: Float32Array; keep: Uint32Array }, void> {
+  const n = pos.length / 3, first = new Map<number, number>(), hues = new Map<string, number>(), at = new Uint32Array(n), keep: number[] = [];
+  const cell = (v: number) => Math.floor(v / COARSE_CELL) + 1024;   // (eleven bits: a model is within 150 m of its origin)
+  let hue = 0;
+  for (let v = 0, o = 0; v < n; v++, o += 3) {
+    if (v && v % PACK_VERTS === 0) yield;
+    if (col && (v === 0 || col[o] !== col[o - 3] || col[o + 1] !== col[o - 2] || col[o + 2] !== col[o - 1])) {
+      const c = `${col[o]},${col[o + 1]},${col[o + 2]}`;
+      hue = hues.get(c) ?? hues.size;
+      hues.set(c, hue);
+    }
+    const key = ((hue * 2048 + cell(pos[o])) * 2048 + cell(pos[o + 1])) * 2048 + cell(pos[o + 2]);
+    let f = first.get(key);
+    if (f === undefined) first.set(key, (f = v));
+    at[v] = f;
+    if (v % 3 === 2 && at[v - 2] !== at[v - 1] && at[v - 1] !== f && at[v - 2] !== f) keep.push(v - 2, v - 1, v);
+  }
+  const out = new Float32Array(keep.length * 3);
+  keep.forEach((v, i) => { for (let c = 0; c < 3; c++) out[i * 3 + c] = pos[at[v] * 3 + c]; });
+  return { pos: out, keep: Uint32Array.from(keep) };
+}
+// Vertices `keep` of an attribute `w` wide.
+export function pickVertices(src: ArrayLike<number>, w: number, keep: Uint32Array): Float32Array {
+  const out = new Float32Array(keep.length * w);
+  keep.forEach((v, i) => { for (let c = 0; c < w; c++) out[i * w + c] = src[v * w + c]; });
+  return out;
+}
+// Whether what is `d` metres from the camera is far enough off for its coarse model.
+export function coarseAt(camera: THREE.Camera, d: number): boolean { return COARSE_CELL * camera.projectionMatrix.elements[5] / 2 < COARSE_PX * d; }
+
 // ---- packed vertices ----
 // Packs a finished geometry in place, so that the GPU reads fewer bytes for the same picture: the normal becomes
 // four signed bytes and the colour, if it has one, three 16-bit fractions of one. (Their stride is four: three.js

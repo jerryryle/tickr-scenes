@@ -493,7 +493,8 @@ Three things make the look (`src/sketch.ts`).
 1. Ink lines are geometry. A drawer writes its lines into the chunk's `InkBatch` beside its
    fills: edges that run past their corners, hatching on the faces turned from a fixed drawing
    light, window frames, glints and lettering. The lines boil, nudged a little twelve times a
-   second, and fade towards the paper with distance.
+   second, and fade towards the paper with distance. A block beyond `INK_FAR` (`pickBuildings` in
+   `src/longday.ts`) is drawn without its lines.
 2. Fills are flat paper. They are unlit, and a drawer paints only paper and ink.
 3. A pass turns the frame into the drawing. It draws the silhouettes, maps every colour to a
    tone between paper and ink and adds the paper's grain. Light alone keeps its colour: lit
@@ -748,7 +749,9 @@ A finished chunk and the instanced traffic, horses and people are packed (`packS
 normals and colours, and shared corners, so the GPU reads about half the bytes for the same picture. A chunk's
 packing pauses every few thousand vertices, so no one frame has all of it.
 `TrafficView.draw` leaves out the vehicles behind the camera in the same way. A city's own vehicles
-(carriages, contraptions) are one draw a kind: the vertex shader poses their parts (`applyRigParts` in `src/trafficview.ts`).
+(carriages, contraptions) are one draw a kind, or two when some are far off: the vertex shader poses their parts (`applyRigParts` in `src/trafficview.ts`). A city's own vehicle or a Ryder truck in traffic is
+drawn by a coarse model once it is so far off that the coarse model's detail is under half a pixel (`coarseSteps`
+and `coarseAt` in `src/geom.ts`).
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame
