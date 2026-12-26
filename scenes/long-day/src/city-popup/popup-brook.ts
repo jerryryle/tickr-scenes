@@ -42,18 +42,19 @@ export function ptBrook(c: PpCards, B: PpBlockRef, kind: PtBrook, half: number, 
   // (The two edges are cut by hand: each point strays a little, but those at the block's sides.)
   const edges = (w: number, j: number) => [-1, 1].map((s) => pts.map((p, i): KgP2 => { const d = s * (w + (i && i < n ? kgJ(r, j) : 0)); return [p[0] + across[i][0] * d, p[1] + across[i][1] * d]; }));
   const layers: [KgP2[][], number, number][] = [];
-  // (Every layer lies between the lawn and the hinge's height, so nothing of it stands proud to meet the other
-  // half as the block shuts.)
-  const strip = (w: number, j: number, y: number, col: number) => { const [L, R] = edges(w, j); layers.push([pts.slice(1).map((_, i) => [L[i], R[i], R[i + 1], L[i + 1]]), y, col]); };
-  strip(PT_BANK, 0.22, -0.008, KG.lime); strip(PT_WATER, 0.18, -0.004, KG.blue);
+  // (The banks lie beside the water, in its own plane and with its edges, a centimetre over the lawn's print.
+  // Sheets laid closer over one another than that show through each other from across the block.)
+  const [bankL, bankR] = edges(PT_BANK, 0.22), [waterL, waterR] = edges(PT_WATER, 0.18);
+  const strip = (L: KgP2[], R: KgP2[], col: number) => { layers.push([pts.slice(1).map((_, i) => [L[i], R[i], R[i + 1], L[i + 1]]), 0, col]); };
+  strip(bankL, waterL, KG.lime); strip(waterL, waterR, KG.blue); strip(waterR, bankR, KG.lime);
   // (Waves: short pale strips lying along the water, and a few stepping stones where there is room.)
   const waves: KgP2[][] = [];
   for (let i = 1; i < n; i += 2) {
     const [ax, az] = across[i], p = pts[i], o = kgJ(r, 1.0), x = p[0] + ax * o, z = p[1] + az * o, L = 0.7 + r() * 0.5;
     waves.push([[x - az * L, z + ax * L], [x - az * L + ax * 0.24, z + ax * L + az * 0.24], [x + az * L + ax * 0.24, z - ax * L + az * 0.24], [x + az * L, z - ax * L]]);
   }
-  layers.push([waves, 0, KG.sky]);
-  if (r() < 0.4) { const i = 4 + Math.floor(r() * 6); layers.push([[-1.3, -0.4, 0.5, 1.4].map((d) => kgDisc(r, pts[i][0] + across[i][0] * d, pts[i][1] + across[i][1] * d, 0.36, 7, 0.1)), 0.003, KG.white]); }
+  layers.push([waves, 0.01, KG.sky]);
+  if (r() < 0.4) { const i = 4 + Math.floor(r() * 6); layers.push([[-1.3, -0.4, 0.5, 1.4].map((d) => kgDisc(r, pts[i][0] + across[i][0] * d, pts[i][1] + across[i][1] * d, 0.36, 7, 0.1)), 0.02, KG.white]); }
   for (const qx of [-1, 1]) for (const qz of [-1, 1]) {
     c.piece({ block: B, mech: ["flat", "flat"] });
     for (const [polys, y, col] of layers) for (const p of polys) kgCut(c.b, [B.x, B.y0 + y - 0.005, B.z], [1, 0, 0], [0, 0, -1], kgHalf(kgHalf(p.map(([x, z]) => [x, -z]), 0, qx), 0, -qz, 1), 0.01, col, -1, false, true);
@@ -83,8 +84,8 @@ export function ptBrookCell(g: Batch, x: number, z: number, wx: number, wz: numb
   const mid = (Z: number) => L.x + 3 * (1 - Math.cos((Z < 0 ? L.n - Z : Z - L.s) / 11)) - wx + x + 6;
   for (let i = 0; i < 4; i++) {
     const Z0 = i * 3, a = mid(wz - 6 + Z0), b = mid(wz - 3 + Z0);
-    for (const [w, y, col] of [[PT_BANK, -0.075, KG.lime], [PT_WATER, -0.06, KG.blue]]) {
-      g.tri(a - w, y, z + Z0, b + w, y, z + Z0 + 3, a + w, y, z + Z0, col); g.tri(a - w, y, z + Z0, b - w, y, z + Z0 + 3, b + w, y, z + Z0 + 3, col);
+    for (const [l, r, col] of [[-PT_BANK, -PT_WATER, KG.lime], [-PT_WATER, PT_WATER, KG.blue], [PT_WATER, PT_BANK, KG.lime]]) {
+      g.tri(a + l, -0.06, z + Z0, b + r, -0.06, z + Z0 + 3, a + r, -0.06, z + Z0, col); g.tri(a + l, -0.06, z + Z0, b + l, -0.06, z + Z0 + 3, b + r, -0.06, z + Z0 + 3, col);
     }
   }
 }
