@@ -25,13 +25,21 @@ import type { PpLayout } from "../src/city-popup/popup-buildings-town.ts";
 const proc = (globalThis as any).process;
 // A crossing deeper than DEPTH (m) fails. Distances under EPS (m) from a plane count as on it.
 const DEPTH = 0.05, EPS = 1e-4;
-// The layouts tried: every centre piece, with rows of each kind and corner shops.
+// The layouts tried: every centre piece, with rows of each kind and corner shops, then blocks of named lots.
+// (PPCLIP in the environment picks some, by centre piece or by the first two letters of their lots.)
 const LAYOUTS: PpLayout[] = ([
   { centre: null, rows: "plain" }, { centre: "tower", rows: "plain" }, { centre: "hall" }, { centre: "vee" }, { centre: "tree" },
   { centre: "clock", rows: "gable", corners: true }, { centre: "market", rows: "terrace", corners: true }, { centre: null, rows: "mixed", corners: true },
   { centre: "flats", rows: "mixed", corners: true }, { centre: "church", rows: "gable", corners: "fire" }, { centre: "theatre", rows: "mixed", corners: true },
   { centre: "school", rows: "terrace", corners: "fire" }, { centre: "park" },
-] as PpLayout[]).filter((l) => !proc?.env?.PPCLIP || proc?.env?.PPCLIP.split(",").includes(String(l.centre)));
+  // (The named buildings of popup-town.ts PT_LOTS: each on a half row's inner lot, its outer lot and alone
+  // on it, at a corner and in a quarter's middle, beside the others.)
+  { centre: null, corners: true, lots: "pq,qp,cp,pc,qc,cq,pp,qq|pqpq|pcq" }, { centre: null, corners: true, lots: "ft,wf,tw,ff,tt,ww,fw,wt|ftwk|srft" },
+  { centre: null, corners: true, lots: "sn,rn,en,e,uu,ll,ru,ur|nhun|rnlu" }, { centre: "fan", corners: true, lots: "f,t,w,p,q,c,r,s|kftw|s" },
+  { centre: "castle", corners: true, lots: "n,u,l,e,r,f,s,n|hnuk|s" }, { centre: "honeycomb", corners: true, lots: "n,t,l,w,u,n,e,q|unhk|rs" },
+  { centre: "slots", corners: true, lots: "e,l,u,n,e,l,u,n|uhnk|r" }, { centre: "brook-ns", corners: true, lots: "cs,sc,c,s,sp,cr,cc,ss|kphf|cs" },
+  { centre: "brook-ne", corners: true, lots: "cs,sc,sn,s,sp,cr,cc,ss|kphf|cs" },
+] as PpLayout[]).filter((l) => !proc?.env?.PPCLIP || [String(l.centre), l.lots ? l.lots.slice(0, 2) : ""].some((k) => proc.env.PPCLIP.split(",").includes(k)));
 const SEEDS = [11, 12, 13], STEPS = 24, HALF_BLOCK = 21;
 
 type V2 = [number, number];
@@ -92,7 +100,8 @@ function posePP(p: V3, n: V3, A: PpAttrs, i: number, st: PpState): [V3, V3] {
   const kind = pc & 3, uPpTime = 0;
   const fa = aPk[2] * (kind === 1 ? st.b : Math.min(1, Math.max(-0.3, b / (0.8 * PP_HALF)))) + (kind === 2 ? aPk[3] * uPpTime : 0);
   const fx: V3 = [Math.cos(aFlap[3]), 0, -Math.sin(aFlap[3])], F = add3(C, [aFlap[0], aFlap[1], aFlap[2]]);
-  p = add3(F, ppRot(sub3(p, F), fx, fa)); n = ppRot(n, fx, fa);
+  if (kind === 3) p = sub3(p, mul3(fx, dot3(sub3(p, F), fx) * Math.max(fa, 0)));
+  else { p = add3(F, ppRot(sub3(p, F), fx, fa)); n = ppRot(n, fx, fa); }
   if (mech === 7) return [p, norm3(n)];
   // The section.
   const d: V3 = code === 0 ? [1, 0, 0] : code === 1 ? [-1, 0, 0] : code === 2 ? [0, 0, 1] : [0, 0, -1];
@@ -202,7 +211,7 @@ interface Block {
   pieceOf: Int32Array; labels: string[]; mechs: PpPiece["mech"][]; skip: Set<string>;
 }
 // What called PpCards.piece: the function in the stack that drew it.
-const KINDS: [RegExp, string][] = [[/kgHouse/, "house"], [/kgCorner/, "corner"], [/kgCentre/, "centre"], [/kgParkLot/, "park lot"], [/kgPond/, "pond"], [/ppFlats|Flats/, "flats"], [/ppChurch|Church/, "church"], [/ppTheatre|Theatre/, "theatre"], [/ppSchool|School/, "school"], [/ppFireStation|Fire/, "fire station"], [/ppWindmill|Windmill/, "windmill"], [/ppBandstand|Bandstand/, "bandstand"], [/ppArchBridge|Bridge/, "arch bridge"], [/ppPark/, "park"], [/ppGableHouse|Gable/, "gable house"], [/ppTerraceHouse|Terrace/, "terrace house"], [/ppTurretShop|Turret/, "corner shop"], [/ppClockTower|Clock/, "clock tower"], [/ppMarketHall|Market/, "market hall"], [/ppBuilding/, "row"], [/ppTree/, "tree"], [/ppTower/, "tower"], [/ppHall/, "hall"], [/ppVee/, "vee"], [/ppGreatTree/, "great tree"], [/ppBlock/, "panel"]];
+const KINDS: [RegExp, string][] = [[/ptRow/, "house"], [/ptCorner/, "corner"], [/ptCentre/, "centre"], [/ptBrook/, "brook"], [/kgHouse/, "house"], [/kgCorner/, "corner"], [/kgCentre/, "centre"], [/kgParkLot/, "park lot"], [/kgPond/, "pond"], [/ppFlats|Flats/, "flats"], [/ppChurch|Church/, "church"], [/ppTheatre|Theatre/, "theatre"], [/ppSchool|School/, "school"], [/ppFireStation|Fire/, "fire station"], [/ppWindmill|Windmill/, "windmill"], [/ppBandstand|Bandstand/, "bandstand"], [/ppArchBridge|Bridge/, "arch bridge"], [/ppPark/, "park"], [/ppGableHouse|Gable/, "gable house"], [/ppTerraceHouse|Terrace/, "terrace house"], [/ppTurretShop|Turret/, "corner shop"], [/ppClockTower|Clock/, "clock tower"], [/ppMarketHall|Market/, "market hall"], [/ppBuilding/, "row"], [/ppTree/, "tree"], [/ppTower/, "tower"], [/ppHall/, "hall"], [/ppVee/, "vee"], [/ppGreatTree/, "great tree"], [/ppBlock/, "panel"]];
 function makeBlock(layout: PpLayout, seed: number): Block {
   const blocks = new PpBlocks(), cards = new PpCards(blocks), callers: string[] = [];
   const piece = cards.piece.bind(cards);
@@ -253,7 +262,7 @@ function makeBlock(layout: PpLayout, seed: number): Block {
     if (i < j && callers[i] === "house" && callers[j] === "house" && (p.mech[0] === "spine") !== (o.mech[0] === "spine")) skip.add(`${i} ${j}`);
   }));
   return {
-    name: `${layout.centre ?? "no centre"}, ${layout.rows ?? "plain"} rows${layout.corners ? ", corners" : ""}, seed ${seed}`, n, pos, nrm: arr("normal"),
+    name: `${layout.centre ?? "no centre"}, ${layout.lots ?? `${layout.rows ?? "plain"} rows`}${layout.corners ? ", corners" : ""}, seed ${seed}`, n, pos, nrm: arr("normal"),
     A: { aBld: arr("aBld"), aPk: arr("aPk"), aPar: arr("aPar"), aFlap: arr("aFlap") },
     pieceOf, labels, mechs: pieces.map((p) => p.mech), skip,
   };

@@ -42,14 +42,14 @@
 // A flap (an awning, a chimney, a sign, a clock hand) turns about its own hinge line first, by its
 // fold times b / (0.4 π) (flat a little before the block is folded) or, for an extra, its tab's
 // folded fraction; a volvelle also turns with
-// time. After the mechanism, the pieces' overshoot once the half has landed (the state's b less
+// time, and a squeezed thing draws in along the line instead of turning (PP_SQUEEZE). After the mechanism, the pieces' overshoot once the half has landed (the state's b less
 // θ / 2) is one shear of the whole block along the flip, which keeps every piece clear of the rest.
 import * as THREE from "three@0.187.0";
 import { Batch, speck } from "../geom.ts";
 import { PB } from "./popup-blocks.ts";
 import type { PpBlocks } from "./popup-blocks.ts";
 import { applyCraftPaper } from "./popup-craft.ts";
-import { PP_ATLAS_COLS, PP_ATLAS_ROWS, PP_TILE } from "./popup-print.ts";
+import { PP_ATLAS_COLS, PP_ATLAS_ROWS, PP_TILE, ppLitFrom } from "./popup-print.ts";
 
 // The card material's uniforms: the blocks' state texture (PpBlocks.texture), the print's atlas,
 // the scene time (for volvelles), the direction towards the sun (its shadows fall the other way) and the height where
@@ -63,9 +63,9 @@ export const PP = {
   // (The shadow pass's camera, set as each shadow mesh is drawn: its view-projection, that
   // inverted, and the drawing buffer's size.)
   vp: { value: new THREE.Matrix4() }, ivp: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(384, 128) },
-  // (The window tiles whose panes light up after dark, popup-collage.ts sets them, -9 being no tile;
-  // and how far they are lit, the town's glow, which longday.ts copies from atmosphere.ts NIGHT_GLOW.)
-  lit: { value: new THREE.Vector2(-9, -9) }, glow: { value: 0 },
+  // (The first of the window tiles whose panes light up after dark, popup-print.ts ppLitTile; and how
+  // far they are lit, the town's glow, which popup-theme.ts copies from nightlight.ts NIGHT_GLOW.)
+  lit: { value: 1e3 }, glow: { value: 0 },
 };
 // The colour a lit pane glows, and how bright.
 const PP_LIT = "vec3(1.0, 0.8, 0.3)", PP_LIT_GAIN = "1.1";
@@ -76,7 +76,9 @@ export const PP_REACH = 20.7;
 export type PpMech = "flat" | "spine" | "edge" | "tent" | "arch" | "vfold" | "cross" | "extra";
 const PP_CODE: Record<PpMech, number> = { flat: 0, spine: 1, edge: 2, tent: 3, arch: 4, vfold: 5, cross: 6, extra: 7 };
 // How a flap turns: with its block's opening, with its extra's tab, or with the opening and time.
-export const PP_WITH = 0, PP_TAB = 1, PP_VOLVELLE = 2;
+// PP_SQUEEZE does not turn: it draws the thing in towards the hinge along the hinge's axis, by its
+// fold as a share of its width (0.7 leaves three tenths), as a concertina or a tissue honeycomb shuts.
+export const PP_WITH = 0, PP_TAB = 1, PP_VOLVELLE = 2, PP_SQUEEZE = 3;
 
 // The block a piece stands on: its middle (where both fold lines cross), the panel's top and its
 // slot in the state (PpBlocks.add).
@@ -91,7 +93,7 @@ export interface PpBlockRef { x: number; z: number; y0: number; slot: number }
 export interface PpPiece { block: PpBlockRef; mech: [PpMech, PpMech]; par?: number[] }
 // A flap's hinge: a point on its hinge line, the line's direction as an angle about y (three.js's
 // sense: 0 is +x, pi/2 is -z), the angle it turns through to lie flat (ppFlapAngle works it out),
-// how it turns (PP_WITH, PP_TAB, PP_VOLVELLE) and a volvelle's rate (rad/s).
+// how it turns (PP_WITH, PP_TAB, PP_VOLVELLE, PP_SQUEEZE) and a volvelle's rate (rad/s).
 export interface PpFlap { x: number; y: number; z: number; axis: number; fold: number; kind?: number; rate?: number }
 
 // The angle a flap turns about the horizontal axis at angle `axis` to take a direction it points
@@ -385,7 +387,9 @@ void ppPose(vec3 p, vec3 n) {
   // sticks out of its piece while the halves close on each other.)
   float fa = aPk.z * (kind == 1 ? st.y : clamp(b / (0.8 * PP_HALF), -0.3, 1.0)) + (kind == 2 ? aPk.w * uPpTime : 0.0);
   vec3 fx = vec3(cos(aFlap.w), 0.0, -sin(aFlap.w)), hinge = C + aFlap.xyz;
-  p = hinge + ppRot(p - hinge, fx, fa); n = ppRot(n, fx, fa);
+  // (A squeezed thing's faces keep their normals: the paper's light is nearly the same on every face.)
+  if (kind == 3) p -= fx * dot(p - hinge, fx) * max(fa, 0.0);
+  else { p = hinge + ppRot(p - hinge, fx, fa); n = ppRot(n, fx, fa); }
   // (An open block, θ and b both 0, stands as authored, so the fold is skipped: a block's vertices
   // all read one state, so the branch costs nothing where a block folds, and most blocks in view are
   // open.)
@@ -479,6 +483,7 @@ let cardMat: THREE.MeshLambertMaterial | null = null, shadowMats: THREE.Material
 // The cards' material: lit, vertex-coloured, printed, folded by PP_GLSL, with the paper's finish.
 export function ppCardMaterial(): THREE.MeshLambertMaterial {
   if (cardMat) return cardMat;
+  PP.lit.value = ppLitFrom();   // (every building's file has registered its tiles by now)
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uPpState = PP.state; sh.uniforms.uPpTime = PP.time; sh.uniforms.uPpAtlas = PP.atlas; sh.uniforms.uPpLit = PP.lit; sh.uniforms.uPpGlow = PP.glow;
@@ -491,12 +496,12 @@ export function ppCardMaterial(): THREE.MeshLambertMaterial {
       .replace("#include <project_vertex>", "#include <project_vertex>\nif (ppSinking > 0.0) { mvPosition.xyz *= 1.0 + PP_PUSH * ppSinking / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }");
     // (A lit window's pane is where its tile leaves the card's own colour showing: after dark it
     // turns to lamplight and glows.)
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + PP_PRINT_GLSL + "uniform vec2 uPpLit; uniform float uPpGlow;")
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + PP_PRINT_GLSL + "uniform float uPpLit; uniform float uPpGlow;")
       .replace("#include <color_fragment>", `#include <color_fragment>
 float ppPane = 0.0;
 { vec4 pr = ppPrint(); diffuseColor.rgb = mix(diffuseColor.rgb, pr.rgb, pr.a);
   float id = floor(vPpAux.z + 0.5);
-  if (vPpAux.z > -0.5 && (abs(id - uPpLit.x) < 0.5 || abs(id - uPpLit.y) < 0.5)) ppPane = (1.0 - pr.a) * uPpGlow;
+  if (id > uPpLit - 0.5) ppPane = (1.0 - pr.a) * uPpGlow;
   diffuseColor.rgb = mix(diffuseColor.rgb, ${PP_LIT}, ppPane); }`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 totalEmissiveRadiance += ppPane * ${PP_LIT} * ${PP_LIT_GAIN};`);

@@ -98,7 +98,7 @@ DRAW.ppBlock = (R, _g, _s, rnd) => {
   const x0 = rx0 + fx, z0 = rz0 + fz, x1 = rx1 + fx, z1 = rz1 + fz, plan = DC.plan;
   const ox = CONTENTS.ox, oz = CONTENTS.oz, slot = popupSlot(plan, ox + (x0 + x1) / 2, oz + (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2);
   const pp = DC.pp ??= new PpCards(popupBlocks(plan));
-  const fronts = ppBlock(pp, x0, x1, z0, z1, rnd, { rows: (R.rows ?? undefined) as PpRows | undefined, corners: R.corners === "fire" ? "fire" : !!R.corners, centre: (R.centre ?? null) as PpCentre }, slot);
+  const fronts = ppBlock(pp, x0, x1, z0, z1, rnd, { rows: (R.rows ?? undefined) as PpRows | undefined, corners: R.corners === "fire" ? "fire" : !!R.corners, centre: (R.centre ?? null) as PpCentre, ...(R.lots ? { lots: R.lots as string } : {}) }, slot);
   // (Each front's door spot on whichever of the block's sides it faces.)
   const blk = plan.blockOf(DC.cx, DC.cz), G = plan.graph;
   if (!blk) return;
