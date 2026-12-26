@@ -111,9 +111,7 @@ class RoadRigs {
     rig.pose(s, this.pose);
     ms.forEach((m, k) => { if (m.count < this.cap) { m.setMatrixAt(m.count, this.m.multiplyMatrices(base, this.pose[k])); m.setColorAt(m.count++, this.col.set(paint)); } });
   }
-  // (A kind none of which is met now is hidden: it draws nothing, and its model is not left standing
-  // at the road's origin.)
-  end() { for (const ms of this.meshes.values()) for (const m of ms) { m.visible = m.count > 0; markInstances(m); } }
+  end() { for (const ms of this.meshes.values()) for (const m of ms) markInstances(m); }
 }
 const SEG = 60;                  // segment length along the road (m); short, so building one never stalls a frame for long
 const SEG_AHEAD = 480, SEG_BEHIND = 300;
