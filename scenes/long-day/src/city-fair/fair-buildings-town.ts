@@ -35,7 +35,7 @@ const frRange = (r: FrRand, a: number, b: number) => a + (b - a) * r();
 // ---- outlines -----------------------------------------------------------------------------------
 // A stadium outline: a rectangle L by D with round ends across x, about (cx, cz), each end `n`
 // facets. Its points run as Batch.wall wants a footprint's, so each wall faces out.
-function frStadium(cx: number, cz: number, L: number, D: number, n = 6): FrPt[] {
+export function frStadium(cx: number, cz: number, L: number, D: number, n = 6): FrPt[] {
   const r = Math.min(D, L) / 2, p: FrPt[] = [], along = L >= D;
   const half = (along ? L : D) / 2 - r;
   for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI; p.push([half + Math.cos(a) * r, Math.sin(a) * r]); }
