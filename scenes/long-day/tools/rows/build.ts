@@ -7,21 +7,14 @@
 //
 // A design is a drawer: a function in a street file (src/street*.ts) that a table of building types names, or a
 // city's own drawing file calls. What only one design uses goes with it, function or constant. A function used in
-// more places than one is kit and stays in the scene, as does any design that close.ts or encode.ts has no form for.
+// more places than one is kit and stays in the scene, as does any design that encode.ts has no form for.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { transformSync } from "esbuild";
 import ts from "typescript";
-import { Open } from "./close.ts";
+import { Open } from "./encode.ts";
 import type { Mark } from "./encode.ts";
 import { marksOf, pack } from "./table.ts";
-
-// Designs that draw something else once rewritten, because they change a record that a kit function still holds.
-// test/rows.ts finds them.
-const KEPT_AS_CODE = new Set([
-  "ersGallerycourt", "ersMotorlodge", "ersPorchshops", "ersRammedshops", "ersTradingpost", "fghMolderFlats", "fghSlopeFlats",
-  "oahAdobe", "oahDateranch", "oahSpanish", "pgsMill", "rlCottage", "ychWaves", "ycsLit",
-]);
 
 const [from, to, assetDir = "build/world"] = process.argv.slice(2);
 if (!from || !to) { console.error("usage: node tools/rows/build.ts <flattened scene.ts> <out scene.ts> [<asset folder>]"); process.exit(2); }
@@ -65,9 +58,8 @@ const isStreet = (o: Item) => /^street(?!build|doors)\w+\.ts$/.test(o.file), isT
 const designs = new Set([...items.values()].filter((o) => isStreet(o) && o.isFn && !atLoad.has(o) && o.usedBy.length && o.usedBy.every((u) => isTypes(u) || !u || !/^street/.test(u.file))));
 const marks = new Map<Item, Mark[]>(), stays = new Map<string, string>();
 const convert = (o: Item): Mark[] | null => {
-  if (KEPT_AS_CODE.has(o.name)) { stays.set(o.name, "draws something else once rewritten"); return null; }
   try {
-    return marksOf(o.node === o.code ? o.node.getText() : `const ${o.node.getText()}`, o.isFn);
+    return marksOf(o.node === o.code ? o.node.getText() : `const ${o.node.getText()}`);
   } catch (e) { if (!(e instanceof Open)) { console.error(`rows: ${o.file} ${o.name}`); throw e; } stays.set(o.name, e.message); return null; }
 };
 const moved = new Set(designs);

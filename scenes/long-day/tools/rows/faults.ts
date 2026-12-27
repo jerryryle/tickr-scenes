@@ -4,14 +4,13 @@
 //
 //   node tools/rows/faults.ts [--jobs <n>] [<city> ...]     (every city; prints the functions, and fails if there are any)
 //
-// A function fails because the rewrite (close.ts) makes a new record or list in place of changing the old one,
-// which something else still holds.
+// A function that fails means that a row does something other than the code it was written from (encode.ts).
 import { execFile, execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import ts from "typescript";
-import { Open } from "./close.ts";
+import { Open } from "./encode.ts";
 import { marksOf, pack } from "./table.ts";
 import type { Design } from "./table.ts";
 
@@ -30,7 +29,7 @@ for (const s of file.statements) {
   const from = banners[at][1]; if (!/street(?!build)\w+\.ts$|designs\//.test(from)) continue;
   const one = (id: ts.Identifier, text: string) => {
     if (atLoad.has(id.text)) return;
-    try { const d = { name: id.text, isFn: true, marks: marksOf(text, true) }; designs.set(from, [...(designs.get(from) ?? []), d]); cuts.push([id.end, "$code"]); names.push(id.text); } catch (e) { if (!(e instanceof Open)) { console.error(`${from} ${id.text}`); throw e; } refused.push(`${from} ${id.text}: ${e.message}`); }
+    try { const d = { name: id.text, isFn: true, marks: marksOf(text) }; designs.set(from, [...(designs.get(from) ?? []), d]); cuts.push([id.end, "$code"]); names.push(id.text); } catch (e) { if (!(e instanceof Open)) { console.error(`${from} ${id.text}`); throw e; } refused.push(`${from} ${id.text}: ${e.message}`); }
   };
   if (ts.isFunctionDeclaration(s) && s.name && s.body) one(s.name, s.getText());
   if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer && ts.isFunctionLike(d.initializer)) one(d.name, `const ${d.getText()}`);

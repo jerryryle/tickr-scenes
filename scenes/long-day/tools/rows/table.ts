@@ -1,20 +1,19 @@
-// Writes designs as row tables: each design's marks (close.ts, encode.ts), and the asset that holds them all.
+// Writes designs as row tables: each design's marks (encode.ts), and the asset that holds them all.
 import * as crypto from "node:crypto";
 import { stripTypeScriptTypes } from "node:module";
 import { deflateRawSync } from "node:zlib";
 import ts from "typescript";
 import { inflate } from "../../src/inflate.ts";
 import { ROW_BARRED } from "../../src/rowcodes.ts";
-import { close, parseJs } from "./close.ts";
-import { encode } from "./encode.ts";
+import { encode, parseJs } from "./encode.ts";
 import type { ListName, Mark } from "./encode.ts";
 
-// A function or a constant of the designs, by its declaration's text. Throws close.ts Open where the rows have no form for it.
+// A function or a constant of the designs, by its declaration's text. Throws encode.ts Open where the rows have no form for it.
 // (Node takes the types out and leaves the rest as it was. esbuild would rename a local that some other name of
 // the scene matches, and a design would then differ from one build to another.)
-export function marksOf(text: string, isFn: boolean): Mark[] {
-  const js = stripTypeScriptTypes(text);
-  return encode((parseJs(isFn ? close(js) : js).statements[0] as ts.VariableStatement).declarationList.declarations[0].initializer!);
+export function marksOf(text: string): Mark[] {
+  const s = parseJs(stripTypeScriptTypes(text)).statements[0];
+  return encode(ts.isFunctionDeclaration(s) ? s : (s as ts.VariableStatement).declarationList.declarations[0].initializer!);
 }
 
 export interface Design { name: string; isFn: boolean; marks: Mark[] }

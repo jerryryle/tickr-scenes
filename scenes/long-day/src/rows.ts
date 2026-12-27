@@ -21,7 +21,7 @@ export const ROW_KIT: (() => unknown)[] = [];
 
 type RowFrame = any[];                     // a part's values: place 0 is the frame outside it, then its inputs and names
 type RowValue = (f: RowFrame) => any;
-type RowStep = (f: RowFrame) => 0 | 3;         // 3 once the part has returned
+type RowStep = (f: RowFrame) => 0 | 1 | 2 | 3;   // 1 to leave the loop, 2 to go on to its next turn, 3 once the part has returned
 type RowTaker = (f: RowFrame, v: any) => void;   // a pattern: puts a value's pieces in their places
 type RowFn = (...a: any[]) => any;
 
@@ -43,13 +43,11 @@ function rowConstant(design: number): unknown {
   return rowConstants.get(design);
 }
 
-// ---- what a rewritten design calls to change a kit's record or remake a list (tools/rows/close.ts) ----
+// ---- what a table calls to change a field, or a few characters of a text (tools/rows/encode.ts) ----
 const rowKey = (k: unknown): any => { if (typeof k === "number" || (typeof k === "string" && !ROW_BARRED.test(k))) return k; throw new Error("rows: no such key"); };
 export const rowSet = (o: any, k: unknown, v: any) => (o[rowKey(k)] = v);
 export const rowBump = (o: any, k: unknown, by: number) => { const key = rowKey(k), v = o[key]; o[key] = v + by; return v; };
-export const rowAdd = (l: any[], ...v: any[]) => { l.push(...v); };
 export const rowSwap = (s: string, from: string, to: string) => [...s].map((c) => (from.includes(c) ? to : c)).join("");
-export const rowWith = (l: any, k: unknown, v: any) => { const o = Array.isArray(l) ? l.slice() : { ...l }; o[rowKey(k)] = v; return o; };
 
 // A place in a list or a text by number, or a record's own entry by name. What an object inherits is out of reach.
 // (Any other key is made a text once, since one with a toString of its own could name something else at each use.)
@@ -226,7 +224,7 @@ export class RowTable {
       for (let i = 0; i < inputs; i++) f[i + 1] = i === rest ? a.slice(i) : a[i];
       for (const o of open) o(f);
       if (sum) return sum(f);
-      if (body!(f) === 0) return undefined;
+      if (body!(f) !== 3) return undefined;
       const v = this.returned; this.returned = undefined; return v;
     };
   }
@@ -255,7 +253,7 @@ export class RowTable {
       case ROW.GROUP: {
         const a = this.rows(), n = a.length, [r, q] = a;
         if (n === 1) return r; if (n === 2) return (f) => r(f) || q(f);
-        return (f) => { for (let i = 0; i < n; i++) if (a[i](f)) return 3; return 0; };
+        return (f) => { for (let i = 0; i < n; i++) { const how = a[i](f); if (how) return how; } return 0; };
       }
       case ROW.IF: { const q = this.value(), a = this.row(); return (f) => (q(f) ? a(f) : 0); }
       case ROW.IF_ELSE: { const q = this.value(), a = this.row(), b = this.row(); return (f) => (q(f) ? a(f) : b(f)); }
@@ -263,25 +261,27 @@ export class RowTable {
         const lets = this.rows(), go = this.value(), step = this.value(), body = this.turn();
         return (f) => {
           for (const l of lets) l(f);
-          for (let turns = 0; go(f); step(f)) { if (++turns > ROW_TURNS) throw new Error("rows: a loop that does not end"); body(f); }
+          for (let turns = 0; go(f); step(f)) { if (++turns > ROW_TURNS) throw new Error("rows: a loop that does not end"); const how = body(f); if (how === 1) break; if (how === 3) return 3; }
           return 0;
         };
       }
       case ROW.EACH: {
         const list = this.value(), size = this.next(ROW.SCOPE) ? this.n() : (this.p++, 0), t = this.pattern(), body = this.row();
-        return (f) => { for (const v of list(f)) { let g = f; if (size) { g = new Array(size); g[0] = f; } t(g, v); body(g); } return 0; };
+        return (f) => { for (const v of list(f)) { let g = f; if (size) { g = new Array(size); g[0] = f; } t(g, v); const how = body(g); if (how === 1) break; if (how === 3) return 3; } return 0; };
       }
       case ROW.RETURN: { const e = this.value(); return (f) => { this.returned = e(f); return 3; }; }
+      case ROW.BREAK: return () => 1;
+      case ROW.CONTINUE: return () => 2;
       case ROW.RETURN_NONE: return () => { this.returned = undefined; return 3; };
     }
     throw new Error(`rows: ${code} is no row`);
   }
-  // A counted loop's body. One with parts in it gets a frame a turn, with the count's value of that turn, since a part may outlive the turn.
+  // A counted loop's body. One with parts in it gets a frame a turn, with the count's value of that turn, since a part may outlive the turn. What the turn makes of the count goes back.
   private turn(): RowStep {
     if (this.next(ROW.NONE)) return this.row();
     if (!this.next(ROW.SCOPE)) throw new Error("rows: no such loop");
     const size = this.n(), from: number[] = []; for (let n = this.n(); n > 0; n--) from.push(this.n());
     const body = this.row();
-    return (f) => { const g = new Array(size); g[0] = f; for (let i = 0; i < from.length; i++) g[i + 1] = f[from[i]]; return body(g); };
+    return (f) => { const g = new Array(size); g[0] = f; for (let i = 0; i < from.length; i++) g[i + 1] = f[from[i]]; const how = body(g); for (let i = 0; i < from.length; i++) f[from[i]] = g[i + 1]; return how; };
   }
 }
