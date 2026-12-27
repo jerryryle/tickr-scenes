@@ -1977,9 +1977,9 @@ field, the park recipe and the ring, the trucks at every kind of stop, and the c
 against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
 hill town's chunks to at most 2 times its flat twin's triangles by mean and 1.3 times by 95th
 percentile, a mean under its cap, and a limit on the ground lookups its chunks make as they are
-built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is
-2% over the mean of the dearest flat catalogue city of the town's style (`HILL_SPARE`), or 5,400
-triangles a chunk where that is higher or the style has no flat city.
+built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is the
+mean of the dearest flat catalogue city of the town's style, or 5,400 triangles a chunk where that
+is higher or the style has no flat city.
 
 `make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
 journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a

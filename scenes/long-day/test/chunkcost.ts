@@ -10,11 +10,10 @@
 // own style, as itself and as its flat twin (the same file without heights), over the city's own
 // chunks and over every chunk of its land, the countryside ring included. Over each, the hill town
 // must cost under HILL_MEAN times its flat twin by mean and HILL_P95 times by 95th percentile, and
-// by mean under its cap, or this fails. The cap is HILL_SPARE times the mean of the dearest flat
-// catalogue city of its style over the same chunks, or HILL_MEAN_CAP triangles a chunk where that is
-// higher or the style has no flat city. HILL_SPARE leaves room for a change that makes the flat city
-// cheaper by a little more than the hill town. The cap follows the flat cities, since some styles'
-// flat cities (the desert's) already cost more a chunk than HILL_MEAN_CAP.
+// by mean under its cap, or this fails. The cap is the mean of the dearest flat catalogue city of its
+// style over the same chunks, or HILL_MEAN_CAP triangles a chunk where that is higher or the style has
+// no flat city. The cap follows the flat cities, since some styles' flat cities (the desert's) already
+// cost more a chunk than HILL_MEAN_CAP.
 // Each of a hill town's own chunks is then built with its ground lookups counted, those one lookup
 // makes of another included (GROUND_FNS). The chunks must make at most HILL_LOOKUPS each by mean, and
 // the height field stage (city.ts fieldBatch, the hill's stage 1) at most FIELD_LOOKUPS in any one
@@ -51,7 +50,7 @@ const CITIES = (argv.length ? argv : ["port-north-harbor", "desert-palm-vista"])
 const TRI_MS = 1.0 / 100000, CALL_MS = 0.020;   // (These are the ms a triangle and the ms a draw call cost: header.)
 // (BUDGET is a ratio to the dearest ordinary chunks, which hold parking garages: 1.2 until the garages lost 2,300 hidden
 // triangles and their cars a seventh of theirs, which made that yardstick cheaper and left Ravensgate as it was.)
-const BUDGET = 1.3, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400, HILL_SPARE = 1.02;
+const BUDGET = 1.3, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400;
 // (The catalogue's hill towns make 1,700 to 6,900 lookups a chunk by mean, and at most 961 in a height
 // field stage, one for each of the tile's samples.)
 const HILL_LOOKUPS = 10000, FIELD_LOOKUPS = 1200, GROUND_FNS = ["at", "street", "streetAt", "grade", "cuts", "face", "ring", "field", "slope"];
@@ -162,7 +161,7 @@ const capOf = (style: StyleId, ring: boolean) => {
       if (F.format === 2) continue;
       const r = cost(`${F.id}${ring ? " land" : ""}`, [new CityPlan(F.key, STYLES[style], F.key, F)], ring);
       console.log(`${r.id.padEnd(27)} triangles/chunk mean ${r.mean.toFixed(0).padStart(6)}  (flat, for the ${style} cap)`);
-      c = Math.max(c, HILL_SPARE * r.mean);
+      c = Math.max(c, r.mean);
     }
     caps.set(key, c);
   }

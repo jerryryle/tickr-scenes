@@ -50,6 +50,9 @@ frame still follows real time, so two renders of one moment may differ where a d
 1. The GPU is Chromium's software one, SwiftShader. Its frame times say nothing about a board's.
 2. Antialiasing and texture filtering may differ slightly from the board's. No picture was compared with
    the toolkit's.
-3. Only `render` with one `render <N> png <S> to frames/` step is supported. There is no `check`, `build`,
+3. SwiftShader draws pale dots or a dashed line, one pixel wide, over what stands in front of a thin triangle
+   many metres long, such as the side of a kerb's edge or a painted line. The board and a Mac's GPU
+   draw the same frames without them. Check such dots with the toolkit or on a board before changing the scene.
+4. Only `render` with one `render <N> png <S> to frames/` step is supported. There is no `check`, `build`,
    thumbnail, scrub or upload, and `sys.storage`, `sys.cache` and audiences reject.
-4. Other scenes than Long Day, `make replay`, `make tool`, `make crest` and `make shot VIDEO=1` were not tried.
+5. Other scenes than Long Day, `make replay`, `make tool`, `make crest` and `make shot VIDEO=1` were not tried.
