@@ -1,5 +1,5 @@
 // Gray Haven's dressing script (make dress CITY=port-gray-haven): what it puts on the streets and blocks of
-// its stock files. tools/dress/kit.ts has what it is written with, and src/city-port/gray-haven-dress.ts
+// its stock files. tools/dress/kit.ts has what it is written with, and src_world/designs/dress/port-gray-haven.ts
 // draws each piece.
 // (The kit comes first: it loads the cities' dressings in the order the scene does.)
 import { dresser } from "./kit.ts";

@@ -7,7 +7,7 @@
 // looked for in the frame and behind what stands in the way (occlusion.ts), and the box's square on
 // the screen counts by the share of them that can be seen, times GLANCE_FILL for what a box holds of air.
 import * as THREE from "three@0.187.0";
-import { CITY_DRESS } from "../../src/citydress.ts";
+import { cityDress } from "../../src/citydress.ts";
 import { isOwn } from "../../src/citylooks.ts";
 import { DRAW, drawTrim, seedOf, CITY_TRIM, WALLS } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
@@ -61,7 +61,7 @@ export class GlanceLog {
       WALLS.at = null;
       DRAW[r.k](r, g, s, mulberry32(seedOf(r)));
       if (own) b = s.boundsFrom(0) ?? g.boundsFrom(0);
-      else { const n0 = s.mark(); CITY_TRIM.used = 0; drawTrim(CITY_DRESS[city].trim![r.k], r, g, s, 0); b = s.boundsFrom(n0); }
+      else { const n0 = s.mark(); CITY_TRIM.used = 0; drawTrim(cityDress(city)!.trim![r.k], r, g, s, 0); b = s.boundsFrom(n0); }
       this.boxes.set(r, b);
     }
     return b;
@@ -94,7 +94,7 @@ export class GlanceLog {
     const px: Record<string, number> = {}, w = engine.sys.width, h = engine.sys.height;
     // (Each kind by its largest single piece: many too small to read do not add up to one.)
     const see = (k: string, n: number) => { if (n > 20 && n > (px[k] ?? 0)) px[k] = Math.round(n); };
-    const D = CITY_DRESS[city], trim = D?.trim ?? {};
+    const D = cityDress(city), trim = D?.trim ?? {};
     if (plan.contents && city && !director.interior) for (const [key, l] of [...[...plan.contents.blocks.values()].map((l) => ["", l] as const), ...plan.contents.tiles]) for (const r of l) {
       const own = isOwn(plan.style, r.k), lamp = r.k === "lamp" && !!D?.lamp;
       // (A stock piece of a tile may have no frame of its own: it is in its tile's.)

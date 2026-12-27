@@ -286,7 +286,7 @@ function mtClad(b: Building, s: Batch, B: MtBody, y0: number, y1: number, floors
 // ---- the types --------------------------------------------------------------------------------
 type MtDraw = (b: Building, g: Batch, s: Batch, rnd: Rand) => void;
 // A commercial building behind a front of cast iron, all thin columns and glass. The city lays its canopy, columns and
-// picture over the ground floor (city-brick/ironworks-dress.ts iroFront), whose bays these are.
+// picture over the ground floor (src_world/designs/dress/brick-ironworks.ts iroFront), whose bays these are.
 const mtIronfront: MtDraw = (b, _g, s, rnd) => {
   const h = (k: number) => mtH(b, k), W = b.a1 - b.a0, f = b.floors, G = CURB_H + 4.4, U = 3.45 + 0.55 * h(1), top = G + (f - 1) * U + 0.3, P = top + 1.05 + 0.25 * h(2), re = mtHas(b, "reface"), kind = Math.floor(h(3) * 5);
   const iron = b.trim, dk = shade(iron, 0.72), B = mtBody(b, s, top, P), { F, door } = B, N = Math.max(1, Math.round(W / 3.4)), bw = W / N, yT = CURB_H + 3.85, e0 = -0.26, T = mtTenant(b, MT_DARK), way = mtWay(b);

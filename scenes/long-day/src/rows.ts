@@ -15,15 +15,15 @@ export interface PackedDesigns {
   asset: string; tables: RowPlace[];
   fields: string[]; methods: string[];   // the fields and methods a row may name
   kit: (() => unknown)[];                // what a design uses of the scene's code
-  drawers: Record<string, number>;       // each type's design number, or below 0 a constant that is its drawer (-1 - the number)
+  designs: Record<string, number>;       // each design's number by its name: a function's, or below 0 a constant's (-1 - the number)
 }
-let packed: PackedDesigns = { asset: "", tables: [], fields: [], methods: [], kit: [], drawers: {} }, rowBytes: Uint8Array = new Uint8Array();
+let packed: PackedDesigns = { asset: "", tables: [], fields: [], methods: [], kit: [], designs: {} }, rowBytes: Uint8Array = new Uint8Array();
 export function openRows(P: PackedDesigns, bytes: Uint8Array) { packed = P; rowBytes = bytes; forgetRows(); }
 // Has every design drawn from its table, as the scene does (main.ts, when it starts).
 export function useRows(P: PackedDesigns, bytes: Uint8Array) {
   openRows(P, bytes);
-  const all = new Map(Object.entries(P.drawers).map(([type, n]) => [type, n < 0 ? (...a: unknown[]) => (rowConstant(-1 - n) as RowFn)(...a) : rowDesign(n)]));
-  setDesigns((type) => all.get(type));
+  const all = new Map(Object.entries(P.designs)), drawers = new Map([...all].filter(([, n]) => n >= 0).map(([name, n]) => [name, rowDesign(n)]));
+  setDesigns((name) => drawers.get(name) ?? (all.has(name) ? rowConstant(-1 - all.get(name)!) : undefined));
 }
 
 type RowFrame = any[];                     // a part's values: place 0 is the frame outside it, then its inputs and names

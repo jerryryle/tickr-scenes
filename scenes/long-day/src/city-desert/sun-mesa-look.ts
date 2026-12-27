@@ -23,9 +23,9 @@ export const SMN_LOOK: CityLook = {
 // name starts with "smn" and then a capital.
 export const SMN_FIELDS: Record<string, string[]> = {
   smnTree: ["h", "v"],      // a Joshua tree (v 0) or a bed of yucca and stones (1)
-  smnFigure: ["v", "h"],    // a roadside figure h m tall on its plinth: which of SMN_FIGURES (sun-mesa-dress.ts)
+  smnFigure: ["v", "h"],    // a roadside figure h m tall on its plinth: which of SMN_FIGURES (src_world/designs/dress/desert-sun-mesa.ts)
   smnSpin: ["h", "c"],      // the pole of a turning atom (its atom is a mover)
-  smnFront: ["w", "p"],     // what hangs on a building of w m of front (sun-mesa-dress.ts SMN_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
+  smnFront: ["w", "p"],     // what hangs on a building of w m of front (src_world/designs/dress/desert-sun-mesa.ts SMN_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
 
 // The words that its neon says, by the number a sign keeps.

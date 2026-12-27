@@ -1,6 +1,6 @@
 // Grand Central's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: a departure board, four
 // travel posters, a carriage and a locomotive from the side, two arched windows, a clock, a locomotive from
-// the front and a stack of luggage. The city shows each part alone (src/city-metro/grand-central-dress.ts
+// the front and a stack of luggage. The city shows each part alone (src_world/designs/dress/metro-grand-central.ts
 // GCT_PIC, which says where each one is).
 // (Plain Node: pack.ts imports this as it is.)
 import { panelText } from "./panelkit.ts";

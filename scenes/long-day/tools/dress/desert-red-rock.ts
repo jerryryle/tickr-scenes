@@ -6,11 +6,11 @@
 // whose pieces each stand on the ground under them.
 import { inPoly } from "../../src/citygraph.ts";
 import { recipeLift } from "../../src/city.ts";
-import { rrkKind, rrkRim } from "../../src/city-desert/red-rock-dress.ts";
 import { RRK_SPIRES } from "../../src/city-desert/red-rock-look.ts";
 import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
 import { RKH_KINDS } from "../../src_world/designs/rock/hill.ts";
+import { rrkKind, rrkRim } from "../../src_world/designs/dress/desert-red-rock.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import type { DressBlock, Place } from "./kit.ts";
 import { dresser } from "./kit.ts";
@@ -34,12 +34,12 @@ const rrkdNearRoad = (x: number, z: number, m: number) => D.streets.some((st) =>
 
 // ---- the red land round each butte ---------------------------------------------------------------
 // Between a butte and the streets that ring it stand fins, hoodoos, boulders and junipers, thickest
-// toward the street. The rock itself reaches 62 m from its middle (red-rock-dress.ts RRK_BUTTES).
+// toward the street. The rock itself reaches 62 m from its middle (src_world/designs/dress/desert-red-rock.ts RRK_BUTTES).
 const rrkdButtes: [number, number][] = [[-268, 57], [287, 60], [-378, -383], [280, -385], [61, 393]];
 D.cap = Infinity;
 const rrkdUsed = D.use().pts, rrkdTaken: [number, number, number][] = [];
 const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.2) && rrkdTaken.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r) && D.topAt(x, z) <= D.plan.ground.at(x, z) + 0.5 && rrkdUsed.every((p) => Math.abs(p[0] - x) > r + 4 || Math.abs(p[1] - z) > r + 4);
-// The feet of the balanced rocks (red-rock-dress.ts RRK_SPIRES), kept clear of what this script places.
+// The feet of the balanced rocks (src/city-desert/red-rock-look.ts RRK_SPIRES), kept clear of what this script places.
 // Each is the site that shows a rock over at least 330 of the picture's pixels, within 200 m, in sight of the director's
 // own camera or of one behind the truck (DressKit.use), in the largest share of moments that had none yet.
 // A site is open ground 7 m or more past the cap from any street, with no roof over 13 m under the cap.

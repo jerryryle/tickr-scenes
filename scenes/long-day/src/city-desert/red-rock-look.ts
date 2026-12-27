@@ -3,7 +3,7 @@
 import type { CityLook } from "../styles.ts";
 
 // The land is red earth, the houses are clay and cream, and the paintwork is teal. The last of the
-// greens is the cottonwoods', which turn gold in autumn; the others are the junipers' (red-rock-dress.ts
+// greens is the cottonwoods', which turn gold in autumn; the others are the junipers' (src_world/designs/dress/desert-red-rock.ts
 // DRAW rrkTree).
 export const RRK_LOOK: CityLook = {
   walls: {
@@ -40,7 +40,7 @@ export const RRK_FIELDS: Record<string, string[]> = {
   rrkLights: ["half"],
   rrkQuarry: ["kind"],
   rrkNarrows: ["len", "h"],
-  rrkFront: ["w", "p"],                 // what hangs on a building of w m of front (red-rock-dress.ts RRK_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
+  rrkFront: ["w", "p"],                 // what hangs on a building of w m of front (src_world/designs/dress/desert-red-rock.ts RRK_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
 
 // Balanced rocks, 49 to 57 m tall, where the truck's own driving has them large and ahead of it
@@ -48,5 +48,5 @@ export const RRK_FIELDS: Record<string, string[]> = {
 // have a narrow stem up to the roofs and a cap 30 m wide over them. The rest stand outside its edge
 // streets, with a foot 25 m wide and a cap of 36 m.
 export const RRK_SPIRES: [x: number, z: number][] = [[530, 461], [-324, 452], [548, 332], [-100, 548], [764, -436], [332, 460], [661, -218], [692, -564], [-635, -554], [335, -628], [468, -12], [-372, 764], [-84, 332], [-52, -748], [124, 684], [-332, -540], [-214, -518], [-309, -204], [-748, 20], [656, 654], [660, 212]];
-// How many emblems its shops' signs have (red-rock-dress.ts RRK_EMBLEMS), and the colours of their boards.
+// How many emblems its shops' signs have (src_world/designs/dress/desert-red-rock.ts RRK_EMBLEMS), and the colours of their boards.
 export const RRK_SIGNS = 12, RRK_BOARDS = [0x5c3a28, 0x1f6f6c, 0x8a3a24, 0x34505f, 0x6f5a34];

@@ -14,7 +14,7 @@ import { facilityAt, GARAGE_DOOR, siteLayout, wideDoor } from "../src/facilities
 import { BLOCK } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
 import { GARAGE_H } from "../src/route.ts";
-import { CITY_DRESS } from "../src/citydress.ts";
+import { cityDress } from "../src/citydress.ts";
 import { DC } from "../src/decor.ts";
 import { STYLES } from "../src/styles.ts";
 import { DOOR_H, DOOR_HALF, DOOR_SPOTS, WIDE_DOOR_H, WIDE_DOOR_HALF } from "../src/citykit.ts";
@@ -45,7 +45,7 @@ function bareBatches(plan: CityPlan, tx: number, tz: number) {
 // pavement than what stands there without the trim.
 export function trimmedOver(plan: CityPlan, bx: number, bz: number): number[] {
   const blk = plan.blockOf(bx, bz), doors = kerbDoors(plan, bx, bz).filter((d) => d !== null);
-  if (!blk || !doors.length || !plan.ground.flat || !CITY_DRESS[plan.style.city ?? ""]?.trim) return [];
+  if (!blk || !doors.length || !plan.ground.flat || !cityDress(plan.style.city)?.trim) return [];
   const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), o = new THREE.Vector3(), dir = new THREE.Vector3();
   const [own, bare] = [cityBatches, bareBatches].map((build) => {
     const mesh = build(plan, tx, tz, null).solid.build(DOOR_PROBE_MAT)!, pos = mesh.geometry.getAttribute("position").array;

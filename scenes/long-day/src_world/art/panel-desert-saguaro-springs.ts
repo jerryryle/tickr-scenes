@@ -1,6 +1,6 @@
 // Saguaro Springs's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: a sheet of the
 // pictures, doors, shop windows and signs its walls are dressed with. Each piece's place on the sheet is
-// in src/city-desert/saguaro-springs-dress.ts SAG_ART. Few of the pictures have a yellow ground, since
+// in src_world/designs/dress/desert-saguaro-springs.ts SAG_ART. Few of the pictures have a yellow ground, since
 // yellow turns olive in the shade.
 // (Plain Node: pack.ts imports this as it is.)
 import { panelText } from "./panelkit.ts";

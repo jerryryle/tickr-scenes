@@ -8,7 +8,7 @@ import * as THREE from "three@0.187.0";
 import type { CityPlan } from "./cityplan.ts";
 import { hash2 } from "./rng.ts";
 import { markInstances } from "./geom.ts";
-import { CITY_DRESS } from "./citydress.ts";
+import { cityDress } from "./citydress.ts";
 import { FURNACE_SMOKE } from "./city-brick/steelton-landmark-blast-furnace.ts";
 
 // A source: where it rises from in the world, a puff's size (m, as it leaves) and colour, and how it
@@ -37,7 +37,7 @@ export class StackSmoke {
   }
   update(time: number, plan: CityPlan, x: number, z: number) {
     if (plan !== this.plan) {
-      this.plan = plan; this.from = CITY_DRESS[plan.style.city ?? ""]?.smoke?.(plan) ?? [];
+      this.plan = plan; this.from = cityDress(plan.style.city)?.smoke?.(plan) ?? [];
       if (plan.contents) for (const rs of plan.contents.blocks.values()) for (const r of rs) if (r.k === "blastFurnace" && r.at) for (const [fx, y, fz, size, c] of FURNACE_SMOKE) this.from.push({ x: r.at[0] + fx, y, z: r.at[1] + fz, size, c });
       this.shown = [];
     }

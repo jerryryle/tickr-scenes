@@ -390,7 +390,7 @@ const mtSlipTower: SbDraw = (b, _g, s, rnd) => {
 // ---- 1969 to 1990: the towers over a theatre ---------------------------------------------------------
 // An office or a hotel slab over the broad, nearly blank box that holds a playhouse, standing clear of it on posts over a
 // dark storey. The box's front is flat and its ground floor plain, since the theatre's signs hang there (city-metro/
-// midtown-dress.ts midFront). Its model picks the box's panels and the slab: a sawtooth of angled windows, ribbons
+// src_world/designs/dress/metro-midtown.ts midFront). Its model picks the box's panels and the slab: a sawtooth of angled windows, ribbons
 // round curved corners, two slabs of different heights or a frame of broad concrete piers.
 const mtTheatreTower: SbDraw = (b, _g, s, rnd) => {
   const { M, Mi } = sbModel(b), R = sbLot(b), w = R.a1 - R.a0, d = b.d, fr = sbFronts(b), g1 = SB_G + 4.35, py = SB_G + 12.2 + Mi(1, 4) * 0.9, waist = 3.6, y2 = py + waist, n = b.floors - 4, fh = sbStorey(3.3 + M(2) * 0.3, y2, n, MT_MAX - 5), top = y2 + n * fh, cell = Math.floor(rnd() * 40), pod = M(3) < 0.5 ? b.wall : lerpColor(b.wall, b.trim, 0.6), wall = M(4) < 0.6 ? b.wall : shade(b.wall, 1.15), face = Mi(5, 4);

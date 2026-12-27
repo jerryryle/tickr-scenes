@@ -9,7 +9,7 @@ import { CURB_H } from "../src/grid.ts";
 import { SAG_ASPECT } from "../src/city-desert/saguaro-springs-look.ts";
 import { sfCm, sfFront, sfHit, sfIn, streetFronts } from "./streetfronts.ts";
 
-const SPRUNG = { picture: 0, lantern: 1, chilli: 2, swag: 3, bloom: 4 };   // (saguaro-springs-dress.ts SAG_HUNG)
+const SPRUNG = { picture: 0, lantern: 1, chilli: 2, swag: 3, bloom: 4 };   // (src_world/designs/dress/desert-saguaro-springs.ts SAG_HUNG)
 const SPRUNG_PLAIN: number[] = [FACADE.BLANK, FACADE.VICT_PLAIN];   // (the tiles with no window)
 
 export function streetSprings(F: CityFile, C: CityFileContents) {

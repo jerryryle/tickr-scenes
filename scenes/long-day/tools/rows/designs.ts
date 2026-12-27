@@ -1,7 +1,7 @@
 // Packs the building designs into the designs asset (docs/building-tables.md). It reads the design files,
 // src_world/designs/<style>/*.ts, as they are written. Every type of building and of hill house in their tables
 // (`export const <NAME>_TYPES`) is packed: its drawer, and whatever of the design files that uses, function or
-// constant. What a design imports from src/ is the scene's own code, which a table names by a number.
+// constant. A constant `<NAME>_DRESS` or `<NAME>_SET` is packed whole, and has its file's name: a city's dressing is in dress/<city id>.ts. What a design imports from src/ is the scene's own code, which a table names by a number.
 //
 // It writes build/world/designs_<hash>, named after its contents as the world asset is, and beside it
 // designs-packed.ts, which tells the scene the asset's name and what the numbers stand for (src/rows.ts
@@ -25,7 +25,7 @@ export function packDesigns() {
   if (last.startsWith(`${listed}\n`) && lastAsset && fs.existsSync(path.join(assetDir, lastAsset)) && newest <= Number(/^\/\/ Newest input: (.+)$/m.exec(last)?.[1])) return;
 
   // ---- what the files declare ----
-  const items = new Map<string, Item>(), imports = new Map<string, Map<string, string>>(), sources = new Map<string, ts.SourceFile>(), drawers = new Map<string, { name: string; file: string; at: number }>(), faults: string[] = [];   // (drawers: each type's item, by its name)
+  const items = new Map<string, Item>(), imports = new Map<string, Map<string, string>>(), sources = new Map<string, ts.SourceFile>(), drawers = new Map<string, { name: string; file: string; at: number }>(), faults: string[] = [];   // (drawers: each type's item, by its name, and each constant that is packed whole by its file's)
   const fault = (file: string, at: number, why: string) => { faults.push(`${path.relative(sceneDir, file)}:${sources.get(file)!.getLineAndCharacterOfPosition(at).line + 1}: ${why}`); };
   for (const file of files) {
     const sf = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.ESNext, true), from = new Map<string, string>(); sources.set(file, sf); imports.set(file, from);
@@ -37,7 +37,23 @@ export function packDesigns() {
       } else if (ts.isFunctionDeclaration(s) && s.name) put(s.name.text, s, s.getText().replace(/^export /, "       "), s.getStart(), true);
       else if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) {
         if (!(s.declarationList.flags & ts.NodeFlags.Const) || !ts.isIdentifier(d.name) || !d.initializer) { fault(file, d.getStart(), "a design file holds only functions and constants"); continue; }
-        if (!/_TYPES$/.test(d.name.text)) { put(d.name.text, d, `const ${d.getText()}`, d.getStart() - 6, ts.isFunctionLike(d.initializer)); continue; }
+        const name = d.name.text; if (/_(DRESS|SET)$/.test(name)) drawers.set(path.basename(file, ".ts"), { name, file, at: d.getStart() });
+        if (!/_TYPES$/.test(name)) {
+          // (A function written in a constant's lists is packed by itself, and the constant names it, so it is read when it is first called.)
+          const at = d.getStart(); let text = d.getText();
+          const lift = (n: ts.Node): void => {
+            if (ts.isObjectLiteralExpression(n)) n.properties.forEach((q) => { if (ts.isMethodDeclaration(q)) apart(q, `function ${q.getText()}`, `${q.name.getText()}: `); else if (ts.isPropertyAssignment(q)) lift(q.initializer); });
+            else if (ts.isArrayLiteralExpression(n)) n.elements.forEach(lift);
+            else if (ts.isArrowFunction(n)) apart(n, `const v = ${n.getText()}`, "");
+          };
+          const apart = (n: ts.Node, own: string, key: string) => {
+            const part = `${name}$${n.getStart() - at}`, call = key + part, long = n.getText(); if (call.length > long.length) return;
+            put(part, n, own, n.getStart() - (own.length - long.length), true);
+            text = text.slice(0, n.getStart() - at) + call.padEnd(long.length) + text.slice(n.getEnd() - at);   // (as long as it was, so a fault keeps its line)
+          };
+          if (!ts.isFunctionLike(d.initializer)) lift(d.initializer);
+          put(name, d, `const ${text}`, at - 6, ts.isFunctionLike(d.initializer)); continue;
+        }
         if (!ts.isObjectLiteralExpression(d.initializer)) { fault(file, d.getStart(), `${d.name.text} is not a plain list of types`); continue; }
         for (const p of d.initializer.properties) {
           const draw = ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && ts.isObjectLiteralExpression(p.initializer) ? p.initializer.properties.find((q) => q.name?.getText() === "draw") : undefined;
@@ -85,7 +101,7 @@ export function packDesigns() {
     'import type { PackedDesigns } from "../../src/rows.ts";',
     ...[...from].sort().map(([f, l]) => `import { ${l.sort().join(", ")} } from "${path.relative(assetDir, f)}";`),
     `export const PACKED_DESIGNS: PackedDesigns = { asset: ${JSON.stringify(asset)},`, `  tables: ${JSON.stringify(tables)},`, `  fields: ${JSON.stringify(fields)},`, `  methods: ${JSON.stringify(methods)},`,
-    `  kit: [${kit.map((k) => `(): unknown => ${k}`).join(", ")}],`, `  drawers: ${JSON.stringify(numbers)} };`, "",
+    `  kit: [${kit.map((k) => `(): unknown => ${k}`).join(", ")}],`, `  designs: ${JSON.stringify(numbers)} };`, "",
   ].join("\n"));
   console.error(`${path.relative(process.cwd(), outFile)} and ${asset}: ${drawers.size} designs with ${used.size - new Set([...drawers.values()].map((d) => d.name)).size} of their parts and constants in ${tables.length} tables, ${(bytes.length / 1e6).toFixed(2)} MB`);
 }

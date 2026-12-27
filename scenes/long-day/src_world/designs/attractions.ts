@@ -1,5 +1,5 @@
 // The roadside attractions (piece "attraction", countryworld.ts): one of its own on every country
-// road. A road's is ATTRACTIONS[variant] of its map's attraction piece. The list runs in road
+// road. A road's is ATTRACTION_SET[variant] of its map's attraction piece. The list runs in road
 // order, so road rN's is entry N, and test/roads.ts checks that every road has one and that it
 // is the road's own entry.
 //
@@ -7,10 +7,9 @@
 // the road's centre line and 50 m along the piece, facing the road at -z, with x along the road.
 // It keeps within 22 m of its middle along the road, 8 m towards the road (the car park's far
 // edge is 9 m away) and 28 m away from it; the land is cleared of scenery out to 35 m.
-import { Batch } from "./geom.ts";
-import { shade } from "./colour.ts";
-
-export interface Attraction { name: string; draw: (s: Batch) => void }
+import type { Attraction } from "../../src/designs.ts";
+import type { Batch } from "../../src/geom.ts";
+import { shade } from "../../src/colour.ts";
 
 // These are turned shapes' profiles ([radius, height] from the foot up, both 0..1, for Batch.lathe).
 const attProfile = (n: number, f: (t: number) => [number, number]) => Array.from({ length: n + 1 }, (_, k) => f(k / n));
@@ -81,7 +80,7 @@ const attEye = (s: Batch, x: number, y: number, z: number, r: number) => { attBa
 
 const ATT_WOOD = 0x8a5a32, ATT_DARKWOOD = 0x5a3a22, ATT_STONE = 0xb8b0a0, ATT_GOLD = 0xe0b23a, ATT_BRASS = 0xc89a40, ATT_IRON = 0x2e3440, ATT_WHITE = 0xf4f2ea, ATT_BLACK = 0x1c1c1e;
 
-export const ATTRACTIONS: Attraction[] = [
+export const ATTRACTION_SET: Attraction[] = [
   // r0
   { name: "WORLD'S TALLEST CACTUS", draw(s) {
     const g = 0x3f8a4a, d = shade(g, 0.8);

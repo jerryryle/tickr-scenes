@@ -7,7 +7,7 @@ import type { Recipe } from "../src/contents.ts";
 import { frontPt } from "../src/shapes.ts";
 import { sfCm, sfFront, sfWalls, streetFronts } from "./streetfronts.ts";
 
-const CK = { blade: 0, train: 1, canopy: 2, clock: 3, globes: 4 };   // (grand-central-dress.ts GCT_SIGN)
+const CK = { blade: 0, train: 1, canopy: 2, clock: 3, globes: 4 };   // (src_world/designs/dress/metro-grand-central.ts GCT_SIGN)
 const CK_HOTELS = ["railhotel", "grandhotel"], CK_HALLS = ["concourse", "departmentstore"], CK_FREIGHT = ["freighthouse", "archwarehouse", "commissionhouse", "freightlofts"], CK_CLOCKS = ["cornerblock", "lineoffice", "railhotel", "terminalblock", "stationtavern", "bank", "ticketoffice", "officeblock"];
 
 export function streetClocks(F: CityFile, C: CityFileContents) {

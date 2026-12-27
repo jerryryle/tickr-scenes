@@ -36,7 +36,7 @@ export function paintFogPanel(g: CanvasRenderingContext2D) {
     for (const x of [12, 116]) { fopPoly(g, "#ffffff", [x - 9, 10, x + 9, 10, x + 6, 23, x - 6, 23]); fopRect(g, "#ffc23a", x - 9, 13, 18, 3); }
     fopPoly(g, "#22284a", [46, 10, 82, 10, 82, 6, 76, 6, 74, -8, 54, -8, 52, 6, 46, 6]);
   });
-  // Four shop boards, read from the bottom one up (fogcrest-dress.ts fogShop).
+  // Four shop boards, read from the bottom one up (src_world/designs/dress/coastal-fogcrest.ts fogShop).
   panelFrame(g, 3, (g) => {
     ([["#7a1c34", "#ffd05a", "WHALE & CO."], ["#12585c", "#ffe9b0", "SUN TEA"], ["#2b2f55", "#ffb84a", "FOG BOOKS"], ["#5a2a70", "#ffe08a", "MOON PIES"]] as const).forEach(([b, c, w], i) => { fopRect(g, b, 0, i * 19, FRAME_W, 19); fopRect(g, c, 0, i * 19, FRAME_W, 1.5); panelText(g, w, 64, i * 19 + 10.5, 118, 16, c); });
   });

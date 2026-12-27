@@ -70,7 +70,7 @@ import "./stripgate.ts";   // (its gateways)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
-import { CITY_DRESS } from "./citydress.ts";   // (and each city's own recipes)
+import { cityDress } from "./citydress.ts";
 import type { WharfShip } from "./citydress.ts";
 import { isOwn } from "./citylooks.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
@@ -115,7 +115,7 @@ function* tileParts(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot |
   const seed = plan.seed, G = plan.graph, T = G.tile(cx, cz), ox = cx * BLOCK, oz = cz * BLOCK;
   styleOf(plan);
   // (The doors are worked out from the buildings alone, so that a city's trim moves none: tools/doorprobe.ts.)
-  CITY_TRIM.on = BATCH.dry || DOOR_SPOTS.out ? null : CITY_DRESS[plan.style.city ?? ""]?.trim ?? null; CITY_TRIM.used = 0;
+  const dress = cityDress(plan.style.city); CITY_TRIM.on = BATCH.dry || DOOR_SPOTS.out ? null : dress?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);
@@ -443,7 +443,7 @@ function rowHouseAt(g: Batch, s: Batch, rnd: Rand, x0: number, x1: number, z0: n
   inFrame({ ox: -ox, oz: -oz, rot: 0, oy: y - CURB_H }, [g, s], () => DRAW.rowHouse({ k: "rowHouse", side: 0, a0: x0, a1: x1, n0: z0, wall, floors, tile: FACADE.SIDING, gable, alt }, g, s, rnd));
 }
 // The city's own houses and shops (citydress.ts CityDress.building), if it has any.
-const ownBuilding = () => CITY_DRESS[DC.plan.style.city ?? ""]?.building;
+const ownBuilding = () => cityDress(DC.plan.style.city)?.building;
 DRAW.lotBuilding = (R, g, s, rnd) => {
   const own = ownBuilding();
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
@@ -720,7 +720,7 @@ const PIER_LEN = 34, PIER_W = 5, WHARF_LEN = 36;   // (a wharf fits a stretch of
 // The ship moored at it (sealife.ts), overhanging the wharf's stretch both ways: the plan's own, where
 // its city has one (citydress.ts), or the ports' usual one.
 const WHARF_SHIP: WharfShip = { len: 84, beam: 13, deck: 8.5, tiers: 2, along: 2, hull: 0x1f2e45, boot: 0x8a2a22, house: 0xf1f0ea, funnel: 0xc0392b, crane: 0xd8a01c, boxes: [0xc0392b, 0x2a7fd4, 0x2e9a5a, 0xe8701a, 0x8a8f96, 0xd4a017] };
-export function wharfShip(plan: CityPlan | null): WharfShip { const own = plan && CITY_DRESS[plan.style.city ?? ""]?.sea?.ship; return own ? { ...WHARF_SHIP, ...own } : WHARF_SHIP; }
+export function wharfShip(plan: CityPlan | null): WharfShip { const own = plan && cityDress(plan.style.city)?.sea?.ship; return own ? { ...WHARF_SHIP, ...own } : WHARF_SHIP; }
 const harbours = new WeakMap<CityPlan, { piers: { edge: number; x: number; z: number }[]; boats: Mooring[]; wharf: Wharf | null }>();
 export function shoreMoorings(plan: CityPlan) {
   let H = harbours.get(plan);
@@ -794,7 +794,7 @@ function riverBoats(plan: CityPlan): Map<number, RiverBoat[]> {
   let out = RIVER_BOATS.get(G);
   if (out) return out;
   out = new Map();
-  const kept: RiverBoat[] = [], own = CITY_DRESS[plan.style.city ?? ""]?.moorings;
+  const kept: RiverBoat[] = [], own = cityDress(plan.style.city)?.moorings;
   for (const blk of G.blocks) {
     if (!blk.water || own) continue;
     const poly = blk.poly, wd = winding(poly), mine: RiverBoat[] = [];
@@ -1312,7 +1312,7 @@ DRAW.lamp = (R, _g, s) => {
   const px = R.x as number, pz = R.z as number, hx = R.hx as number, hz = R.hz as number;
   pavementObstacle(px, pz, 0.15, PK.lamp);
   if (CT?.lamp) { CT.lamp(s, px, pz, hx, hz); return; }
-  const own = CITY_DRESS[DC.plan.style.city ?? ""]?.lamp;
+  const own = cityDress(DC.plan.style.city)?.lamp;
   if (own) { own(s, px, pz, hx, hz); DC.lampSites.push(hx, 7.2, hz); return; }
   const along = Math.abs(hz - pz) > Math.abs(hx - px);   // (the arm across an east-west street: along z)
   s.cyl(px, 3.75, pz, 0.1, 7.5, C.pole, 6);

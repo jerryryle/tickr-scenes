@@ -10,7 +10,7 @@ import { SMN_WORDS } from "../src/city-desert/sun-mesa-look.ts";
 import { TOWNS } from "./streettowns.ts";
 import { sfCm, sfFront, sfHit, sfIn, streetFronts } from "./streetfronts.ts";
 
-const NEONS = { word: 0, letters: 1, bulbs: 2, tubes: 3, arrow: 4, picture: 5, lamp: 6 };   // (sun-mesa-dress.ts SMN_HUNG)
+const NEONS = { word: 0, letters: 1, bulbs: 2, tubes: 3, arrow: 4, picture: 5, lamp: 6 };   // (src_world/designs/dress/desert-sun-mesa.ts SMN_HUNG)
 // The words of SMN_WORDS that a building may say, by its type.
 const NEON_SAYS: Record<string, string[]> = {
   casinohall: ["CASINO", "LUCKY", "STARS", "SHOW"], roadcabins: ["MOTEL", "ROOMS"], fuelstop: ["GAS", "TIRES", "GARAGE"], bowlhall: ["BOWL", "MOVIES", "SHOW"], rocketstop: ["EATS", "ROCKET", "DINER", "SODA", "ORBIT", "TACOS"],

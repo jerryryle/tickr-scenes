@@ -11,7 +11,7 @@ import { pkDrumTop } from "../src_world/designs/deco/shops.ts";
 import { sfCm, sfFront, sfWalls, streetFronts } from "./streetfronts.ts";
 import type { SfHouse } from "./streetfronts.ts";
 
-const RY = { canopy: 0, blade: 1, fan: 2, line: 3 };   // (empire-point-dress.ts EMP_SIGN)
+const RY = { canopy: 0, blade: 1, fan: 2, line: 3 };   // (src_world/designs/dress/metro-empire-point.ts EMP_SIGN)
 const RY_HALLS = ["skyhotel", "fairpavilion", "clubhouse", "radiohouse", "cinema", "terraceflats"];
 
 // A corner building's side along the other street, as a front of its own with no door.

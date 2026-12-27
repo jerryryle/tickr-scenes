@@ -2,7 +2,7 @@
 // registries is a catalogue city, and each of the registries has it; its own recipe kinds start with
 // its prefix, have fields and a drawer, and no two cities share a prefix; a look changes nothing that
 // the layout is drawn from; and a city with no look keeps its style's every value.
-import { CITY_DRESS } from "../src/citydress.ts";
+import { CITY_DRESSES } from "../src_world/designs/all.ts";
 import { cityStyleOf, OWN_CITIES } from "../src/citylooks.ts";
 import { FIELDS } from "../src/contents.ts";
 import { FACADE_ROWS, FACADE_TILE, PANEL_CITIES, PANEL_COLS, PANEL_ROWS } from "../src/facadetiles.ts";
@@ -13,7 +13,7 @@ import { catalogue } from "../src/world.ts";
 {
   const errs: string[] = [], ids = Object.keys(OWN_CITIES), seen = new Set<string>();
   const LAYOUT: (keyof CityStyle)[] = ["id", "names", "core", "towerScale", "maxShopFloors", "industrial", "houses", "billboards", "ghostSigns", "elevated", "cableCar", "cranes", "rail", "townSquare", "theme", "layouts"];
-  if (ids.join() !== Object.keys(CITY_DRESS).join()) errs.push("citylooks.ts and citydress.ts list different cities");
+  if ([...ids].sort().join() !== Object.keys(CITY_DRESSES).sort().join()) errs.push("citylooks.ts and src_world/designs/all.ts list different cities");
   // (A city that paints no panel has no cell: `panelTile` only takes a city that has one.)
   const panels: readonly string[] = PANEL_CITIES, cells = ids.filter((id) => panels.includes(id));
   if (cells.join() !== panels.join()) errs.push("facadetiles.ts PANEL_CITIES lists a city with no dressing, or is not in citylooks.ts' order");
@@ -26,7 +26,7 @@ import { catalogue } from "../src/world.ts";
     if (!Object.keys(own.look).length) { const { city: _c, ...rest } = style; if (JSON.stringify(rest) !== JSON.stringify(base)) errs.push(`${F.id}: no look, yet its style differs`); }
   }
   for (const id of ids) {
-    const { prefix, fields, look } = OWN_CITIES[id], D = CITY_DRESS[id];
+    const { prefix, fields, look } = OWN_CITIES[id], D = CITY_DRESSES[id];
     if (!catalogue().some((F) => F.id === id)) errs.push(`${id} is no catalogue city`);
     if (seen.has(prefix)) errs.push(`${id}: prefix ${prefix} is another city's`);
     seen.add(prefix);

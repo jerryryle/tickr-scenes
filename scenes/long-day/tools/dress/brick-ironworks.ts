@@ -6,7 +6,8 @@ import { FACE_OF } from "../../src/citykit.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../../src/facilities.ts";
 import type { DockLayout } from "../../src/facilities.ts";
 import { frontPt } from "../../src/shapes.ts";
-import { IRO_POURS, IRO_SMITH, IRO_WHEELS, iroShut } from "../../src/city-brick/ironworks-dress.ts";
+import { IRO_POURS, IRO_SMITH, IRO_WHEELS } from "../../src/city-brick/ironworks-dress.ts";
+import { iroShut } from "../../src_world/designs/dress/brick-ironworks.ts";
 
 const D = await dresser("brick-ironworks");
 

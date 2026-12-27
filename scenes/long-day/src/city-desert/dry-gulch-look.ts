@@ -23,9 +23,9 @@ export const DGU_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "dgu" and then a capital.
 export const DGU_FIELDS: Record<string, string[]> = {
-  dguFront: ["w", "p"],     // what hangs on a building of w m of front (dry-gulch-dress.ts DGU_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
+  dguFront: ["w", "p"],     // what hangs on a building of w m of front (src_world/designs/dress/desert-dry-gulch.ts DGU_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
-// Where its landmarks stand: x, z, how each is turned, and which it is (dry-gulch-dress.ts DGU_MARK).
+// Where its landmarks stand: x, z, how each is turned, and which it is (src_world/designs/dress/desert-dry-gulch.ts DGU_MARK).
 export const DGU_MARKS: [x: number, z: number, rot: number, kind: number][] = [
   [456, -200, Math.PI, 0], [96, -400, Math.PI / 2, 0], [-368, 232, 0, 0],         // headframes: two on the mesa's rim, one in the west
   [344, -200, Math.PI, 2], [128, 232, 0, 2],                                      // mills
@@ -33,5 +33,5 @@ export const DGU_MARKS: [x: number, z: number, rot: number, kind: number][] = [
 ];
 // How far from its middle each kind of landmark needs the ground clear, in metres.
 export const DGU_ROOM = [10, 5.6, 15];
-// How many emblems its shops' signs have (dry-gulch-dress.ts DGU_EMBLEMS), and the colours of their boards.
+// How many emblems its shops' signs have (src_world/designs/dress/desert-dry-gulch.ts DGU_EMBLEMS), and the colours of their boards.
 export const DGU_SIGNS = 12, DGU_BOARDS = [0x7a2f24, 0x2f4f4a, 0x3a3028, 0xc4aa7a, 0x33506a, 0xa8762c];

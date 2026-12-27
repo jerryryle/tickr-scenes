@@ -1,9 +1,13 @@
-// Every design, as it is written: the building types and the hill towns' houses. The history tools and the tests read
+// Every design, as it is written: the building types, the hill towns' houses, the cities' dressings, the goods
+// and the roadside attractions. The history tools and the tests read
 // the types' years, sizes, materials and entrances here. A test, a tool or a debug build of the scene loads this first
 // (Makefile FIRST), and draws with the designs themselves. The scene has none of this: it draws them from the tables
 // that the packer makes of them (docs/building-tables.md).
+import { ATTRACTION_SET } from "./attractions.ts";
+import { GOODS_SET } from "./goods.ts";
 import { setDesigns } from "../../src/designs.ts";
 import type { HillType } from "../../src/designs.ts";
+import type { CityDress } from "../../src/citydress.ts";
 import type { BuildingType } from "../../src/streetbuild.ts";
 import { ALPINEHILL_TYPES } from "./alpine/hill.ts";
 import { ALPINEHOUSE_TYPES } from "./alpine/houses.ts";
@@ -121,6 +125,36 @@ import { COMIC_TYPES } from "./ink/comic.ts";
 import { GUIDE_TYPES } from "./ink/guide.ts";
 import { PEN_TYPES } from "./ink/pen.ts";
 import { YARD_TYPES } from "./ink/yard.ts";
+import { BKP_DRESS } from "./dress/brick-brickport.ts";
+import { FFL_DRESS } from "./dress/brick-foundry-falls.ts";
+import { IRO_DRESS } from "./dress/brick-ironworks.ts";
+import { MBK_DRESS } from "./dress/brick-millbrook.ts";
+import { STE_DRESS } from "./dress/brick-steelton.ts";
+import { FOG_DRESS } from "./dress/coastal-fogcrest.ts";
+import { GOL_DRESS } from "./dress/coastal-golden-hollow.ts";
+import { SCL_DRESS } from "./dress/coastal-seacliff.ts";
+import { TPK_DRESS } from "./dress/coastal-twin-peaks-bay.ts";
+import { DGU_DRESS } from "./dress/desert-dry-gulch.ts";
+import { PVI_DRESS } from "./dress/desert-palm-vista.ts";
+import { RRK_DRESS } from "./dress/desert-red-rock.ts";
+import { SAG_DRESS } from "./dress/desert-saguaro-springs.ts";
+import { SMN_DRESS } from "./dress/desert-sun-mesa.ts";
+import { CDJ_DRESS } from "./dress/mainstreet-cedar-junction.ts";
+import { ELM_DRESS } from "./dress/mainstreet-elm-grove.ts";
+import { MPF_DRESS } from "./dress/mainstreet-maple-falls.ts";
+import { PLE_DRESS } from "./dress/mainstreet-pleasantville.ts";
+import { WIL_DRESS } from "./dress/mainstreet-willow-creek.ts";
+import { EMP_DRESS } from "./dress/metro-empire-point.ts";
+import { GCT_DRESS } from "./dress/metro-grand-central.ts";
+import { MHE_DRESS } from "./dress/metro-metropolis-heights.ts";
+import { MID_DRESS } from "./dress/metro-midtown.ts";
+import { NHC_DRESS } from "./dress/metro-new-harbor-city.ts";
+import { FYP_DRESS } from "./dress/port-ferryport.ts";
+import { GRY_DRESS } from "./dress/port-gray-haven.ts";
+import { NOR_DRESS } from "./dress/port-north-harbor.ts";
+import { PUG_DRESS } from "./dress/port-puget-point.ts";
+import { RAI_DRESS } from "./dress/port-rainier-bay.ts";
+import { RVN_DRESS } from "./dress/victorian-ravensgate.ts";
 
 // (Every city's types share these names, so a name used twice would draw one city's buildings as another's.)
 function together<T>(tables: Record<string, T>[], taken: Set<string>) {
@@ -148,4 +182,38 @@ export const HILL_TYPES = together<HillType>([
   ALPINEHILL_TYPES, CABLEHILL_TYPES, CLAYHILL_TYPES, FERRYHILL_TYPES, LOGHILL_TYPES, RAVENHILL_TYPES, ROCKHILL_TYPES, SILVERHILL_TYPES,
   SPINDLEHILL_TYPES, WHITEHILL_TYPES, WILLOWHILL_TYPES,
 ], NAMES_TAKEN);
-setDesigns((name) => (BUILDING_TYPES[name] ?? HILL_TYPES[name])?.draw);
+// The cities' dressings, by city.
+export const CITY_DRESSES: Record<string, CityDress> = {
+  "brick-brickport": BKP_DRESS,
+  "brick-foundry-falls": FFL_DRESS,
+  "brick-ironworks": IRO_DRESS,
+  "brick-millbrook": MBK_DRESS,
+  "brick-steelton": STE_DRESS,
+  "coastal-fogcrest": FOG_DRESS,
+  "coastal-golden-hollow": GOL_DRESS,
+  "coastal-seacliff": SCL_DRESS,
+  "coastal-twin-peaks-bay": TPK_DRESS,
+  "desert-dry-gulch": DGU_DRESS,
+  "desert-palm-vista": PVI_DRESS,
+  "desert-red-rock": RRK_DRESS,
+  "desert-saguaro-springs": SAG_DRESS,
+  "desert-sun-mesa": SMN_DRESS,
+  "mainstreet-cedar-junction": CDJ_DRESS,
+  "mainstreet-elm-grove": ELM_DRESS,
+  "mainstreet-maple-falls": MPF_DRESS,
+  "mainstreet-pleasantville": PLE_DRESS,
+  "mainstreet-willow-creek": WIL_DRESS,
+  "metro-empire-point": EMP_DRESS,
+  "metro-grand-central": GCT_DRESS,
+  "metro-metropolis-heights": MHE_DRESS,
+  "metro-midtown": MID_DRESS,
+  "metro-new-harbor-city": NHC_DRESS,
+  "port-ferryport": FYP_DRESS,
+  "port-gray-haven": GRY_DRESS,
+  "port-north-harbor": NOR_DRESS,
+  "port-puget-point": PUG_DRESS,
+  "port-rainier-bay": RAI_DRESS,
+  "victorian-ravensgate": RVN_DRESS,
+};
+const SETS: Record<string, unknown> = { ...CITY_DRESSES, goods: GOODS_SET, attractions: ATTRACTION_SET };
+setDesigns((name) => (BUILDING_TYPES[name] ?? HILL_TYPES[name])?.draw ?? SETS[name]);

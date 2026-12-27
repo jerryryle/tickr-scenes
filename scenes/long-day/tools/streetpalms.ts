@@ -7,7 +7,7 @@ import type { Recipe } from "../src/contents.ts";
 import { FACADE, FACADE_KINDS } from "../src/facadetiles.ts";
 import { sfCm, sfFront, streetFronts } from "./streetfronts.ts";
 
-const PL = { star: 0, word: 1, poster: 2, globe: 3, line: 4, blade: 5 };   // (palm-vista-dress.ts PVI_HUNG)
+const PL = { star: 0, word: 1, poster: 2, globe: 3, line: 4, blade: 5 };   // (src_world/designs/dress/desert-palm-vista.ts PVI_HUNG)
 // The words of PVI_WORDS that a building may say, by its type: rooms and pools for those who stay, and a lounge or the sun for those who shop.
 const PL_WORDS: Record<string, number[]> = { motorcourt: [0, 1, 2, 3], winterhotel: [6, 2, 8], sunlodge: [2, 3, 1], sunslab: [5, 6, 1], wavehotel: [2, 5, 8], starlounge: [4, 9, 4], starcafe: [5, 9, 6], stiltflats: [2, 5], courtflats: [2, 6], canopyshops: [5, 8, 7, 3, 9], goldbank: [5], corralshops: [8, 7] };
 const PL_LETTERS = [5, 4, 5, 6, 6, 3, 5, 4, 3, 4];

@@ -6,7 +6,7 @@ import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { sfCm, sfFront, sfWalls, streetFronts } from "./streetfronts.ts";
 
-const LV = { awning: 0, blade: 1, lamp: 2, line: 3, lanterns: 4 };   // (new-harbor-city-dress.ts NHC_SIGN)
+const LV = { awning: 0, blade: 1, lamp: 2, line: 3, lanterns: 4 };   // (src_world/designs/dress/metro-new-harbor-city.ts NHC_SIGN)
 
 export function streetLeaves(F: CityFile, C: CityFileContents) {
   const { houses, shifted, meshOf } = streetFronts(F, C), n = Object.fromEntries(Object.keys(LV).map((k) => [k, 0])) as Record<keyof typeof LV, number>;

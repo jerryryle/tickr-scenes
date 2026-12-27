@@ -182,7 +182,7 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    office quarter. It would break the Two-Storey Shop Rule and show masonry-cased offices. Today such buildings are
    scattered. It needs a `quarter` with `spare`, an old `mix` and three storeys for shops in every year.
 2. **The Company's office.** The twelve-storey works' office that set the first rule is not a building of its own in
-   the town. It would be a landmark in `src/city-brick/steelton-dress.ts`.
+   the town. It would be a landmark in `src_world/designs/dress/brick-steelton.ts`.
 3. **Stairs added to flats of before 1902.** The Stair Rule let an old block add an iron stair. No flats type of
    before 1902 exists, so nothing shows it.
 

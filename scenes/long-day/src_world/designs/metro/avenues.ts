@@ -178,7 +178,7 @@ function avFlags(F: SbFace, ts: number[], y: number, h: number, c: number, c2: n
 
 // ---- playhouses --------------------------------------------------------------------------------------
 const AV_PLAY_GROUND = 4.35;   // m: a playhouse's ground floor, whose front is flat for its marquee and posters
-// The walls of an old theatre. Its marquee, signs and posters are a piece of their own (city-metro/midtown-dress.ts midFront), so the ground floor
+// The walls of an old theatre. Its marquee, signs and posters are a piece of their own (src_world/designs/dress/metro-midtown.ts midFront), so the ground floor
 // is plain, dark and flat within 5 cm. The model picks the wall over it (blind arches, a loggia, a temple front, a horseshoe arch, a
 // curved gable round a tall window, or a tower beside a blank wall), the roof line, and the stage house behind.
 const avPlayhouse: SbDraw = (b, _g, s, rnd) => {

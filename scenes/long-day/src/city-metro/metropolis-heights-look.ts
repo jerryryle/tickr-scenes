@@ -26,14 +26,14 @@ export const MHE_LOOK: CityLook = {
 // name starts with "mhe" and then a capital. The houses and shops are the history's (tools/streets.ts), and the first three
 // here are what tools/streetsigns.ts hangs on them. `v` picks colours and pictures, and `ct` marks Lantern Street's quarter.
 export const MHE_FIELDS: Record<string, string[]> = {
-  mheSign: ["w", "p", "ct"],        // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (metropolis-heights-dress.ts mheSign)
+  mheSign: ["w", "p", "ct"],        // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (src_world/designs/dress/metro-metropolis-heights.ts mheSign)
   mheCask: ["y", "size", "v"],      // a water tank on a roof y m up
   mheMural: ["y", "w", "v", "ct"],  // a picture painted on a side wall over a lower neighbour's roof
-  mheHall: ["rect", "d", "kind"],   // a grand building that fills a block (metropolis-heights-dress.ts mheHall has the kinds)
+  mheHall: ["rect", "d", "kind"],   // a grand building that fills a block (src_world/designs/dress/metro-metropolis-heights.ts mheHall has the kinds)
   mheRose: ["v"],                   // a rose of brick laid in a junction
   mheStall: ["v", "ct"],            // a market stall on open ground behind a pavement
   mheGate: ["half", "v", "ct"],     // what stands over a street on posts `half` either side of its middle: a timber gate in Lantern Street's quarter, an iron arch elsewhere
   mheString: ["half", "y", "v", "ct"],    // what hangs between two fronts `half` either side of a street's middle, y m up
   mheGarage: ["side", "v"],         // a picture on a garage's stair tower
-  mheKite: ["v"],                   // the place a giant kite flies over (metropolis-heights-dress.ts MHE_DRESS.movers)
+  mheKite: ["v"],                   // the place a giant kite flies over (src_world/designs/dress/metro-metropolis-heights.ts MHE_DRESS.movers)
 };

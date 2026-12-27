@@ -81,7 +81,7 @@ const fail = (s: string) => { failed = true; console.error(s); };
   const open = (code: number[]) => {
     const json = new TextEncoder().encode(JSON.stringify({ num: [0.5], text: TEXT, kit: [0, 1, 2, 3, 4], starts: [0] })), raw = Uint8Array.from([...json, ...code]), packed = new Uint8Array(zlib.deflateRawSync(raw));
     if (inflate(packed, raw.length).some((b, i) => b !== raw[i])) fail("a table did not unpack as it was packed");
-    openRows({ asset: "", tables: [], drawers: {}, ...names }, packed);
+    openRows({ asset: "", tables: [], designs: {}, ...names }, packed);
     return new RowTable({ at: 0, packed: packed.length, size: raw.length, json: json.length, first: 0 }).read(0);
   };
   const refused = (name: string, go: () => unknown) => { let got: unknown; try { got = go(); } catch { return; } fail(`not refused: ${name} gave ${typeof got === "function" ? "a function" : JSON.stringify(got)}`); };

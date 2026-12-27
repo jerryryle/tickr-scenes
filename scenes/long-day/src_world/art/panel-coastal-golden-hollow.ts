@@ -1,5 +1,5 @@
 // Golden Hollow's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: three fruit-crate labels with
-// invented names, and a barn's double door. golden-hollow-dress.ts golBoard shows them.
+// invented names, and a barn's double door. src_world/designs/dress/coastal-golden-hollow.ts golBoard shows them.
 // (Plain Node: pack.ts imports this as it is.)
 import { FRAME_H, FRAME_W, panelFrame, panelText } from "./panelkit.ts";
 

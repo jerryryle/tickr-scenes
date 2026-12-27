@@ -1,44 +1,16 @@
 // What each city with a dressing of its own draws beside the stock recipes (docs/long-day-cities.md,
 // "A city's own dressing"): its drawers, its backdrop, its tall landmarks and its
-// movers (citymovers.ts), its smoke (stacksmoke.ts) and its sea (sealife.ts). A city's are in its own
-// file, so that two cities are dressed without touching the same one.
+// movers (citymovers.ts), its smoke (stacksmoke.ts) and its sea (sealife.ts). A city's is in
+// src_world/designs/dress/<city id>.ts, and reaches the scene as the building designs do (designs.ts). What it needs
+// as code, such as its movers' poses, is in src/city-<style>/<name>-dress.ts.
 import { DRAW } from "./contents.ts";
+import { dressDesign } from "./designs.ts";
 import type { Drawer, Recipe, TrimDrawer } from "./contents.ts";
 import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { Batch } from "./geom.ts";
 import type { Rect } from "./shapes.ts";
 import type { SmokeSource } from "./stacksmoke.ts";
-import { MID_DRESS } from "./city-metro/midtown-dress.ts";
-import { GCT_DRESS } from "./city-metro/grand-central-dress.ts";
-import { EMP_DRESS } from "./city-metro/empire-point-dress.ts";
-import { MHE_DRESS } from "./city-metro/metropolis-heights-dress.ts";
-import { NHC_DRESS } from "./city-metro/new-harbor-city-dress.ts";
-import { BKP_DRESS } from "./city-brick/brickport-dress.ts";
-import { FFL_DRESS } from "./city-brick/foundry-falls-dress.ts";
-import { MBK_DRESS } from "./city-brick/millbrook-dress.ts";
-import { TPK_DRESS } from "./city-coastal/twin-peaks-bay-dress.ts";
-import { CDJ_DRESS } from "./city-mainstreet/cedar-junction-dress.ts";
-import { MPF_DRESS } from "./city-mainstreet/maple-falls-dress.ts";
-import { FYP_DRESS } from "./city-port/ferryport-dress.ts";
-import { DGU_DRESS } from "./city-desert/dry-gulch-dress.ts";
-import { RRK_DRESS } from "./city-desert/red-rock-dress.ts";
-import { PVI_DRESS } from "./city-desert/palm-vista-dress.ts";
-import { SAG_DRESS } from "./city-desert/saguaro-springs-dress.ts";
-import { SMN_DRESS } from "./city-desert/sun-mesa-dress.ts";
-import { SCL_DRESS } from "./city-coastal/seacliff-dress.ts";
-import { FOG_DRESS } from "./city-coastal/fogcrest-dress.ts";
-import { GOL_DRESS } from "./city-coastal/golden-hollow-dress.ts";
-import { IRO_DRESS } from "./city-brick/ironworks-dress.ts";
-import { STE_DRESS } from "./city-brick/steelton-dress.ts";
-import { ELM_DRESS } from "./city-mainstreet/elm-grove-dress.ts";
-import { PLE_DRESS } from "./city-mainstreet/pleasantville-dress.ts";
-import { WIL_DRESS } from "./city-mainstreet/willow-creek-dress.ts";
-import { NOR_DRESS } from "./city-port/north-harbor-dress.ts";
-import { GRY_DRESS } from "./city-port/gray-haven-dress.ts";
-import { PUG_DRESS } from "./city-port/puget-point-dress.ts";
-import { RAI_DRESS } from "./city-port/rainier-bay-dress.ts";
-import { RVN_DRESS } from "./city-victorian/ravensgate-dress.ts";
 
 export interface CityDress {
   // A drawer for each of its own kinds (contents.ts DRAW).
@@ -92,36 +64,11 @@ export interface BackdropKit {
   glowNight(r: number, g: number, b: number): void;   // what the glow is multiplied by once dusk is over
 }
 
-export const CITY_DRESS: Record<string, CityDress> = {
-  "metro-midtown": MID_DRESS,
-  "metro-grand-central": GCT_DRESS,
-  "metro-empire-point": EMP_DRESS,
-  "metro-metropolis-heights": MHE_DRESS,
-  "metro-new-harbor-city": NHC_DRESS,
-  "desert-red-rock": RRK_DRESS,
-  "desert-palm-vista": PVI_DRESS,
-  "desert-saguaro-springs": SAG_DRESS,
-  "desert-sun-mesa": SMN_DRESS,
-  "desert-dry-gulch": DGU_DRESS,
-  "brick-brickport": BKP_DRESS,
-  "brick-foundry-falls": FFL_DRESS,
-  "mainstreet-maple-falls": MPF_DRESS,
-  "port-ferryport": FYP_DRESS,
-  "mainstreet-cedar-junction": CDJ_DRESS,
-  "coastal-twin-peaks-bay": TPK_DRESS,
-  "brick-millbrook": MBK_DRESS,
-  "coastal-seacliff": SCL_DRESS,
-  "coastal-fogcrest": FOG_DRESS,
-  "coastal-golden-hollow": GOL_DRESS,
-  "brick-ironworks": IRO_DRESS,
-  "brick-steelton": STE_DRESS,
-  "mainstreet-elm-grove": ELM_DRESS,
-  "mainstreet-pleasantville": PLE_DRESS,
-  "mainstreet-willow-creek": WIL_DRESS,
-  "port-north-harbor": NOR_DRESS,
-  "port-gray-haven": GRY_DRESS,
-  "port-puget-point": PUG_DRESS,
-  "port-rainier-bay": RAI_DRESS,
-  "victorian-ravensgate": RVN_DRESS,
-};
-for (const d of Object.values(CITY_DRESS)) Object.assign(DRAW, d.draws);
+// The dressing of the city `id`, if it has one. Its own kinds of recipe are drawn by its drawers from then on, so it is
+// asked for before a tile of the city is drawn (city.ts tileParts).
+let dressed: CityDress | undefined;
+export function cityDress(id: string | undefined): CityDress | undefined {
+  const D = id ? dressDesign(id) : undefined;
+  if (D && D !== dressed) { dressed = D; Object.assign(DRAW, D.draws); }
+  return D;
+}

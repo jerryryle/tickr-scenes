@@ -9,9 +9,10 @@ import { frameApply } from "../../src/placed.ts";
 import { GARAGE_DOOR } from "../../src/facilities.ts";
 import { GARAGE_H } from "../../src/route.ts";
 import { frontPt } from "../../src/shapes.ts";
-import { WIL_ISLE, WIL_MILL, WIL_REACHES, wilAt, wilLen, wilWater, wilYaw } from "../../src/city-mainstreet/willow-creek-dress.ts";
+import { WIL_ISLE, WIL_REACHES, wilAt, wilLen, wilWater, wilYaw } from "../../src/city-mainstreet/willow-creek-dress.ts";
 import type { WilReach } from "../../src/city-mainstreet/willow-creek-dress.ts";
 import { WLL_KINDS } from "../../src_world/designs/willow/hill.ts";
+import { WIL_MILL } from "../../src_world/designs/dress/mainstreet-willow-creek.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns, thinWoods } from "./hillhouses.ts";
 

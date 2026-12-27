@@ -1,5 +1,5 @@
 // Willow Creek's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels. It is one sheet that
-// willow-creek-dress.ts wilPic cuts its pieces from: eighteen painted signs, six to a row and painted
+// src_world/designs/dress/mainstreet-willow-creek.ts wilPic cuts its pieces from: eighteen painted signs, six to a row and painted
 // as if 64 by 50, then the mill's name and the duck derby's banner.
 // (Plain Node: pack.ts imports this as it is.)
 import { panelText } from "./panelkit.ts";

@@ -1,6 +1,6 @@
-# The street buildings' tables
+# The designs' tables
 
-The scene draws its street buildings from data. Each building design is written as TypeScript in
+The scene draws its street buildings and its cities' dressings from data. Each design is written as TypeScript in
 `src_world/designs/`, and the packer turns it into a table of numbers in an asset beside the packed
 world. tickr saves at most 8 MB of a scene's source, and the designs as code would take Long Day past
 that. `node tools/rows/size.ts` prints what each part of the source takes.
@@ -15,15 +15,21 @@ The folder a function is in decides whether it is data or code.
 1. `src_world/designs/<style>/` holds a style's **designs**: the functions that draw its types of
    building, the helpers and constants that only they use, and each type's facts (its years, sizes,
    materials and entrances). All that a drawer reaches in this folder goes into the asset.
-2. `src/kit/` holds the **kit**, the drawing functions that stay in the scene as code because buildings
+2. `src_world/designs/dress/<city id>.ts` holds a city's **dressing**: its own kinds of recipe, lamp, skyline,
+   landmarks and movers ([long-day-cities.md](long-day-cities.md), "A city's own dressing"). What it needs as code
+   is in `src/city-<style>/<name>-dress.ts`.
+3. `src_world/designs/goods.ts` holds the cargo's models, and `src_world/designs/attractions.ts` the roadside
+   attractions. `src/cargomodels.ts` and `src/countryworld.ts` ask for them.
+4. `src/kit/` holds the **kit**, the drawing functions that stay in the scene as code because buildings
    call them often. A file named after a style is that style's kit. `kit.ts`, `house.ts`, `shop.ts`,
-   `tower.ts` and `hill.ts` serve every style.
-3. The rest of `src/` never imports a design. It asks `src/designs.ts` for a drawer by the name of its
-   type.
+   `tower.ts` and `hill.ts` serve every style, and `dress.ts` serves the dressings.
+5. The rest of `src/` never imports a design. It asks `src/designs.ts` for a drawer by the name of its
+   type, and for a dressing by its city's id.
 
 `src_world/designs/all.ts` lists every table of types. A table is a constant named `<NAME>_TYPES`, and
 each entry gives its drawer as `draw`. The hill towns' houses are types too, with `kinds` in place of
-the facts.
+the facts. A dressing is a constant named `<PREFIX>_DRESS`, and it is packed whole. The goods and the attractions
+are constants named `<NAME>_SET`, packed the same way.
 
 A design's measurements are often formulas, since a design depends on its lot, its height and its random
 stream. A table holds a formula as rows too. The buildings are not stored as triangles.
@@ -81,9 +87,12 @@ types, functions and constants. A function that needs one of those things goes i
    has to be in the kit as well.
 3. No two functions or constants share a name, in any design or module of the scene, because the modules
    are joined in one scope.
-4. Draw every street building of the city both ways with `make run TEST=rows ARGS=<city id>`, which names
+4. Write a new city's dressing in `src_world/designs/dress/<city id>.ts` and add it to `all.ts`. A mover's pose runs
+   every frame, so it is code. So is a helper that the city's tiles call four times or more each on average.
+   Both go in `src/city-<style>/<name>-dress.ts`.
+5. Draw every street building of the city both ways with `make run TEST=rows ARGS=<city id>`, which names
    any type that differs.
 
 `node tools/rows/times.ts` compares how long two builds take to draw each city, and a city should stay
 under 1.6 times what its designs took as code. `node tools/rows/same.ts` compares a hash of every building
-with those of another commit, which shows that a change to the kit or the packer moved nothing.
+with those of another commit, with `--chunks` of every chunk, landmark, mover and skyline, or with `--models` of every cargo model and attraction, which shows that a change to the kit or the packer moved nothing.
