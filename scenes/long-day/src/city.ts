@@ -42,7 +42,7 @@ import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagp
 import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
 import { facilityAt, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout } from "./facilities.ts";
-import type { DockLayout, LotLayout, SiteLayout, StandLayout } from "./facilities.ts";
+import type { DockLayout, LotLayout, SiteLayout } from "./facilities.ts";
 import type { SignMesh, SignStyle } from "./signs.ts";
 import { BLOCK, STREET, CURB_H, KERB } from "./grid.ts";
 import { angleDiff, CityGraph, clipHalf, inPoly, sidewalkCorner } from "./citygraph.ts";
@@ -61,14 +61,11 @@ import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, 
 import type { Frontage } from "./citykit.ts";
 import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.ts";
 import { drawHousePath } from "./housepath.ts";
-import { buildStand, rectFrom } from "./districts.ts";
+import { rectFrom } from "./districts.ts";
 import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
-import "./yards.ts";   // (the drawers of the industrial blocks' dressing)
-import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dressing)
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
-import "./stripgate.ts";   // (its gateways)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
-import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
+import { BV_PAVEMENT } from "./boulevard.ts";
 import "./city-brick/steelton-landmark-blast-furnace.ts";
 import { cityDress } from "./citydress.ts";
 import type { WharfShip } from "./citydress.ts";
@@ -437,7 +434,7 @@ export function paintedDoorX(x0: number, x1: number): number {
 }
 // A row's houses are each about ROW_HOUSE_W wide.
 export const ROW_HOUSE_W = 5.6;
-// A row house (districts.ts DRAW.rowHouse) in the frame being drawn in, its front on z = z0.
+// A row house (shared/districts.ts `rowHouse`) in the frame being drawn in, its front on z = z0.
 function rowHouseAt(g: Batch, s: Batch, rnd: Rand, x0: number, x1: number, z0: number, y: number, wall: number, floors: number, gable: number, alt: number) {
   const [ox, oz] = frontPt(0, 0, 0);
   inFrame({ ox: -ox, oz: -oz, rot: 0, oy: y - CURB_H }, [g, s], () => DRAW.rowHouse({ k: "rowHouse", side: 0, a0: x0, a1: x1, n0: z0, wall, floors, tile: FACADE.SIDING, gable, alt }, g, s, rnd));
@@ -1149,8 +1146,6 @@ DRAW.rentalLot = (R, g, s, rnd) => {
   const y = frameY();
   for (const p of buildRentalLot(g, s, R.L as LotLayout, rnd, DC.quads, facilityUV())) { [p.x, p.z] = toTile(p.x, p.z); p.h += rot; if (y) p.y = y; DC.stalls.push(p); }
 };
-// A park's or a yard's stand (facilities.ts StandLayout `L`).
-DRAW.stand = (R, g, s, rnd) => { buildStand(g, s, R.L as StandLayout, rnd); };
 // The Main Street town's square on `rect` (decor.ts buildTownSquare).
 DRAW.townSquare = (R, g, s, rnd) => {
   const B = rectFrom(R.rect), cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;

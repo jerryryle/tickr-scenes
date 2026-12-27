@@ -6,16 +6,14 @@
 // a clearance board over the opening, white corner posts and lanterns. Built once in its own frame
 // (+x along the road, +z across it, y 0 the road's top at the river's middle) and stamped into a
 // segment's batch, as parkedCar (cars.ts) stamps a parked car.
-import { BATCH, Batch } from "./geom.ts";
-import type { BatchModel } from "./geom.ts";
-import { RIVER_BED, RIVER_DROP } from "./country.ts";
+import { RIVER_BED, RIVER_DROP } from "../../../src/country.ts";
+import { Batch } from "../../../src/geom.ts";
 
 const CB_RED = 0xa83a2a, CB_RED_DK = 0x8e2c22, CB_WHITE = 0xf2ede0, CB_ROOF = 0x4a4f57, CB_ROOF_DK = 0x3e4249, CB_TIMBER = 0x5a4030, CB_INSIDE = 0x2a2020, CB_LATTICE = 0x4a3428, CB_PLANK = 0x7a5a3a;
 const CB_STONE = [0x8a8478, 0x7a756a, 0x969082];
 // Half its span (portal to portal), half its width (side to side), its walls' height, its roof's pitch.
 const CB_HALF = 16, CB_W = 4.85, CB_WALL = 4.6, CB_PITCH = 0.38;
-
-function cbBridge(b: Batch) {
+export function cbBridge(b: Batch) {
   const H = CB_HALF, W = CB_W, bed = -RIVER_DROP;
   // The abutments at each end, in courses of stone, and their wing walls out along the banks.
   for (const s of [-1, 1]) {
@@ -68,17 +66,4 @@ function cbBridge(b: Batch) {
       b.box(x + s * 0.3, 2.9, e * (W - 0.3), 0.22, 0.34, 0.22, 0x1a1a1a); b.box(x + s * 0.3, 2.9, e * (W - 0.3), 0.16, 0.24, 0.24, 0xf2d27a);
     }
   }
-}
-
-let cbModel: BatchModel | null = null;
-// The bridge at (x, z), the road's middle over the river, on the ground under b's dy, turned `yaw`
-// (+x along the road).
-export function coveredBridge(b: Batch, x: number, z: number, yaw: number) {
-  if (!cbModel) {
-    // (Built for real even in a dry run, as parkedCar's.)
-    const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; cbBridge(t); BATCH.dry = dry;
-    cbModel = t.take();
-  }
-  b.stamp(cbModel, x, 0, z, yaw, 0xffffff, false);
 }

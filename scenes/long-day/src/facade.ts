@@ -177,7 +177,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
 #endif
   vec3 flood = vec3(0.0);   // (the light on the surface, as a factor of its colour)
   {
-    // (A mural is floodlit after dark by MURAL_LAMPS lamps along its top, yards.ts DRAW.mural: brightest
+    // (A mural is floodlit after dark by MURAL_LAMPS lamps along its top, yards.ts mural: brightest
     // just under each and fading down the wall.)
     float pool = 0.55 + 0.45 * cos(6.2832 * ${glslFloat(MURAL_LAMPS)} * (vAux.x - 0.5 / ${glslFloat(MURAL_LAMPS)}));
     flood += uNight * mural * vec3(1.0, 0.9, 0.75) * pool * (0.22 + 0.5 * smoothstep(0.1, 1.0, vAux.y));

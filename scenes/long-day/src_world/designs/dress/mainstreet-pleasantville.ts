@@ -282,7 +282,7 @@ function pleWarehouse(r: Recipe, s: Batch, t: Trim) {
   const seed = Math.floor(hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), 0x5d, 0x9e1) * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0x9e1), K: PlePaint = PLE_CLADS[Math.floor(h(1) * 7)], y1 = t.top, yard = r.yardSide as number, far = [2, 3, 0, 1][yard] ?? 0;
   for (let f = 0; f < 4; f++) {
     const W = pleWall(t, f), L = W.L, y0 = f === yard ? CURB_H + 5.03 : CURB_H + 0.01;
-    if (r.ghost === f) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (r.ghost === f) continue;   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     pleClad(s, W, -0.04, L + 0.04, y0, y1 + 0.7, 0.04, K[0]); pleStrip(s, W, 0.6, L - 0.6, y1 - 1.7, y1 - 0.6, 0.054, seed % 97 + f);
     if (f === far) plePattern(s, W, Math.floor(h(2) * PLE_WALLS), 0.6, L - 0.6, CURB_H + 1, y1 - 2.1, 0.054, K, h(3) < 0.5);
     else if (f !== yard) pleRect(s, W, 0, CURB_H + 0.03, L, CURB_H + 2.4, 0.054, K[1]);

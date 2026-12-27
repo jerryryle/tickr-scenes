@@ -22,12 +22,15 @@ The folder a function is in decides whether it is data or code.
    (`<theme>-build.ts`, typed in `src/themebuild.ts`), its town's buildings and street furniture, and the parts of
    its landmark that stand still. A file here and the file of the same name in `src/city-<theme>/` are the data
    and the code of one thing.
-4. `src_world/designs/goods.ts` holds the cargo's models, and `src_world/designs/attractions.ts` the roadside
+4. `src_world/designs/shared/` holds what every city draws by the kind of its recipe (the districts' buildings, the
+   yards, a boulevard, an arts quarter and the strip's gateways), the plain warehouse, and what stands by the
+   country roads (`roadside.ts` lists those).
+5. `src_world/designs/goods.ts` holds the cargo's models, and `src_world/designs/attractions.ts` the roadside
    attractions. `src/cargomodels.ts` and `src/countryworld.ts` ask for them.
-5. `src/kit/` holds the **kit**, the drawing functions that stay in the scene as code because buildings
+6. `src/kit/` holds the **kit**, the drawing functions that stay in the scene as code because buildings
    call them often. A file named after a style is that style's kit. `kit.ts`, `house.ts`, `shop.ts`,
    `tower.ts` and `hill.ts` serve every style, and `dress.ts` serves the dressings.
-6. The rest of `src/` never imports a design. It asks `src/designs.ts` for a drawer by the name of its
+7. The rest of `src/` never imports a design. It asks `src/designs.ts` for a drawer by the name of its
    type, and for a dressing by its city's id.
 
 `src_world/designs/all.ts` lists every table of types. A table is a constant named `<NAME>_TYPES`, and

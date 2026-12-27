@@ -1178,8 +1178,8 @@ drawn without them (`Batch.fineFrom`).
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
 the contents file like any other item. Three cities have one. Foundry Falls' arts quarter lines its
-canal's east quay with festoons, café barges and painted murals (`src/artsquarter.ts`, and
-`mural` in `src/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
+canal's east quay with festoons, café barges and painted murals (`src_world/designs/shared/artsquarter.ts`, and
+`mural` in `src_world/designs/shared/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
 to the one at x = 549. Steelton's Anvil Lane is an old brick lane on 44th St's two blocks from the
 junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
 Bayview's grand boulevard runs along Valencia Ave, from the junction at z = -651 to the one at
@@ -1191,7 +1191,7 @@ The strip has two parts of its own, among shops, casinos and hotels from the cit
    `stripArrow`, `stripAtom`, `stripMotel` and `stripDisc` in `src/strip.ts`). Each is listed under
    the street it stands on. Its mast stands 7 m from the street's centre line, and its sign
    reaches back over the pavement or forward over the road, at least 5.9 m up.
-2. **Gateways** (`stripGate` in `src/stripgate.ts`) arch over the street at each end, their feet
+2. **Gateways** (`stripGate` in `src_world/designs/shared/stripgate.ts`) arch over the street at each end, their feet
    on the pavements, with a "THE STRIP" sign hung from the arch at least 7 m up.
 
 Every mast and gateway foot stands clear of the truck docks' driveways and the junctions'

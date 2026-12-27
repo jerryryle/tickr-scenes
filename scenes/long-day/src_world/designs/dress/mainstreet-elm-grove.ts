@@ -287,7 +287,7 @@ function elmDockTrim(s: Batch, r: Recipe, t: Trim) {
 function elmStore(s: Batch, r: Recipe, t: Trim) {
   const h = (i: number) => hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), i, 0xe19), brick = elmTone(r.wall as number, Math.floor(h(1) * 2)), y0 = CURB_H + 5.03, slate = elmSnowy() ? SNOW : CS.gables[Math.floor(h(2) * CS.gables.length)], pick = Math.floor(h(3) * 3);
   for (let k = 0; k < 4; k++) {
-    const [P, q] = elmWallOf(t, k); elmRect(s, P, -q - 0.13, q + 0.13, t.top - 0.3, t.top + 0.7, 0.13, ELM_STONE); if (r.ghost === k) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    const [P, q] = elmWallOf(t, k); elmRect(s, P, -q - 0.13, q + 0.13, t.top - 0.3, t.top + 0.7, 0.13, ELM_STONE); if (r.ghost === k) continue;   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     elmRect(s, P, -q - 0.1, q + 0.1, y0 - 0.06, y0 + 0.3, 0.1, ELM_STONE); for (const u of [-q + 0.45, q - 0.45]) elmPier(s, P, u, 0.9, y0 + 0.3, t.top - 0.3, k === r.yardSide ? 0.18 : 0.07, brick, k !== r.yardSide);
   }
   const [P, q, W] = elmWallOf(t, 1), u1 = q - (r.extra === "tanks" ? 6.4 : 1), y = t.top + 0.1;

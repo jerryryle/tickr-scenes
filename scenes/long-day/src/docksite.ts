@@ -32,7 +32,8 @@ import { FRONT_NODE, FWD, RIGHT, frontPt, inset } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import type { District } from "./cityplan.ts";
 import { FACE_OF, awning, flatRoof, frameRot, frontRect, fspan, modernPave, parkedTrailer, signQuad } from "./citykit.ts";
-import { buildWarehouse, wantsMarquee } from "./districts.ts";
+import { wantsMarquee } from "./districts.ts";
+import type { WarehouseDesign } from "./warehouse.ts";
 import { popupWorksCards } from "./citypopup.ts";
 
 // DOCK_LIVERIES lists the looks of another firm's box truck at a dock (DOCK_TRUCK, baked by the
@@ -97,7 +98,7 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
     : DC.fac === "steamBrewery" ? steamBrewery().still(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)
     : DC.fac === "boxWorks" ? boxWorks().still(s, g, side, L, (a, n) => frontPt(side, a, n), popupWorksCards(side), rnd)
     : DC.fac === "fairground" ? fairground().still(s, (a, n) => frontPt(side, a, n), L)
-    : DC.fac === "printingWorks" ? printingWorks().still(skPen(s, DC.ink, frameRot(), CURB_H), pwFrameOf((a, n) => frontPt(side, a, n)), L) : buildWarehouse(s, side, face, L, r, district, rnd);
+    : DC.fac === "printingWorks" ? printingWorks().still(skPen(s, DC.ink, frameRot(), CURB_H), pwFrameOf((a, n) => frontPt(side, a, n)), L) : landmarkDesign<WarehouseDesign>("warehouse").build(s, side, face, L, r, district, rnd);
   if (DC.fac === "ryderWarehouse" && uv) ryderRoofSign(s, r, top, face, uv);
   if (DC.fac === "steamBrewery") { breweryDock(s, L, quads, uv); return; }
   // (popup-landmark-box-works.ts builds the pop-up city's box works and its dock.)

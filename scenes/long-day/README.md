@@ -61,7 +61,7 @@ importing any builder.
 A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
 which draws each block from the recipes its city's contents file lists, except the freeway's
 interchange block (`src/interchangebuild.ts`). The streets come from `src/citystreets.ts`, and the
-districts' buildings, park stands and warehouses come from `src/districts.ts`. The rules that
+districts' buildings, park stands and warehouses come from `src_world/designs/shared/`. The rules that
 drafted the contents, lot cutting among them, are in `tools/ruleblocks.ts`, which only the drafting
 tools load. A dock site comes from `src/docksite.ts`, the entrance doors from `src/doors.ts`, and
 the countryside round the town from `src/outskirts.ts`. The pieces they all share, such as trees,
@@ -801,7 +801,7 @@ and `src/facadeart.ts` plays back on the first frame (docs/long-day-cities.md, "
 mask saying which pixels take the building's colour, which are glass lit from inside after dark,
 and how brightly. Under the tiles the atlas holds the murals that `src/facadetiles.ts` `MURALS`
 names, each painted in `src_world/art/mural-<name>.ts` at 512 by 160 px. A painted mural (`DRAW.mural`
-in `src/yards.ts`) is one wall quad that shows its painting once across its whole width, so it takes
+in `src_world/designs/shared/yards.ts`) is one wall quad that shows its painting once across its whole width, so it takes
 the light and haze as the wall behind it does, and three gooseneck lamps over it floodlight it after
 dark (the facade shader). To look at the atlas, bundle a script that captures a
 canvas class with `captureCanvasClass` and writes `paintFacadeAtlas()`'s canvases to PNG.

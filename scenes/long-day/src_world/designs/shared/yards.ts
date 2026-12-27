@@ -2,14 +2,14 @@
 // murals on blank walls (`mural`), worn and painted ground (`yardPaint`) and the stock and clutter
 // standing about (`yardProps`). Each is drawn into the block's own mesh, so none adds a draw call.
 // The contents place every piece clear of the trucks' ways, the docks and the doors.
-import type { Batch } from "./geom.ts";
-import { DRAW } from "./contents.ts";
-import { LOT_TOP } from "./grid.ts";
-import { frontPt } from "./shapes.ts";
-import { shade } from "./colour.ts";
-import { seasonGround } from "./climate.ts";
-import { DC } from "./decor.ts";
-import { MURAL_BASE, MURAL_LAMPS, MURALS } from "./facadetiles.ts";
+import { seasonGround } from "../../../src/climate.ts";
+import { shade } from "../../../src/colour.ts";
+import type { Drawer } from "../../../src/contents.ts";
+import { DC } from "../../../src/decor.ts";
+import { MURALS, MURAL_BASE, MURAL_LAMPS } from "../../../src/facadetiles.ts";
+import type { Batch } from "../../../src/geom.ts";
+import { LOT_TOP } from "../../../src/grid.ts";
+import { frontPt } from "../../../src/shapes.ts";
 
 // ---- murals ---------------------------------------------------------------------------------
 // A mural is a painting from the facade atlas (src/facadetiles.ts MURALS, painted in
@@ -17,20 +17,6 @@ import { MURAL_BASE, MURAL_LAMPS, MURALS } from "./facadetiles.ts";
 // frame, left to right for someone facing it, between heights y0 and y1. Gooseneck lamps over its
 // top edge floodlight it after dark (facade.ts), each lens a streetlight's glow (aux.z -2).
 const MURAL_OUT = 0.06;   // m: a mural stands this far proud of its wall
-DRAW.mural = (R, _g, s) => {
-  const side = R.side as number, [px, pz] = frontPt(side, R.a0 as number, R.n0 as number), [qx, qz] = frontPt(side, R.a1 as number, R.n1 as number);
-  const y0 = R.y0 as number, y1 = R.y1 as number, w = Math.hypot(qx - px, qz - pz), ux = (qx - px) / w, uz = (qz - pz) / w, nx = -uz, nz = ux;
-  s.wall(px + nx * MURAL_OUT, pz + nz * MURAL_OUT, qx + nx * MURAL_OUT, qz + nz * MURAL_OUT, y0, y1, 0xffffff, MURAL_BASE + (MURALS as readonly string[]).indexOf(R.art as string), 0, 1, 0, 1);
-  const yaw = Math.atan2(-nz, nx), top = y1 + 0.3;
-  for (let i = 0; i < MURAL_LAMPS; i++) {
-    const u = w * (i + 0.5) / MURAL_LAMPS, x = px + ux * u, z = pz + uz * u;
-    s.box(x + nx * 0.45, top, z + nz * 0.45, 0.9, 0.06, 0.06, 0x2a2d30, yaw);
-    s.box(x + nx * 0.95, top - 0.05, z + nz * 0.95, 0.3, 0.16, 0.34, 0x2a2d30, yaw);
-    s.aux.set(0, 0, -2);
-    s.box(x + nx * 0.95, top - 0.14, z + nz * 0.95, 0.24, 0.03, 0.28, 0xfff0d0, yaw);
-    s.aux.set(0, 0, -1);
-  }
-};
 
 // ---- the ground -------------------------------------------------------------------------------
 // `items` lists pieces as [kind, x, z, w, d], flat on the ground at height `y`. A "patch" is newer
@@ -39,25 +25,6 @@ DRAW.mural = (R, _g, s) => {
 // stay under a dock yard's bay lines (docksite.ts), whose tops are 1 cm up.
 const PAINT_STEP = 0.0015;
 type PaintItem = [kind: string, x: number, z: number, w: number, d: number];
-DRAW.yardPaint = (R, g, s, rnd) => {
-  const y = R.y as number, laid: { x: number; z: number; hw: number; hd: number; top: number }[] = [];
-  for (const [k, x, z, w, d] of R.items as PaintItem[]) {
-    if (k === "weeds") {
-      const K = DC.plan.climate;
-      for (let j = 0, n = Math.round(Math.max(w, d) / 0.55); j < n; j++) {
-        const u = (j + rnd()) / n - 0.5, h = 0.25 + rnd() * 0.4, width = 0.16 + rnd() * 0.14, green = [0x6f8a3c, 0x8a9a4a, 0x557a35][Math.floor(rnd() * 3)];
-        s.cone(x + u * w, y + h / 2, z + u * d, width, h, K ? seasonGround(green, K) : green, 4, 0, rnd() * 3);
-      }
-      continue;
-    }
-    const hw = w / 2, hd = (k === "stain" ? w : d) / 2;
-    let top = y + 0.003;
-    for (const p of laid) if (Math.abs(p.x - x) < p.hw + hw && Math.abs(p.z - z) < p.hd + hd) top = Math.max(top, p.top + PAINT_STEP);
-    laid.push({ x, z, hw, hd, top });
-    if (k === "patch") g.box(x, (y + top) / 2, z, w, top - y, d, rnd() < 0.5 ? 0x4b4b49 : 0x777468);
-    else g.cyl(x, (y + top) / 2, z, hw, top - y, rnd() < 0.7 ? 0x45433f : 0x6d4f3c, 9);
-  }
-};
 
 // ---- the stock -------------------------------------------------------------------------------
 // `items` lists pieces as [kind, x, z, turn], the turn in quarter turns. Most pieces are about 2 m
@@ -79,14 +46,50 @@ const YARD_PROPS: Record<string, (s: Batch, box: (x: number, y: number, z: numbe
   silo: (_s, box, rod) => { for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(x, 1.6, z, 0.2, 3.2, 0.2, 0x55585c); rod(0, 6.4, 0, 1.7, 7, 0xd2d6d8, "y", 12); rod(0, 9.0, 0, 1.73, 0.8, 0x2d6f9a, "y", 12); rod(0, 2.6, 0, 0.7, 1.2, 0xb8bcc0, "y", 10); rod(0, 10.1, 0, 1.2, 0.5, 0xb8bcc0, "y", 12); },
   mast: (s, box, rod) => { rod(0, 6.5, 0, 0.14, 13, 0x6f767d, "y", 6); box(0, 13, 0, 2.2, 0.12, 0.16, 0x55585c); s.aux.set(0, 0, -2); for (const x of [-0.85, 0, 0.85]) box(x, 12.75, 0.1, 0.55, 0.35, 0.3, 0xf4efdc); s.aux.set(0, 0, -1); },
 };
-DRAW.yardProps = (R, _g, s, rnd) => {
-  for (const [k, x, z, turn] of R.items as [string, number, number, number][]) {
-    const draw = YARD_PROPS[k], c = Math.round(Math.cos(turn * Math.PI / 2)), q = Math.round(Math.sin(turn * Math.PI / 2)), odd = q !== 0;
-    const box = (bx: number, y: number, bz: number, w: number, h: number, d: number, col: number) => s.box(x + bx * c + bz * q, LOT_TOP + y, z - bx * q + bz * c, odd ? d : w, h, odd ? w : d, col);
-    const rod = (bx: number, y: number, bz: number, r: number, l: number, col: number, along: "x" | "y" | "z", seg = 8) => {
-      const wx = along === "y" ? 0 : (along === "x") !== odd ? 1 : 2;   // (1: it lies along the world's x, 2: along its z)
-      s.cyl(x + bx * c + bz * q, LOT_TOP + y, z - bx * q + bz * c, r, l, col, seg, wx === 2 ? Math.PI / 2 : 0, wx === 1 ? Math.PI / 2 : 0);
-    };
-    if (k === "heap") { const n0 = s.mark(); draw(s, box, rod, rnd); s.transformFrom(n0, { ox: x, oz: z, rot: 0 }); } else draw(s, box, rod, rnd);
-  }
+// The industrial blocks' dressing, by their kinds of recipe (contents.ts DRAW).
+export const YARD_SET: Record<string, Drawer> = {
+  mural: (R, _g, s) => {
+    const side = R.side as number, [px, pz] = frontPt(side, R.a0 as number, R.n0 as number), [qx, qz] = frontPt(side, R.a1 as number, R.n1 as number);
+    const y0 = R.y0 as number, y1 = R.y1 as number, w = Math.hypot(qx - px, qz - pz), ux = (qx - px) / w, uz = (qz - pz) / w, nx = -uz, nz = ux;
+    s.wall(px + nx * MURAL_OUT, pz + nz * MURAL_OUT, qx + nx * MURAL_OUT, qz + nz * MURAL_OUT, y0, y1, 0xffffff, MURAL_BASE + (MURALS as readonly string[]).indexOf(R.art as string), 0, 1, 0, 1);
+    const yaw = Math.atan2(-nz, nx), top = y1 + 0.3;
+    for (let i = 0; i < MURAL_LAMPS; i++) {
+      const u = w * (i + 0.5) / MURAL_LAMPS, x = px + ux * u, z = pz + uz * u;
+      s.box(x + nx * 0.45, top, z + nz * 0.45, 0.9, 0.06, 0.06, 0x2a2d30, yaw);
+      s.box(x + nx * 0.95, top - 0.05, z + nz * 0.95, 0.3, 0.16, 0.34, 0x2a2d30, yaw);
+      s.aux.set(0, 0, -2);
+      s.box(x + nx * 0.95, top - 0.14, z + nz * 0.95, 0.24, 0.03, 0.28, 0xfff0d0, yaw);
+      s.aux.set(0, 0, -1);
+    }
+  },
+  yardPaint: (R, g, s, rnd) => {
+    const y = R.y as number, laid: { x: number; z: number; hw: number; hd: number; top: number }[] = [];
+    for (const [k, x, z, w, d] of R.items as PaintItem[]) {
+      if (k === "weeds") {
+        const K = DC.plan.climate;
+        for (let j = 0, n = Math.round(Math.max(w, d) / 0.55); j < n; j++) {
+          const u = (j + rnd()) / n - 0.5, h = 0.25 + rnd() * 0.4, width = 0.16 + rnd() * 0.14, green = [0x6f8a3c, 0x8a9a4a, 0x557a35][Math.floor(rnd() * 3)];
+          s.cone(x + u * w, y + h / 2, z + u * d, width, h, K ? seasonGround(green, K) : green, 4, 0, rnd() * 3);
+        }
+        continue;
+      }
+      const hw = w / 2, hd = (k === "stain" ? w : d) / 2;
+      let top = y + 0.003;
+      for (const p of laid) if (Math.abs(p.x - x) < p.hw + hw && Math.abs(p.z - z) < p.hd + hd) top = Math.max(top, p.top + PAINT_STEP);
+      laid.push({ x, z, hw, hd, top });
+      if (k === "patch") g.box(x, (y + top) / 2, z, w, top - y, d, rnd() < 0.5 ? 0x4b4b49 : 0x777468);
+      else g.cyl(x, (y + top) / 2, z, hw, top - y, rnd() < 0.7 ? 0x45433f : 0x6d4f3c, 9);
+    }
+  },
+  yardProps: (R, _g, s, rnd) => {
+    for (const [k, x, z, turn] of R.items as [string, number, number, number][]) {
+      const draw = YARD_PROPS[k], c = Math.round(Math.cos(turn * Math.PI / 2)), q = Math.round(Math.sin(turn * Math.PI / 2)), odd = q !== 0;
+      const box = (bx: number, y: number, bz: number, w: number, h: number, d: number, col: number) => s.box(x + bx * c + bz * q, LOT_TOP + y, z - bx * q + bz * c, odd ? d : w, h, odd ? w : d, col);
+      const rod = (bx: number, y: number, bz: number, r: number, l: number, col: number, along: "x" | "y" | "z", seg = 8) => {
+        const wx = along === "y" ? 0 : (along === "x") !== odd ? 1 : 2;   // (1: it lies along the world's x, 2: along its z)
+        s.cyl(x + bx * c + bz * q, LOT_TOP + y, z - bx * q + bz * c, r, l, col, seg, wx === 2 ? Math.PI / 2 : 0, wx === 1 ? Math.PI / 2 : 0);
+      };
+      if (k === "heap") { const n0 = s.mark(); draw(s, box, rod, rnd); s.transformFrom(n0, { ox: x, oz: z, rot: 0 }); } else draw(s, box, rod, rnd);
+    }
+  },
 };

@@ -232,7 +232,7 @@ function fflDock(s: Batch, r: Recipe, t: Trim) {
 function fflWarehouse(s: Batch, r: Recipe, t: Trim) {
   const seed = Math.floor(hash2(Math.round(t.x0 * 10), Math.round(t.z0 * 10), 0x5d, 0xff1) * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0xff1), c = FFL_COATS[Math.floor(h(1) * 4)], kind = Math.floor(h(2) * FFL_WALLS), y0 = CURB_H + 5.03, y1 = t.top;
   for (let k = 0; k < 4; k++) {
-    if (r.ghost === k) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (r.ghost === k) continue;   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     const [P, hw] = fflSide(t, k); fflSkin(s, P, -hw - 0.05, hw + 0.05, y0, y1, 0.05, c, FACADE.VICT_PLAIN + 64);
     fflWindows(s, P, kind, hw - 0.4, y0 + 0.6, y1 - 0.9, 0.05, c, [], seed + k, true); fflShelf(s, P, -hw - 0.05, hw + 0.05, y1 - 0.3, y1 + 0.16, 0, k % 2 ? 0.2 : 0.27, c === FFL.slate ? FFL.white : shade(c, 0.74), false);
   }

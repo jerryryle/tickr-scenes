@@ -8,7 +8,7 @@ import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { CargoBuild } from "./cargomodels.ts";
 import type { CityDress } from "./citydress.ts";
-import type { Recipe } from "./contents.ts";
+import type { Drawer, Recipe } from "./contents.ts";
 import type { Rect } from "./shapes.ts";
 import type { BuildingDrawer } from "./streetbuild.ts";
 import type { ThemeId } from "./styles.ts";
@@ -35,3 +35,8 @@ export const attractionDesigns = () => designNamed("attractions") as Attraction[
 // What a themed city draws in place of the shared pieces, and the parts of its landmark that stand still.
 export const themeDesign = (id: ThemeId) => designNamed(`${id}-build`) as ThemeBuild;
 export const landmarkDesign = <T>(name: string) => designNamed(name) as T;
+// What every city draws by the kind of its recipe (contents.ts DRAW), beyond what the scene's own modules draw.
+export const sharedDrawers = () => ["districts", "yards", "boulevard", "artsquarter", "stripgate"].map((n) => designNamed(n) as Record<string, Drawer>);
+// What stands by the country roads, each built in its own frame, in the variant `v` gives (roadside.ts).
+export type RoadsideDesign = (b: Batch, ...v: number[]) => void;
+export const roadsideDesign = (name: string) => (designNamed("roadside") as Record<string, RoadsideDesign>)[name];

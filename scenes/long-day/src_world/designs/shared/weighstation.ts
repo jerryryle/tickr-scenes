@@ -6,13 +6,11 @@
 // cruisers parked on it, and floodlights. Built once in its own frame (+x along the road from the piece's s, +z out
 // from the centre line) and stamped into a segment's batch, as parkedCar (cars.ts) stamps a
 // parked car. (The scale's pad and its signal are countryworld.ts's.)
-import { BATCH, Batch } from "./geom.ts";
-import type { BatchModel } from "./geom.ts";
-import { parkedCar } from "./cars.ts";
-import { WEIGH_LIGHT, WEIGH_N, WEIGH_SCALE } from "./country.ts";
+import { parkedCar } from "../../../src/cars.ts";
+import { WEIGH_LIGHT, WEIGH_N, WEIGH_SCALE } from "../../../src/country.ts";
+import { Batch } from "../../../src/geom.ts";
 
 const WS_WALL = 0xe8e2d6, WS_TRIM = 0x2e5a3a, WS_ROOF = 0x5b6470, WS_GLASS = 0x2a3440, WS_STEEL = 0x8d9296, WS_CONCRETE = 0x9c9a92, WS_LINE = 0xe8e8e0;
-
 // A police cruiser parked nose to the lane at (x, z): black, its front doors white, a light bar
 // (red and blue) across its roof.
 const WS_ROOF_Y = { sedan: 1.45, suv: 1.8 }, WS_HALF_W = { sedan: 0.9, suv: 0.98 };
@@ -24,7 +22,7 @@ function wsCruiser(b: Batch, kind: "sedan" | "suv", x: number, z: number) {
   b.box(x, y, z + 0.1, 1.3, 0.1, 0.3, 0x2a2a2a);
   b.box(x - 0.36, y + 0.06, z + 0.1, 0.5, 0.1, 0.26, 0xd02020); b.box(x + 0.36, y + 0.06, z + 0.1, 0.5, 0.1, 0.26, 0x2050d0);
 }
-function wsStation(b: Batch) {
+export function wsStation(b: Batch) {
   const N = WEIGH_N, [a0, a1] = WEIGH_SCALE, sc = (a0 + a1) / 2, sl = a1 - a0;
   // The scale's steel edges and load-cell boxes; guide rails along the lane through it.
   for (const s of [-1, 1]) {
@@ -65,17 +63,4 @@ function wsStation(b: Batch) {
   wsCruiser(b, "suv", hx + 12, hz + 1); wsCruiser(b, "sedan", hx + 18, hz + 1);
   // Floodlights over the lane.
   for (const x of [a0 - 20, a1 + 18]) { b.cyl(x, 5.5, N + 4.4, 0.14, 11, 0x5a5f66, 6); b.boxR(x, 11, N + 3.2, 0.5, 0.2, 2.6, 0x5a5f66, 0, 0, 0); b.box(x, 10.88, N + 2.4, 0.4, 0.02, 1.0, 0xfaf6dc); }
-}
-
-let wsModel: BatchModel | null = null;
-// The station's buildings and fittings at (x, z) (the road's centre line at the piece's s) on the
-// ground under b's dy, turned `yaw` (+x along the road, +z out to the lane's side).
-export function weighStation(b: Batch, x: number, z: number, yaw: number) {
-  if (!wsModel) {
-    // (Built for real even in a dry run, as parkedCar's.)
-    const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; wsStation(t); BATCH.dry = dry;
-    wsModel = t.take();
-  }
-  b.stamp(wsModel, x, 0, z, yaw, 0xffffff, false);
 }

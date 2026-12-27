@@ -7,16 +7,14 @@
 // Hay is drawn in facets of a few straw shades picked by a hash of where each facet is (fsHay),
 // which reads as straw at the board's size: a round bale's sides in bands wrapping round it and
 // its ends in the rings of its roll, a haystack in bands round it.
-import { BATCH, Batch } from "./geom.ts";
-import type { BatchModel } from "./geom.ts";
-import { hash2 } from "./rng.ts";
+import { Batch } from "../../../src/geom.ts";
+import { hash2 } from "../../../src/rng.ts";
 
 type FsV = [number, number, number];
 const FS_RED = 0xa8322a, FS_RED_DK = 0x8e2a22, FS_DOOR = 0x86261e, FS_WHITE = 0xf0ece2, FS_ROOF = 0x4a4f57, FS_GLASS = 0x2a2c30;
 const FS_HAY = [0xd6b85a, 0xc9a94e, 0xe0c56c, 0xbf9e45, 0xd0b060], FS_STACK = [0xc8a850, 0xb89a48, 0xd4b45c, 0xa88c40];
 // A straw shade for the facet at (i, j) of a hay surface, its seed telling one bale from another.
 const fsHay = (shades: number[], i: number, j: number, seed: number) => shades[Math.floor(hash2(i * 7 + seed * 131, j * 3 + seed) * shades.length) % shades.length];
-
 // A flat quad A B C D (in order round it), facing `out`.
 function fsQuad(b: Batch, A: FsV, B: FsV, C: FsV, D: FsV, color: number, out: FsV) {
   b.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], color, out);
@@ -26,14 +24,13 @@ function fsQuad(b: Batch, A: FsV, B: FsV, C: FsV, D: FsV, color: number, out: Fs
 function fsBoard(b: Batch, x: number, z0: number, y0: number, z1: number, y1: number, w: number, t: number, color: number) {
   b.boxR(x, (y0 + y1) / 2, (z0 + z1) / 2, t, Math.hypot(z1 - z0, y1 - y0), w, color, Math.atan2(z1 - z0, y1 - y0), 0, 0);
 }
-
 // The barn: 12 m along the road, 9 m across, board walls 4.2 m high under a gambrel roof (a steep
 // lower pitch to a knee, a shallow upper pitch to the ridge, 7.6 m up), white trim on its corners,
 // eaves and gables. Its big sliding doors are in the gable end toward +x, white-braced, with the
 // hayloft door above them under a hay hood; a sliding door and windows down its long sides; a
 // cupola on the ridge.
 const FS_GAMBREL: [number, number][] = [[4.5, 4.2], [2.7, 6.5], [0, 7.6]];   // (across, up: eave, knee, ridge)
-function fsBarn(b: Batch) {
+export function fsBarn(b: Batch) {
   const W = 6, D = 4.5, H = 4.2;
   b.box(0, 0.2, 0, 12.1, 0.4, 9.1, 0x8a8478);   // the stone foundation
   b.box(0, 2.2, 0, 12, 4.0, 9, FS_RED);
@@ -80,22 +77,20 @@ function fsBarn(b: Batch) {
   for (const s of [-1, 1]) { b.box(s * 0.61, 8.1, 0, 0.02, 0.55, 0.8, FS_GLASS); b.box(0, 8.1, s * 0.61, 0.8, 0.55, 0.02, FS_GLASS); }
   b.cone(0, 8.9, 0, 1.0, 0.75, FS_ROOF, 4, 0, Math.PI / 4); b.cyl(0, 9.5, 0, 0.025, 0.6, 0x2a2a2e, 4); b.box(0.12, 9.7, 0, 0.4, 0.06, 0.02, 0x2a2a2e);
 }
-
 // The silo: a concrete stave silo 2.1 m round and 13 m tall, steel hoops round it, a metal dome,
 // and a chute down its side toward the barn.
 const FS_DOME = [[1, 0], [0.93, 0.35], [0.72, 0.7], [0.4, 0.93], [0, 1]] as const;
-function fsSilo(b: Batch) {
+export function fsSilo(b: Batch) {
   b.cyl(0, 6.5, 0, 2.1, 13, 0xc8c3b6, 16);
   for (let y = 0.8; y < 12.6; y += 1.1) b.tubeSeg(0, y, 0, 2.14, 0.1, 0x7a7f86, 16);
   b.lathe("fsDome", FS_DOME, 0, 13, 0, 2.16, 1.7, 0x9aa3ab, 16);
   b.cyl(0, 14.85, 0, 0.3, 0.3, 0x7a7f86, 8);
   b.box(-2.3, 7.2, 0, 0.55, 12.6, 0.7, 0x8a9096); b.box(-2.3, 13.6, 0, 0.7, 0.3, 0.85, 0x7a7f86);
 }
-
 // The machine shed: 8 m along, 6 m deep, open along its front (+z) on posts, its siding in
 // corrugated strips (metal, or boards before the motor age), a lean-to roof falling to the back,
 // and dark inside.
-function fsShed(b: Batch, period: boolean) {
+export function fsShed(b: Batch, period: boolean) {
   const sid = period ? [0x8a7a5e, 0x7a6c52] : [0x8a9aa6, 0x7c8b96], roof = period ? 0x5a5048 : 0x6a737c;
   b.box(0, 1.9, -0.1, 7.7, 3.8, 5.6, 0x2a2826);   // the dark inside
   for (let x = -3.85; x < 3.9; x += 0.35) b.box(x + 0.175, 1.8, -3, 0.35, 3.6, 0.06, sid[Math.round((x + 4) / 0.35) % 2]);
@@ -104,10 +99,9 @@ function fsShed(b: Batch, period: boolean) {
   b.box(0, 4.3, 3, 8.1, 0.25, 0.2, 0x6a5a48);
   b.boxR(0, 3.95, 0, 8.6, 0.12, 6.6, roof, -0.16, 0, 0);
 }
-
 // A round bale lying on its side, its axis across its own frame (z), `r` round and `len` long:
 // its sides in bands of straw round it, its ends in the rings of its roll.
-function fsBale(b: Batch, r: number, len: number, seed: number) {
+export function fsBale(b: Batch, r: number, len: number, seed: number) {
   const seg = 12, bands = 5;
   const P = (a: number, rr: number, z: number): FsV => [Math.cos(a) * rr, r + Math.sin(a) * rr, z];
   for (let j = 0; j < bands; j++) for (let k = 0; k < seg; k++) {
@@ -124,7 +118,7 @@ function fsBale(b: Batch, r: number, len: number, seed: number) {
 }
 // A haystack (before the motor age): a squat cylinder rising to a domed top, in bands of straw.
 const FS_STACK_P: [number, number][] = [[1.5, 0], [1.6, 0.9], [1.55, 1.8], [1.2, 2.7], [0.6, 3.35], [0, 3.6]];
-function fsHaystack(b: Batch, seed: number) {
+export function fsHaystack(b: Batch, seed: number) {
   const seg = 12;
   for (let j = 0; j + 1 < FS_STACK_P.length; j++) for (let k = 0; k < seg; k++) {
     const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2, [r0, y0] = FS_STACK_P[j], [r1, y1] = FS_STACK_P[j + 1], am = (a0 + a1) / 2;
@@ -132,38 +126,5 @@ function fsHaystack(b: Batch, seed: number) {
     const A = P(a0, r0, y0), B = P(a1, r0, y0), C = P(a1, r1, y1), Dd = P(a0, r1, y1), c = fsHay(FS_STACK, j, k >> 1, seed);
     if (r1 > 0) fsQuad(b, A, B, C, Dd, c, [Math.cos(am), 0.5, Math.sin(am)]);
     else b.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], c, [Math.cos(am), 1, Math.sin(am)]);
-  }
-}
-
-const fsModels = new Map<string, BatchModel>();
-function fsModel(key: string, build: (b: Batch) => void): BatchModel {
-  let m = fsModels.get(key);
-  if (!m) {
-    // (Built for real even in a dry run, as parkedCar's.)
-    const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; build(t); BATCH.dry = dry;
-    m = t.take(); fsModels.set(key, m);
-  }
-  return m;
-}
-// A round bale at (x, z) on the ground under b's dy, its axis turned `yaw` (`r` round, `len` long);
-// seed picks one of a few bales' straw.
-export function hayBale(b: Batch, x: number, z: number, yaw: number, seed: number, r = 0.7, len = 1.2) {
-  const s = Math.abs(Math.floor(seed)) % 4;
-  b.stamp(fsModel(`bale/${r}/${len}/${s}`, (t) => fsBale(t, r, len, s)), x, 0, z, yaw, 0xffffff, false);
-}
-// The farmstead at (x, z), its frame turned `h` (+x along the road), on the ground under b's dy:
-// the barn at its middle, the silo beside it, the shed (most farms have one) behind, and four bales
-// (or two haystacks, `period`) out in front. `rnd` places them.
-export function farmstead(b: Batch, x: number, z: number, h: number, rnd: () => number, period = false) {
-  const c = Math.cos(h), sn = Math.sin(h);
-  const at = (a: number, n: number): [number, number] => [x + c * a + sn * n, z - sn * a + c * n];
-  b.stamp(fsModel("barn", fsBarn), x, 0, z, h, 0xffffff, false);
-  if (!period) { const [sx, sz] = at(9.4, 1.5); b.stamp(fsModel("silo", fsSilo), sx, 0, sz, h, 0xffffff, false); }
-  if (rnd() < 0.7) { const [sx, sz] = at(-14, -4); b.stamp(fsModel(period ? "shedOld" : "shed", (t) => fsShed(t, period)), sx, 0, sz, h, 0xffffff, false); }
-  for (let k = 0; k < 4; k++) {
-    const [bx, bz] = at(-4 + k * 3.2, 10 + rnd() * 6);
-    if (period) { if (k % 2 === 0) b.stamp(fsModel(`stack/${k}`, (t) => fsHaystack(t, k)), bx, 0, bz, h + k, 0xffffff, false); }
-    else hayBale(b, bx, bz, h + Math.PI / 2 + (k - 1.5) * 0.15, k);
   }
 }

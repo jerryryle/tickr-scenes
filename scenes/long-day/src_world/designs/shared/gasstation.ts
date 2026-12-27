@@ -5,15 +5,13 @@
 // there are an air machine, light poles and a couple of cars. It is built once in its own frame
 // (+x along the road, +z away from it, the origin at the middle of the lot's front edge) and
 // stamped into a segment's batch, as parkedCar (cars.ts) stamps a parked car.
-import { BATCH, Batch } from "./geom.ts";
-import type { BatchModel } from "./geom.ts";
-import { parkedCar } from "./cars.ts";
+import { parkedCar } from "../../../src/cars.ts";
+import { Batch } from "../../../src/geom.ts";
 
 const GS_BLUE = 0x1f6fb2, GS_RED = 0xc0392b, GS_WHITE = 0xf2f2ee, GS_CREAM = 0xe8e2d6, GS_STEEL = 0x8d9296, GS_DARK = 0x2a3440, GS_CONCRETE = 0x9c9a92, GS_CURB = 0xcfcdc5;
 // Where things stand, in the model's frame: the canopy's middle (x, z), the shop's (x, z) and its
 // size (along, across).
 const GS_CANOPY: [number, number] = [-15, 6.5], GS_SHOP: [number, number] = [20, 14], GS_SHOP_SIZE: [number, number] = [14, 7.96];
-
 // A pump at (x, z) on its island's top (y), serving both sides (its faces toward -z and +z).
 function gsPump(b: Batch, x: number, y: number, z: number) {
   b.box(x, y + 0.85, z, 0.95, 1.7, 0.55, GS_WHITE);
@@ -26,8 +24,7 @@ function gsPump(b: Batch, x: number, y: number, z: number) {
     b.boxR(x - 0.36, y + 0.55, z + s * 0.32, 0.03, 0.7, 0.03, 0x1a1a1a, s * 0.2, 0, 0.15);   // its hose
   }
 }
-
-function gsStation(b: Batch) {
+export function gsStation(b: Batch) {
   const [cx, cz] = GS_CANOPY;
   // The concrete pad under the canopy, and the two pump islands on it, bollards at their ends.
   b.box(cx, 0.012, cz, 26, 0.01, 13, GS_CONCRETE);
@@ -69,16 +66,4 @@ function gsStation(b: Batch) {
   // A car at the pumps, another in a bay.
   parkedCar(b, "sedan", cx + 2.2, 0.0, cz - 4.4, 0, 0x1f4fa0);
   parkedCar(b, "pickup", sx + 2.8, 0.0, fz - 3.4, -Math.PI / 2, 0xb22222);
-}
-
-let gsModel: BatchModel | null = null;
-// The station at (x, z) on the ground under b's dy, turned `yaw` (+x along the road, +z away from it).
-export function gasStation(b: Batch, x: number, z: number, yaw: number) {
-  if (!gsModel) {
-    // (Built for real even in a dry run, as parkedCar's.)
-    const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; gsStation(t); BATCH.dry = dry;
-    gsModel = t.take();
-  }
-  b.stamp(gsModel, x, 0, z, yaw, 0xffffff, false);
 }

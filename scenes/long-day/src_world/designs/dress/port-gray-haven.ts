@@ -419,7 +419,7 @@ function gryWarehouseTrim(s: Batch, r: Recipe, t: Trim) {
   const i = gryPlaceOf(r, t), v = Math.floor(hash2(i, Math.round(t.x1), 0x5d, 0x6a7) * 60), K = GRY_COATS[(i * 3 + 2) % 7], y1 = t.top, o = 0.05, kind = i % 5, y0 = CURB_H + 5.24, ys = y1 - 0.9;
   for (let k = 0; k < 4; k++) {
     const [P, hw] = grySide(t, k); gryClad(s, P, -hw - 0.13, hw + 0.13, ys, y1 + 0.7, 0.13, K.band, GRY_SHINGLED);
-    if (r.ghost === k) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (r.ghost === k) continue;   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     gryClad(s, P, -hw - o, hw + o, y0, ys, o, K.wall, K.skin); gryCorners(s, P, hw, y0, ys, o + 0.03);
   }
   // (Side 1's u runs from the end at z1 to the one at z0, where the tanks are.)

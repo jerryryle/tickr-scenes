@@ -274,7 +274,7 @@ function steDock(s: Batch, r: Recipe, t: Trim) {
 function steWarehouse(s: Batch, r: Recipe, t: Trim) {
   const [design, S, seed] = steLookOf(r, t.x0 > 36), bare = steBareOf(r), y1 = t.top, o = 0.05;
   for (let k = 0; k < 4; k++) {
-    // (A painted sign is on the wall `ghost`: districts.ts DRAW.warehouse.)
+    // (A painted sign is on the wall `ghost`: shared/districts.ts `warehouse`.)
     const [P, hw] = steSide(t, k), y0 = bare.walls.includes(k) ? 7.72 : CURB_H + 5.03, long = steSide(t, 1)[1] >= steSide(t, 0)[1] ? 1 : 0;
     if (r.ghost !== k && y1 - y0 > 0.8) steSheet(s, P, hw, y0, y1, design, S, (k + long) % 2, 0, y0, o);
     steEaves(s, P, hw, y1, S[2], k % 2 === long && STE_STRIP.includes(design), o);

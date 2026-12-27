@@ -16,7 +16,7 @@ import { PK } from "../../src/cityprobes.ts";
 import { FIELDS, DRAW, recipeOf, rowOf, seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { PAVEMENT } from "../../src/decor.ts";
-import { WAREHOUSE_WALLS } from "../../src/districts.ts";
+import { WAREHOUSE_WALLS } from "../../src_world/designs/shared/warehouse.ts";
 import { cityDress } from "../../src/citydress.ts";
 import { readConfig } from "../../src/env.ts";
 import { facilityAt, siteLayout } from "../../src/facilities.ts";

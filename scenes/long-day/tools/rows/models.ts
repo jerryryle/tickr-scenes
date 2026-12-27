@@ -1,4 +1,5 @@
-// Hashes every cargo model (cargomodels.ts) and roadside attraction (src_world/designs/), and prints the hashes as JSON on
+// Hashes every cargo model (cargomodels.ts), roadside attraction and other piece that stands by the country roads
+// (src_world/designs/), and prints the hashes as JSON on
 // one line, in the form tools/rows/draw.ts gives its buildings, which tools/rows/same.ts --models compares.
 //
 //   node models.mjs
@@ -8,6 +9,11 @@ import { CARGO_MODELS } from "../../src/cargomodels.ts";
 import { attractionDesigns, hasDesigns } from "../../src/designs.ts";
 import { Batch } from "../../src/geom.ts";
 import { useRows } from "../../src/rows.ts";
+import { mulberry32 } from "../../src/rng.ts";
+import { coveredBridge, excavator, farmstead, gasStation, hayBale, roadRoller, roadStockpile, weighStation } from "../../src/roadside.ts";
+import { TS_BRANDS, truckStop } from "../../src/truckstop.ts";
+import { pylonTower } from "../../src/pylon.ts";
+import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
 
 {
   const proc = (globalThis as any).process, { createHash } = proc.getBuiltinModule("node:crypto"), out: [string, number, string][] = [];
@@ -22,5 +28,12 @@ import { useRows } from "../../src/rows.ts";
     for (let k = 0; k < (loose?.n ?? 0); k++) own(`cargo ${id}`, (b) => loose!.build(b, k, v), loose!.at(k));
   }
   for (const A of attractionDesigns()) own(`attraction ${A.name}`, A.draw);
+  for (const [name, draw] of Object.entries({ gasStation, weighStation, coveredBridge, pylonTower, roadRoller, roadStockpile })) own(name, (b) => draw(b, 1, 2, 0.3));
+  for (let v = 0; v < TS_BRANDS.length; v++) own(`truckStop ${v}`, (b) => truckStop(b, 1, 2, 0.3, v));
+  for (let v = 0; v < 4; v++) {   // (the seed or the variant)
+    own(`fruitStand ${v}`, (b) => fruitStand(b, 1, 2, 0.3, v)); own(`orchardTree ${v}`, (b) => orchardTree(b, 1, 2, v, 7 + v, 0x6a4a30));
+    own(`hayBale ${v}`, (b) => hayBale(b, 1, 2, 0.3, v)); own(`excavator ${v}`, (b) => excavator(b, 1, 2, 0.3, v / 2));
+    for (const period of [false, true]) own(`farmstead ${v} ${period}`, (b) => farmstead(b, 1, 2, 0.3, mulberry32(v), period));
+  }
   proc.stdout.write(JSON.stringify(out) + "\n");
 }

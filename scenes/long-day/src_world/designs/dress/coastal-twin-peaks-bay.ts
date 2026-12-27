@@ -236,7 +236,7 @@ function tpkWarehouse(s: Batch, r: Recipe, t: Trim) {
   const seed = Math.floor(hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), 0x5d, 0x7b1) * 1e6), K = TPK_CLADS[seed % 7], y0 = CURB_H + 5.03, y1 = t.top, ghost = r.ghost;
   for (let k = 0; k < 4; k++) {
     const [P, hw] = tpkSide(t, k); tpkRect(s, P, -hw - 0.13, hw + 0.13, y1 - 0.3, y1 + 0.7, 0.13, TPK.cream);
-    if (ghost === k) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (ghost === k) continue;   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     tpkRect(s, P, -hw - 0.05, hw + 0.05, y0, y1, 0.05, K.hi, TPK_RIBS, Math.max(1, Math.round(hw / 2.4)), 1); tpkPaint(s, P, k % 2 ? 1 : 3, -hw + 0.1, hw - 0.1, y0 + 0.02, y1 - 0.34, 0.05, K, seed);
   }
   const [P, hw, W] = tpkSide(t, 1), u1 = hw - (r.extra === "tanks" ? 6.4 : 1), Q: TpkWall = (u, y, d) => P(u, y, d - W / 2 + 3.4);

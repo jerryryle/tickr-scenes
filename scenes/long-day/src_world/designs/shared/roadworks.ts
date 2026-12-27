@@ -2,12 +2,10 @@
 // "construction"): a single-drum road roller and a crawler excavator. Each is built once, in its
 // own frame (nose along +x, up +y, its middle on the ground at the origin), and stamped into a
 // segment's batch where it stands, as parkedCar (cars.ts) stamps a parked car.
-import { BATCH, Batch } from "./geom.ts";
-import type { BatchModel } from "./geom.ts";
-import { mulberry32 } from "./rng.ts";
+import { Batch } from "../../../src/geom.ts";
+import { mulberry32 } from "../../../src/rng.ts";
 
 const RW_YEL = 0xf2b705, RW_YEL_DK = 0xc98f04, RW_DARK = 0x2a2b2e, RW_STEEL = 0x6a6f75, RW_TIRE = 0x1c1c1c, RW_GLASS = 0x8fb0c4, RW_CHROME = 0xc8ccd0;
-
 // A straight bar in the model's x-y plane, from (x0, y0) to (x1, y1) at z: `t` thick across its
 // length and `w` wide in z.
 function bar(b: Batch, x0: number, y0: number, x1: number, y1: number, z: number, t: number, w: number, color: number) {
@@ -20,7 +18,6 @@ function ram(b: Batch, x0: number, y0: number, x1: number, y1: number, z: number
   const xm = x0 + (x1 - x0) * 0.6, ym = y0 + (y1 - y0) * 0.6;
   bar(b, x0, y0, xm, ym, z, r * 2, r * 2, RW_DARK); bar(b, xm, ym, x1, y1, z, r * 1.1, r * 1.1, RW_CHROME);
 }
-
 // The stockpile: a heap of dug earth, two mounds run together, clods of it half sunk in its slopes
 // and spilled round its foot, and beside it a steeper cone of grey gravel, its stones showing.
 // About 11 m long and 2.6 m high.
@@ -35,7 +32,7 @@ function rwRise(prof: readonly (readonly [number, number])[], r: number, R: numb
   }
   return 0;
 }
-function stockpile(b: Batch) {
+export function stockpile(b: Batch) {
   const rnd = mulberry32(0x5170c);
   // Each heap: where, its radius and height, its profile and colour, how many stones lie on it,
   // their sizes and their colours.
@@ -57,11 +54,10 @@ function stockpile(b: Batch) {
     b.ico(1.2 + Math.cos(a) * r * 1.25, 0, Math.sin(a) * r * 0.8, cr, [0x7c5e42, 0x8a6a4a, 0x735740][k % 3], 0.6, rnd() * 6);
   }
 }
-
 // The roller: a smooth steel drum in a yellow yoke up front, articulated to the engine frame on
 // two big tyres behind, the operator's cab with its rollover frame over the joint. About 5.8 m
 // long, 2.3 m wide and 3.1 m tall.
-function roller(b: Batch) {
+export function roller(b: Batch) {
   // The drum and its yoke: side plates, a crossbar over the top, a scraper bar ahead of the drum.
   b.cyl(1.95, 0.76, 0, 0.76, 2.05, RW_STEEL, 16, Math.PI / 2);
   for (const z of [-1, 1]) { b.cyl(1.95, 0.76, z * 1.04, 0.3, 0.06, RW_DARK, 10, Math.PI / 2); b.box(1.95, 1.3, z * 1.12, 1.3, 0.6, 0.12, RW_YEL); }
@@ -90,10 +86,9 @@ function roller(b: Batch) {
   b.box(0.0, 2.25, 0, 0.5, 0.12, 0.5, RW_DARK); b.box(-0.22, 2.55, 0, 0.1, 0.55, 0.5, RW_DARK);
   b.cyl(-0.35, 3.62, 0.6, 0.09, 0.14, 0xff8a00, 8);
 }
-
 // The excavator's undercarriage: two tracks on their frames round the car body and the slewing
 // ring. 4.5 m long, 2.9 m across the tracks.
-function crawler(b: Batch) {
+export function crawler(b: Batch) {
   for (const z of [-1, 1]) {
     const zt = z * 1.15;
     b.box(0, 0.5, zt, 3.6, 0.84, 0.62, RW_DARK);
@@ -108,7 +103,7 @@ function crawler(b: Batch) {
 // Its upper works, turned on the ring: the house with its rounded counterweight behind, the
 // engine cover, the cab on the left front, and the boom, arm and bucket reaching forward and down
 // to the ground, each joint pinned and each driven by its ram.
-function upperWorks(b: Batch) {
+export function upperWorks(b: Batch) {
   // House and counterweight.
   b.box(-0.35, 1.68, 0, 2.7, 0.95, 2.5, RW_YEL);
   b.box(-1.85, 1.62, 0, 0.6, 0.85, 2.5, RW_YEL); b.cyl(-1.75, 1.62, 0, 1.25, 0.85, RW_YEL, 16); b.box(-2.0, 1.25, 0, 0.9, 0.1, 2.52, RW_DARK);
@@ -140,25 +135,4 @@ function upperWorks(b: Batch) {
   bar(b, 5.0, 0.35, 5.85, 0.12, z0, 0.1, BW, RW_DARK);
   for (const s of [-1, 1]) b.boxR(5.38, 0.75, z0 + s * (BW / 2 - 0.03), 0.95, 0.85, 0.05, RW_DARK, 0, 0, -0.35);
   for (let k = 0; k < 5; k++) b.cone(5.95, 0.1, z0 - 0.4 + k * 0.2, 0.06, 0.22, RW_STEEL, 4, 0, 0, -Math.PI / 2 - 0.25);
-}
-
-const rwModels = new Map<string, BatchModel>();
-function rwModel(key: string, build: (b: Batch) => void): BatchModel {
-  let m = rwModels.get(key);
-  if (!m) {
-    // (Built for real even in a dry run, as parkedCar's.)
-    const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; build(t); BATCH.dry = dry;
-    m = t.take(); rwModels.set(key, m);
-  }
-  return m;
-}
-// A roller standing at (x, z) on the ground under b's dy, its drum toward `yaw` (as Batch.box's rotY).
-export function roadRoller(b: Batch, x: number, z: number, yaw: number) { b.stamp(rwModel("roller", roller), x, 0, z, yaw, 0xffffff, false); }
-// A stockpile at (x, z), its length along `yaw`.
-export function roadStockpile(b: Batch, x: number, z: number, yaw: number) { b.stamp(rwModel("stockpile", stockpile), x, 0, z, yaw, 0xffffff, false); }
-// An excavator at (x, z), its tracks along `yaw` and its upper works turned `slew` further.
-export function excavator(b: Batch, x: number, z: number, yaw: number, slew: number) {
-  b.stamp(rwModel("crawler", crawler), x, 0, z, yaw, 0xffffff, false);
-  b.stamp(rwModel("upper", upperWorks), x, 0, z, yaw + slew, 0xffffff, false);
 }

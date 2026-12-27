@@ -4,7 +4,7 @@
 // src_world/designs/dress/<city id>.ts, and reaches the scene as the building designs do (designs.ts). What it needs
 // as code, such as its movers' poses, is in src/city-<style>/<name>-dress.ts.
 import { DRAW } from "./contents.ts";
-import { dressDesign } from "./designs.ts";
+import { dressDesign, sharedDrawers } from "./designs.ts";
 import type { Drawer, Recipe, TrimDrawer } from "./contents.ts";
 import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
@@ -68,6 +68,7 @@ export interface BackdropKit {
 // asked for before a tile of the city is drawn (city.ts tileParts).
 let dressed: CityDress | undefined;
 export function cityDress(id: string | undefined): CityDress | undefined {
+  if (!DRAW.shop) Object.assign(DRAW, ...sharedDrawers());
   const D = id ? dressDesign(id) : undefined;
   if (D && D !== dressed) { dressed = D; Object.assign(DRAW, D.draws); }
   return D;

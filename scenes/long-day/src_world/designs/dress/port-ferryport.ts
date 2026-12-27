@@ -124,7 +124,7 @@ function fypWarehouse(s: Batch, r: Recipe, t: Trim) {
   const seed = Math.floor(hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), 0x5d, 0xf1b) * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0xf1b), K = FYP_COATS[Math.floor(h(1) * 7)], v = Math.floor(h(2) * 12), kind = Math.floor(h(3) * 3), y0 = CURB_H + 5.03, ym = y0 + 0.9, y1 = t.top, cell = Math.floor(h(4) * 40);
   for (let k = 0; k < 4; k++) {
     const [P, hw] = fypSide(t, k), n = Math.max(1, Math.round((y1 - ym) / 3.6)); fypRect(s, P, -hw - 0.13, hw + 0.13, y1 - 0.3, y1 + 0.7, 0.13, K.band); fypRail(s, P, -hw, hw, y1 + 0.7, 0.02, K.rail, 0);
-    if (r.ghost === k) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (r.ghost === k) continue;   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     fypRect(s, P, -hw - 0.05, hw + 0.05, y0, ym, 0.05, K.band); fypRect(s, P, -hw - 0.05, hw + 0.05, ym, y1, 0.05, K.wall, kind ? FYP_PLAIN : fypSash(v), fypBays(hw * 2), n);
     if (kind === 1 && k % 2 && y1 - ym > 2) fypRoundel(s, P, (k === 1 ? 1 : -1) * hw * 0.5, (ym + y1) / 2 - 0.1, Math.min(1.6, (y1 - ym) * 0.38), 0.08, K.band === FYP.white ? FYP.gold : K.band, K.door === K.wall ? FYP.gold : K.door, 8);
     else if (kind === 2 && k === (r.ghost === 1 ? 3 : 1)) { const f = s.mark(); for (const j of [-1, 0, 1]) fypPort(s, P, j * hw * 0.6, (ym + y1) / 2 - 0.1, 0.46, 0.07, K.band === FYP.white ? FYP.gold : K.band, cell + j + k + 1); s.fineFrom(f); }

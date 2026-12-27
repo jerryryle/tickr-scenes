@@ -208,7 +208,7 @@ function mbkWarehouse(s: Batch, r: Recipe, t: Trim) {
   const seed = Math.floor(hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), 0x5d, 0x3b1) * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0x3b1), K = MBK_CLADS[Math.floor(h(1) * 7)], v = Math.floor(h(2) * 12), y0 = CURB_H + 5.03, y1 = t.top;
   for (let k = 0; k < 4; k++) {
     const [P, hw] = mbkSide(t, k); mbkRect(s, P, -hw - 0.13, hw + 0.13, y1 - 0.3, y1 + 0.7, 0.13, MBK.white);
-    if (r.ghost !== k) mbkRect(s, P, -hw - 0.05, hw + 0.05, y0, y1, 0.05, K.hi, mbkTile(K.hiStone, v), mbkBays(hw * 2), Math.max(1, Math.round((y1 - y0) / 3.6)));   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (r.ghost !== k) mbkRect(s, P, -hw - 0.05, hw + 0.05, y0, y1, 0.05, K.hi, mbkTile(K.hiStone, v), mbkBays(hw * 2), Math.max(1, Math.round((y1 - y0) / 3.6)));   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
   }
   const [P, hw, W] = mbkSide(t, 1), u1 = hw - (r.extra === "tanks" ? 6.4 : 1), Q: MbkWall = (u, y, d) => P(u, y, d - W / 2 + 3.4);
   mbkRoof(s, Q, 3, -hw + 1, u1, 6.8, y1 + 0.12, MBK.white, K.roof, seed);

@@ -427,7 +427,7 @@ function pugWarehouse(s: Batch, r: Recipe, t: Trim) {
   const seed = Math.floor(hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), 0x57, 0x707) * 1e6), h = (i: number) => hash2(seed, i, 0x56, 0x707), clad = PUG_CLAD[Math.floor(h(1) * 7)], v = Math.floor(h(2) * 12), y0 = CURB_H + 5.03, y1 = t.top, moss = shade(pugMoss(), 0.9 + h(3) * 0.2), bark = [PUG_BARK, 0x6c4428, 0x9c6a42][v % 3];
   for (let k = 0; k < 4; k++) {
     const [P, hw] = pugSide(t, k);
-    if (r.ghost !== k) pugRect(s, P, -hw - 0.05, hw + 0.05, y0, y1, 0.05, clad, pugTile(v), pugBays(hw * 2), Math.max(1, Math.round((y1 - y0) / 3.6)));   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    if (r.ghost !== k) pugRect(s, P, -hw - 0.05, hw + 0.05, y0, y1, 0.05, clad, pugTile(v), pugBays(hw * 2), Math.max(1, Math.round((y1 - y0) / 3.6)));   // (A painted sign is on that wall: shared/districts.ts `warehouse`.)
     pugMossEdge(s, P, -hw - 0.1, hw + 0.1, y1 + 0.7, 0.14, shade(moss, 0.86), seed + k, 0.9);
     for (const u of [-1, 1]) pugTrunkAt(s, P, u * (hw - 0.3), y0, y1 + 0.1, 0.26, bark, 1);
   }
