@@ -13,7 +13,7 @@ import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { fylHouse } from "../streetferryhill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { FYP_BOARDS, FYP_MARKS, FYP_SIGNS } from "./ferryport-look.ts";
 
 type FypP = readonly [number, number, number];
@@ -346,7 +346,7 @@ export const FYP_DRESS: CityDress = {
   },
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope. Only the city drawn by its
   // rules alone, in test/contents.ts, has a house on a lot, which has no design, plinth or roof colour.)
-  building(s, R, b, rnd) { fylHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("ferryhill", s, R, b, rnd); },
   // A streetlight is a white post with a red collar and an arm, from whose end a round ship's lamp hangs over the road.
   lamp(s, x, z, hx, hz) {
     const y = CURB_H, l = Math.hypot(hx - x, hz - z), px = (hx - x) / l, pz = (hz - z) / l, W = FYP.white, top = 8.1;

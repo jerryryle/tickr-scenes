@@ -1,0 +1,21 @@
+// The drawers of the street buildings and the hill towns' houses, found by name. The designs themselves are in
+// src_world/designs/, outside the scene, and this file is all that the scene knows of them.
+//
+// The scene gets its drawers from the designs asset (rows.ts useRows). A test, a tool or a debug build gets the
+// designs as they are written: src_world/designs/all.ts, which such a build loads first, puts them here.
+import type { Batch } from "./geom.ts";
+import type { Rand } from "./rng.ts";
+import type { Recipe } from "./contents.ts";
+import type { Rect } from "./shapes.ts";
+import type { BuildingDrawer } from "./streetbuild.ts";
+
+export type HillDrawer = (s: Batch, R: Recipe, b: Rect, rnd: Rand) => void;
+// A hill town's houses. A recipe's `design % kinds` is the kind of house, and the rest of the number its model.
+export interface HillType { draw: HillDrawer; kinds: number }
+
+let find: ((name: string) => unknown) | null = null;
+export const setDesigns = (f: (name: string) => unknown) => { find = f; };
+export const hasDesigns = () => find !== null;
+const designNamed = (name: string) => { const d = find?.(name); if (!d) throw new Error(`no design is called ${name}`); return d; };
+export const buildingDrawer = (type: string) => designNamed(type) as BuildingDrawer;
+export const drawHillHouse = (type: string, s: Batch, R: Recipe, b: Rect, rnd: Rand) => (designNamed(type) as HillDrawer)(s, R, b, rnd);

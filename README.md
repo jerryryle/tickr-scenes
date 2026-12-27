@@ -119,8 +119,9 @@ the imports in the order ES modules run (each module after what it imports), dro
 imports and `export` keywords, and joins the modules into one readable TypeScript file, with
 the package imports at the top. The scene's own build leaves the comments out, because tickr
 saves at most 8 MB of a scene's source; the test, debug and tool builds keep them. A scene can add a last
-step of its own to that build (`FINISH` in `scripts/scene.mk`): Long Day's moves its building designs into an
-asset (`scenes/long-day/docs/building-tables.md`). Everything else is standard: `tsc` checks the modules and the
+step of its own to that build (`FINISH` in `scripts/scene.mk`): Long Day's leaves out types and
+spare spaces too, and checks that no building design is in the source, since those go into an asset
+(`scenes/long-day/docs/building-tables.md`). Everything else is standard: `tsc` checks the modules and the
 result, esbuild bundles for Node, Make ties it together and rebuilds only when sources change.
 
 Because the modules end up in one scope:

@@ -14,7 +14,7 @@ import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { cblHouse } from "../streetcablehill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { TPK_BOARDS, TPK_MARKS, TPK_SIGNS } from "./twin-peaks-bay-look.ts";
 
 type TpkP = readonly [number, number, number];
@@ -464,7 +464,7 @@ export const TPK_DRESS: CityDress = {
     dock(r, _g, s, _rnd, t) { tpkDock(s, r, tpkCm(t)); },
     warehouse(r, _g, s, _rnd, t) { tpkWarehouse(s, r, tpkCm(t)); },
   },
-  building(s, R, b, rnd) { cblHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("cablehill", s, R, b, rnd); },
   // A streetlight is a painted iron post with a cross-arm at its top, from which two globes hang, one over the road and a nearer
   // one over the pavement.
   lamp(s, x, z, hx, hz) {

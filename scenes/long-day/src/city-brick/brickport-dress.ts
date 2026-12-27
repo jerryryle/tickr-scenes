@@ -12,7 +12,7 @@ import { BAY } from "../facade.ts";
 import { FACADE } from "../facadetiles.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { yclHouse } from "../streetclayhill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { BKP_BOARDS, BKP_MARKS, BKP_SIGNS } from "./brickport-look.ts";
 
 type BkpP = readonly [number, number, number];
@@ -301,7 +301,7 @@ export const BKP_DRESS: CityDress = {
   },
   trim: { lotBuilding(r, _g, s, rnd, t) { if (r.use === "works") bkpWorks(s, r.wall as number, t.x0, t.x1, t.z0, t.z1, t.top, rnd); } },
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope.)
-  building(s, R, b, rnd) { yclHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("clayhill", s, R, b, rnd); },
   // A streetlight is a cast-iron post on a tiled base, with a pair of globes hung from a crossbar at its arm's end.
   lamp(s, x, z, hx, hz) {
     const a = Math.atan2(x - hx, z - hz), l = Math.hypot(hx - x, hz - z), y = CURB_H, px = (hz - z) / l, pz = -(hx - x) / l;

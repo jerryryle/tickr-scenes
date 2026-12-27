@@ -13,8 +13,8 @@ import type { CBlock } from "../src/citygraph.ts";
 import { hash2, mulberry32 } from "../src/rng.ts";
 import { shade } from "../src/colour.ts";
 import type { Building, Flank } from "../src/streetbuild.ts";
-import { BUILDING_TYPES } from "../src/streetbuild.ts";
-import { rvnInk } from "../src/streetraven.ts";
+import { BUILDING_TYPES } from "../src_world/designs/all.ts";
+import { rvnInk } from "../src_world/designs/raven/raven.ts";
 import type { Town } from "./streettowns.ts";
 
 const rvtCm = (v: number) => Math.round(v * 100) / 100, rvtClamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -82,7 +82,7 @@ function rvtFirst(q: Quarter, x: number, z: number, r: () => number) {
 
 interface Work { type: string; year: number; n: number; lot: number; pick: Pick; model: number; ink: Pick2 }
 interface Pick2 { wall: number; trim: number; accent: number; roof: number }
-// The brick of a date: yellow with stripes until 1875, red with white bands after it. The colours are the type's own (streetraven.ts), and soot darkens them toward the wharves.
+// The brick of a date: yellow with stripes until 1875, red with white bands after it. The colours are the type's own (src_world/designs/raven/raven.ts), and soot darkens them toward the wharves.
 function rvtInk(type: string, year: number, q: Quarter, z: number, r: () => number): Pick2 {
   const I = rvnInk(type), of = (l: number[]) => l[Math.floor(r() * l.length)];
   const walls = type === "yardterrace" ? (year < 1875 ? I.walls.slice(0, 3) : I.walls.slice(3)) : I.walls;

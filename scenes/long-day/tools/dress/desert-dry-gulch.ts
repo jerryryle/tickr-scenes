@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { DGU_MARKS, DGU_ROOM } from "../../src/city-desert/dry-gulch-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { SVL_KINDS } from "../../src/streetsilverhill.ts";
+import { SVL_KINDS } from "../../src_world/designs/silver/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns } from "./hillhouses.ts";
 

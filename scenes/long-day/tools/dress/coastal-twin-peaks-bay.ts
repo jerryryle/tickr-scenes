@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { TPK_MARKS, TPK_ROOM } from "../../src/city-coastal/twin-peaks-bay-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { CBL_KINDS } from "../../src/streetcablehill.ts";
+import { CBL_KINDS } from "../../src/kit/cable.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns } from "./hillhouses.ts";
 

@@ -6,13 +6,13 @@ import type { Place } from "./kit.ts";
 import { SCL_CHURCH, SCL_MILLS } from "../../src/city-coastal/seacliff-dress.ts";
 import { SCL_BELLS } from "../../src/city-coastal/seacliff-look.ts";
 import { BLOCK } from "../../src/grid.ts";
-import { WHL_KINDS } from "../../src/streetwhitehill.ts";
-import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
-import { hillDesigns } from "./hillhouses.ts";
 import type { Recipe } from "../../src/contents.ts";
 import type { DockLayout } from "../../src/facilities.ts";
 import { frameApply } from "../../src/placed.ts";
 import { frontPt } from "../../src/shapes.ts";
+import { WHL_KINDS } from "../../src/kit/white.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
+import { hillDesigns } from "./hillhouses.ts";
 
 // (Its stock is the hill town tools/cliffdraft.ts drafted; DRESS_STOCK holds the flat town before it.)
 const D = await dresser("coastal-seacliff", { stock: "222baeb" }), G = D.G;

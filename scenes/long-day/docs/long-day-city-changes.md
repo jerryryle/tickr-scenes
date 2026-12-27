@@ -60,7 +60,7 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 2. No `pencil` tower stands, although the type is in the city's own set and the present account speaks of very thin tall
    towers. The change would be a larger weight in `mix`, or a lower least number of storeys.
 3. About one `tenement` in four has no fire escape on its front, and the account puts it at the back, where nothing is
-   drawn. The change would be `mrTenement` in `src/streetrows.ts`, which could give every tenement one.
+   drawn. The change would be `mrTenement` in `src_world/designs/metro/houses.ts`, which could give every tenement one.
 
 ### Metropolis Heights
 
@@ -195,7 +195,7 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 2. **Unpainted houses of before 1889.** The Paint Rule bound new houses, yet all older ones wear its colours too. An
    early period of weathered redwood in the `wood` list of `paints` would show the difference.
 3. **Lamps on every tall roof.** The history has every building over four storeys show a lamp.
-   `src/streetshingletowers.ts` draws one on many shapes of its towers, and not every shape has been checked. Any
+   `src_world/designs/shingle/towers.ts` draws one on many shapes of its towers, and not every shape has been checked. Any
    shape without one would need it.
 
 ### Golden Hollow
@@ -207,7 +207,7 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 2. **Vine plots among the houses.** The Sun Rule protects vines inside the town. The vineyards today are outside it,
    and yards could be planted with rows of vines. This needs a drawing for the `yard` lots.
 3. **Iron ties on fieldstone walls.** The history has old stone tied to its floors. Tie plates on `stonestore` and
-   `stonewinery` in `src/streetharvestshops.ts` would show it.
+   `stonewinery` in `src_world/designs/harvest/shops.ts` would show it.
 
 ### Twin Peaks Bay
 
@@ -336,7 +336,7 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    code draws `dockerhouse`, `cranemanhouse` and `dockersrow` in the shipping lines' colours whatever their year. A row of
    earlier paints for `stucco` in the town's `paints`, as `wood` has, would leave some fronts plain.
 4. **Tanks on the offices' roofs.** The history gives every taller office a tank of fresh water. The offices in
-   `src/streetboxtowers.ts` have plant and crowns on their roofs, and none is drawn as a tank.
+   `src_world/designs/box/towers.ts` have plant and crowns on their roofs, and none is drawn as a tank.
 5. **Draw calls in the aerial view over the docks.** The busiest one takes 216 draw calls where the limit is 200, and took 210
    with the stock buildings. Seen from above, few tiles are hidden, and each has its own signals, street-name plates and
    signs. Drawing those for several tiles together would save the calls in every city, and it is shared code.

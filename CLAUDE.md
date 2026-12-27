@@ -16,7 +16,7 @@ its source is published or sent as a draft. The source reads the asset by that n
 the scene fails to start. A packed asset is named after its contents, so a new one is added beside
 the old one; adding it changes only the scene's draft. The packed assets are the files directly in
 that folder other than TypeScript, as the build's `scene.json` lists them; Long Day's
-`world-packed.ts` and `maps/` beside them are not assets.
+`world-packed.ts`, `designs-packed.ts` and `maps/` beside them are not assets.
 
 The same publish removes every packed asset the new build no longer uses. After adding the new
 assets, remove with `asset_remove` each scene asset that the build's `scene.json` does not list,

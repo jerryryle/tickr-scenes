@@ -14,7 +14,7 @@ import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { sdlHouse } from "../streetspindlehill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { MBK_BOARDS, MBK_MARKS, MBK_SIGNS } from "./millbrook-look.ts";
 
 type MbkP = readonly [number, number, number];
@@ -452,7 +452,7 @@ export const MBK_DRESS: CityDress = {
   },
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope. Only the city drawn by its
   // rules alone, in test/contents.ts, has a house on a lot, which has no design, plinth or roof colour.)
-  building(s, R, b, rnd) { sdlHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("spindlehill", s, R, b, rnd); },
   // A streetlight is a green iron post with a ladder bar under its arm, from whose end a glass lantern hangs over the road.
   lamp(s, x, z, hx, hz) {
     const y = CURB_H, l = Math.hypot(hx - x, hz - z), px = (hx - x) / l, pz = (hz - z) / l, a = Math.atan2(pz, px) + Math.PI / 4, G = MBK.green;

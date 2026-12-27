@@ -14,7 +14,7 @@ import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { lglHouse } from "../streetalpinehill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { MPF_BOARDS, MPF_MARKS, MPF_SIGNS } from "./maple-falls-look.ts";
 
 type MpfP = readonly [number, number, number];
@@ -396,7 +396,7 @@ export const MPF_DRESS: CityDress = {
     warehouse(r, _g, s, _rnd, t) { mpfWarehouse(s, r, mpfCm(t)); },
   },
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope.)
-  building(s, R, b, rnd) { lglHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("alpinehill", s, R, b, rnd); },
   // A streetlight is a dark timber post on a stone foot, with an arm on a curved knee, from whose end a hipped lantern hangs over the road.
   lamp(s, x, z, hx, hz) {
     const y = CURB_H, l = Math.hypot(hx - x, hz - z), px = (hx - x) / l, pz = (hz - z) / l, a = Math.atan2(pz, px) + Math.PI / 4, G = MPF.dark, k = Math.min(1.1, l * 0.6);

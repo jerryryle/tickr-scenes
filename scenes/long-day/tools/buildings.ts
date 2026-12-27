@@ -4,7 +4,7 @@
 // and its back. Render it with
 //   make buildings CITY=port-rainier-bay [TYPES=liftedroof,swisscraft] [EACH=5] [LOOK=std|close|high|far]
 //     -> build/buildings/<city>/sheet00.png, ... (tools/buildingsheet.ts puts the stills on sheets)
-// TYPES names building types (streetbuild.ts BUILDING_TYPES), a hill town's houses by their kit's name
+// TYPES names building types (src_world/designs/all.ts BUILDING_TYPES), a hill town's houses by their kit's name
 // and kind (cablehill4), or single buildings by their place, <block>/<side>/<a0>. EACH is how many of
 // a type are shown, spread from the lightest to the heaviest in triangles, since a type's shapes differ
 // most in those. `close` fills the frame with the lower floors, `high` looks down on the roofs, and `far`
@@ -15,6 +15,8 @@ import { CityPlan } from "../src/cityplan.ts";
 import { cityBatches } from "../src/city.ts";
 import { catalogue } from "../src/world.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
+import { drawHillHouse } from "../src/designs.ts";
+import { HILL_TYPES } from "../src_world/designs/all.ts";
 import { drawBuilding } from "../src/streetbuild.ts";
 import type { Building } from "../src/streetbuild.ts";
 import { seedOf } from "../src/contents.ts";
@@ -28,16 +30,6 @@ import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
-import { lglHouse, LGL_KINDS } from "../src/streetalpinehill.ts";
-import { cblHouse, CBL_KINDS } from "../src/streetcablehill.ts";
-import { yclHouse, YCL_KINDS } from "../src/streetclayhill.ts";
-import { fylHouse, FYL_KINDS } from "../src/streetferryhill.ts";
-import { ldlHouse, LDL_KINDS } from "../src/streetloghill.ts";
-import { rkhHouse, RKH_KINDS } from "../src/streetrockhill.ts";
-import { svlHouse, SVL_KINDS } from "../src/streetsilverhill.ts";
-import { sdlHouse, SDL_KINDS } from "../src/streetspindlehill.ts";
-import { whlHouse, WHL_KINDS } from "../src/streetwhitehill.ts";
-import { wllHouse, WLL_KINDS } from "../src/streetwillowhill.ts";
 
 // (The Makefile gives these: which city, which types or places ("*": every one), how many of each, and the look.)
 const BD_CITY: string = "coastal-bayview";
@@ -46,12 +38,9 @@ const BD_EACH: number = 5;
 const BD_LOOK: string = "std";
 
 // The hill towns' houses (hillHouse recipes with a design): each city's drawer, its number of kinds, and its kit's name.
-type HillDrawer = (s: Batch, r: Recipe, B: { x0: number; x1: number; z0: number; z1: number }, rnd: () => number) => void;
-const BD_HILLS: Record<string, [HillDrawer, number, string]> = {
-  "mainstreet-maple-falls": [lglHouse, LGL_KINDS, "alpinehill"], "coastal-twin-peaks-bay": [cblHouse, CBL_KINDS, "cablehill"], "brick-brickport": [yclHouse, YCL_KINDS, "clayhill"],
-  "port-ferryport": [fylHouse, FYL_KINDS, "ferryhill"], "mainstreet-cedar-junction": [ldlHouse, LDL_KINDS, "loghill"], "desert-red-rock": [rkhHouse, RKH_KINDS, "rockhill"],
-  "desert-dry-gulch": [svlHouse, SVL_KINDS, "silverhill"], "brick-millbrook": [sdlHouse, SDL_KINDS, "spindlehill"], "coastal-seacliff": [whlHouse, WHL_KINDS, "whitehill"],
-  "mainstreet-willow-creek": [wllHouse, WLL_KINDS, "willowhill"],
+const BD_HILLS: Record<string, string> = {
+  "mainstreet-maple-falls": "alpinehill", "coastal-twin-peaks-bay": "cablehill", "brick-brickport": "clayhill", "port-ferryport": "ferryhill", "mainstreet-cedar-junction": "loghill", "desert-red-rock": "rockhill",
+  "desert-dry-gulch": "silverhill", "brick-millbrook": "spindlehill", "coastal-seacliff": "whitehill", "mainstreet-willow-creek": "willowhill",
 };
 // The three cameras: how far along the front, out behind the building, and up each looks from.
 const BD_VIEWS = [[-0.75, -1, 0.45], [0.75, -1, 0.45], [0.6, 1, 0.75]], BD_HIGH = 1.6, BD_FOV = BD_LOOK === "far" ? 3 : 24;
@@ -63,11 +52,11 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   setWorldBytes(assets[WORLD_ASSET].bytes);
   const C = catalogue().find((c) => c.id === BD_CITY);
   if (!C) throw new Error(`buildings: no city "${BD_CITY}"; the cities are: ${catalogue().map((c) => c.id).join(", ")}`);
-  const plan = new CityPlan(C.key, cityStyleOf(C)), hills = BD_HILLS[C.id], want = BD_TYPES === "*" ? null : BD_TYPES.split(",");
+  const plan = new CityPlan(C.key, cityStyleOf(C)), hill = BD_HILLS[C.id], want = BD_TYPES === "*" ? null : BD_TYPES.split(",");
   cityBatches(plan, 0, 0, null);   // (It sets the city's style, which its drawers read.)
   const drawOne = (o: Shown): Batch => {
     const s = new Batch(), rnd = mulberry32(seedOf(o.r));
-    if (o.hill) { const [x0, z0, x1, z1] = o.r.rect as number[], m = s.mark(); hills[0](s, o.r, { x0, x1, z0, z1 }, rnd); s.closeSeams(m); }   // (as src/city.ts DRAW.hillHouse)
+    if (o.hill) { const [x0, z0, x1, z1] = o.r.rect as number[], m = s.mark(); drawHillHouse(hill, s, o.r, { x0, x1, z0, z1 }, rnd); s.closeSeams(m); }   // (as src/city.ts DRAW.hillHouse)
     else drawBuilding(o.r as unknown as Building, new Batch(), s, rnd);
     return s;
   };
@@ -75,7 +64,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   for (const [id, rows] of plan.contents?.blocks ?? []) rows.forEach((r, i) => {
     let o: Shown;
     if (r.k === "bldg" && r.floors) o = { type: r.type as string, place: `${id}/${r.side}/${r.a0}`, r, hill: false, tris: 0 };
-    else if (r.k === "hillHouse" && r.design !== undefined && hills) o = { type: hills[2] + (r.design as number) % hills[1], place: `${id}/hill/${i}`, r, hill: true, tris: 0 };
+    else if (r.k === "hillHouse" && r.design !== undefined && hill) o = { type: hill + (r.design as number) % HILL_TYPES[hill].kinds, place: `${id}/hill/${i}`, r, hill: true, tris: 0 };
     else return;
     if (!want || want.includes(o.type) || want.includes(o.place)) byType.set(o.type, [...(byType.get(o.type) ?? []), o]);
   });
@@ -104,7 +93,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       if (i !== now) {
         now = i; root.clear();
         const m = drawOne(o).build(mat)!; root.add(m); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!;
-        sys.log(`building: ${String(i).padStart(3, "0")} ${o.type} ${o.place} ${o.hill ? `m${Math.floor((o.r.design as number) / hills[1])}` : `m${b.model} f${b.floors} ${(b.a1 - b.a0).toFixed(1)}x${b.d.toFixed(1)} ${b.flank.join("/")}`}`);
+        sys.log(`building: ${String(i).padStart(3, "0")} ${o.type} ${o.place} ${o.hill ? `m${Math.floor((o.r.design as number) / HILL_TYPES[hill].kinds)}` : `m${b.model} f${b.floors} ${(b.a1 - b.a0).toFixed(1)}x${b.d.toFixed(1)} ${b.flank.join("/")}`}`);
       }
       const side = o.hill ? 2 : b.side, O = frontPt(side, 0, 0), A = frontPt(side, 1, 0), N = frontPt(side, 0, 1), ax = A[0] - O[0], az = A[1] - O[1], nx = N[0] - O[0], nz = N[1] - O[1];
       const mid = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2, far = R / Math.tan(BD_FOV / 2 * Math.PI / 180) * (BD_LOOK === "close" ? 0.56 : 0.94), w = sys.width / 3;

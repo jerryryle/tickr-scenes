@@ -1,23 +1,30 @@
 // Draws the street buildings from tables (docs/building-tables.md). The designs are written as TypeScript in
-// src/street*.ts. When the scene is built, tools/rows/build.ts turns each into rows in the designs asset and
-// takes it out of the scene's source; the kit, the drawing functions that designs share, stays in the scene.
-// This file reads the rows. A test or a tool runs the designs as they are written, and uses nothing here but
-// the list helpers.
+// src_world/designs/. The packer turns each into rows in the designs asset, and the drawing functions that designs
+// share, the kit, are the scene's own code (src/kit/). This file reads the rows.
 //
 // A design is read once, the first time a building of it is drawn, into functions made of the fixed ones below,
 // which are kept for the next building until forgetRows. Nothing in a table is ever compiled. A row holds only
-// numbers, and what they stand for is listed in the scene: the fields and methods a row may name (ROW_FIELDS,
-// ROW_METHODS) and the kit (ROW_KIT).
+// numbers, and what they stand for is listed in the scene (PackedDesigns).
+import { setDesigns } from "./designs.ts";
 import { inflate } from "./inflate.ts";
-import { ROW, ROW_BARRED, ROW_MATH, ROW_PAIR } from "./rowcodes.ts";
+import { ROW, ROW_BARRED, ROW_MATH } from "./rowcodes.ts";
 
-// The build fills these in (tools/rows/build.ts).
-export const ROW_ASSET: string = "";
 export interface RowPlace { at: number; packed: number; size: number; json: number; first: number }   // where a table lies in the asset, its size there and unpacked, the length of its lists' JSON, and its first design's number
-const ROW_TABLES: RowPlace[] = [];
-export const ROW_FIELDS: string[] = [];
-export const ROW_METHODS: string[] = [];
-export const ROW_KIT: (() => unknown)[] = [];
+// What the packer writes for the scene beside the asset (tools/rows/designs.ts, build/world/designs-packed.ts).
+export interface PackedDesigns {
+  asset: string; tables: RowPlace[];
+  fields: string[]; methods: string[];   // the fields and methods a row may name
+  kit: (() => unknown)[];                // what a design uses of the scene's code
+  drawers: Record<string, number>;       // each type's design number, or below 0 a constant that is its drawer (-1 - the number)
+}
+let packed: PackedDesigns = { asset: "", tables: [], fields: [], methods: [], kit: [], drawers: {} }, rowBytes: Uint8Array = new Uint8Array();
+export function openRows(P: PackedDesigns, bytes: Uint8Array) { packed = P; rowBytes = bytes; forgetRows(); }
+// Has every design drawn from its table, as the scene does (main.ts, when it starts).
+export function useRows(P: PackedDesigns, bytes: Uint8Array) {
+  openRows(P, bytes);
+  const all = new Map(Object.entries(P.drawers).map(([type, n]) => [type, n < 0 ? (...a: unknown[]) => (rowConstant(-1 - n) as RowFn)(...a) : rowDesign(n)]));
+  setDesigns((type) => all.get(type));
+}
 
 type RowFrame = any[];                     // a part's values: place 0 is the frame outside it, then its inputs and names
 type RowValue = (f: RowFrame) => any;
@@ -25,14 +32,11 @@ type RowStep = (f: RowFrame) => 0 | 1 | 2 | 3;   // 1 to leave the loop, 2 to go
 type RowTaker = (f: RowFrame, v: any) => void;   // a pattern: puts a value's pieces in their places
 type RowFn = (...a: any[]) => any;
 
-let rowBytes: Uint8Array = new Uint8Array();
-export function setRowBytes(b: Uint8Array) { rowBytes = b; }   // (main.ts, when the scene starts)
-
 const rowTables = new Map<RowPlace, RowTable>(), rowParts = new Map<number, RowFn>(), rowConstants = new Map<number, unknown>();
 // Lets go of every design read so far, for when the scene moves to another city. The next building of one reads it again.
 export function forgetRows() { rowTables.clear(); rowParts.clear(); rowConstants.clear(); }
 function rowTableOf(design: number): RowTable {
-  let place = ROW_TABLES[0]; for (const p of ROW_TABLES) if (p.first <= design) place = p;
+  let place = packed.tables[0]; for (const p of packed.tables) if (p.first <= design) place = p;
   let T = rowTables.get(place); if (!T) rowTables.set(place, T = new RowTable(place));
   return T;
 }
@@ -74,7 +78,7 @@ export class RowTable {
   private readonly code: Uint8Array;
   private readonly num: number[];
   private readonly text: string[];
-  private readonly kit: number[];   // outside names: a place in ROW_KIT, or below 0 another design's number (rowKitOf)
+  private readonly kit: number[];   // outside names: a place in the kit, or below 0 another design's number (rowKitOf)
   private readonly starts: number[];
   private readonly first: number;
   private p = 0;
@@ -92,7 +96,7 @@ export class RowTable {
   private next(code: number) { if (this.code[this.p] !== code) return false; this.p++; return true; }
   private outside(): unknown {
     const e = this.at(this.kit);
-    if (e >= 0) return ROW_KIT[e]();
+    if (e >= 0) return packed.kit[e]();
     const u = -1 - e; return u & 1 ? rowConstant(u >> 1) : rowDesign(u >> 1);
   }
 
@@ -128,7 +132,7 @@ export class RowTable {
     const all = this.made(L); return (f) => g(f)(...all(f));
   }
   private method(): RowValue {
-    const k = this.at(ROW_METHODS), o = this.value(), L = this.list(), [a, b, c] = L.of;
+    const k = this.at(packed.methods), o = this.value(), L = this.list(), [a, b, c] = L.of;
     if (!L.spread) switch (L.of.length) {
       case 0: return (f) => o(f)[k]();
       case 1: return (f) => o(f)[k](a(f));
@@ -157,8 +161,8 @@ export class RowTable {
       case ROW.LOCAL: { const s = this.n(); return (f) => f[s]; }
       case ROW.OUTER: { const [o, s] = this.place(); return (f) => o(f)[s]; }
       case ROW.KIT: { const v = this.outside(); return () => v; }
-      case ROW.FIELD: { const k = this.at(ROW_FIELDS), o = this.value(); return (f) => o(f)[k]; }
-      case ROW.FIELD_IF: { const k = this.at(ROW_FIELDS), o = this.value(); return (f) => o(f)?.[k]; }
+      case ROW.FIELD: { const k = this.at(packed.fields), o = this.value(); return (f) => o(f)[k]; }
+      case ROW.FIELD_IF: { const k = this.at(packed.fields), o = this.value(); return (f) => o(f)?.[k]; }
       case ROW.ITEM: { const o = this.value(), k = this.value(); return (f) => rowItem(o(f), k(f)); }
       case ROW.ITEM_IF: { const o = this.value(), k = this.value(); return (f) => { const v = o(f); return v === null || v === undefined ? undefined : rowItem(v, k(f)); }; }
       case ROW.CHOICE: { const q = this.value(), a = this.value(), b = this.value(); return (f) => (q(f) ? a(f) : b(f)); }
@@ -169,7 +173,7 @@ export class RowTable {
       case ROW.CALL_IF: { const g = this.value(), all = this.made(this.list()); return (f) => g(f)?.(...all(f)); }
       case ROW.METHOD: return this.method();
       case ROW.METHOD_IF: {
-        const how = this.n(), k = this.at(ROW_METHODS), o = this.value(), all = this.made(this.list());
+        const how = this.n(), k = this.at(packed.methods), o = this.value(), all = this.made(this.list());
         return how === 1 ? (f) => o(f)?.[k](...all(f)) : (f) => { const t = o(f); return t[k] === undefined || t[k] === null ? undefined : t[k](...all(f)); };
       }
       case ROW.MATH: { const g = Math[this.at(ROW_MATH)] as RowFn; return this.call(() => g, this.list()); }
@@ -200,7 +204,7 @@ export class RowTable {
     for (let n = this.n(); n > 0; n--) {
       if (this.next(ROW.SPREAD)) { const v = this.value(); put.push((o, f) => { Object.assign(o, v(f)); }); }
       else if (this.next(ROW.KEY_OF)) { const k = this.value(), v = this.value(); put.push((o, f) => { o[rowKey(k(f))] = v(f); }); }
-      else { if (!this.next(ROW.KEY)) throw new Error("rows: no such entry"); const k = this.at(ROW_FIELDS), v = this.value(); put.push((o, f) => { o[k] = v(f); }); }
+      else { if (!this.next(ROW.KEY)) throw new Error("rows: no such entry"); const k = this.at(packed.fields), v = this.value(); put.push((o, f) => { o[k] = v(f); }); }
     }
     return (f) => { const o = {}; for (const p of put) p(o, f); return o; };
   }
@@ -233,7 +237,7 @@ export class RowTable {
     if (this.next(ROW.NAME)) { const s = this.n(); return (f, v) => { f[s] = v; }; }
     if (this.next(ROW.DEFAULT)) { const t = this.pattern(), d = this.value(); return (f, v) => t(f, v === undefined ? d(f) : v); }
     if (this.next(ROW.FIELDS)) {
-      const each: [string, RowTaker][] = []; for (let n = this.n(); n > 0; n--) { const k = this.at(ROW_FIELDS); each.push([k, this.pattern()]); }
+      const each: [string, RowTaker][] = []; for (let n = this.n(); n > 0; n--) { const k = this.at(packed.fields); each.push([k, this.pattern()]); }
       return (f, v) => { for (const [k, t] of each) t(f, v[k]); };
     }
     if (!this.next(ROW.ITEMS)) throw new Error("rows: no such pattern");

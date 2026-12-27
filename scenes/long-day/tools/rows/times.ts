@@ -16,8 +16,9 @@ interface Time { buildings: number; over2ms: number; buildingWorst: number; wors
 const time = (dir: string, id: string) => JSON.parse(execFileSync("node", [path.join(dir, "draw.mjs"), id, "time", process.env.EVERY ?? "4"], { env: { ...process.env, ROWS_DIR: path.join(dir, "world") } }).toString()) as Time;
 const ratios: number[] = [];
 for (const id of ids) {
-  const a = time(was, id), b = time(now, id), r = b.blockMean / a.blockMean; ratios.push(r);
+  const b = time(now, id); if (!b.buildings) continue;   // (Storybook has none)
+  const a = time(was, id), r = b.blockMean / a.blockMean; ratios.push(r);
   console.log(`${id.padEnd(28)} ${r.toFixed(2)}x  block mean ${a.blockMean} -> ${b.blockMean} ms, worst ${a.blockWorst} -> ${b.blockWorst} ms; worst building ${a.buildingWorst} -> ${b.buildingWorst} ms (${b.worstType}), over 2 ms: ${a.over2ms} -> ${b.over2ms} of ${b.buildings}`);
 }
 ratios.sort((a, b) => a - b);
-console.log(`${ids.length} cities: ${ratios[0].toFixed(2)}x to ${ratios.at(-1)!.toFixed(2)}x, the middle one ${ratios[ratios.length >> 1].toFixed(2)}x`);
+console.log(`${ratios.length} cities: ${ratios[0].toFixed(2)}x to ${ratios.at(-1)!.toFixed(2)}x, the middle one ${ratios[ratios.length >> 1].toFixed(2)}x`);

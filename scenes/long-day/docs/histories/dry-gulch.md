@@ -153,7 +153,7 @@ iron cottages.
 | `orebinflats` | 1990 to 2023 | Flats stand like a row of ore bins. | They follow the ore bin houses. |
 | `mineshall` | 1890 to 1998 | A school, library, clinic or union hall has a bell tower. | Mining families stayed and organised. |
 
-The houses on the slopes (`src/streetsilverhill.ts`) are of eight kinds: a cabin on a dry-stone terrace, a board house
+The houses on the slopes (`src_world/designs/silver/hill.ts`) are of eight kinds: a cabin on a dry-stone terrace, a board house
 on braced stilts, iron sheds, a baron's villa, a house with a water tank, a house over a mine mouth, an ore tramway
 house and a glass-fronted ore bin. They stand on stone terraces, log cribs or open legs, which are the ways the miners
 held loose ground.

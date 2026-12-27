@@ -16,7 +16,7 @@ import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
 import { frontPt } from "../shapes.ts";
 import type { Rect } from "../shapes.ts";
-import { whlHouse } from "../streetwhitehill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { SCL_BOARDS, SCL_SIGNS } from "./seacliff-look.ts";
 
 type SclRnd = () => number;
@@ -537,7 +537,7 @@ const SCL_RINGS: [x: number, z: number, y: number, r: number][] = [[-640, 57, 78
 
 export const SCL_DRESS: CityDress = {
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope.)
-  building(s, R, b, rnd) { whlHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("whitehill", s, R, b, rnd); },
   trim: {
     lotBuilding(r, _g, s, _rnd, t) { if (r.use === "works") sclWorks(s, r, sclCm(t)); },
     dock(r, _g, s, _rnd, t) { sclHall(s, r, sclCm(t)); },

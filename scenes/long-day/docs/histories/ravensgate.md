@@ -149,7 +149,7 @@ Each figure is the proposed share of older lots that the boom rebuilds. In the S
 | `marketcross` | 1480 to 1690 | It is a worn stone cross on steps, with stalls and a tiled hall on oak posts. | The market settled at the foot of Castle Hill, and the fire of 1691 stopped at its cross. |
 
 The counts include the rows at the backs of the blocks. The 519 houses on the slopes are counted apart. They are drawn by `rvyHouse` in
-`src/streetravenwynd.ts` as plum brick wynd houses, with a few in brown brick, limewash or the crag's stone.
+`src_world/designs/raven/wynd.ts` as plum brick wynd houses, with a few in brown brick, limewash or the crag's stone.
 
 ## Ravensgate's materials and colours
 

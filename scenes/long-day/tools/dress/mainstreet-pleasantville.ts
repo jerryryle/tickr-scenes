@@ -85,7 +85,7 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   }
 }
 
-// Giant things of the space age on the roofs of the works near where the truck goes. (The shops carry their own: src/streetspaceageshops.ts.)
+// Giant things of the space age on the roofs of the works near where the truck goes. (The shops carry their own: src_world/designs/spaceage/shops.ts.)
 {
   const kinds = [7, 4, 3];
   const spots = D.buildings("lotBuilding").filter((b) => b.r.use === "works" && b.w > 6 && b.d > 5 && !PLE_TALL.some(([x, z]) => Math.hypot(b.at[0] - x, b.at[1] - z) < 30)).map((b) => ({ b, x: b.at[0], z: b.at[1] }));

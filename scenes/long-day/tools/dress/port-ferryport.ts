@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { FYP_MARKS, FYP_ROOM } from "../../src/city-port/ferryport-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { FYL_KINDS } from "../../src/streetferryhill.ts";
+import { FYL_KINDS } from "../../src_world/designs/ferry/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns } from "./hillhouses.ts";
 

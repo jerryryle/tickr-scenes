@@ -3,7 +3,7 @@
 // same buildings (test/rows.ts), and how long drawing takes.
 //
 //   node draw.mjs <city id> hash [autumn|snow]   each building's type, its triangles and a hash of all it drew
-//   (ROWS_DIR names the folder of the designs asset, for a build that tools/rows/build.ts has finished)
+//   (built without src_world/designs/all.ts it draws from the tables, whose asset is in the folder ROWS_DIR, or build/world)
 //   node draw.mjs <city id> time [<n>]           the least ms of several goes: each building, and each block's together, of one block in n
 import "../../src/city.ts";
 import { seasonalStyle } from "../../src/climate.ts";
@@ -18,13 +18,15 @@ import { Batch } from "../../src/geom.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { PLACED } from "../../src/placed.ts";
 import { mulberry32 } from "../../src/rng.ts";
-import { ROW_ASSET, setRowBytes } from "../../src/rows.ts";
+import { PACKED_DESIGNS } from "../../build/world/designs-packed.ts";
+import { hasDesigns } from "../../src/designs.ts";
+import { useRows } from "../../src/rows.ts";
 import { cityById } from "../../src/visits.ts";
 import { unpackWorld } from "../../src/worlddata.ts";
 
 {
   const proc = (globalThis as any).process, [id, mode = "hash", season = "summer"] = proc.argv.slice(2) as string[];
-  if (ROW_ASSET) setRowBytes(new Uint8Array(proc.getBuiltinModule("node:fs").readFileSync(`${proc.env.ROWS_DIR ?? "build/world"}/${ROW_ASSET}`)));
+  if (!hasDesigns()) useRows(PACKED_DESIGNS, new Uint8Array(proc.getBuiltinModule("node:fs").readFileSync(`${proc.env.ROWS_DIR ?? "build/world"}/${PACKED_DESIGNS.asset}`)));
   const F = cityById(id); if (!F) throw new Error(`no city ${id}`);
   const climate = { season: season === "snow" ? "winter" : season, weather: season === "snow" ? "snow" : "clear", snowCover: season === "snow" } as Climate;
   const style = seasonalStyle(cityStyleOf(F), climate), plan = new CityPlan(F.key, style);
@@ -44,18 +46,9 @@ import { unpackWorld } from "../../src/worlddata.ts";
       h.update(JSON.stringify([s.n, g.n, s.fine, s.bare, s.auxUsed, after, PLACED.frames, PLACED.foot, PLACED.masses, DC.roofs, DC.tankRoofs, WALLS.at]));
       return [type(R), s.n / 3, h.digest("hex")];
     };
-    const W = (globalThis as any).rowSwitches as { on: Uint8Array; called: Set<number> } | undefined;
-    if (!W) proc.stdout.write(JSON.stringify(all.map(hashOf)) + "\n");
-    else {   // (a build of tools/rows/faults.ts: the functions whose tables draw something else, by number, and how many buildings each spoils)
-      const guilty = new Map<number, number>(), unexplained: string[] = [], as = (R: Recipe, on: (i: number) => void) => { W.on.fill(0); on(0); W.called.clear(); try { return String(hashOf(R)); } catch (e) { return String(e); } };
-      for (const R of all) {
-        const code = as(R, () => {}), called = [...W.called]; if (code === as(R, () => W.on.fill(1))) continue;
-        const bad = called.filter((i) => as(R, () => { W.on[i] = 1; }) !== code);
-        for (const i of bad) guilty.set(i, (guilty.get(i) ?? 0) + 1); if (!bad.length) unexplained.push(type(R));
-      }
-      proc.stdout.write(JSON.stringify({ drawn: all.length, guilty: [...guilty], unexplained }) + "\n");
-    }
-  } else {
+    proc.stdout.write(JSON.stringify(all.map(hashOf)) + "\n");
+  } else if (!all.length) proc.stdout.write('{"buildings":0}\n');
+  else {
     const goes = 6, least = (n: number, one: (i: number) => void) => { const ms = new Float64Array(n).fill(Infinity); for (let k = 0; k < goes; k++) for (let i = 0; i < n; i++) { clear(); const t = performance.now(); one(i); ms[i] = Math.min(ms[i], performance.now() - t); } return ms; };
     const each = least(all.length, (i) => draw(all[i], new Batch(), new Batch()));
     const block = least(blocks.length, (i) => { const g = new Batch(), s = new Batch(); for (const R of blocks[i]) draw(R, g, s); });

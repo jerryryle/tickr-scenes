@@ -2,13 +2,13 @@
 // willow-creek-look.ts, its trim, its streetlight, its backdrop, its landmarks and its movers.
 // Every top-level name starts with "wil", "WIL" or "Wil", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import type { CityMover, MoverPose } from "../citymovers.ts";
+import type { MoverPose } from "../citymovers.ts";
 import { cityString, stringAcross } from "../citystrings.ts";
 import type { CityString } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
 import { BARE, SNOW } from "../climate.ts";
 import { shade } from "../colour.ts";
-import { CITY_TRIM, type Recipe, type Trim, type TrimDrawer } from "../contents.ts";
+import { CITY_TRIM } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { BAY } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
@@ -17,11 +17,11 @@ import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { C, CS } from "../palette.ts";
-import { frameApply } from "../placed.ts";
 import { hash2 } from "../rng.ts";
 import { frontPt } from "../shapes.ts";
-import { wllHouse } from "../streetwillowhill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { WIL_BOARDS, WIL_SIGNS } from "./willow-creek-look.ts";
+import type { Recipe, Trim, TrimDrawer } from "../contents.ts";
 
 const WIL_WHITE = 0xf6f2e4, WIL_WOOD = 0x7a5232, WIL_DARK = 0x4a3422, WIL_STONE = 0xa39c8e, WIL_RED = 0xb03a2a, WIL_TEAL = 0x3a9a96, WIL_GOLD = 0xffcf3a, WIL_LIGHT = 0xffc860;
 const WIL_PAINT = [WIL_RED, WIL_TEAL, WIL_GOLD, 0x3f6fb0, WIL_WHITE, 0xe8743a], WIL_BLOOM = [0xff6f9c, WIL_GOLD, 0xf8f4ff, 0x9a62d8, 0xff8a3c];
@@ -455,7 +455,7 @@ function wilSkyLamps(b: Batch) { for (let i = 0; i < 7; i++) { const x = (wilHas
 export const WIL_DRESS: CityDress = {
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope. Only the city drawn by its
   // rules alone, in test/contents.ts, has a house on a lot, which has no design, plinth or roof colour.)
-  building(s, R, b, rnd) { wllHouse(s, { design: 0, plinth: 0, gable: 0x7b6f60, ...R }, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("willowhill", s, { design: 0, plinth: 0, gable: 0x7b6f60, ...R }, b, rnd); },
   movers: (plan) => [
     { draw: (b) => wilGreat(b, 1.05, 4), pose(_t, _i, p) { [p.x, p.z] = WIL_ISLE; p.y = plan.ground.at(p.x, p.z); } },
     { n: 96, reach: 150, draw: (b) => b.ico(0, 0, 0, 0.42, 0xf0f6fa), pose: wilSpray },

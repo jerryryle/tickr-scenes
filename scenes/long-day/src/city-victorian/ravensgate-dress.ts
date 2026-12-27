@@ -1,9 +1,9 @@
 // What Ravensgate draws in its own way beside its buildings on street fronts (citydress.ts): the houses on the crag's slopes, which are the wynds' brick
-// houses (streetravenwynd.ts rvyHouse).
+// houses (src_world/designs/raven/wynd.ts).
 import type { CityDress } from "../citydress.ts";
-import { rvyHouse } from "../streetravenwynd.ts";
+import { drawHillHouse } from "../designs.ts";
 
 export const RVN_DRESS: CityDress = {
   draws: {},
-  building(s, R, b, rnd) { rvyHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("ravenhill", s, R, b, rnd); },
 };

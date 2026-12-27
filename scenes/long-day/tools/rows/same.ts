@@ -5,7 +5,7 @@
 //   node tools/rows/same.ts --write <file> [<city> ...]     write the hashes
 //   node tools/rows/same.ts <file> [<city> ...]             compare with them, and fail on any difference
 //   --chunks    compare whole chunks (tools/rows/chunks.ts), which hold the cities' dressing too, in a file of their own
-//   --rows      draw from the row tables, as the finished scene does (tools/rows/build.ts)
+//   --rows      draw from the row tables, as the scene does (src/rows.ts), and not with the designs as they are written
 //   --jobs <n>  how many cities are drawn at once (4)
 import { execFile, execFileSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -18,12 +18,18 @@ const baseline = opts.write ?? positionals.shift(), scene = path.join(import.met
 if (!baseline) { console.error("usage: node tools/rows/same.ts [--write] <file> [--chunks] [--rows] [--jobs <n>] [<city> ...]"); process.exit(2); }
 const file = path.resolve(baseline), dir = path.join(scene, "build/same", (opts.rows ? "rows" : "code") + (opts.chunks ? "-chunks" : ""));
 process.chdir(scene);
+execFileSync("node", ["--no-warnings", "tools/pack.ts"], { stdio: "inherit" });
 
 // ---- the drawing check, built from this tree ----
 fs.mkdirSync(dir, { recursive: true });
 const flat = path.join(dir, "scene.ts"), tool = path.join(dir, "draw.mjs");
-fs.writeFileSync(flat, execFileSync("node", [path.join(root, "scripts/flatten.ts"), `tools/rows/${opts.chunks ? "chunks" : "draw"}.ts`, "--root", "src"], { maxBuffer: 1 << 30 }));
-if (opts.rows) execFileSync("node", ["--no-warnings", "tools/rows/build.ts", flat, flat, path.join(dir, "world")], { stdio: "inherit" });
+fs.writeFileSync(flat, execFileSync("node", [path.join(root, "scripts/flatten.ts"), `tools/rows/${opts.chunks ? "chunks" : "draw"}.ts`, "--root", "src", ...(opts.rows ? [] : ["--first", "src_world/designs/all.ts"])], { maxBuffer: 1 << 30 }));
+if (opts.rows) {
+  execFileSync("node", ["tools/finish.ts", flat, flat]);
+  // (A copy of the asset, so that a folder kept for tools/rows/times.ts holds all it draws from.)
+  fs.rmSync(path.join(dir, "world"), { recursive: true, force: true }); fs.mkdirSync(path.join(dir, "world"));
+  for (const f of fs.readdirSync("build/world")) if (/^designs_[0-9a-f]+$/.test(f)) fs.copyFileSync(path.join("build/world", f), path.join(dir, "world", f));
+}
 execFileSync(path.join(root, "node_modules/.bin/esbuild"), [flat, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${tool}`]);
 
 // ---- every city, both seasons ----

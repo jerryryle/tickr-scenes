@@ -193,7 +193,7 @@ The slopes behind the streets hold 916 more houses, which have no recorded year.
 | `crystalblock` | 1988 to 2023 | It is an office of folded glass. | It is the peak roof at the size of an office. |
 | `alphornhall` | 1826 to 1976 | It is a hall under one great gable with open timbers. | It held the harvest dance. |
 
-The houses on the slopes are drawn by `src/streetalpinehill.ts` in eight kinds of six shapes each.
+The houses on the slopes are drawn by `src_world/designs/alpine/hill.ts` in eight kinds of six shapes each.
 
 1. Kind 0 is a chalet on a stone base.
 2. Kind 1 is a peak frame.

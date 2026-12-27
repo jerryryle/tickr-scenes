@@ -12,7 +12,7 @@ import type { Batch } from "../geom.ts";
 import { BAY } from "../facade.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { svlHouse } from "../streetsilverhill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { DGU_BOARDS, DGU_MARKS, DGU_SIGNS } from "./dry-gulch-look.ts";
 
 type DguP = readonly [number, number, number];
@@ -309,7 +309,7 @@ export const DGU_DRESS: CityDress = {
     },
   },
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope.)
-  building(s, R, b, rnd) { svlHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("silverhill", s, R, b, rnd); },
   // A streetlight is a turned timber post with an iron arm and an oil lamp under a tin hood.
   lamp(s, x, z, hx, hz) {
     const a = Math.atan2(x - hx, z - hz), l = Math.hypot(hx - x, hz - z), y = CURB_H;

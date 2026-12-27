@@ -176,7 +176,7 @@ The slopes behind the streets hold 3,323 more houses, which have no recorded yea
 | `lookouttower` | 1994 to 2023 | It is a stack of shifted boxes with a lit lookout. | It is the colour box at the size of an office. |
 | `harbourhall` | 1860 to 1976 | It is a hall, school, library or hospital in plaster or metal. | The harbour company built the first of them. |
 
-The houses on the slopes are drawn by `src/streetcablehill.ts` in eight kinds of six shapes each. Two sorts stand
+The houses on the slopes are drawn by `src_world/designs/cable/hill.ts` in eight kinds of six shapes each. Two sorts stand
 there. A stepped-row house is 5.6 m wide, touches both neighbours and has its front door up a flight of steps. A bank
 house is 9 to 12 m wide, stands alone, faces downhill over a deck and has its door at the back.
 

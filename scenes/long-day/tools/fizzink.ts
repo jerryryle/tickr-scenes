@@ -3,10 +3,10 @@
 // (tools/fizzdraft.ts) and the viewer's street of them (tools/view/fizz.ts) both paint with them.
 import { WH } from "../src/city-whimsy/whimsy-palette.ts";
 import { WH_ACCENT, WH_BODY } from "../src/city-whimsy/whimsy-buildings-town.ts";
-import { FIZZHOUSE_DOORS } from "../src/streetfizzhouses.ts";
-import { FIZZDREAM_DOORS } from "../src/streetfizzdreams.ts";
-import { FIZZTOWER_DOORS } from "../src/streetfizztowers.ts";
-import { FIZZWORK_DOORS } from "../src/streetfizzworks.ts";
+import { FIZZDREAM_DOORS } from "../src_world/designs/fizz/dreams.ts";
+import { FIZZHOUSE_DOORS } from "../src_world/designs/fizz/houses.ts";
+import { FIZZTOWER_DOORS } from "../src_world/designs/fizz/towers.ts";
+import { FIZZWORK_DOORS } from "../src_world/designs/fizz/works.ts";
 
 export interface FizzInk { wall: number; trim: number; roof: number; accent: number }
 const FI_WALLS = [WH_BODY.rose, WH_BODY.peach, WH_BODY.butter, WH_BODY.pistachio, WH_BODY.seafoam, WH_BODY.powder, WH_BODY.lilac, 0xff7466];

@@ -62,5 +62,5 @@ export const ROW = {
 export const ROW_PAIR = ["+", "-", "*", "/", "%", "**", "<", ">", "<=", ">=", "===", "!==", "==", "!=", "&", "|", "^", "<<", ">>", ">>>", ","] as const;
 export const ROW_MATH = ["PI", "SQRT2", "abs", "acos", "asin", "atan", "atan2", "cbrt", "ceil", "cos", "exp", "floor", "hypot", "log", "log2", "max", "min", "pow", "round", "sign", "sin", "sqrt", "tan", "tanh", "trunc"] as const;
 // Names through which a value reaches the engine's own workings, and from there the compiler. No table may name
-// one as a field, a method or a text key (tools/rows/build.ts, rows.ts).
+// one as a field, a method or a text key (tools/rows/table.ts, rows.ts).
 export const ROW_BARRED = /^(constructor|prototype|caller|callee|arguments|call|apply|bind|eval|Function|Reflect|Proxy|globalThis|window|process|require|defineProperty|defineProperties|setPrototypeOf|getPrototypeOf|getOwnPropertyDescriptors?|__\w+__)$/;

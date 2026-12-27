@@ -14,7 +14,7 @@ import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { ldlHouse } from "../streetloghill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { CDJ_BOARDS, CDJ_MARKS, CDJ_SIGNS } from "./cedar-junction-look.ts";
 
 type CdjP = readonly [number, number, number];
@@ -407,7 +407,7 @@ export const CDJ_DRESS: CityDress = {
     dock(r, _g, s, _rnd, t) { cdjDock(s, r, cdjCm(t)); },
     warehouse(r, _g, s, _rnd, t) { cdjWarehouse(s, r, cdjCm(t)); },
   },
-  building(s, R, b, rnd) { ldlHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("loghill", s, R, b, rnd); },
   // A peeled log post in a stone foot, with an iron band, a braced arm to the street and a tin shade under its end.
   lamp(s, x, z, hx, hz) {
     const l = Math.hypot(hx - x, hz - z) || 1, dx = (hx - x) / l, dz = (hz - z) / l, a = Math.atan2(dz, dx), at = (d: number, y: number): CdjP => [x + dx * d, y, z + dz * d], q = Math.PI / 6;

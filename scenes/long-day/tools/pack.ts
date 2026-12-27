@@ -13,6 +13,8 @@
 // road maps, so it holds a city's layout and contents only while it has the city planned, and a
 // road's map only while it has a drive along it. Both are build output, not committed.
 //
+// It packs the building designs too, src_world/designs/, into an asset of their own (tools/rows/designs.ts).
+//
 // The Makefile runs this before every build of the scene, a test or a tool (its prebuild target,
 // through the build/world/world-packed.ts rule), and draws the maps into build/world/maps/
 // whenever this writes a new world. This does nothing when no input is newer than the newest one
@@ -28,6 +30,7 @@ import * as crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { packBytes, unpackBytes } from "../src/pack.ts";
 import { artRecorder, recordArt } from "./artrec.ts";
+import { packDesigns } from "./rows/designs.ts";
 
 const sceneDir = path.resolve(import.meta.dirname, ".."), src = path.join(sceneDir, "src_world");
 const assetDir = path.join(sceneDir, "build", "world"), outFile = path.join(assetDir, "world-packed.ts");
@@ -119,3 +122,4 @@ if (stale) {
   fs.renameSync(tmp, outFile);
   console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' heads, layouts and contents and ${roads.length} roads' heads and maps, and the 2D art, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
 }
+packDesigns();

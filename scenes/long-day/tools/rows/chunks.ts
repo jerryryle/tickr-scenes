@@ -2,7 +2,7 @@
 // tools/rows/draw.ts gives its buildings: what tools/rows/same.ts --chunks compares.
 //
 //   node chunks.mjs <city id> hash [summer|snow]
-//   (ROWS_DIR names the folder of the designs asset, for a build that tools/rows/build.ts has finished)
+//   (built without src_world/designs/all.ts it draws from the tables, whose asset is in the folder ROWS_DIR, or build/world)
 import * as THREE from "three@0.187.0";
 import { LAMP_SITES } from "../../src/atmosphere.ts";
 import { makeCityChunkBuilder } from "../../src/city.ts";
@@ -12,12 +12,14 @@ import { CITY_HI, CITY_LO, cityDistance } from "../../src/citylimits.ts";
 import { cityStyleOf } from "../../src/citylooks.ts";
 import { CityPlan } from "../../src/cityplan.ts";
 import { RING } from "../../src/grid.ts";
-import { ROW_ASSET, setRowBytes } from "../../src/rows.ts";
+import { PACKED_DESIGNS } from "../../build/world/designs-packed.ts";
+import { hasDesigns } from "../../src/designs.ts";
+import { useRows } from "../../src/rows.ts";
 import { cityById } from "../../src/visits.ts";
 
 {
   const proc = (globalThis as any).process, [id, , season = "summer"] = proc.argv.slice(2) as string[], { createHash } = proc.getBuiltinModule("node:crypto");
-  if (ROW_ASSET) setRowBytes(new Uint8Array(proc.getBuiltinModule("node:fs").readFileSync(`${proc.env.ROWS_DIR ?? "build/world"}/${ROW_ASSET}`)));
+  if (!hasDesigns()) useRows(PACKED_DESIGNS, new Uint8Array(proc.getBuiltinModule("node:fs").readFileSync(`${proc.env.ROWS_DIR ?? "build/world"}/${PACKED_DESIGNS.asset}`)));
   const F = cityById(id); if (!F) throw new Error(`no city ${id}`);
   const climate = { season: season === "snow" ? "winter" : season, weather: season === "snow" ? "snow" : "clear", snowCover: season === "snow" } as Climate;
   const plan = new CityPlan(F.key, seasonalStyle(cityStyleOf(F), climate)); plan.climate = climate;

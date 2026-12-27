@@ -5,8 +5,8 @@
 import ts from "typescript";
 import { ROW, ROW_BARRED, ROW_MATH, ROW_PAIR } from "../../src/rowcodes.ts";
 
-export class Open extends Error {}
-export function open(why: string, n?: ts.Node): never { throw new Open(n ? `${why}: ${n.getText().replace(/\s+/g, " ").slice(0, 100)}` : why); }
+export class Open extends Error { at = 0; }   // (at: where in the text)
+export function open(why: string, n?: ts.Node): never { const e = new Open(n ? `${why}: ${n.getText().replace(/\s+/g, " ").slice(0, 100)}` : why); e.at = n?.getStart() ?? 0; throw e; }
 export const parseJs = (text: string) => ts.createSourceFile("design.js", text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
 
 const K = ts.SyntaxKind, PAIRS = ROW_PAIR as readonly string[], MATHS = ROW_MATH as readonly string[];

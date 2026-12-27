@@ -29,11 +29,10 @@ function ranked(lists: ListName[], from: Iterable<Mark[]>) {
 }
 
 // One table for each file's designs, so a city unpacks those it draws from. A name that is no design's is the kit's.
-// `apart`: a design reaches every other through the kit list too (tools/rows/faults.ts).
-export function pack(files: Iterable<Design[]>, apart = false): Packed {
-  const groups = [...files], all = groups.flat(), marks = all.map((o) => o.marks), numberOf = new Map(all.map((o, i) => [o.name, i])), inside = (k: string) => (apart ? undefined : numberOf.get(k));
+export function pack(files: Iterable<Design[]>): Packed {
+  const groups = [...files], all = groups.flat(), marks = all.map((o) => o.marks), numberOf = new Map(all.map((o, i) => [o.name, i]));
   const fields = ranked(["field"], marks), methods = ranked(["method"], marks), kit = ranked(["kit"], marks);
-  const kitNames = kit.order.filter((k) => inside(k as string) === undefined) as string[], kitAt = new Map(kitNames.map((k, i) => [k, i]));
+  const kitNames = kit.order.filter((k) => numberOf.get(k as string) === undefined) as string[], kitAt = new Map(kitNames.map((k, i) => [k, i]));
   for (const k of [...fields.order, ...methods.order, ...kitNames]) if (ROW_BARRED.test(k as string)) throw new Error(`rows: a table would name ${k}`);
   const tables: Place[] = [], chunks: Uint8Array[] = []; let at = 0, first = 0;
   for (const own of groups) {
@@ -46,7 +45,7 @@ export function pack(files: Iterable<Design[]>, apart = false): Packed {
         if (v < 224) code.push(v); else { if (v - 224 >= 1 << 13) throw new Error(`rows: ${v} is past what two bytes hold`); code.push(224 + ((v - 224) >> 8), (v - 224) & 255); }
       }
     }
-    const outside = out.order.map((k) => { const u = inside(k as string); return u === undefined ? kitAt.get(k as string)! : -1 - (u * 2 + (all[u].isFn ? 0 : 1)); });
+    const outside = out.order.map((k) => { const u = numberOf.get(k as string); return u === undefined ? kitAt.get(k as string)! : -1 - (u * 2 + (all[u].isFn ? 0 : 1)); });
     const json = Buffer.from(JSON.stringify({ num: num.order, text: text.order, kit: outside, starts })), raw = Buffer.concat([json, Uint8Array.from(code)]), packed = deflateRawSync(raw, { level: 9, memLevel: 9 });
     if (!raw.equals(inflate(packed, raw.length))) throw new Error("rows: a table did not unpack as it was packed");
     tables.push({ at, packed: packed.length, size: raw.length, json: json.length, first }); chunks.push(packed); at += packed.length; first += own.length;

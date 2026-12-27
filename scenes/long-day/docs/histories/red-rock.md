@@ -149,7 +149,7 @@ are the quarry's edge, where 36% of the shop lots and 30% of the house lots go t
 | `skylineflats` | 2001 to 2023 | Stone baskets stand below slatted timber and planted roofs. | It meets the Skyline Law and the Dark Sky Rule together. |
 | `canyoncivic` | 1912 to 2016 | Long stone wings stand under one great shape, and the early ones are of logs and boulders. | The council followed its own rule. |
 
-The houses on the slopes (`src/streetrockhill.ts`) are of eight kinds: a rough stone cottage, a lodge with a gable of
+The houses on the slopes (`src_world/designs/rock/hill.ts`) are of eight kinds: a rough stone cottage, a lodge with a gable of
 glass, a glass prow, stone shelves, a one-way copper roof, a long shingle house, a house of stone baskets and a house
 among boulders. Each stands on beds of stone, a cave, posts, a leaning wall or crates of rock, because a slope of
 broken rock slides unless something holds its foot.

@@ -406,9 +406,9 @@ as the truck pulls up.
 
 Its streets follow the town's history (`docs/histories/fizzlebury.md`). `tools/fizztown.ts` puts a building of the
 history's types on each lot, by the lot's zone and by how far it is from the Kite Meadow, and `make fizztown` runs it.
-`src/streetfizz.ts` holds the parts the new buildings share, such as the door, the windows and the bent teardrop.
-`src/streetfizzhouses.ts`, `src/streetfizzdreams.ts`, `src/streetfizztowers.ts` and `src/streetfizzworks.ts` draw the new types, and
-`src/streetfizzplain.ts` draws the plainest ones, most of them with the functions named above. No building wears a hat apart
+`src_world/designs/fizz/fizz.ts` holds the parts the new buildings share, such as the door, the windows and the bent teardrop.
+`src_world/designs/fizz/houses.ts`, `src_world/designs/fizz/dreams.ts`, `src_world/designs/fizz/towers.ts` and `src_world/designs/fizz/works.ts` draw the new types, and
+`src_world/designs/fizz/plain.ts` draws the plainest ones, most of them with the functions named above. No building wears a hat apart
 from a handful of hat houses and the top hats in the Queue. `make view VIEW="fizz types=knothouse"` shows a type.
 
 The Flummox lies asleep in the Kite Meadow (`src/city-whimsy/whimsy-landmark-flummox.ts`). A `flummox` row in the
@@ -452,8 +452,8 @@ buildings and every facility but its brewery is a kerb stop, so it has no docks,
 containers, car parks, painted lines, cars or modern signs. Its trades and streets have period
 names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
-1. Its street fronts follow its history (docs/histories/ravensgate.md). `src/streetravenold.ts`,
-   `streetravenwynd.ts`, `streetravenhomes.ts`, `streetravengrand.ts` and `streetravenworks.ts` draw
+1. Its street fronts follow its history (docs/histories/ravensgate.md). `src_world/designs/raven/old.ts`,
+   `src_world/designs/raven/wynd.ts`, `src_world/designs/raven/homes.ts`, `src_world/designs/raven/grand.ts` and `src_world/designs/raven/works.ts` draw
    them, and `tools/ravenstown.ts` says where each type stands. `victorian-buildings-town.ts` draws
    what is left between them, and the period buildings of a Victorian town without a history: terraces with bays and area railings, shop
    rows and pubs, banks, a department store and Gothic chambers downtown, chapels and merchants'
@@ -670,8 +670,8 @@ The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 s
 Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
 shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
 
-1. Its streets follow its history (`docs/histories/futura.md`). `src/streetfair.ts` is their drawing kit, and
-   `src/streetfairhouses.ts`, `src/streetfairshops.ts` and `src/streetfairtowers.ts` draw the types. `fair-wheel.ts`
+1. Its streets follow its history (`docs/histories/futura.md`). `src_world/designs/fair/fair.ts` is their drawing kit, and
+   `src_world/designs/fair/houses.ts`, `src_world/designs/fair/shops.ts` and `src_world/designs/fair/towers.ts` draw the types. `fair-wheel.ts`
    picks the accents, which deepen with distance from the fairground. `fair-buildings-town.ts` draws the buildings of
    its industry and its parks: low white banded slabs with rounded ends, round
    banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,

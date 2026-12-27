@@ -10,7 +10,7 @@ import { rrkKind, rrkRim } from "../../src/city-desert/red-rock-dress.ts";
 import { RRK_SPIRES } from "../../src/city-desert/red-rock-look.ts";
 import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
-import { RKH_KINDS } from "../../src/streetrockhill.ts";
+import { RKH_KINDS } from "../../src_world/designs/rock/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import type { DressBlock, Place } from "./kit.ts";
 import { dresser } from "./kit.ts";

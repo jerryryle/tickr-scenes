@@ -22,7 +22,7 @@ import { frontPt } from "../shapes.ts";
 import { CS } from "../palette.ts";
 import { hash2 } from "../rng.ts";
 import { FLAG_WAVE } from "../signallamps.ts";
-import { rkhHouse } from "../streetrockhill.ts";
+import { drawHillHouse } from "../designs.ts";
 import { RRK_BOARDS, RRK_SIGNS, RRK_SPIRES } from "./red-rock-look.ts";
 
 type RrkP = readonly [number, number, number];
@@ -433,7 +433,7 @@ export const RRK_DRESS: CityDress = {
     },
   },
   // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope.)
-  building(s, R, b, rnd) { rkhHouse(s, R, b, rnd); },
+  building(s, R, b, rnd) { drawHillHouse("rockhill", s, R, b, rnd); },
   // A streetlight is a rusted post on a stone foot, with an amber lamp under a copper shade.
   lamp(s, x, z, hx, hz) {
     s.box(x, CURB_H + 0.35, z, 0.44, 0.9, 0.44, RRK_STONE[1], 0.3);

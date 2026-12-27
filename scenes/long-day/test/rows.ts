@@ -1,19 +1,19 @@
 // Test: the street buildings drawn from their row tables (src/rows.ts, docs/building-tables.md) are the ones their
-// designs draw. The drawing check (tools/rows/draw.ts) is built twice, from the designs as they are written and
-// with the designs moved into tables as in the finished scene, and every such building of every city must come out
-// the same from both, a few cities under snow too. Where one differs, tools/rows/faults.ts names the function.
+// designs draw. The drawing check (tools/rows/draw.ts) is built twice, with the designs as they are written and
+// with the tables that the packer made of them, as in the scene, and every such building of every city must come out
+// the same from both, a few cities under snow too.
 //
 // Then tables written by hand to reach the engine's compiler, or a prototype, must all be refused.
 //
 //   make run TEST=rows [ARGS="port-ferryport ..."]     (the cities named, or all of them)
 import { inflate } from "../src/inflate.ts";
 import { ROW, ROW_MATH, ROW_PAIR } from "../src/rowcodes.ts";
-import { ROW_FIELDS, ROW_KIT, ROW_METHODS, RowTable, rowBump, rowSet, setRowBytes } from "../src/rows.ts";
+import { openRows, RowTable, rowBump, rowSet } from "../src/rows.ts";
 import type { CityHead } from "../src/cityfile.ts";
 import { worldHeads } from "../src/worlddata.ts";
 
 const proc = (globalThis as any).process, load = (m: string) => proc.getBuiltinModule(m);
-const { execFile, execFileSync } = load("node:child_process"), fs = load("node:fs"), os = load("node:os"), zlib = load("node:zlib");
+const { execFile } = load("node:child_process"), fs = load("node:fs"), os = load("node:os"), zlib = load("node:zlib");
 const DIR = "build/test/rows", SNOWY = ["metro-empire-point", "metro-grand-central", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
 let failed = false;
 const fail = (s: string) => { failed = true; console.error(s); };
@@ -22,15 +22,16 @@ const fail = (s: string) => { failed = true; console.error(s); };
 {
   const run = (cmd: string, args: string[], env = {}): Promise<string> => new Promise((ok, no) => execFile(cmd, args, { maxBuffer: 1 << 30, env: { ...proc.env, ...env } }, (e: Error | null, out: string, err: string) => (e ? no(new Error(`${cmd} ${args.join(" ")}: ${err.slice(0, 2000) || e.message}`)) : ok(out))));
   for (const d of ["code", "rows"]) fs.mkdirSync(`${DIR}/${d}`, { recursive: true });
-  const flat = `${DIR}/code/scene.ts`, bundle = (d: string) => run("../../node_modules/.bin/esbuild", [`${DIR}/${d}/scene.ts`, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${DIR}/${d}/draw.mjs`]);
-  fs.writeFileSync(flat, execFileSync("node", ["../../scripts/flatten.ts", "tools/rows/draw.ts", "--root", "src"], { maxBuffer: 1 << 30 }));
-  await Promise.all([bundle("code"), run("node", ["--no-warnings", "tools/rows/build.ts", flat, `${DIR}/rows/scene.ts`, `${DIR}/rows/world`]).then(() => bundle("rows"))]);
+  await Promise.all([["code", "--first", "src_world/designs/all.ts"], ["rows"]].map(async ([d, ...first]) => {
+    fs.writeFileSync(`${DIR}/${d}/scene.ts`, await run("node", ["../../scripts/flatten.ts", "tools/rows/draw.ts", "--root", "src", ...first]));
+    await run("../../node_modules/.bin/esbuild", [`${DIR}/${d}/scene.ts`, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${DIR}/${d}/draw.mjs`]);
+  }));
   const named: string[] = proc.argv.slice(2), ids = named.length ? named : Object.keys(worldHeads<CityHead>("cities"));
   const jobs = [...ids.map((id) => [id, "summer"]), ...ids.filter((id) => SNOWY.includes(id)).map((id) => [id, "snow"])];
   let drawn = 0;
   const work = async () => {
     for (let job; (job = jobs.shift());) {
-      const [id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/draw.mjs`, id, "hash", season], { ROWS_DIR: `${DIR}/rows/world` })))).map((s) => JSON.parse(s) as [string, number, string][]);
+      const [id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/draw.mjs`, id, "hash", season])))).map((s) => JSON.parse(s) as [string, number, string][]);
       const off = new Map<string, number>(); a.forEach((x, i) => { if (x[2] !== b[i]?.[2]) off.set(x[0], (off.get(x[0]) ?? 0) + 1); });
       drawn += a.length;
       for (const [type, n] of off) fail(`${id}, ${season}: ${n} buildings of type ${type} are drawn differently from their table`);
@@ -44,7 +45,7 @@ const fail = (s: string) => { failed = true; console.error(s); };
 // ---- tables that mean harm ----
 {
   const BAD = ["constructor", "__proto__", "prototype", "call", "apply", "bind", "__defineGetter__", "__lookupGetter__"], TEXT = ["a", "return 6 * 7", ...BAD, "const", "ructor", "__pro", "to__", "toString", "hasOwn"];
-  ROW_FIELDS.push("x", "length"); ROW_METHODS.push("join", "map", "assign"); ROW_KIT.push(() => Array, () => Object, () => String, () => (v: unknown) => v, () => rowSet);
+  const names = { fields: ["x", "length"], methods: ["join", "map", "assign"], kit: [() => Array, () => Object, () => String, () => (v: unknown) => v, () => rowSet] };
   const text = (s: string) => [ROW.TEXT, TEXT.indexOf(s)], int = (n: number) => [ROW.INT, n], call = (g: number[], ...a: number[][]) => [ROW.CALL, ...g, a.length, ...a.flat()], item = (o: number[], k: number[]) => [ROW.ITEM, ...o, ...k];
   const join = (a: string, b: string) => [ROW.PAIR, ...text(a), ...text(b)], list = (...a: number[][]) => [ROW.LIST, a.length, ...a.flat()], record = (k: number[], v: number[]) => [ROW.RECORD, 1, ROW.KEY_OF, ...k, ...v], kit = (i: number) => [ROW.KIT, i];
   const part = [ROW.PART, 0, 1, ROW.RETURN, ...int(1)], compile = (f: number[]) => call(call(f, text("return 6 * 7")));
@@ -80,7 +81,7 @@ const fail = (s: string) => { failed = true; console.error(s); };
   const open = (code: number[]) => {
     const json = new TextEncoder().encode(JSON.stringify({ num: [0.5], text: TEXT, kit: [0, 1, 2, 3, 4], starts: [0] })), raw = Uint8Array.from([...json, ...code]), packed = new Uint8Array(zlib.deflateRawSync(raw));
     if (inflate(packed, raw.length).some((b, i) => b !== raw[i])) fail("a table did not unpack as it was packed");
-    setRowBytes(packed);
+    openRows({ asset: "", tables: [], drawers: {}, ...names }, packed);
     return new RowTable({ at: 0, packed: packed.length, size: raw.length, json: json.length, first: 0 }).read(0);
   };
   const refused = (name: string, go: () => unknown) => { let got: unknown; try { got = go(); } catch { return; } fail(`not refused: ${name} gave ${typeof got === "function" ? "a function" : JSON.stringify(got)}`); };

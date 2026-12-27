@@ -1,4 +1,4 @@
-// Unpacks raw deflate (RFC 1951), which tools/rows/build.ts packs the designs' tables with (rows.ts). A browser's
+// Unpacks raw deflate (RFC 1951), which tools/rows/table.ts packs the designs' tables with (rows.ts). A browser's
 // own unpacker is asynchronous, and a building needs its design in the frame that draws it.
 const LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
 const LEN_BITS = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
