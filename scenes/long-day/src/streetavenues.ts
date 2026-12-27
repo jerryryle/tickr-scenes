@@ -7,13 +7,10 @@ import type { Building, BuildingType, Material } from "./streetbuild.ts";
 import type { Batch } from "./geom.ts";
 import { lerpColor, shade } from "./colour.ts";
 import { FACADE, panelTile } from "./facadetiles.ts";
-import { ENTRY, drawEntry, entryCut, entryOf } from "./streetdoors.ts";
-import {
-  SB_ARCHED, SB_BRICK_WIN, SB_DARK, SB_FOUR, SB_G, SB_GLASS, SB_IRON, SB_LOW, SB_METAL, SB_SASH, SB_SMOOTH_WIN, SB_STEEL, SB_THREE, SB_TILE, SB_TWO,
-  sbAdded, sbArch, sbBar, sbBase, sbBay, sbBehind, sbBlock, sbBody, sbBrackets, sbColumns, sbCornice, sbCutWall, sbEntry, sbEscape, sbFace, sbFlat, sbFronts, sbGround, sbHip,
-  sbLot, sbModel, sbOldShop, sbOwnEntry, sbPic, sbPlain, sbPt, sbQ, sbReface, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSkirt, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbVault, sbWall, sbWins,
-} from "./streetblocks.ts";
+import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
+import { SB_ARCHED, SB_BRICK_WIN, SB_DARK, SB_FOUR, SB_G, SB_GLASS, SB_IRON, SB_LOW, SB_METAL, SB_SASH, SB_SMOOTH_WIN, SB_STEEL, SB_THREE, SB_TILE, SB_TWO, sbAdded, sbArch, sbBar, sbBase, sbBay, sbBehind, sbBlock, sbBody, sbBrackets, sbColumns, sbCutWall, sbEntry, sbEscape, sbFace, sbFlat, sbFronts, sbGround, sbHip, sbLot, sbModel, sbOldShop, sbOwnEntry, sbPic, sbPlain, sbPt, sbQ, sbReface, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSkirt, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbVault, sbWall, sbWins } from "./streetblocks.ts";
 import type { SbBase, SbCrop, SbDraw, SbFace, SbP3, SbRect, SbWin } from "./streetblocks.ts";
+import { kitSag } from "./kit/kit.ts";
 
 // ---- near and far -------------------------------------------------------------------------------------
 // What a building keeps past Batch.fineFrom's distance is its boxes, its glass, its roof line and its broad bands. A wall with
@@ -112,7 +109,6 @@ function avShape(F: SbFace, pts: [number, number][], yb: number, c: number, cope
   const m = F.s.mark(); for (const [[t, h], d] of [[pts[0], -1], [pts[pts.length - 1], 1]] as const) if (h > yb + 0.05) sbWall(F, t, o - th, t, o, d, 0, yb, h, shade(c, 0.9));   // (its ends)
   F.s.fineFrom(m);
 }
-const avCurve = (t0: number, t1: number, y: number, h: number, n: number): [number, number][] => Array.from({ length: n + 1 }, (_, i) => [t0 + (t1 - t0) * i / n, y + h * (1 - (2 * i / n - 1) ** 2)]);
 const avSteps = (t0: number, t1: number, y: number, h: number, n: number): [number, number][] => {
   const l: [number, number][] = [], w = (t1 - t0) / 2 * 0.72;
   for (let i = 0; i <= n; i++) { l.push([t0 + w * i / n, y + h * i / n]); if (i < n) l.push([t0 + w * (i + 1) / n, y + h * i / n]); }
@@ -243,7 +239,7 @@ const avPlayhouse: SbDraw = (b, _g, s, rnd) => {
       avHoles(F, 0, L, gy, top, h, b.wall, b.mat, 0.35); avSkin(F, 0.05, L - 0.05, gy + 1.3, top - 0.8, -0.35, M(5) < 0.5 ? deep : shade(b.wall, 0.8), b.mat);
       h.forEach((o, i) => { const m = (o.t0 + o.t1) / 2, r = (o.t1 - o.t0) / 2; avRing(F, m, o.y1 - o.rise, r, o.rise, 0.28, 0.05, trim); if (H > 5) { if ((i + Mi(6, 2)) % 2) avDisc(F, m, o.y1 - o.rise - 0.1, r * 0.42, -0.32, trim); else sbPic(F, m - r * 0.5, m + r * 0.5, -0.32, o.y0 + 0.5, o.y1 - o.rise + 0.2, SB_ARCHED, b.wall, cell + i); } });
       for (let i = 0; i <= n; i++) avBar(F, Math.max(0.02, p * i - 0.3), Math.min(L - 0.02, p * i + 0.3), h[0].y1 - h[0].rise - 0.12, h[0].y1 - h[0].rise + 0.12, 0.1, trim, 0, "ftu");
-      avCrown(F, top + 0.3, 0.8, 0.6, trim); if (M(7) < 0.6) avBalustrade(F, 0, L, top + 0.3, trim); else avShape(F, avCurve(L * 0.25, L * 0.75, top + 0.5, 1.7, 8), top + 0.3, b.wall, trim);
+      avCrown(F, top + 0.3, 0.8, 0.6, trim); if (M(7) < 0.6) avBalustrade(F, 0, L, top + 0.3, trim); else avShape(F, kitSag(L * 0.25, L * 0.75, top + 0.5, 1.7, 8), top + 0.3, b.wall, trim);
     } else if (kind === "loggia") {
       const e = Math.max(1.3, L * (0.14 + M(4) * 0.08)), n = sbRound((L - 2 * e) / 2.9, 1, 7), p = (L - 2 * e) / n, y0 = gy + 1.5, ya = Math.min(top - 1.5, y0 + 6.5), round = M(5) < 0.65, h: AvHole[] = [];
       for (let i = 0; i < n; i++) h.push({ t0: e + p * i + 0.2, t1: e + p * (i + 1) - 0.2, y0, y1: ya, rise: round ? Math.min(p / 2 - 0.2, 1.4) : 0 });
@@ -280,7 +276,7 @@ const avPlayhouse: SbDraw = (b, _g, s, rnd) => {
       const f0 = w / 2 + side + 1.1; if (m - f0 > 1) for (const k of [-1, 1]) { const span = m - f0 - 0.6, n = sbRound(span / 4.4, 1, 3); for (let i = 0; i < n; i++) { const t = m + k * (f0 + span * (i + 0.5) / n), hw = Math.min(1.5, span / n * 0.36); sbQ(F, t - hw, t + hw, 0.02, y0, ya - 0.2, trim); sbQ(F, t - hw + 0.12, t + hw - 0.12, 0.034, y0 + 0.12, ya - 0.32, shade(b.wall, 0.92)); avDisc(F, t, (y0 + ya) / 2 + 0.5, Math.min(hw * 0.5, (ya - y0) * 0.22), 0.048, trim, 1.4); } }
       for (const t of [0.02, L - 0.62]) avBar(F, t, t + 0.6, gy + 0.6, top - 0.7, 0.14, trim, 0, "fe");
       avBar(F, 0, L, top - 0.7, top - 0.1, 0.12, deep, 0, "ftu"); avCrown(F, top + 0.35, 0.5, 0.5, trim);
-      avShape(F, [[0.02, top + 1], [L * 0.2, top + 1], ...avCurve(L * 0.2, L * 0.8, top + 1.2, rr, 8), [L * 0.8, top + 1], [L - 0.02, top + 1]], top + 0.35, b.wall, trim); avDisc(F, m, top + 0.8 + rr * 0.55, Math.min(0.8, rr * 0.36), 0.03, trim);
+      avShape(F, [[0.02, top + 1], [L * 0.2, top + 1], ...kitSag(L * 0.2, L * 0.8, top + 1.2, rr, 8), [L * 0.8, top + 1], [L - 0.02, top + 1]], top + 0.35, b.wall, trim); avDisc(F, m, top + 0.8 + rr * 0.55, Math.min(0.8, rr * 0.36), 0.03, trim);
     } else {
       const left = b.door - R.a0 < W / 2, tw = Math.max(3.6, Math.min(7, L * 0.3)), t0 = left ? 0.03 : L - tw, t1 = left ? tw : L - 0.03, e0 = left ? tw : 0, e1 = left ? L : L - tw, th = 2.5 + M(4) * 3.5, m = (t0 + t1) / 2, n = sbRound((e1 - e0) / 3.4, 1, 8), p = (e1 - e0) / n;
       avSkin(F, e0, e1, gy, top, 0, b.wall, b.mat);
@@ -326,7 +322,7 @@ const avSignhouse: SbDraw = (b, _g, s, rnd) => {
     }
     if (head === 0) { avCrown(F, top + 0.9, 1.2, 0.8, trim); sbBrackets(F, top + 0.4, 0.6, 0.5, sbRound(L / 1.3, 3, 9), shade(trim, 0.9)); sbQ(F, 0.02, L - 0.02, 0, top, top + 0.5, b.wall); }
     else if (head === 1) avShape(F, avSteps(0.02, L - 0.02, top + 0.5, 1.1 + M(9) * 1.2, 1 + Mi(10, 3)), top, b.wall, trim);
-    else if (head === 2) avShape(F, [[0.02, top + 0.6], [L * 0.22, top + 0.6], ...avCurve(L * 0.22, L * 0.78, top + 0.8, 1.5, 6), [L * 0.78, top + 0.6], [L - 0.02, top + 0.6]], top, b.wall, trim);
+    else if (head === 2) avShape(F, [[0.02, top + 0.6], [L * 0.22, top + 0.6], ...kitSag(L * 0.22, L * 0.78, top + 0.8, 1.5, 6), [L * 0.78, top + 0.6], [L - 0.02, top + 0.6]], top, b.wall, trim);
     else if (head === 3) { avCrown(F, top + 0.5, 0.7, 0.55, trim); }
     else if (head === 4) { avCrown(F, top + 0.5, 0.8, 0.6, trim); avPediment(F, L * 0.2, L * 0.8, top + 0.5, Math.min(1.8, L * 0.16), 0.1, trim, b.wall); }
     else sbSkirt(F, F.c0 ? 0 : 0.03, F.c1 ? L : L - 0.03, top + 0.05, 1.4, 0.7, M(6) < 0.5 ? SB_TILE : AV_COPPER);
@@ -408,7 +404,7 @@ const avGrandhotel: SbDraw = (b, _g, s, rnd) => {
       else if (crown === 2) {   // pavilions
         const list = courts ? [[0, F.L]] : [[0, Math.max(5, F.L * 0.24)], [F.L - Math.max(5, F.L * 0.24), F.L]]; if (!courts) avBalustrade(F, list[0][1], list[1][0], top + 0.4, trim);
         for (const [t0, t1] of list) { const D = Math.min(cd + 1, 6), Q: SbRect = { a0: P.a0 + t0 + 0.1, a1: P.a0 + t1 - 0.1, n0: P.n0 + 0.1, n1: P.n0 + D }, h = 3; sbBody(b, s, Q, top, top + 0.4 + h, crownC, [0]); avEnds({ ...sbFace(b, s, Q, 0), c0: false, c1: false }, top, top + 0.4 + h, 0, crownC); const G = { ...sbFace(b, s, Q, 0), c0: true, c1: true }; avSkin(G, 0, G.L, top + 0.4, top + 0.4 + h, 0, crownC, b.mat); for (let k = 0, m = sbRound(G.L / 2.4, 1, 4); k < m; k++) sbPic(G, G.L * (k + 0.5) / m - 0.55, G.L * (k + 0.5) / m + 0.55, 0.02, top + 0.8, top + 3, SB_ARCHED, trim, cell + k); sbHip(b, s, { a0: Q.a0 - 0.05, a1: Q.a1 + 0.05, n0: Q.n0 - 0.35, n1: Q.n1 + 0.2 }, top + 0.4 + h, 2.6 + M(19) * 2.6, copper, M(20) < 0.5 ? 0.3 : 0); }
-      } else { for (const e of [1, F.L - 1]) avFinial(F, e, top + 0.4, 2.6, 0.7, trim); avShape(F, avCurve(1.6, F.L - 1.6, top + 0.6, Math.min(2.6, F.L * 0.18), 8), top + 0.4, crownC, trim); avDisc(F, F.L / 2, top + 1.3, 0.7, 0.03, trim); }
+      } else { for (const e of [1, F.L - 1]) avFinial(F, e, top + 0.4, 2.6, 0.7, trim); avShape(F, kitSag(1.6, F.L - 1.6, top + 0.6, Math.min(2.6, F.L * 0.18), 8), top + 0.4, crownC, trim); avDisc(F, F.L / 2, top + 1.3, 0.7, 0.03, trim); }
     });
   }
   sbRoofTop(b, s, roof.R, roof.y, rnd, { house: crown !== 3 || courts > 0, units: 1, tank: true, c: b.wall });
@@ -452,7 +448,7 @@ const avLoftworks: SbDraw = (b, _g, s, rnd) => {
     else if (hd === 1) avShape(F, avSteps(0.02, L - 0.02, top + 0.7, 1.7, 2), top, b.wall, trim);
     else if (hd === 2) { avSkin(F, 0.015, L - 0.015, top, top + 0.5, 0, b.wall, b.mat); avBack(F, top, top + 0.5, shade(b.wall, 0.8), -0.26); avEnds(F, top, top + 0.7, 0.19, b.wall); avBar(F, 0, L, top + 0.1, top + 0.35, 0.2, trim); avBalustrade(F, 0, L, top + 0.5, trim); }
     else if (hd === 3) { const n = sbRound(L / 1.1, 5, 16), p = L / n; avBar(F, 0, L, top + 0.3, top + 1.2, 0.28, b.wall, -0.3); avBack(F, top, top + 1.4, shade(b.wall, 0.8), -0.35); for (let i = 0; i < n; i++) avBar(F, p * i + p * 0.25, p * i + p * 0.75, top - 0.5, top + 0.3, 0.2, trim, 0, "fe"); avBar(F, 0, L, top + 1.2, top + 1.4, 0.36, trim, -0.35); }
-    else { avCrown(F, top + 0.55, 0.9, 0.6, trim); if (L > 9) avShape(F, avCurve(L * 0.3, L * 0.7, top + 0.8, 1.2, 6), top + 0.55, b.wall, trim); }
+    else { avCrown(F, top + 0.55, 0.9, 0.6, trim); if (L > 9) avShape(F, kitSag(L * 0.3, L * 0.7, top + 0.8, 1.2, 6), top + 0.55, b.wall, trim); }
   }
   avRoof(b, s, sbBehind(b, R, rec + 0.06), top, 0.5, b.wall);
   let T = R, y = top, left = back;
@@ -490,7 +486,7 @@ const avHoldout: SbDraw = (b, _g, s, rnd) => {
     }
     if (head === 0) { const h = 0.9 + M(10) * 0.5; avCrown(F, top + 0.5, h, 0.65, trim); sbBrackets(F, top + 0.05, 0.5, 0.45, sbRound(L / 1.2, 3, 7), trim); if (M(11) < 0.5) avPediment(F, L * 0.28, L * 0.72, top + 0.5, 0.95, 0.12, trim, trim); }
     else if (head === 1) avShape(F, avSteps(0.02, L - 0.02, top + 0.37, 0.8 + M(20) * 0.9, 1 + Mi(21, 3)), top, wall, trim);
-    else if (head === 2) avShape(F, [[0.02, top + 0.42], [L * 0.25, top + 0.42], ...avCurve(L * 0.25, L * 0.75, top + 0.6, 1, 6), [L * 0.75, top + 0.42], [L - 0.02, top + 0.42]], top, wall, trim);
+    else if (head === 2) avShape(F, [[0.02, top + 0.42], [L * 0.25, top + 0.42], ...kitSag(L * 0.25, L * 0.75, top + 0.6, 1, 6), [L * 0.75, top + 0.42], [L - 0.02, top + 0.42]], top, wall, trim);
     else { const out = head === 3 ? 0.45 : 0.25; sbBar(F, 0, L, top - 0.12, top + 0.16, out, trim, 0, "f"); avBar(F, 0, L, top - 0.12, top + 0.16, out, trim, 0, "etu"); }   // (its front closes the slot under the roof from afar)
     if (M(12) < 0.3 && head < 4 && up > 1 && q === 0 && L > 5.6) sbEscape(F, Math.max(1.75, Math.min(L - 1.75, L * (M(13) < 0.5 ? 0.35 : 0.65))), y1, fh, up);
   }
@@ -547,7 +543,7 @@ const avAutomat: SbDraw = (b, _g, s, rnd) => {
     else if (hd === 1) { avCrown(F, top + 0.45, 0.8, 0.5, trim); avBalustrade(F, 0, L, top + 0.45, trim, 0, 0.9); }
     else if (hd === 2) { avBar(F, 0, L, top, top + 0.7, 0.03, b.wall, -0.3); avBar(F, 0, L, top + 0.7, top + 0.95, 0.35, trim, -0.3); avBack(F, top, top + 0.95, shade(b.wall, 0.8), -0.3); if (!q) { for (const e of [-0.45, 0, 0.45]) avBar(F, sign + e - 0.11, sign + e + 0.11, yh - 1.5, top + 2.4 - Math.abs(e) * 1.6, 0.5 - Math.abs(e) * 0.4, e ? trim : gold, -0.2, "fetk"); } }
     else if (hd === 3) { avShape(F, avSteps(0.02, L - 0.02, top + 0.5, 1.9, 3), top, b.wall, trim); if (!q) for (const e of [-0.9, 0, 0.9]) avBar(F, L / 2 + e - 0.16, L / 2 + e + 0.16, top - 0.4, top + (e ? 1.7 : 2.2), 0.14, gold, 0, "fet"); }
-    else { avBar(F, 0, L, top + 0.1, top + 0.4, 0.4, trim); avShape(F, [[0.02, top + 0.7], ...avCurve(L * 0.12, L * 0.88, top + 0.7, 1.6, 8), [L - 0.02, top + 0.7]], top, b.wall, trim); if (!q) avDisc(F, L / 2, top + 1.25, 0.6, 0.03, gold); }
+    else { avBar(F, 0, L, top + 0.1, top + 0.4, 0.4, trim); avShape(F, [[0.02, top + 0.7], ...kitSag(L * 0.12, L * 0.88, top + 0.7, 1.6, 8), [L - 0.02, top + 0.7]], top, b.wall, trim); if (!q) avDisc(F, L / 2, top + 1.25, 0.6, 0.03, gold); }
   }
   avRoof(b, s, sbBehind(b, R, over ? 0.1 : rec + 0.06), top, 0.4, b.wall);
   if (kind !== "piers" && !over && W > 9 && M(9) < 0.6) { const c = Math.min(2.6, W * 0.2), m = (R.a0 + R.a1) / 2, L: SbRect = { a0: m - c, a1: m + c, n0: R.n0 + 4, n1: R.n0 + Math.min(b.d - 2, 9) }; sbBlock(b, s, L.a0, L.a1, L.n0, L.n1, top, top + 1.1, pale); sbHip(b, s, L, top + 1.1, 1.3, 0x7f979c, 0.4); } else sbRoofTop(b, s, R, top, rnd, { house: b.floors > 1, units: 2 });

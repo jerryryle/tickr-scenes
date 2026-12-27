@@ -13,13 +13,14 @@ import { shade } from "./colour.ts";
 import { frontPt } from "./shapes.ts";
 import { frontRect, sideDoorSpot } from "./citykit.ts";
 import { facadeBox } from "./facade.ts";
-import { FACADE, FACADE_KINDS } from "./facadetiles.ts";
+import { FACADE } from "./facadetiles.ts";
 import type { Entry } from "./streetdoors.ts";
 import { SHUTTER } from "./doors.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
+import { KIT_SHINE, kitClamp, kitFineIn, kitSag } from "./kit/kit.ts";
+import { sbVar } from "./streetblocks.ts";
 
 const MT_LOW = 3.4;    // below this nothing stands out over the pavement (3.25 m over the kerb)
-const MT_LIT = -6;     // a "tile" that glows after dark in the piece's own colour (facade.ts)
 const MT_DARK = 0x26282c;
 
 // ---- faces ------------------------------------------------------------------------------------
@@ -39,7 +40,7 @@ const mtOn = (F: MtFace, t0: number, e0: number, t1: number, e1: number, ot = 0,
 // A piece of the facade atlas: its tile, and where in it u and v start and how far they run.
 interface MtTex { tile: number; u: number; ul: number; v: number; vl: number }
 const mtPlain = (tile = -1): MtTex => ({ tile, u: 0, ul: 0, v: 0, vl: 0 });
-const MT_NONE = mtPlain(), MT_GLOW = mtPlain(MT_LIT);
+const MT_NONE = mtPlain(), MT_GLOW = mtPlain(KIT_SHINE);
 function mtRect(s: Batch, F: MtFace, t0: number, t1: number, y0: number, y1: number, e: number, c: number, x: MtTex = MT_NONE) {
   if (t1 - t0 < 0.02 || y1 - y0 < 0.02) return;
   const p = F.P(F.flip ? t1 : t0, e), q = F.P(F.flip ? t0 : t1, e);
@@ -70,17 +71,15 @@ function mtSlab(s: Batch, F: MtFace, t0: number, t1: number, y0: number, y1: num
   if (m & MT_R) mtQuad(s, F, [t1, e1, y0], [t1, e0, y0], [t1, e0, y1], [t1, e1, y1], c, tile);
   if (m & MT_K) mtQuad(s, F, [t1, e0, y0], [t0, e0, y0], [t0, e0, y1], [t1, e0, y1], c, tile);
 }
-const mtFine = (s: Batch, draw: () => void) => { const m = s.mark(); draw(); s.fineFrom(m); };
 
 // ---- materials and glass ----------------------------------------------------------------------
-const mtTile = (kind: number, v: number) => kind + FACADE_KINDS * v;
 // A wall's texture, whose courses run on from one piece of a wall to the next.
 function mtWall(s: Batch, F: MtFace, t0: number, t1: number, y0: number, y1: number, c: number, mat: Material, e = 0) {
-  const [tile, m] = mat === "brick" ? [mtTile(FACADE.VICT_PLAIN, 0), 3] : mat === "stone" ? [mtTile(FACADE.VICT_PLAIN, 2), 2.6] : mat === "tile" ? [mtTile(FACADE.BLANK, 1), 0.8] : mat === "concrete" ? [mtTile(FACADE.BLANK, 1), 2.8] : [mtTile(FACADE.BLANK, 0), 4];
+  const [tile, m] = mat === "brick" ? [sbVar(FACADE.VICT_PLAIN, 0), 3] : mat === "stone" ? [sbVar(FACADE.VICT_PLAIN, 2), 2.6] : mat === "tile" ? [sbVar(FACADE.BLANK, 1), 0.8] : mat === "concrete" ? [sbVar(FACADE.BLANK, 1), 2.8] : [sbVar(FACADE.BLANK, 0), 4];
   mtRect(s, F, t0, t1, y0, y1, e, c, { tile, u: (F.flip ? F.L - t1 : t0) / m, ul: (t1 - t0) / m, v: y0 / m, vl: (y1 - y0) / m });
 }
 // Upright boards or ribs in colour c.
-const mtBoards = (s: Batch, F: MtFace, t0: number, t1: number, y0: number, y1: number, e: number, c: number) => mtRect(s, F, t0, t1, y0, y1, e, c, { tile: mtTile(FACADE.INDUSTRIAL, 2), u: 0, ul: (t1 - t0) / 2.4, v: 0.82, vl: 0.08 });
+const mtBoards = (s: Batch, F: MtFace, t0: number, t1: number, y0: number, y1: number, e: number, c: number) => mtRect(s, F, t0, t1, y0, y1, e, c, { tile: sbVar(FACADE.INDUSTRIAL, 2), u: 0, ul: (t1 - t0) / 2.4, v: 0.82, vl: 0.08 });
 // Glass, cropped from the atlas's windows so that it lights up after dark: [kind, variant, left, right, top,
 // foot] in the tile's pixels. Those in the second row hold some of the wall round an arched head, which takes the
 // colour they are drawn in.
@@ -93,7 +92,7 @@ const MT_GL = {
 type MtGlass = keyof typeof MT_GL;
 function mtGl(k: MtGlass, room: number, floor = 0, part = 0, parts = 1): MtTex {
   const [kind, v, x0, x1, yt, yb] = MT_GL[k], w = (x1 - x0) / parts;
-  return { tile: mtTile(kind, v), u: Math.abs(room) + (x0 + w * part) / 128, ul: w / 128, v: floor + 1 - yb / 128, vl: (yb - yt) / 128 };
+  return { tile: sbVar(kind, v), u: Math.abs(room) + (x0 + w * part) / 128, ul: w / 128, v: floor + 1 - yb / 128, vl: (yb - yt) / 128 };
 }
 
 // ---- the body ---------------------------------------------------------------------------------
@@ -101,7 +100,6 @@ const mtH = (b: Building, k: number) => hash2(b.model, k, 0x317, 23);
 const mtShopH = (b: Building, k: number) => hash2(b.shop, k, 0x6d1, 29);
 const mtPick = <T,>(h: number, l: readonly T[]): T => l[Math.min(l.length - 1, Math.floor(h * l.length))];
 const mtHas = (b: Building, d: string) => b.done.includes(d);
-const mtClamp = (v: number, a: number, z: number) => Math.max(a, Math.min(z, v));
 const mtEven = (n: number, t0: number, t1: number) => Array.from({ length: n }, (_, i) => t0 + (t1 - t0) * (i + 0.5) / n);
 // How far a piece may stand out: over the pavement (above MT_LOW), and below that, where it may only fill the setback.
 const mtOut = (b: Building, e: number) => Math.min(e, b.n0 + 0.83);
@@ -140,7 +138,7 @@ function mtBody(b: Building, s: Batch, top: number, skin: number, rec = 0.9, roo
   // (What lies between a corner's side wall and the core is open at the back without this.)
   st.forEach((on, i) => { if (on) mtSlab(s, F, i ? W - rec : 0, i ? W : rec, CURB_H, top, -b.d, 0, side, MT_K); });
   if (roof) mtSlab(s, F, 0, W, top - 0.02, top - 0.004, -b.d, -0.01, b.roof, MT_T);   // (out to the walls and a hair under their tops, which leaves no slit along its edge)
-  return { F, sides, W, D: b.d, door: b.entry ? b.door - a0 : mtClamp(b.door - a0, 0.7, W - 0.7), top, st, rec };
+  return { F, sides, W, D: b.d, door: b.entry ? b.door - a0 : kitClamp(b.door - a0, 0.7, W - 0.7), top, st, rec };
 }
 // Every street front of the building: the front, then a corner's side with the end it is at (0 at a0, 1 at a1).
 const mtFronts = (B: MtBody): [MtFace, boolean, number][] => [[B.F, true, -1], ...[0, 1].filter((i) => B.st[i]).map((i): [MtFace, boolean, number] => [B.sides[i], false, i])];
@@ -167,7 +165,6 @@ function mtSteps(t0: number, t1: number, y: number, h: number, n: number): [numb
   for (let i = 0; i <= n; i++) { const x = t0 + w * (1 - top) * i / n, yy = y + h * i / n; l.push([x, yy]); if (i < n) l.push([t0 + w * (1 - top) * (i + 1) / n, yy]); }
   return [...l, ...l.slice().reverse().map(([t, q]): [number, number] => [2 * m - t, q])];
 }
-const mtArc = (t0: number, t1: number, y0: number, rise: number, n: number): [number, number][] => Array.from({ length: n + 1 }, (_, i) => [t0 + (t1 - t0) * i / n, y0 + rise * (1 - (2 * i / n - 1) ** 2)]);
 // A cornice along the top of each street front, its underside at y.
 type MtCornice = "iron" | "corbel" | "mould" | "cope";
 function mtCornice(b: Building, s: Batch, B: MtBody, y: number, kind: MtCornice, c: number, all = true) {   // (its top stands over the parapet, so its back shows)
@@ -176,10 +173,10 @@ function mtCornice(b: Building, s: Batch, B: MtBody, y: number, kind: MtCornice,
     const slab = (y0: number, y1: number, e: number, m: number, k = c) => { const o = mtOut(b, e); mtSlab(s, F, front && B.st[0] ? -o : 0.02, front && B.st[1] ? F.L + o : F.L - 0.02, y0, y1, 0, o, k, m); };
     if (kind === "iron") {
       slab(y + 0.22, y + 0.5, 0.82, MT_F | MT_T | MT_B | MT_E | MT_K); slab(y, y + 0.22, 0.5, MT_F | MT_B | MT_E | (!all && (B.st[0] || B.st[1]) ? MT_K : 0), shade(c, 0.88)); slab(y - 0.78, y - 0.6, 0.14, MT_F | MT_T | MT_B);
-      if (front) { const n = mtClamp(Math.round(F.L / 2.4), 2, 4); for (let i = 0; i <= n; i++) { const t = 0.2 + (F.L - 0.4) * i / n; mtSlab(s, F, t - 0.13, t + 0.13, y - 0.6, y, 0.03, mtOut(b, 0.42), shade(c, 0.8), MT_F | MT_E); } }
+      if (front) { const n = kitClamp(Math.round(F.L / 2.4), 2, 4); for (let i = 0; i <= n; i++) { const t = 0.2 + (F.L - 0.4) * i / n; mtSlab(s, F, t - 0.13, t + 0.13, y - 0.6, y, 0.03, mtOut(b, 0.42), shade(c, 0.8), MT_F | MT_E); } }
     } else if (kind === "corbel") {
       slab(y + 0.3, y + 0.62, 0.3, MT_F | MT_T | MT_B | MT_E | MT_K); slab(y, y + 0.3, 0.16, MT_F | MT_B);
-      if (front) mtFine(s, () => { const n = Math.min(12, Math.round(F.L / 0.85)); for (let i = 0; i < n; i++) { const t = F.L * (i + 0.5) / n; mtRect(s, F, t - 0.17, t + 0.17, y - 0.5, y, 0.11, c); } });
+      if (front) kitFineIn(s, () => { const n = Math.min(12, Math.round(F.L / 0.85)); for (let i = 0; i < n; i++) { const t = F.L * (i + 0.5) / n; mtRect(s, F, t - 0.17, t + 0.17, y - 0.5, y, 0.11, c); } });
     } else if (kind === "mould") { slab(y, y + 0.3, 0.36, MT_F | MT_T | MT_B | MT_E | MT_K); slab(y - 0.24, y, 0.14, MT_F | MT_B); } else slab(y, y + 0.18, 0.08, MT_F | MT_T | MT_B | MT_E);
   }
 }
@@ -227,7 +224,7 @@ function mtRose(s: Batch, F: MtFace, t: number, y: number, r: number, e: number,
   mtRect(s, F, t - r * 0.72, t + r * 0.72, y - r * 0.72, y + r * 0.72, e + 0.01, 0xffffff, { ...mtGl("steel", 2), v: 0.4, vl: 0.14 });
   const P = (i: number, k: number): MtP3 => [t + k * Math.cos(i * Math.PI / 4), e + 0.035, y + k * Math.sin(i * Math.PI / 4)];
   for (let i = 0; i < 8; i++) mtQuad(s, F, P(i, r * 0.76), P(i, r * 1.1), P(i + 1, r * 1.1), P(i + 1, r * 0.76), c);
-  mtFine(s, () => { mtRect(s, F, t - 0.05, t + 0.05, y - r * 0.72, y + r * 0.72, e + 0.025, c); mtRect(s, F, t - r * 0.72, t + r * 0.72, y - 0.05, y + 0.05, e + 0.03, c); });
+  kitFineIn(s, () => { mtRect(s, F, t - 0.05, t + 0.05, y - r * 0.72, y + r * 0.72, e + 0.025, c); mtRect(s, F, t - r * 0.72, t + r * 0.72, y - 0.05, y + 0.05, e + 0.03, c); });
 }
 interface MtWin { gl: readonly MtGlass[]; trim?: number; tw?: number; sill?: number; out?: number; hood?: number }   // (`out`: how far its sill stands out)
 // A window w wide in the middle of t, its glass from y up by h. `i` and `fl` are its place and storey.
@@ -235,7 +232,7 @@ function mtWin(s: Batch, F: MtFace, t: number, w: number, y: number, h: number, 
   const tw = W.tw ?? 0.12;
   if (W.trim !== undefined) mtRect(s, F, t - w / 2 - tw, t + w / 2 + tw, y - tw * 0.6, y + h + tw, e + 0.02, W.trim);
   mtRect(s, F, t - w / 2, t + w / 2, y, y + h, e + 0.04, 0xffffff, mtGl(W.gl[(i * 3 + fl * 5) % W.gl.length], i, fl));
-  if (W.sill !== undefined) mtFine(s, () => mtSlab(s, F, t - w / 2 - 0.18, t + w / 2 + 0.18, y - 0.2, y - 0.05, 0, e + (W.out ?? 0.14), W.sill!, MT_F | MT_T));
+  if (W.sill !== undefined) kitFineIn(s, () => mtSlab(s, F, t - w / 2 - 0.18, t + w / 2 + 0.18, y - 0.2, y - 0.05, 0, e + (W.out ?? 0.14), W.sill!, MT_F | MT_T));
   if (W.hood !== undefined) mtSlab(s, F, t - w / 2 - 0.2, t + w / 2 + 0.2, y + h + 0.06, y + h + 0.32, 0, e + 0.1, W.hood, MT_F | MT_T | MT_B);
 }
 // A run of glass from t0 to t1 in panes about `w` wide, edge to edge.
@@ -243,7 +240,7 @@ function mtPanes(s: Batch, F: MtFace, t0: number, t1: number, y0: number, y1: nu
   const n = Math.max(1, Math.round((t1 - t0) / w)), p = (t1 - t0) / n; for (let i = 0; i < n; i++) mtRect(s, F, t0 + p * i, t0 + p * (i + 1), y0, y1, e, 0xffffff, mtGl(k, room + i, fl));
 }
 // A window filled in, its outline still showing.
-const mtFilled = (s: Batch, F: MtFace, t: number, w: number, y: number, h: number, wall: number, sill: number) => { mtRect(s, F, t - w / 2, t + w / 2, y, y + h, 0.02, shade(wall, 0.82)); mtFine(s, () => mtSlab(s, F, t - w / 2 - 0.18, t + w / 2 + 0.18, y - 0.2, y - 0.05, 0, 0.12, sill, MT_F | MT_T)); };
+const mtFilled = (s: Batch, F: MtFace, t: number, w: number, y: number, h: number, wall: number, sill: number) => { mtRect(s, F, t - w / 2, t + w / 2, y, y + h, 0.02, shade(wall, 0.82)); kitFineIn(s, () => mtSlab(s, F, t - w / 2 - 0.18, t + w / 2 + 0.18, y - 0.2, y - 0.05, 0, 0.12, sill, MT_F | MT_T)); };
 // A column of windows up a plainer wall, one a storey, in a single quad: a strip of a whole atlas tile, whose
 // wall takes the building's colour. [kind, variant, left, right] in the tile, which is MT_STACK_W m across.
 type MtStack = readonly [number, number, number, number];
@@ -252,7 +249,7 @@ const mtStack = (b: Building): MtStack => b.mat === "brick" ? [FACADE.VICT_SASH,
 function mtColumn(s: Batch, E: MtFace, t: number, y0: number, fh: number, n: number, k: MtStack, c: number, room: number) {
   if (n < 1) return;
   const w = (k[3] - k[2]) / 128 * MT_STACK_W;
-  mtRect(s, E, t - w / 2, t + w / 2, y0, y0 + n * fh, 0.02, c, { tile: mtTile(k[0], k[1]), u: room + k[2] / 128, ul: (k[3] - k[2]) / 128, v: 1, vl: n });
+  mtRect(s, E, t - w / 2, t + w / 2, y0, y0 + n * fh, 0.02, c, { tile: sbVar(k[0], k[1]), u: room + k[2] / 128, ul: (k[3] - k[2]) / 128, v: 1, vl: n });
 }
 // Windows on the sides of a building: a corner's along its street from t = `from`, and two columns beside a gap.
 function mtSides(b: Building, s: Batch, B: MtBody, y0: number, floors: number, fh: number, k = mtStack(b), from = 0.4, every = 3.4) {
@@ -316,14 +313,14 @@ function mtSign(b: Building, s: Batch, F: MtFace, t: number, y: number, kind: nu
   const cheek = (e0: number, e1: number, a: number, z: number, k: number, col: number, tile = -1) => mtSlab(s, F, t - k, t + k, a, z, e0, e1, col, MT_E, tile);
   if (kind === 1) {
     // (A disc's two faces look along the street.)
-    const r = o * 0.46, m = o - r, yy = y0 + r + 0.1; mtFine(s, () => mtSlab(s, F, t - 0.03, t + 0.03, yy + r * 0.9, yy + r * 0.9 + 0.08, 0, o, MT_DARK, MT_F | MT_T | MT_E));
-    for (const d of [-1, 1]) { const f = mtOn(F, t + d * 0.08, 0, t + d * 0.08, o, d * 9, 0); mtDisc(s, f, m, yy, r, 0, c); mtDisc(s, f, m, yy, r * 0.74, 0.015, mark, MT_LIT); }
+    const r = o * 0.46, m = o - r, yy = y0 + r + 0.1; kitFineIn(s, () => mtSlab(s, F, t - 0.03, t + 0.03, yy + r * 0.9, yy + r * 0.9 + 0.08, 0, o, MT_DARK, MT_F | MT_T | MT_E));
+    for (const d of [-1, 1]) { const f = mtOn(F, t + d * 0.08, 0, t + d * 0.08, o, d * 9, 0); mtDisc(s, f, m, yy, r, 0, c); mtDisc(s, f, m, yy, r * 0.74, 0.015, mark, KIT_SHINE); }
     mtSlab(s, F, t - 0.08, t + 0.08, yy - r * 0.38, yy + r * 0.38, m, o - r * 0.08, c, MT_F); return;
   }
   const h = kind === 0 ? 2.3 : 1.15; mtSlab(s, F, t - 0.1, t + 0.1, y0, y0 + h, 0.1, o, c);
-  cheek(0.18, o - 0.08, y0 + 0.1, y0 + h - 0.1, 0.112, mark, MT_LIT);
+  cheek(0.18, o - 0.08, y0 + 0.1, y0 + h - 0.1, 0.112, mark, KIT_SHINE);
   if (kind === 0) cheek(0.26, o - 0.16, y0 + h * 0.42, y0 + h * 0.58, 0.124, c);
-  else { cheek(0.3, o - 0.3, y0 + 0.24, y0 + 0.7, 0.124, 0xd8892a); cheek(0.27, o - 0.27, y0 + 0.7, y0 + 0.88, 0.124, 0xffffff); mtFine(s, () => cheek(o - 0.3, o - 0.18, y0 + 0.36, y0 + 0.6, 0.124, 0xb86a1c)); }
+  else { cheek(0.3, o - 0.3, y0 + 0.24, y0 + 0.7, 0.124, 0xd8892a); cheek(0.27, o - 0.27, y0 + 0.7, y0 + 0.88, 0.124, 0xffffff); kitFineIn(s, () => cheek(o - 0.3, o - 0.18, y0 + 0.36, y0 + 0.6, 0.124, 0xb86a1c)); }
 }
 // The plants, solar panels, terraces and added floors on a flat roof.
 function mtLater(b: Building, s: Batch, B: MtBody, rnd: Rand) {
@@ -332,7 +329,7 @@ function mtLater(b: Building, s: Batch, B: MtBody, rnd: Rand) {
     const H = 2.9, o = 2.4, c = mtPick(mtH(b, 90), [0x4b5156, 0x8a5a44, 0x6f767a, 0xc9c0ac]), r = frontRect(b.side, b.a0 + 0.35, b.a1 - 0.35, b.n0 + o, b.n0 + D - 0.8), n = Math.max(2, Math.round(W / 2.7));
     facadeBox(s, r.x0, r.z0, r.x1, r.z1, top, [{ tile: -1, floors: 1, floorH: H }], c);
     mtEven(n, 0.7, W - 0.7).forEach((t, i) => mtRect(s, F, t - 0.95, t + 0.95, top + 0.7, top + 2.5, -o + 0.03, 0xffffff, mtGl("steel", 40 + i))); mtSlab(s, F, 0.15, W - 0.15, top + H, top + H + 0.18, -D + 0.6, -o + 0.45, shade(c, 0.7), MT_F | MT_T | MT_B | MT_E | MT_K);
-  } else if (mtHas(b, "solar")) { const n = mtClamp(Math.floor((W - 1) / 2), 2, 4), p = (W - 1) / n; for (const e of [-D * 0.4, -D * 0.68]) mtSlab(s, F, 0.56, W - 0.56, top + 0.02, top + 0.94, e - 1.7, e, 0x8d9296, MT_K); for (let i = 0; i < n; i++) for (const e of [-D * 0.4, -D * 0.68]) mtQuad(s, F, [0.5 + p * i + 0.06, e, top + 0.25], [0.5 + p * (i + 1) - 0.06, e, top + 0.25], [0.5 + p * (i + 1) - 0.06, e - 1.7, top + 0.95], [0.5 + p * i + 0.06, e - 1.7, top + 0.95], 0x1f2c45); }
+  } else if (mtHas(b, "solar")) { const n = kitClamp(Math.floor((W - 1) / 2), 2, 4), p = (W - 1) / n; for (const e of [-D * 0.4, -D * 0.68]) mtSlab(s, F, 0.56, W - 0.56, top + 0.02, top + 0.94, e - 1.7, e, 0x8d9296, MT_K); for (let i = 0; i < n; i++) for (const e of [-D * 0.4, -D * 0.68]) mtQuad(s, F, [0.5 + p * i + 0.06, e, top + 0.25], [0.5 + p * (i + 1) - 0.06, e, top + 0.25], [0.5 + p * (i + 1) - 0.06, e - 1.7, top + 0.95], [0.5 + p * i + 0.06, e - 1.7, top + 0.95], 0x1f2c45); }
   else if (mtHas(b, "deck") && D > 7) {
     mtSlab(s, F, 0.6, W - 0.6, top + 0.03, top + 0.12, -6, -1.2, 0x9a7650, MT_T | MT_F);
     for (const y of [0.75, 1.15]) mtSlab(s, F, 0.6, W - 0.6, top + y, top + y + 0.08, -1.3, -1.22, 0x3a3c40, MT_F | MT_K | MT_T);
@@ -353,7 +350,7 @@ function mtClad(b: Building, s: Batch, B: MtBody, y0: number, y1: number, floors
     mtSlab(s, F, p, q, y0, y1, 0, e, shade(c, 0.75), MT_B | MT_E); mtSlab(s, F, p, q, y1, y1 + 0.12, -0.3, e + 0.04, shade(c, 0.6)); mtSlab(s, F, p, q, y1 - 0.16, y1 + 0.12, -0.3, e, shade(c, 0.6), MT_K);
     if (!front) continue;
     if (k < 2) for (let f = 0; f < floors; f++) { const y = y0 + 1.0 + f * fh; mtRect(s, F, 0.6, F.L - 0.6, y - 0.1, y + 1.4, e + 0.02, MT_DARK); const n = Math.max(2, Math.round(F.L / 1.9)), w = (F.L - 1.4) / n; for (let i = 0; i < n; i++) mtRect(s, F, 0.75 + w * i, 0.65 + w * (i + 1), y, y + 1.3, e + 0.04, 0xffffff, mtGl(k ? "slide" : "light", i, f + 1)); }
-    else mtEmblem(s, F, F.L * 0.5, (y0 + y1) / 2, Math.min(1.5, F.L * 0.13), e, Math.floor(mtH(b, 82) * 3), shade(c, 1.2), b.accent, MT_LIT);
+    else mtEmblem(s, F, F.L * 0.5, (y0 + y1) / 2, Math.min(1.5, F.L * 0.13), e, Math.floor(mtH(b, 82) * 3), shade(c, 1.2), b.accent, KIT_SHINE);
   }
 }
 
@@ -368,7 +365,7 @@ const mtIronfront: MtDraw = (b, _g, s, rnd) => {
   // The ground floor: glass in dark frames between iron columns, under an iron beam.
   for (const [E, front] of mtFronts(B)) {
     const L = front ? W : Math.min(E.L, 5.2), n = front ? N : 2, at: [number, number][] = [];
-    for (let i = 0; i <= n; i++) { const t = mtClamp(i * L / n, 0.2, L - 0.2); if (!front || (way ? t + 0.2 < way.t0 || t - 0.2 > way.t1 : Math.abs(t - door) > 1.15)) at.push([t - 0.2, t + 0.2]); }
+    for (let i = 0; i <= n; i++) { const t = kitClamp(i * L / n, 0.2, L - 0.2); if (!front || (way ? t + 0.2 < way.t0 || t - 0.2 > way.t1 : Math.abs(t - door) > 1.15)) at.push([t - 0.2, t + 0.2]); }
     for (const [p, q] of at) mtSlab(s, E, p, q, CURB_H, yT, -0.22, 0, shade(iron, 0.9), MT_F | (p > 0.05 ? MT_L : 0) | (q < E.L - 0.05 ? MT_R : 0));
     if (front && way) {   // its entrance, in a front of iron as wide as it needs
       // (It takes in a scrap too narrow for glass beside it.)
@@ -404,9 +401,9 @@ const mtIronfront: MtDraw = (b, _g, s, rnd) => {
     // The cornice, with a pediment, a name tablet or urn blocks over it.
     mtCornice(b, s, B, P - 0.42, "iron", iron, false); const o = mtOut(b, 0.6), m = W / 2, crown = Math.floor(h(6) * 4), y = P + 0.08, c = shade(iron, 0.95);
     if (crown === 1) mtShape(s, F, [[m - W * 0.2, y], [m, y + 0.55 + W * 0.05], [m + W * 0.2, y]], y, c, iron, o, 0.5, 0.2);
-    else if (crown === 2) mtShape(s, F, [[m - W * 0.2, y], [m - W * 0.2, y + 0.45], ...mtArc(m - W * 0.15, m + W * 0.15, y + 0.45, 0.65, 4), [m + W * 0.2, y + 0.45], [m + W * 0.2, y]], y, c, iron, o, 0.5, 0.15);
+    else if (crown === 2) mtShape(s, F, [[m - W * 0.2, y], [m - W * 0.2, y + 0.45], ...kitSag(m - W * 0.15, m + W * 0.15, y + 0.45, 0.65, 4), [m + W * 0.2, y + 0.45], [m + W * 0.2, y]], y, c, iron, o, 0.5, 0.15);
     if (crown !== 3) for (const t of [0.35, W - 0.35]) mtSlab(s, F, t - 0.28, t + 0.28, y, y + 0.7, o - 0.55, o, iron, MT_F | MT_E | MT_T | MT_K);
-    if (crown === 1 || crown === 2) mtFine(s, () => mtRect(s, F, m - W * 0.09, m + W * 0.09, y + 0.12, y + 0.42, o + 0.07, b.accent));
+    if (crown === 1 || crown === 2) kitFineIn(s, () => mtRect(s, F, m - W * 0.09, m + W * 0.09, y + 0.12, y + 0.42, o + 0.07, b.accent));
   }
   B.sides.forEach((E, i) => { if (B.st[i] && !re) mtCornice(b, s, { ...B, F: E, W: E.L, st: [false, false] }, P - 0.62, "corbel", shade(b.wall, 0.85)); });
   mtSides(b, s, B, G + 0.2, f - 1, U, undefined, re ? 5.8 : 0.4);
@@ -430,7 +427,7 @@ const mtTavern: MtDraw = (b, _g, s, rnd) => {
         const p = runs[0][1], q = runs[1][0]; mtRound(way.hole, p, q, y0, yT, (a, z, ya, yb) => mtRect(s, F, a, z, ya, yb, 0, c)); mtSlab(s, F, p, q, y0, yT, -0.24, 0, c, MT_E);
         drawEntry(s, b, { wood: bar === 2 ? shade(stone, 0.8) : shade(c, 1.35), wall: shade(c, 0.8) });
       } else { mtSlab(s, F, door - 0.75, door + 0.75, y0, yT, -0.24, 0, c, MT_F | MT_E); mtRect(s, F, door - 0.52, door + 0.52, y0, y0 + 2.25, 0.015, b.accent); }
-      if (way) { /* (drawn whole) */ } else if (bar === 3) mtDisc(s, F, door, y0 + 1.6, 0.27, 0.03, 0xd9b46a, MT_LIT); else mtRect(s, F, door - 0.36, door + 0.36, y0 + 1.15, y0 + 2.05, 0.03, 0xffffff, mtGl("steel", 3));
+      if (way) { /* (drawn whole) */ } else if (bar === 3) mtDisc(s, F, door, y0 + 1.6, 0.27, 0.03, 0xd9b46a, KIT_SHINE); else mtRect(s, F, door - 0.36, door + 0.36, y0 + 1.15, y0 + 2.05, 0.03, 0xffffff, mtGl("steel", 3));
       if (way) { /* (and its light) */ } else if (bar === 2) mtRect(s, F, door - 0.55, door + 0.55, y0 + 2.35, yT - 0.05, 0.015, stone, { ...mtGl("arch", 3), v: 1 - 50 / 128, vl: 41 / 128 }); else mtRect(s, F, door - 0.52, door + 0.52, y0 + 2.38, yT - 0.12, 0.015, 0xffffff, mtGl("strip", 3));
     } else { mtWall(s, E, hi, E.L, y0, yT, b.wall, b.mat); mtSlab(s, E, hi, hi + 0.03, y0, yT, -0.24, 0, b.wall, MT_L); mtSideDoor(b, s, E); if (E.L - hi > 5) for (const t of mtEven(Math.floor((E.L - hi - 3) / 2.6), hi + 0.3, E.L - 2.6)) mtWin(s, E, t, 0.9, y0 + 1.75, 0.95, { gl: ["steel"] }, 5, 0); }
     runs.forEach(([p, q], j) => {
@@ -438,8 +435,8 @@ const mtTavern: MtDraw = (b, _g, s, rnd) => {
       if (bar === 0) {
         // Dark timber: pilasters, a panelled foot and leaded lights over it.
         mtRect(s, E, p, q, y0, yT, -0.2, ink); if (w < 0.8) return; const n = Math.max(1, Math.round(w / 1.9)), k = w / n;
-        for (let i = 0; i <= n; i++) { const t = mtClamp(p + k * i, p + 0.12, q - 0.12); mtSlab(s, E, t - 0.12, t + 0.12, y0, yT, -0.2, 0, shade(ink, 1.25), MT_F | (i ? MT_L : 0) | (i < n ? MT_R : 0)); }
-        for (let i = 0; i < n; i++) { const a = p + k * i + 0.25, z = p + k * (i + 1) - 0.25; mtRect(s, E, a, z, y0 + 1.35, y0 + 2.6, -0.17, 0xffffff, mtGl("steel", r + i)); mtFine(s, () => mtRect(s, E, a, z, y0 + 0.25, y0 + 1.1, -0.18, shade(ink, 1.45))); }
+        for (let i = 0; i <= n; i++) { const t = kitClamp(p + k * i, p + 0.12, q - 0.12); mtSlab(s, E, t - 0.12, t + 0.12, y0, yT, -0.2, 0, shade(ink, 1.25), MT_F | (i ? MT_L : 0) | (i < n ? MT_R : 0)); }
+        for (let i = 0; i < n; i++) { const a = p + k * i + 0.25, z = p + k * (i + 1) - 0.25; mtRect(s, E, a, z, y0 + 1.35, y0 + 2.6, -0.17, 0xffffff, mtGl("steel", r + i)); kitFineIn(s, () => mtRect(s, E, a, z, y0 + 0.25, y0 + 1.1, -0.18, shade(ink, 1.45))); }
       } else if (bar === 1) {
         // Glazed tile with pale bands, and small windows in it.
         mtWall(s, E, p, q, y0, yT, tile, "tile"); mtRect(s, E, p, q, y0 + 1.12, y0 + 1.28, 0.012, 0xe8dcb8); mtRect(s, E, p, q, yT - 0.3, yT - 0.12, 0.012, 0xe8dcb8);
@@ -456,7 +453,7 @@ const mtTavern: MtDraw = (b, _g, s, rnd) => {
     });
     // The fascia over it, and its moulding.
     const fc = bar === 0 ? ink : bar === 1 ? shade(tile, 0.75) : bar === 2 ? stone : b.accent; mtRect(s, E, 0.02, front ? W - 0.02 : hi, yT + 0.02, G - 0.05, 0.03, fc);
-    mtSlab(s, E, 0.02, front ? W - 0.02 : hi, G - 0.05, G + 0.13, 0, mtOut(b, bar === 0 ? 0.42 : 0.2), bar === 3 ? 0xb9bdba : shade(fc, 1.2)); if (front) mtFine(s, () => { const k = W * (0.16 + 0.12 * t2(6)), m = t2(7) < 0.5 ? W / 2 : door < W / 2 ? W - k - 0.6 : k + 0.6; mtRect(s, F, m - k, m + k, yT + 0.17, G - 0.18, 0.045, bar === 3 ? glow : bar === 2 ? ink : 0xe2c070, bar === 3 ? MT_GLOW : MT_NONE); });
+    mtSlab(s, E, 0.02, front ? W - 0.02 : hi, G - 0.05, G + 0.13, 0, mtOut(b, bar === 0 ? 0.42 : 0.2), bar === 3 ? 0xb9bdba : shade(fc, 1.2)); if (front) kitFineIn(s, () => { const k = W * (0.16 + 0.12 * t2(6)), m = t2(7) < 0.5 ? W / 2 : door < W / 2 ? W - k - 0.6 : k + 0.6; mtRect(s, F, m - k, m + k, yT + 0.17, G - 0.18, 0.045, bar === 3 ? glow : bar === 2 ? ink : 0xe2c070, bar === 3 ? MT_GLOW : MT_NONE); });
     if (bar === 0) mtSlab(s, E, lo, hi, yT, yT + 0.02, -0.2, 0, shade(ink, 0.7), MT_B);
   }
   // The corner entrance: its door across the corner, under the wall's square corner.
@@ -497,7 +494,7 @@ const mtTavern: MtDraw = (b, _g, s, rnd) => {
   const Bt: MtBody = turret < 0 ? B : { ...B, st: [false, false] };   // (a cornice ends inside the tower)
   const wc = shade(b.wall, 0.95), m = W / 2, g0 = turret === 0 ? 2.2 : 0.02, g1 = turret === 1 ? W - 2.2 : W - 0.02, gm = (g0 + g1) / 2;
   if (gable === 0 && !re) { const r = Math.min(2.4, W * 0.24); mtShape(s, F, mtSteps(g0 + 0.3, g1 - 0.3, P, r, 3), P, wc, stone); mtEmblem(s, F, gm, P + r * 0.3, 0.62, 0, Math.floor(h(10) * 3), stone, b.accent); }
-  else if (gable === 1 && !re) { const r = Math.min(1.7, W * 0.2); mtShape(s, F, mtArc(g0 + 0.7, g1 - 0.7, P, r, 6), P, wc, stone); mtEmblem(s, F, gm, P + r * 0.25, 0.55, 0, 0, stone, b.accent); }
+  else if (gable === 1 && !re) { const r = Math.min(1.7, W * 0.2); mtShape(s, F, kitSag(g0 + 0.7, g1 - 0.7, P, r, 6), P, wc, stone); mtEmblem(s, F, gm, P + r * 0.25, 0.55, 0, 0, stone, b.accent); }
   else if (gable === 2 && !re) mtCornice(b, s, Bt, P - 0.45, "corbel", shade(b.wall, 0.8), turret < 0);
   else mtCornice(b, s, Bt, P - 0.2, re ? "cope" : "mould", re ? stone : metal, turret < 0);
   if (f === 1 && gable > 1) mtSlab(s, F, m - W * 0.24, m + W * 0.24, G + 0.25, P - 0.6, 0, 0.1, ink);
@@ -535,7 +532,7 @@ const mtHall: MtDraw = (b, _g, s, rnd) => {
     // Tall lights between piers: stone pilasters under a pediment, or brick fins that climb past the roof.
     const w = bw - (kind === 2 ? 1.0 : 0.8), y1 = top - (kind === 2 ? 0.55 : 0.35), holes = bays.map((t): MtHole => ({ t0: t - w / 2, t1: t + w / 2, y0: sill - 0.25, y1, rise: 0 }));
     mtHoled(s, F, 0, W, G, P, holes, b.wall, b.mat, rec - 0.02, shade(b.wall, 0.75)); bays.forEach((t, i) => { pane(t, w, sill - 0.25, y1, i); if (kind === 3) mtRect(s, F, t - w / 2, t + w / 2, sill + 1.75, sill + 2.35, -rec + 0.06, b.accent); });
-    for (let i = 0; i <= n; i++) { const t = mtClamp(ew + bw * i, 0.4, W - 0.4), c = Math.abs(i - n / 2) < 1, pw = kind === 2 ? 0.3 : 0.2; if (kind === 2) { mtSlab(s, F, t - pw, t + pw, G + 0.24, top - 0.2, 0, 0.18, stone, MT_F | MT_E); } else mtSlab(s, F, t - pw, t + pw, G + 0.2, P + (c ? 1.5 : 0.35), -0.29, 0.22, c ? stone : shade(b.wall, 1.08), MT_F | MT_E | MT_T | MT_K); }
+    for (let i = 0; i <= n; i++) { const t = kitClamp(ew + bw * i, 0.4, W - 0.4), c = Math.abs(i - n / 2) < 1, pw = kind === 2 ? 0.3 : 0.2; if (kind === 2) { mtSlab(s, F, t - pw, t + pw, G + 0.24, top - 0.2, 0, 0.18, stone, MT_F | MT_E); } else mtSlab(s, F, t - pw, t + pw, G + 0.2, P + (c ? 1.5 : 0.35), -0.29, 0.22, c ? stone : shade(b.wall, 1.08), MT_F | MT_E | MT_T | MT_K); }
   }
   if (mid) for (let i = 0; i < n; i++) mtWin(s, F, bays[i], Math.min(1.25, bw - 0.9), G + 0.95, 1.75, { gl: ["sashA", "sashC"], trim: stone, tw: 0.09 }, i, 1);
   mtSlab(s, F, 0.02, W - 0.02, G, G + 0.2, 0, 0.16, stone, MT_F | MT_T | MT_B);
@@ -544,17 +541,17 @@ const mtHall: MtDraw = (b, _g, s, rnd) => {
     const c = kind === 3 ? b.accent : shade(stone, 1.05), y1 = Math.min(yD, b.shop ? yS : G); mtRound(way.hole, way.t0, way.t1, CURB_H, y1, (a, z, ya, yb) => mtRect(s, F, a, z, ya, yb, 0, c));
     drawEntry(s, b, { stone: shade(stone, 0.92), wood: kind === 3 ? stone : MT_DARK, wall: shade(c, 0.75) });
   } else { mtRect(s, F, door - 1.15, door + 1.15, CURB_H, yD, 0.012, kind === 3 ? b.accent : shade(stone, 1.05)); mtRect(s, F, door - 0.8, door + 0.8, CURB_H, CURB_H + 2.95, 0.025, MT_DARK); for (const d of [-1, 1]) mtRect(s, F, door + d * 0.385 - 0.355, door + d * 0.385 + 0.355, CURB_H, CURB_H + 2.2, 0.035, kind === 3 ? shade(stone, 0.75) : b.accent); mtRect(s, F, door - 0.74, door + 0.74, CURB_H + 2.3, CURB_H + 2.85, 0.035, 0xffffff, mtGl("strip", 3)); }
-  const o = mtOut(b, 0.55); if (kind === 3) mtSlab(s, F, door - 1.4, door + 1.4, yD + 0.02, yD + 0.24, 0, o, stone); else { mtSlab(s, F, door - 1.3, door + 1.3, yD + 0.02, yD + 0.2, 0, o, stone, MT_F | MT_B | MT_E | MT_T); mtShape(s, F, kind === 0 ? mtArc(door - 1.2, door + 1.2, yD + 0.2, 0.7, 4) : [[door - 1.25, yD + 0.2], [door, yD + 0.85], [door + 1.25, yD + 0.2]], yD + 0.2, shade(stone, 0.9), stone, o - 0.06, o - 0.07, 0.12); }
+  const o = mtOut(b, 0.55); if (kind === 3) mtSlab(s, F, door - 1.4, door + 1.4, yD + 0.02, yD + 0.24, 0, o, stone); else { mtSlab(s, F, door - 1.3, door + 1.3, yD + 0.02, yD + 0.2, 0, o, stone, MT_F | MT_B | MT_E | MT_T); mtShape(s, F, kind === 0 ? kitSag(door - 1.2, door + 1.2, yD + 0.2, 0.7, 4) : [[door - 1.25, yD + 0.2], [door, yD + 0.85], [door + 1.25, yD + 0.2]], yD + 0.2, shade(stone, 0.9), stone, o - 0.06, o - 0.07, 0.12); }
   // The sides: brick, with the assembly room's windows along a street.
   B.sides.forEach((E, i) => { if (B.st[i]) { mtWall(s, E, 0, E.L, CURB_H, P, b.wall, b.mat); mtSideDoor(b, s, E); mtEven(Math.round(E.L / 4.6), 0.4, E.L - 0.4).forEach((t, j) => { mtRect(s, E, t - 0.95, t + 0.95, sill, sill + 3.5, 0.02, b.wall, mtGl(kind < 2 ? "brickArch" : "arch", j, 2)); if (t < E.L - 3.4) mtWin(s, E, t, 1.2, 1.5, 1.5, { gl: ["sashA"] }, j, 0); if (mid) mtWin(s, E, t, 1.2, G + 0.95, 1.7, { gl: ["sashA"] }, j, 1); }); mtSlab(s, E, 0.02, E.L - 0.02, G, G + 0.2, 0, 0.16, stone, MT_F | MT_T | MT_B); } else if (b.flank[i] === "gap") for (const x of [0.3, 0.55, 0.8]) mtRect(s, E, E.L * x - 0.8, E.L * x + 0.8, sill, sill + 3.2, 0.02, shade(b.wall, 0.93), mtGl("brickArch", 8, 2)); });
   // Its top and its badge.
-  mtParapet(s, B, P, wd, stone); const em = Math.floor(h(6) * 3), wc = shade(b.wall, 0.95), lit = h(7) < 0.4 ? MT_LIT : -1;
-  if (kind === 0) { const r = W * 0.17 + 0.5; if (h(8) < 0.5) mtShape(s, F, [[0.02, P], [m, P + r + 0.8], [W - 0.02, P]], P, wc, stone); else mtShape(s, F, [[m - W * 0.3, P], [m - W * 0.3, P + 0.5], ...mtArc(m - W * 0.22, m + W * 0.22, P + 0.5, r * 0.8, 6), [m + W * 0.3, P + 0.5], [m + W * 0.3, P]], P, wc, stone); mtEmblem(s, F, m, P + r * 0.42, Math.min(0.95, W * 0.075), 0, em, stone, b.accent, lit); mtCornice(b, s, B, P - 0.2, "cope", stone); }
+  mtParapet(s, B, P, wd, stone); const em = Math.floor(h(6) * 3), wc = shade(b.wall, 0.95), lit = h(7) < 0.4 ? KIT_SHINE : -1;
+  if (kind === 0) { const r = W * 0.17 + 0.5; if (h(8) < 0.5) mtShape(s, F, [[0.02, P], [m, P + r + 0.8], [W - 0.02, P]], P, wc, stone); else mtShape(s, F, [[m - W * 0.3, P], [m - W * 0.3, P + 0.5], ...kitSag(m - W * 0.22, m + W * 0.22, P + 0.5, r * 0.8, 6), [m + W * 0.3, P + 0.5], [m + W * 0.3, P]], P, wc, stone); mtEmblem(s, F, m, P + r * 0.42, Math.min(0.95, W * 0.075), 0, em, stone, b.accent, lit); mtCornice(b, s, B, P - 0.2, "cope", stone); }
   else if (kind === 1) { const r = Math.min(3.4, W * 0.22); mtShape(s, F, mtSteps(0.8, W - 0.8, P, r, W > 13 ? 4 : 3), P, wc, stone); mtEmblem(s, F, m, P + r * 0.42, Math.min(0.95, W * 0.075), 0, em, stone, b.accent, lit); mtCornice(b, s, B, P - 0.2, "cope", stone); }
   else if (kind === 2) { mtCornice(b, s, B, P - 0.42, "mould", stone); mtShape(s, F, [[m - W * 0.34, P], [m, P + W * 0.13], [m + W * 0.34, P]], P, wc, stone, 0.1, 0.5, 0.26); mtEmblem(s, F, m, P + W * 0.045, Math.min(0.6, W * 0.045), 0.1, em, stone, b.accent); }
   else { const k = bw * (n === 3 ? 0.5 : 0.5); mtSlab(s, F, m - k, m + k, P, P + 1.2, -0.28, 0.0, wc, MT_F | MT_K | MT_T); mtCornice(b, s, B, P - 0.18, "cope", stone); mtEmblem(s, F, m, P + 0.45, 0.62, 0, em, stone, b.accent, lit); }
   // A flagstaff on the roof.
-  if (h(9) < 0.6) mtFine(s, () => { const t = kind === 3 ? m : W * 0.5, y = P + (kind === 0 ? W * 0.17 + 0.8 : kind === 1 ? Math.min(3.4, W * 0.22) : kind === 2 ? W * 0.13 : 1.3) - 0.3; mtSlab(s, F, t - 0.05, t + 0.05, top, y + 3.4, -0.75, -0.65, 0xd8d4c8, MT_F | MT_E | MT_K); mtQuad(s, F, [t + 0.05, -0.7, y + 2.2], [t + 1.7, -0.7, y + 2.1], [t + 1.7, -0.7, y + 3.2], [t + 0.05, -0.7, y + 3.3], b.accent); mtQuad(s, F, [t + 1.7, -0.71, y + 2.1], [t + 0.05, -0.71, y + 2.2], [t + 0.05, -0.71, y + 3.3], [t + 1.7, -0.71, y + 3.2], b.accent); });
+  if (h(9) < 0.6) kitFineIn(s, () => { const t = kind === 3 ? m : W * 0.5, y = P + (kind === 0 ? W * 0.17 + 0.8 : kind === 1 ? Math.min(3.4, W * 0.22) : kind === 2 ? W * 0.13 : 1.3) - 0.3; mtSlab(s, F, t - 0.05, t + 0.05, top, y + 3.4, -0.75, -0.65, 0xd8d4c8, MT_F | MT_E | MT_K); mtQuad(s, F, [t + 0.05, -0.7, y + 2.2], [t + 1.7, -0.7, y + 2.1], [t + 1.7, -0.7, y + 3.2], [t + 0.05, -0.7, y + 3.3], b.accent); mtQuad(s, F, [t + 1.7, -0.71, y + 2.1], [t + 0.05, -0.71, y + 2.2], [t + 0.05, -0.71, y + 3.3], [t + 1.7, -0.71, y + 3.2], b.accent); });
   mtLater(b, s, B, rnd);
 };
 
@@ -580,22 +577,22 @@ function mtSteeple(s: Batch, F: MtFace, q: [number, number, number, number], y: 
     for (const a of [t0, t1 - k]) for (const b of [e0, e1 - k]) mtSlab(s, F, a, a + k, y, y + 1.1, b, b + k, stone, MT_F | MT_K | MT_E | MT_T);
     return;
   }
-  mtFine(s, () => { const g = 0xd8b45a; mtSlab(s, F, t - 0.06, t + 0.06, tip - 0.2, tip + 1.3, e - 0.06, e + 0.06, g, MT_F | MT_E | MT_K); mtSlab(s, F, t - 0.42, t + 0.42, tip + 0.7, tip + 0.84, e - 0.05, e + 0.07, g, MT_F | MT_T | MT_K); });
+  kitFineIn(s, () => { const g = 0xd8b45a; mtSlab(s, F, t - 0.06, t + 0.06, tip - 0.2, tip + 1.3, e - 0.06, e + 0.06, g, MT_F | MT_E | MT_K); mtSlab(s, F, t - 0.42, t + 0.42, tip + 0.7, tip + 0.84, e - 0.05, e + 0.07, g, MT_F | MT_T | MT_K); });
 }
 // A parish church: its nave's gable to the street, and by its design a tower at a corner, one in the middle, a pair, or
 // only a belfry on the gable.
 const mtChurch: MtDraw = (b, _g, s, _rnd) => {
-  const h = (k: number) => mtH(b, k), W = b.a1 - b.a0, D = b.d, door = mtClamp(b.door - b.a0, 0.7, W - 0.7), way = mtWay(b), k = way ? way.half + 0.1 : 1.3, east = h(1) < 0.3, round = east || h(2) < 0.35, stone = b.trim, wd = shade(b.wall, 0.93), F = mtFace(b.side, b.a0, b.n0, b.a1, b.n0, 0, -1);
+  const h = (k: number) => mtH(b, k), W = b.a1 - b.a0, D = b.d, door = kitClamp(b.door - b.a0, 0.7, W - 0.7), way = mtWay(b), k = way ? way.half + 0.1 : 1.3, east = h(1) < 0.3, round = east || h(2) < 0.35, stone = b.trim, wd = shade(b.wall, 0.93), F = mtFace(b.side, b.a0, b.n0, b.a1, b.n0, 0, -1);
   // The plan: which end a corner tower stands at follows the door, so that the door keeps clear of it or stands well inside it.
-  const pick = Math.floor(h(3) * 100), off = 0.2, plan0 = W > 11.5 && (east ? pick < 55 : pick < 12) ? 2 : pick < 60 ? 1 : pick < 82 || W < 9.8 ? 0 : 3, tw0 = plan0 === 2 ? mtClamp(W * 0.26, 2.9, 3.5) : mtClamp(W * 0.33, 3.2, 4.5);
+  const pick = Math.floor(h(3) * 100), off = 0.2, plan0 = W > 11.5 && (east ? pick < 55 : pick < 12) ? 2 : pick < 60 ? 1 : pick < 82 || W < 9.8 ? 0 : 3, tw0 = plan0 === 2 ? kitClamp(W * 0.26, 2.9, 3.5) : kitClamp(W * 0.33, 3.2, 4.5);
   // (An entrance of its own stands wholly in a tower or clear of it: where it would straddle a tower's edge, one tower stands at the far end instead.)
   const plan = way && ((plan0 === 0 && Math.abs(door - W / 2) + k > tw0 / 2) || (plan0 === 2 && Math.abs(door - W / 2) + k > W / 2 - off - tw0 && Math.abs(Math.abs(door - W / 2) - (W / 2 - off - tw0 / 2)) + k > tw0 / 2)) ? 1 : plan0;
-  const tw = way && plan === 1 ? Math.min(mtClamp(W * 0.33, 3.2, 4.5), Math.max(door, W - door) - k - off) : tw0;
+  const tw = way && plan === 1 ? Math.min(kitClamp(W * 0.33, 3.2, 4.5), Math.max(door, W - door) - k - off) : tw0;
   const mid = (W - tw) / 2, L: [number, number] = [off, off + tw], R: [number, number] = [W - off - tw, W - off], towers: [number, number][] = plan === 2 ? [L, R] : plan === 1 ? [door < W / 2 ? R : L] : plan === 0 ? [[mid, mid + tw]] : [];
   const inside = plan === 0 && door - k > mid && door + k < mid + tw, ns = inside ? 1.1 : 0.06, he = CURB_H + 5.4 + 1.3 * h(4), rise = W * (east ? 0.42 : 0.52 + 0.14 * h(5)), ridge = he + rise, i0 = b.flank[0] === "party" ? 0 : 0.5, i1 = b.flank[1] === "party" ? 0 : 0.5, v0 = i0, v1 = W - i1, m = W / 2, slate = b.roof;
   // The nave: its walls, gables and roof.
   mtCore(b, s, b.a0 + v0 + 0.02, b.a1 - i1 - 0.02, b.n0 + ns + 0.02, b.n0 + D, he, -1, wd);
-  const gy = (t: number) => ridge - Math.abs(t - m) * rise / (W / 2), yv = [gy(v0), gy(v1)], tile = mtTile(FACADE.VICT_PLAIN, b.mat === "stone" ? 2 : 0), gl: MtGlass = round ? "arch" : "lancets";
+  const gy = (t: number) => ridge - Math.abs(t - m) * rise / (W / 2), yv = [gy(v0), gy(v1)], tile = sbVar(FACADE.VICT_PLAIN, b.mat === "stone" ? 2 : 0), gl: MtGlass = round ? "arch" : "lancets";
   const hole = way?.hole; mtRound(inside ? null : hole, v0, v1, CURB_H, he, (p, q, y0, y1) => mtWall(s, F, p, q, y0, y1, b.wall, b.mat, -ns));
   for (const [p, q] of [[v0, m], [m, v1]]) { mtQuad(s, F, [p, -ns, he], [q, -ns, he], [q, -ns, gy(q)], [p, -ns, gy(p)], b.wall, tile, (q - p) / 3, rise / 3); mtQuad(s, F, [q, -D, he], [p, -D, he], [p, -D, gy(p) + 0.12], [q, -D, gy(q) + 0.12], wd); }
   // (Its eaves reach the party line, or hang a little over a side wall set in from it.)
@@ -611,11 +608,11 @@ const mtChurch: MtDraw = (b, _g, s, _rnd) => {
   // The side walls: windows between buttresses, on a side that can be seen.
   [0, 1].forEach((i) => {
     if (b.flank[i] === "party") return;
-    const t = i ? W - 0.5 : 0.5, E = mtFaceBetween(F.P(t, -ns), F.P(t, -D), F.P(t + (i ? 5 : -5), -ns)), n = mtClamp(Math.round((E.L - 1) / 4.6), 3, 4), p = E.L / n; mtWall(s, E, 0, E.L, CURB_H, he, b.wall, b.mat);
+    const t = i ? W - 0.5 : 0.5, E = mtFaceBetween(F.P(t, -ns), F.P(t, -D), F.P(t + (i ? 5 : -5), -ns)), n = kitClamp(Math.round((E.L - 1) / 4.6), 3, 4), p = E.L / n; mtWall(s, E, 0, E.L, CURB_H, he, b.wall, b.mat);
     for (let j = 0; j < n; j++) { if (j || !towers.some(([q]) => (i ? q > W / 2 : q < W / 2 - tw / 2))) mtRect(s, E, p * (j + 0.5) - (round ? 0.75 : 0.95), p * (j + 0.5) + (round ? 0.75 : 0.95), CURB_H + 1.7, he - 0.7, 0.02, round ? stone : b.wall, mtGl(gl, j)); if (j) { const x = p * j; mtSlab(s, E, x - 0.24, x + 0.24, CURB_H, he - 1.5, 0, 0.42, wd, MT_F | MT_E); mtCapped(s, E, x - 0.24, x + 0.24, 0, 0.42, he - 1.5, he - 0.7, stone, wd); } }
   });
   // The front: a great window over the door, or a round one.
-  const free: [number, number] = plan === 1 ? (towers[0] === L ? [L[1], v1] : [v0, R[0]]) : plan === 2 ? [L[1], R[0]] : [v0, v1], fc = plan === 1 ? mtClamp(m, free[0] + 1.7, free[1] - 1.7) : m, rose = h(6) < 0.45, room = Math.min(fc - free[0], free[1] - fc);
+  const free: [number, number] = plan === 1 ? (towers[0] === L ? [L[1], v1] : [v0, R[0]]) : plan === 2 ? [L[1], R[0]] : [v0, v1], fc = plan === 1 ? kitClamp(m, free[0] + 1.7, free[1] - 1.7) : m, rose = h(6) < 0.45, room = Math.min(fc - free[0], free[1] - fc);
   if (plan !== 0) {
     if (rose) mtRose(s, F, fc, he + rise * 0.16, Math.min(1.75, room - 0.35, rise * 0.27), -ns, stone);
     else { const w = Math.min(3, room * 1.5), y0 = CURB_H + 4.3, y1 = Math.min(ridge - 1.7, y0 + 5.4, gy(fc - w / 2) - 0.4, gy(fc + w / 2) - 0.4); mtRect(s, F, fc - w / 2, fc + w / 2, y0, y1, -ns + 0.015, round ? stone : b.wall, mtGl(gl, 1, 1)); }
@@ -627,7 +624,7 @@ const mtChurch: MtDraw = (b, _g, s, _rnd) => {
     const w = t1 - t0, mine = way && door > t0 && door < t1, e1 = way ? -0.02 : 0.02, e0 = e1 - w, H = plan === 2 ? Math.max(ridge + 0.4, gy(L[1]) + 3.15) : Math.min(19, ridge + 1.6 + 1.8 * h(9)), belf = H - 3.4, c = (t0 + t1) / 2;
     mtCore(b, s, b.a0 + t0 + 0.02, b.a0 + t1 - 0.02, b.n0 + (way ? 0.04 : 0), b.n0 + w - (way ? 0 : 0.04), H, -1, wd);
     const faces: [MtFace, number][] = [[mtOn(F, t0, e1, t1, e1), 0], [mtOn(F, t0, e1, t0, e0, -9, 0), 1], [mtOn(F, t1, e1, t1, e0, 9, 0), 1], [mtOn(F, t0, e0, t1, e0, 0, -9), 2]];
-    for (const [f, k] of faces) { if (mine && !k && hole) mtRound({ ...hole, t0: hole.t0 - t0, t1: hole.t1 - t0 }, 0, w, CURB_H, H, (p, q, ya, yb) => mtWall(s, f, p, q, ya, yb, b.wall, b.mat)); else mtWall(s, f, 0, w, k === 2 ? he : CURB_H, H, b.wall, b.mat); if ((k === 2 ? gy(mtClamp(m, t0, t1)) : gy(f === faces[1][0] ? t0 : f === faces[2][0] ? t1 : -99)) + 0.12 > belf + 0.5) continue;   /* (the nave's roof stands in front of this one's opening) */ const g = Math.min(1.7, w * 0.42); mtArched(s, f, w / 2, g, belf + 0.5, belf + 1.7, g * (round ? 0.5 : 0.8), 0.02, 0x2c2b2a, !round); if (k < 2) mtFine(s, () => { for (let i = 0; i < 2; i++) mtRect(s, f, w / 2 - g / 2, w / 2 + g / 2, belf + 0.75 + i * 0.5, belf + 0.91 + i * 0.5, 0.035, shade(stone, 0.7)); }); }
+    for (const [f, k] of faces) { if (mine && !k && hole) mtRound({ ...hole, t0: hole.t0 - t0, t1: hole.t1 - t0 }, 0, w, CURB_H, H, (p, q, ya, yb) => mtWall(s, f, p, q, ya, yb, b.wall, b.mat)); else mtWall(s, f, 0, w, k === 2 ? he : CURB_H, H, b.wall, b.mat); if ((k === 2 ? gy(kitClamp(m, t0, t1)) : gy(f === faces[1][0] ? t0 : f === faces[2][0] ? t1 : -99)) + 0.12 > belf + 0.5) continue;   /* (the nave's roof stands in front of this one's opening) */ const g = Math.min(1.7, w * 0.42); mtArched(s, f, w / 2, g, belf + 0.5, belf + 1.7, g * (round ? 0.5 : 0.8), 0.02, 0x2c2b2a, !round); if (k < 2) kitFineIn(s, () => { for (let i = 0; i < 2; i++) mtRect(s, f, w / 2 - g / 2, w / 2 + g / 2, belf + 0.75 + i * 0.5, belf + 0.91 + i * 0.5, 0.035, shade(stone, 0.7)); }); }
     for (const [y, m] of [[belf, MT_T], [H - 0.3, MT_B]]) mtSlab(s, F, t0 - 0.14, t1 + 0.14, y, y + 0.3, e0 - 0.14, e1 + 0.14, stone, MT_F | MT_E | MT_K | m);
     // Buttresses at its front corners, above a man's reach where the door or the pavement is near.
     if (cap !== 2) for (const t of [t0 + 0.28, t1 - 0.28]) { const k = Math.min(0.42, mtOut(b, 0.42)), y0 = Math.abs(t - door) > (way ? way.half + 0.33 : 1.5) && b.n0 > k + 0.05 ? CURB_H : Math.max(3.45, way ? way.y + 0.05 : 0); mtSlab(s, F, t - 0.28, t + 0.28, y0, belf - 1.6, e1, k, wd, MT_F | MT_E | (y0 > 1 ? MT_B : 0)); mtCapped(s, F, t - 0.28, t + 0.28, e1, k, belf - 1.6, belf - 0.7, stone, wd); }
@@ -643,7 +640,7 @@ const mtChurch: MtDraw = (b, _g, s, _rnd) => {
   }
   if (way) {   // its entrance, in a portal of stone standing out from the wall, a gablet over it
     const c = shade(stone, 0.95), back = -(inside ? 0.02 : ns), y = way.y + 0.12, g = Math.min(0.75, CURB_H + 4.25 - y), T = way.t0, Z = way.t1; mtRound(hole, T, Z, CURB_H, y, (p, q, ya, yb) => mtRect(s, F, p, q, ya, yb, 0, c)); mtSlab(s, F, T, Z, CURB_H, y, back - 0.02, 0, c, MT_E);
-    mtShape(s, F, round ? mtArc(T, Z, y, g, 4) : [[T, y], [door, y + g], [Z, y]], y, c, shade(stone, 0.8), 0.02, 0.1, 0.12); mtRect(s, F, door - 0.42, door + 0.42, y + 0.04, y + 0.2, 0.045, 0xffd890, MT_GLOW);
+    mtShape(s, F, round ? kitSag(T, Z, y, g, 4) : [[T, y], [door, y + g], [Z, y]], y, c, shade(stone, 0.8), 0.02, 0.1, 0.12); mtRect(s, F, door - 0.42, door + 0.42, y + 0.04, y + 0.2, 0.045, 0xffd890, MT_GLOW);
     drawEntry(s, b, { stone: shade(stone, 0.85), wood: shade(b.accent, 0.6), wall: shade(stone, 0.7) }); return;
   }
   // The door, in an arch of stone, up a step.
@@ -657,13 +654,13 @@ const mtIcehouse: MtDraw = (b, _g, s, rnd) => {
   const B = mtBody(b, s, top, P, rec, !pitched), { F, door } = B, wd = shade(b.wall, 0.8), stone = b.trim, m = W / 2, edge = mtPick(h(3), [stone, wd, shade(b.wall, 1.18)]);
   const way = mtWay(b), dh = way ? way.half + 0.4 : 1.35;
   // The wagon door goes where the people's door leaves most room.
-  const l = door - dh - 0.55, r = W - 0.55 - door - dh, left = l > r, free = Math.max(l, r), ww = Math.min(3.3, free), c = left ? mtClamp(m, 0.55 + ww / 2, door - dh - ww / 2) : mtClamp(m, door + dh + ww / 2, W - 0.55 - ww / 2), big = ww > 1.7 && way?.E.look !== SHUTTER, flat = kind === 3, rise = flat ? 0 : h(4) < 0.5 ? ww / 2 : ww * 0.22, y1 = Math.min(G - 0.55, CURB_H + 2.7 + ww * 0.42);
+  const l = door - dh - 0.55, r = W - 0.55 - door - dh, left = l > r, free = Math.max(l, r), ww = Math.min(3.3, free), c = left ? kitClamp(m, 0.55 + ww / 2, door - dh - ww / 2) : kitClamp(m, door + dh + ww / 2, W - 0.55 - ww / 2), big = ww > 1.7 && way?.E.look !== SHUTTER, flat = kind === 3, rise = flat ? 0 : h(4) < 0.5 ? ww / 2 : ww * 0.22, y1 = Math.min(G - 0.55, CURB_H + 2.7 + ww * 0.42);
   mtHoled(s, F, 0, W, CURB_H, P, [...(big ? [{ t0: c - ww / 2, t1: c + ww / 2, y0: CURB_H, y1, rise }] : []), ...(way?.hole ? [way.hole] : [])], b.wall, b.mat, rec - 0.02, shade(b.wall, 0.7));
   if (big) {
     const a = c - ww / 2, z = c + ww / 2, e = -rec + 0.04, leaf = mtPick(h(5), [b.accent, 0x3a4a3a, 0x6a4a30, shade(b.accent, 0.75)]);
     if (mtHas(b, "bricked")) { mtWall(s, F, a, z, CURB_H, y1, shade(b.wall, 0.82), b.mat, e + 0.25); if (ww > 2) mtRect(s, F, c - 0.6, c + 0.6, CURB_H + 1.4, CURB_H + 2.5, e + 0.27, 0xffffff, mtGl("steel", 1)); }
     else if (flat) { mtBoards(s, F, a, z, CURB_H, y1, e, leaf); mtRect(s, F, a + 0.2, z - 0.2, CURB_H + 2.0, CURB_H + 2.7, e + 0.02, 0xffffff, mtGl("steel", 1)); }
-    else { for (const d of [0, 1]) mtBoards(s, F, a + d * (ww / 2 + 0.03), c - 0.03 + d * (ww / 2 + 0.03), CURB_H, y1, e, leaf); mtRect(s, F, c - 0.03, c + 0.03, CURB_H, y1, e, MT_DARK); mtFine(s, () => { for (const y of [0.55, 2.2]) mtRect(s, F, a, z, CURB_H + y, CURB_H + y + 0.13, e + 0.015, MT_DARK); }); }
+    else { for (const d of [0, 1]) mtBoards(s, F, a + d * (ww / 2 + 0.03), c - 0.03 + d * (ww / 2 + 0.03), CURB_H, y1, e, leaf); mtRect(s, F, c - 0.03, c + 0.03, CURB_H, y1, e, MT_DARK); kitFineIn(s, () => { for (const y of [0.55, 2.2]) mtRect(s, F, a, z, CURB_H + y, CURB_H + y + 0.13, e + 0.015, MT_DARK); }); }
     if (rise) mtRing(s, F, c, ww, y1 - rise, rise, 0.34, 0.02, edge); else mtRect(s, F, a - 0.2, z + 0.2, y1, y1 + 0.36, 0.02, edge);
   }
   // The people's door, plain, under a brick arch.
@@ -671,7 +668,7 @@ const mtIcehouse: MtDraw = (b, _g, s, rnd) => {
   else { mtRect(s, F, door - 0.62, door + 0.62, CURB_H, CURB_H + 2.5, 0.014, shade(b.wall, 0.6)); mtRect(s, F, door - 0.48, door + 0.48, CURB_H, CURB_H + 2.15, 0.028, shade(b.accent, 0.85)); mtRect(s, F, door - 0.7, door + 0.7, CURB_H + 2.5, CURB_H + 2.8, 0.02, edge); }
   // Piers up the front, joined by corbelled brick at the top, make shallow panels of the wall between them.
   const steel = kind === 3, hoist = kind === 1 || kind === 2 ? (big ? c : m) : -99, N = Math.max(2, Math.round(W / 3.8)), bw = W / N, near = (t: number, k: number) => Math.abs(t - door) < k + (way ? way.half + 0.05 : 0.85) || (big && Math.abs(t - c) < k + ww / 2 + 0.4), out = 0.16;
-  if (kind !== 2) for (const [E, front] of mtFronts(B)) { const n = front ? N : Math.max(2, Math.round(E.L / 3.8)); for (let i = 0; i <= n; i++) { const t = mtClamp(E.L * i / n, 0.32, E.L - 0.32), low = front && (near(t, 0.3) || b.n0 < out + 0.02), gate = front && big && Math.abs(t - c) < ww / 2 + 0.65; if (front && Math.abs(t - hoist) < 1.35) continue; mtSlab(s, E, t - 0.3, t + 0.3, low ? Math.max(3.45, way ? way.y + 0.32 : 0, gate ? y1 + 0.4 : 0) : CURB_H, P - 0.6, 0, out, shade(b.wall, 1.07), MT_F | MT_E | (low ? MT_B : 0)); } }
+  if (kind !== 2) for (const [E, front] of mtFronts(B)) { const n = front ? N : Math.max(2, Math.round(E.L / 3.8)); for (let i = 0; i <= n; i++) { const t = kitClamp(E.L * i / n, 0.32, E.L - 0.32), low = front && (near(t, 0.3) || b.n0 < out + 0.02), gate = front && big && Math.abs(t - c) < ww / 2 + 0.65; if (front && Math.abs(t - hoist) < 1.35) continue; mtSlab(s, E, t - 0.3, t + 0.3, low ? Math.max(3.45, way ? way.y + 0.32 : 0, gate ? y1 + 0.4 : 0) : CURB_H, P - 0.6, 0, out, shade(b.wall, 1.07), MT_F | MT_E | (low ? MT_B : 0)); } }
   // Its windows: few and small, but a machine shop's are broad and of steel.
   const bays = mtEven(N, 0, W), hy = kind === 2 ? top - 0.5 : G + 0.35;
   for (let q = 0; q < f; q++) bays.forEach((t, i) => {
@@ -682,19 +679,19 @@ const mtIcehouse: MtDraw = (b, _g, s, rnd) => {
   if (hoist > 0) {
     const n = Math.max(1, f - 1), cb = shade(b.accent, 0.9); for (let q = 0; q < n; q++) { const y = hy + q * U; if (y + 2 > P + (pitched ? W * 0.3 : 0)) break; mtRect(s, F, hoist - 0.95, hoist + 0.95, y - 0.12, y + 2.3, 0.02, edge); mtBoards(s, F, hoist - 0.75, hoist + 0.75, y, y + 2.1, 0.035, cb); mtSlab(s, F, hoist - 0.97, hoist + 0.97, y - 0.3, y - 0.12, 0, mtOut(b, 0.3), stone); }
     const y = hy + (n - 1) * U + 2.65, o = mtOut(b, 1.2); mtSlab(s, F, hoist - 0.13, hoist + 0.13, y, y + 0.32, 0, o, 0x3a3634); if (!pitched && y > P) mtSlab(s, F, hoist - 0.13, hoist + 0.13, P - 0.02, y + 0.32, -0.26, -0.01, 0x3a3634, MT_F | MT_T | MT_E | MT_K);   // (over one storey a post on the parapet holds it)
-    mtFine(s, () => { mtSlab(s, F, hoist - 0.03, hoist + 0.03, y - 1.3, y, o - 0.22, o - 0.16, 0x8a7a58, MT_F | MT_E); mtSlab(s, F, hoist - 0.13, hoist + 0.13, y - 1.55, y - 1.3, o - 0.3, o - 0.08, MT_DARK, MT_F | MT_E); });
+    kitFineIn(s, () => { mtSlab(s, F, hoist - 0.03, hoist + 0.03, y - 1.3, y, o - 0.22, o - 0.16, 0x8a7a58, MT_F | MT_E); mtSlab(s, F, hoist - 0.13, hoist + 0.13, y - 1.55, y - 1.3, o - 0.3, o - 0.08, MT_DARK, MT_F | MT_E); });
   }
   B.sides.forEach((E, i) => { if (B.st[i]) mtWall(s, E, 0, E.L, CURB_H, P, b.wall, b.mat); if (b.flank[i] !== "party") mtEven(Math.max(2, Math.round(E.L / 3.8)), 0, E.L).forEach((t, j) => { for (let q = 0; q < f; q++) if (steel) mtWin(s, E, t, 2.4, q ? G + 0.7 + (q - 1) * U : 1.6, 1.9, { gl: ["steel", "steelB"] }, j, q); else if ((j + q) % 2 === 0) mtRect(s, E, t - 0.62, t + 0.62, q ? G + 0.65 + (q - 1) * U : 1.6, q ? G + 2.5 + (q - 1) * U : 3.45, 0.025, b.wall, mtGl("brickArch", j, q)); }); });
   // Its top: a stepped gable, a corbel table, a stable's pitched roof, or a machine shop's lantern of glass.
   const wc = shade(b.wall, 0.95), name = (y: number, k: number) => { mtSlab(s, F, m - k, m + k, y, y + 0.62, 0, 0.2, mtPick(h(6), [0xe4d8b8, shade(b.wall, 0.55), b.accent]), MT_F | MT_T | MT_B | MT_E); };
   if (pitched) {
-    const r = W * 0.36, over = 0.12; for (const [p, q] of [[0, m], [m, W]]) { const y = (t: number) => P + r * (1 - Math.abs(t - m) / m); mtQuad(s, F, [p, 0, P], [q, 0, P], [q, 0, y(q)], [p, 0, y(p)], b.wall, mtTile(FACADE.VICT_PLAIN, b.mat === "stone" ? 2 : 0), (q - p) / 3, r / 3); mtQuad(s, F, [q, -D, P], [p, -D, P], [p, -D, y(p) + 0.14], [q, -D, y(q) + 0.14], wd); for (const [n0, n1, y0] of [[-D, over, P], [0, over, P - 0.14]]) if (p) mtQuad(s, F, [W, n1, y0], [W, n0, y0], [W, n0, y0 + 0.14], [W, n1, y0 + 0.14], stone); else mtQuad(s, F, [0, n0, y0], [0, n1, y0], [0, n1, y0 + 0.14], [0, n0, y0 + 0.14], stone); mtQuad(s, F, [p, over, y(p) + 0.14], [q, over, y(q) + 0.14], [q, -D, y(q) + 0.14], [p, -D, y(p) + 0.14], shade(b.roof, p ? 1 : 0.92)); mtQuad(s, F, [p, over, y(p) - 0.14], [q, over, y(q) - 0.14], [q, over, y(q) + 0.14], [p, over, y(p) + 0.14], stone); }
+    const r = W * 0.36, over = 0.12; for (const [p, q] of [[0, m], [m, W]]) { const y = (t: number) => P + r * (1 - Math.abs(t - m) / m); mtQuad(s, F, [p, 0, P], [q, 0, P], [q, 0, y(q)], [p, 0, y(p)], b.wall, sbVar(FACADE.VICT_PLAIN, b.mat === "stone" ? 2 : 0), (q - p) / 3, r / 3); mtQuad(s, F, [q, -D, P], [p, -D, P], [p, -D, y(p) + 0.14], [q, -D, y(q) + 0.14], wd); for (const [n0, n1, y0] of [[-D, over, P], [0, over, P - 0.14]]) if (p) mtQuad(s, F, [W, n1, y0], [W, n0, y0], [W, n0, y0 + 0.14], [W, n1, y0 + 0.14], stone); else mtQuad(s, F, [0, n0, y0], [0, n1, y0], [0, n1, y0 + 0.14], [0, n0, y0 + 0.14], stone); mtQuad(s, F, [p, over, y(p) + 0.14], [q, over, y(q) + 0.14], [q, -D, y(q) + 0.14], [p, -D, y(p) + 0.14], shade(b.roof, p ? 1 : 0.92)); mtQuad(s, F, [p, over, y(p) - 0.14], [q, over, y(q) - 0.14], [q, over, y(q) + 0.14], [p, over, y(p) + 0.14], stone); }
     const e = -D * 0.5; mtSlab(s, F, m - 0.8, m + 0.8, P + r - 0.4, P + r + 1.0, e - 1.8, e, shade(stone, 0.85), MT_F | MT_K | MT_E); mtQuad(s, F, [m - 1, e + 0.2, P + r + 1], [m + 1, e + 0.2, P + r + 1], [m, e - 0.9, P + r + 1.9], [m, e - 0.9, P + r + 1.9], b.roof); mtQuad(s, F, [m + 1, e - 2, P + r + 1], [m - 1, e - 2, P + r + 1], [m, e - 0.9, P + r + 1.9], [m, e - 0.9, P + r + 1.9], b.roof); for (const d of [-1, 1]) mtTri(s, F, [m + d, e + 0.2, P + r + 1], [m + d, e - 2, P + r + 1], [m, e - 0.9, P + r + 1.9], [m, e - 0.9, P + r], shade(b.roof, 0.9));   // (a ventilator on the ridge)
     if (mtHas(b, "solar")) for (const x of [-3.4, -5.6]) if (-x + 2.2 < -e) mtQuad(s, F, [W * 0.1, x - 1.9, P + r * 0.2 + 0.24], [W * 0.1, x, P + r * 0.2 + 0.24], [W * 0.4, x, P + r * 0.8 + 0.24], [W * 0.4, x - 1.9, P + r * 0.8 + 0.24], 0x1f2c45);
     return;
   }
   mtParapet(s, B, P, wd, edge); mtCornice(b, s, B, P - 0.6, "corbel", kind === 1 ? edge : shade(b.wall, 0.85));
-  if (kind === 0) { const r = Math.min(3, W * 0.2); mtShape(s, F, h(7) < 0.6 ? mtSteps(W * 0.16, W * 0.84, P + 0.05, r, 3) : mtArc(W * 0.2, W * 0.8, P + 0.05, r * 0.8, 6), P + 0.05, wc, edge); mtEmblem(s, F, m, P + r * 0.36, Math.min(0.8, W * 0.07), 0, Math.floor(h(8) * 3), stone, b.accent); if (f > 1) name(top - 0.85, W * 0.26); }
+  if (kind === 0) { const r = Math.min(3, W * 0.2); mtShape(s, F, h(7) < 0.6 ? mtSteps(W * 0.16, W * 0.84, P + 0.05, r, 3) : kitSag(W * 0.2, W * 0.8, P + 0.05, r * 0.8, 6), P + 0.05, wc, edge); mtEmblem(s, F, m, P + r * 0.36, Math.min(0.8, W * 0.07), 0, Math.floor(h(8) * 3), stone, b.accent); if (f > 1) name(top - 0.85, W * 0.26); }
   else if (steel && !mtHas(b, "solar")) {
     const q = W * 0.24, e1 = -2, e0 = -D + 1.5; mtSlab(s, F, m - q, m + q, top, top + 2.2, e0, e1, 0x6a7074, MT_F | MT_K | MT_E); mtSlab(s, F, m - q - 0.3, m + q + 0.3, top + 2.2, top + 2.4, e0 - 0.3, e1 + 0.3, shade(b.roof, 0.9)); mtPanes(s, F, m - q + 0.2, m + q - 0.2, top + 0.9, top + 2.05, e1 + 0.02, 1.9, "steel", 7, 3);
     if (f === 1) name(G - 0.15, W * 0.28); return;
@@ -732,9 +729,9 @@ const mtClinic: MtDraw = (b, _g, s, rnd) => {
   // An upright slab of wall by the entrance, carrying a lit badge, or a plant room standing on the roof.
   const em = Math.floor(h(4) * 3);
   if (kind === 0 || kind === 2) {
-    const c = pc, k = 1.15, yt = top + th + (f > 1 ? 1.5 : 2.2), sc = kind === 0 ? shade(b.wall, 0.8) : b.accent; if (slab) { mtSlab(s, F, c - k, c + k, 3.45, yt, -0.9, o + 0.02, sc, MT_F | MT_B | MT_E | MT_T | MT_K); mtEmblem(s, F, c, yt - 1.05, 0.72, o + 0.02, em, 0xf0eadc, kind === 0 ? b.accent : shade(b.wall, 0.8), MT_LIT); }
+    const c = pc, k = 1.15, yt = top + th + (f > 1 ? 1.5 : 2.2), sc = kind === 0 ? shade(b.wall, 0.8) : b.accent; if (slab) { mtSlab(s, F, c - k, c + k, 3.45, yt, -0.9, o + 0.02, sc, MT_F | MT_B | MT_E | MT_T | MT_K); mtEmblem(s, F, c, yt - 1.05, 0.72, o + 0.02, em, 0xf0eadc, kind === 0 ? b.accent : shade(b.wall, 0.8), KIT_SHINE); }
   } else mtSlab(s, F, left ? W * 0.5 : W * 0.15, left ? W * 0.85 : W * 0.5, top + th + 0.02, top + th + 1.7, -D * 0.75, -Math.min(3.2, D * 0.3), kind === 1 ? shade(b.wall, 0.9) : shade(pale, 0.85), MT_F | MT_K | MT_E | MT_T);
-  if (kind === 1 || kind === 3) mtFine(s, () => { const t = left ? Math.min(W - 1.6, door + 3.6) : Math.max(1.6, door - 3.6); mtRect(s, F, t - 1.3, t + 1.3, top + th * 0.25, top + th * 0.8, o + 0.015, kind === 1 ? b.accent : 0xf4ecd8, MT_GLOW); });
+  if (kind === 1 || kind === 3) kitFineIn(s, () => { const t = left ? Math.min(W - 1.6, door + 3.6) : Math.max(1.6, door - 3.6); mtRect(s, F, t - 1.3, t + 1.3, top + th * 0.25, top + th * 0.8, o + 0.015, kind === 1 ? b.accent : 0xf4ecd8, MT_GLOW); });
   if (mtHas(b, "solar")) mtLater(b, s, { ...B, top: top + th + 0.02 }, rnd);
 };
 

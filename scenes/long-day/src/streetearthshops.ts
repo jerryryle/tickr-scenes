@@ -22,10 +22,12 @@ import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 import { ercBeams, ercBells, ercBrick, ercCurve, ercDome, ercGable, ercMass, ercPortal, ercSteps, ercWindow } from "./streetearth.ts";
 import { oacPlant } from "./streetoasis.ts";
 import { SB_ARCHED, SB_G, SB_LOW, SB_SASH, SB_STEEL, sbArch, sbBay, sbBody, sbBrackets, sbCornice, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRoofTop, sbRound, sbSeam, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { KIT_LAMP, kitFine, kitGrey } from "./kit/kit.ts";
+import { shopOutSome, shopPanes, shopWay } from "./kit/shop.ts";
 
-const ERS_LAMP = -2, ERS_GAS = -5, ERS_GLOW = 0xffd9a0, ERS_BRICK = 0xb0583c, ERS_RUST = 0x9c5230, ERS_TIMBER = 0x7a4c2e, ERS_WHITE = 0xfbf5e6, ERS_IRON = 0x3c4844;
+const ERS_LAMP = -2, ERS_GLOW = 0xffd9a0, ERS_BRICK = 0xb0583c, ERS_RUST = 0x9c5230, ERS_TIMBER = 0x7a4c2e, ERS_WHITE = 0xfbf5e6, ERS_IRON = 0x3c4844;
 // (Every pane is cut from the old shop windows' glass, over the goods: three lights with a transom. That kind of tile is lit only in warm lamplight after dark.)
-const ersPanes = (n: number): SbCrop => [sbVar(FACADE.VICT_SHOPWIN, 3), 6, 26, 6 + Math.round(116 * n / 3), 70], ERS_PANE = ersPanes(2);
+const ERS_PANE = shopPanes(2);
 type ErsLine = [number, number][];   // [along a face, height] from left to right
 interface ErsKit {
   b: Building; s: Batch; rnd: Rand; M: (k: number) => number; Mi: (k: number, n: number) => number;
@@ -36,21 +38,17 @@ interface ErsKit {
   c: number; hi: number; wood: number; paint: number; lid: number;   // the colours of its walls, its pale trim, its timber, its painted frames and its roof
   holes: ErsLine;          // the openings of its front's base, along the front
 }
-const ersLum = (c: number) => (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
 function ersStart(b: Building, s: Batch, rnd: Rand): ErsKit {
-  const { M, Mi } = sbModel(b), R = sbLot(b), F = sbFace(b, s, R, 0), E = entryOf(b), deep = E && E.kind === ENTRY.recess ? E.n - b.n0 : 0, t = b.door - b.a0, pale = ersLum(b.trim) > 165, brown = (b.trim >> 16) > (b.trim & 255) + 30;
+  const { M, Mi } = sbModel(b), R = sbLot(b), F = sbFace(b, s, R, 0), E = entryOf(b), deep = E && E.kind === ENTRY.recess ? E.n - b.n0 : 0, t = b.door - b.a0, pale = kitGrey(b.trim) > 165, brown = (b.trim >> 16) > (b.trim & 255) + 30;
   return { b, s, rnd, M, Mi, R, F, L: F.L, fr: sbFronts(b), E, cell: Math.floor(rnd() * 40), t, hw: E ? E.keep[1] - b.door + 0.06 : 0.85, D: deep >= 1.4 ? deep : 0, right: t < F.L / 2, c: b.wall,
     hi: pale ? b.trim : ERS_WHITE, wood: pale || !brown ? ERS_TIMBER : b.trim, paint: pale || brown ? b.accent : b.trim, lid: b.roof, holes: [] };
 }
 
 // ---- pieces --------------------------------------------------------------------------------------------
-const ersFine = (F: SbFace, f: () => void) => { const m = F.s.mark(); f(); F.s.fineFrom(m); };
 // What fn draws in plain colour is a warm lamp after dark. (The kits' triangles do not carry the batch's own tag, so the vertices are tagged once they are written.)
 function ersLit(s: Batch, fn: () => void) { const m = s.mark(); fn(); const A = s.view().aux; if (A) for (let i = m; i < s.mark(); i++) if (A[i * 3 + 2] === -1) A[i * 3 + 2] = ERS_LAMP; }
 // A lantern on a wall at `o`, its middle at y. Its amber glass stays afar.
-const ersLamp = (F: SbFace, t: number, y: number, o: number) => { if (t > 0.2 && t < F.L - 0.2) { ersFine(F, () => sbQ(F, t - 0.18, t + 0.18, o + 0.012, y - 0.28, y + 0.32, 0x4a3426)); sbQ(F, t - 0.13, t + 0.13, o + 0.026, y - 0.21, y + 0.21, 0xffd890, ERS_GAS); } };
-// How far a piece at height y may stand out of a face, at most `want`.
-const ersOut = (F: SbFace, y: number, want: number) => Math.min(want, y >= SB_LOW ? F.high - 0.02 : Math.max(0.03, F.low - 0.04));
+const ersLamp = (F: SbFace, t: number, y: number, o: number) => { if (t > 0.2 && t < F.L - 0.2) { kitFine(F, () => sbQ(F, t - 0.18, t + 0.18, o + 0.012, y - 0.28, y + 0.32, 0x4a3426)); sbQ(F, t - 0.13, t + 0.13, o + 0.026, y - 0.21, y + 0.21, 0xffd890, KIT_LAMP); } };
 // A box on a face, from o0 out to o1. Its front, ends and top stay afar when it is `far`.
 function ersBox(F: SbFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number, far = false, under = false) {
   if (t1 - t0 < 0.02 || o1 - o0 < 0.01) return; const m = F.s.mark(), rest = () => { for (const [t, k] of [[t0, -1], [t1, 1]] as const) sbWall(F, t, o0, t, o1, k, 0, y0, y1, shade(c, 0.92)); sbFlat(F, t0, t1, o0, o1, y1, shade(c, 1.06)); };
@@ -58,7 +56,7 @@ function ersBox(F: SbFace, t0: number, t1: number, y0: number, y1: number, o0: n
 }
 // A sloping buttress against a wall, `out` proud at its foot y0 and level with the wall at y1.
 function ersButtress(F: SbFace, t: number, w: number, y0: number, y1: number, out: number, c: number) {
-  out = ersOut(F, y0, out); if (out < 0.12) return; const a = Math.max(0.015, t - w / 2), z = Math.min(F.L - 0.015, t + w / 2);
+  out = shopOutSome(F, y0, out); if (out < 0.12) return; const a = Math.max(0.015, t - w / 2), z = Math.min(F.L - 0.015, t + w / 2);
   sbSlope(F, [a, out, y0], [z, out, y0], [z, 0, y1], [a, 0, y1], [0, 1, 0.3], shade(c, 1.03)); for (const [q, k] of [[a, -1], [z, 1]] as const) sbTri(F, [q, 0, y0], [q, out, y0], [q, 0, y1], [k, 0, 0], shade(c, 0.9));
 }
 // Buttresses on the solid stretches between the openings of a front's base.
@@ -70,17 +68,17 @@ const ersBeams = (K: ErsKit, F: SbFace, t0: number, t1: number, y: number, out: 
 // A ladder leaning on a wall from y0 to y1.
 function ersLadder(K: ErsKit, F: SbFace, t: number, y0: number, y1: number, c: number, from = 0.75) {
   const o = Math.min(from, F.low - 0.05); if (o < 0.15 || Math.abs(F.a - K.R.a0 + t - K.t) < K.hw + 0.45) return; const at = (k: number): [number, number] => [0.05 + (o - 0.05) * (1 - k), y0 + (y1 - y0) * k], [p, q] = [at(0), at(1)];
-  ersFine(F, () => { for (const e of [-0.24, 0.24]) sbSlope(F, [t + e - 0.045, p[0], p[1]], [t + e + 0.045, p[0], p[1]], [t + e + 0.045, q[0], q[1]], [t + e - 0.045, q[0], q[1]], [0, 1, 0.3], c); const n = Math.round((y1 - y0) / 0.5); for (let i = 1; i < n; i++) { const [u, y] = at(i / n); sbQ(F, t - 0.24, t + 0.24, u + 0.01, y - 0.035, y + 0.035, c); } });
+  kitFine(F, () => { for (const e of [-0.24, 0.24]) sbSlope(F, [t + e - 0.045, p[0], p[1]], [t + e + 0.045, p[0], p[1]], [t + e + 0.045, q[0], q[1]], [t + e - 0.045, q[0], q[1]], [0, 1, 0.3], c); const n = Math.round((y1 - y0) / 0.5); for (let i = 1; i < n; i++) { const [u, y] = at(i / n); sbQ(F, t - 0.24, t + 0.24, u + 0.01, y - 0.035, y + 0.035, c); } });
 }
 // A painted zigzag band along a wall, and a painted sun.
-function ersZigzag(F: SbFace, t0: number, t1: number, y: number, h: number, o: number, c: number) { const n = sbRound((t1 - t0) / (h * 1.5), 2, 16), w = (t1 - t0) / n; ersFine(F, () => { for (let i = 0; i < n; i++) sbTri(F, [t0 + w * i, o, y], [t0 + w * (i + 1), o, y], [t0 + w * (i + 0.5), o, y + h], [0, 1, 0], c); }); }
+function ersZigzag(F: SbFace, t0: number, t1: number, y: number, h: number, o: number, c: number) { const n = sbRound((t1 - t0) / (h * 1.5), 2, 16), w = (t1 - t0) / n; kitFine(F, () => { for (let i = 0; i < n; i++) sbTri(F, [t0 + w * i, o, y], [t0 + w * (i + 1), o, y], [t0 + w * (i + 0.5), o, y + h], [0, 1, 0], c); }); }
 function ersSun(F: SbFace, t: number, y: number, r: number, o: number, c: number) {
   const P = (a: number, k: number): SbP3 => [t + Math.cos(a) * k, o, y + Math.sin(a) * k];
-  ersFine(F, () => { for (let i = 0; i < 6; i++) { const a = Math.PI * 2 * i / 6; sbTri(F, P(a, r * 0.55), P(a + Math.PI / 3, r * 0.55), [t, o, y], [0, 1, 0], c); } for (let i = 0; i < 4; i++) { const a = Math.PI / 2 * i + Math.PI / 2; sbTri(F, P(a - 0.3, r * 0.64), P(a + 0.3, r * 0.64), P(a, r * 1.25), [0, 1, 0], c); } });
+  kitFine(F, () => { for (let i = 0; i < 6; i++) { const a = Math.PI * 2 * i / 6; sbTri(F, P(a, r * 0.55), P(a + Math.PI / 3, r * 0.55), [t, o, y], [0, 1, 0], c); } for (let i = 0; i < 4; i++) { const a = Math.PI / 2 * i + Math.PI / 2; sbTri(F, P(a - 0.3, r * 0.64), P(a + 0.3, r * 0.64), P(a, r * 1.25), [0, 1, 0], c); } });
 }
 // A rail along a roof's edge or a gallery: a top bar, a foot bar and balusters.
 function ersRail(F: SbFace, t0: number, t1: number, o: number, y: number, h: number, c: number, every = 0.42) {
-  sbQ(F, t0, t1, o, y + h - 0.12, y + h, c); ersFine(F, () => { sbWall(F, t0, o - 0.05, t1, o - 0.05, 0, -1, y + h - 0.12, y + h, c); sbQ(F, t0, t1, o, y + 0.08, y + 0.16, c); const n = sbRound((t1 - t0) / every, 2, 22), w = (t1 - t0) / n; for (let i = 0; i <= n; i++) sbQ(F, Math.min(t1 - 0.06, Math.max(t0, t0 + w * i - 0.03)), Math.min(t1, Math.max(t0, t0 + w * i - 0.03) + 0.06), o - 0.004, y, y + h - 0.12, c); });
+  sbQ(F, t0, t1, o, y + h - 0.12, y + h, c); kitFine(F, () => { sbWall(F, t0, o - 0.05, t1, o - 0.05, 0, -1, y + h - 0.12, y + h, c); sbQ(F, t0, t1, o, y + 0.08, y + 0.16, c); const n = sbRound((t1 - t0) / every, 2, 22), w = (t1 - t0) / n; for (let i = 0; i <= n; i++) sbQ(F, Math.min(t1 - 0.06, Math.max(t0, t0 + w * i - 0.03)), Math.min(t1, Math.max(t0, t0 + w * i - 0.03) + 0.06), o - 0.004, y, y + h - 0.12, c); });
 }
 // A round tower or drum of `r` m about (t, o) on a face, from y0 to y1, its top drawn in by `k`, in `n` flat sides.
 function ersDrum(K: ErsKit, t: number, o: number, r: number, y0: number, y1: number, c: number, k = 1, n = 10, lid = K.lid) {
@@ -118,16 +116,16 @@ function ersFilled(K: ErsKit, F: SbFace, fill: ErsFill, t0: number, t1: number, 
   const { b, cell, hi } = K, m = (t0 + t1) / 2;
   if (fill === "shop") sbPic(F, t0, t1, o, y0, y1, [sbOldShop(b.shop + (i >> 1))[0], 6, 26, 122, 106], 0xffffff, cell + i);
   else if (fill === "old") sbPic(F, t0, t1, o, y0, y1, sbOldShop(b.shop + i), b.year < 1913 ? lerpColor(hi, b.accent, 0.12) : lerpColor(K.paint, hi, 0.2), cell + i);
-  else if (fill === "glass") { const w = t1 - t0, n = Math.ceil(w / 4.4), p = w / n; for (let j = 0; j < n; j++) sbPic(F, t0 + p * j, t0 + p * (j + 1), o, y0, y1, ersPanes(Math.min(3, Math.ceil(p / 1.5))), 0xffffff, cell + i); }
+  else if (fill === "glass") { const w = t1 - t0, n = Math.ceil(w / 4.4), p = w / n; for (let j = 0; j < n; j++) sbPic(F, t0 + p * j, t0 + p * (j + 1), o, y0, y1, shopPanes(Math.min(3, Math.ceil(p / 1.5))), 0xffffff, cell + i); }
   else if (fill === "steel") sbPic(F, t0, t1, o, y0, y1, SB_STEEL, 0xffffff, cell + i);
   else {
     const roll = fill === "roll", c = roll ? lerpColor(b.accent, hi, i % 2 ? 0.5 : 0.12) : i % 2 ? shade(K.paint, 0.9) : K.paint, d = shade(c, 0.72); sbQ(F, t0, t1, o, y0, y1, c);
-    ersFine(F, () => { if (roll) for (let y = y0 + 0.45; y < y1 - 0.2; y += 0.5) sbQ(F, t0, t1, o + 0.013, y, y + 0.08, d); else { for (const t of [m, (t0 + m) / 2, (m + t1) / 2]) sbQ(F, t - 0.035, t + 0.035, o + 0.013, y0, y1, d); for (const y of [y0 + 0.4, y1 - 0.6]) sbQ(F, t0 + 0.05, t1 - 0.05, o + 0.026, y, y + 0.14, shade(ERS_TIMBER, 0.7)); } });
+    kitFine(F, () => { if (roll) for (let y = y0 + 0.45; y < y1 - 0.2; y += 0.5) sbQ(F, t0, t1, o + 0.013, y, y + 0.08, d); else { for (const t of [m, (t0 + m) / 2, (m + t1) / 2]) sbQ(F, t - 0.035, t + 0.035, o + 0.013, y0, y1, d); for (const y of [y0 + 0.4, y1 - 0.6]) sbQ(F, t0 + 0.05, t1 - 0.05, o + 0.026, y, y + 0.14, shade(ERS_TIMBER, 0.7)); } });
   }
 }
 // The spandrels of an arch from t0 to t1 whose crown is at yh. Afar it is two cut corners.
 function ersArched(F: SbFace, t0: number, t1: number, yh: number, rise: number, c: number, o: number, n = 6) {
-  const w = t1 - t0; for (const [t, d] of [[t0, 1], [t1, -1]]) sbTri(F, [t, o - 0.03, yh - rise * 0.62], [t, o - 0.03, yh], [t + d * w * 0.27, o - 0.03, yh], [0, 1, 0], c); ersFine(F, () => sbArch(F, t0, t1, yh - rise, rise, yh, o, c, n));
+  const w = t1 - t0; for (const [t, d] of [[t0, 1], [t1, -1]]) sbTri(F, [t, o - 0.03, yh - rise * 0.62], [t, o - 0.03, yh], [t + d * w * 0.27, o - 0.03, yh], [0, 1, 0], c); kitFine(F, () => sbArch(F, t0, t1, yh - rise, rise, yh, o, c, n));
 }
 // A storey from the ground to y1 on a face: a thick wall with its openings laid out from each end to the door's bay. It wants a body `rec` + 0.06 back.
 function ersBase(K: ErsKit, F: SbFace, o: ErsBase) {
@@ -136,8 +134,8 @@ function ersBase(K: ErsKit, F: SbFace, o: ErsBase) {
   if (!here) segs.push([0, L]);
   else {
     d0 = Math.max(0, u - K.hw - 0.4); d1 = Math.min(L, u + K.hw + 0.4); if (d0 < 1.3) d0 = 0; if (L - d1 < 1.3) d1 = L; if (d0 > 0) segs.push([0, d0]); if (d1 < L) segs.push([d1, L]);
-    if (K.D) { skin(F, d0, d1, SB_G, yh, o.c); ersFine(F, () => lookDoor(s, { side: b.side, a: b.door, n: E!.n, half: E!.half, h: E!.h, look: E!.look, frame: K.paint === b.accent ? K.hi : K.paint, panel: b.accent } as KerbDoor, E!.sill, DOOR_BACK)); }
-    else { const C = entryCut(b); if (C) { const p = C.a0 + 0.01 - F.a, z = C.a1 - 0.01 - F.a; skin(F, d0, p, SB_G, yh, o.c); skin(F, z, d1, SB_G, yh, o.c); skin(F, p, z, C.y1 - 0.01, yh, o.c); } else skin(F, d0, d1, SB_G, yh, o.c); ersFine(F, () => { if (E) drawEntry(s, b, { wood: K.paint === b.accent ? K.hi : K.paint, wall: shade(o.c, 0.8), stone: lerpColor(o.c, 0xd8c0a0, 0.6) }); else sbEntry(b, F, u, "plain", yh); }); }
+    if (K.D) { skin(F, d0, d1, SB_G, yh, o.c); kitFine(F, () => lookDoor(s, { side: b.side, a: b.door, n: E!.n, half: E!.half, h: E!.h, look: E!.look, frame: K.paint === b.accent ? K.hi : K.paint, panel: b.accent } as KerbDoor, E!.sill, DOOR_BACK)); }
+    else { const C = entryCut(b); if (C) { const p = C.a0 + 0.01 - F.a, z = C.a1 - 0.01 - F.a; skin(F, d0, p, SB_G, yh, o.c); skin(F, z, d1, SB_G, yh, o.c); skin(F, p, z, C.y1 - 0.01, yh, o.c); } else skin(F, d0, d1, SB_G, yh, o.c); kitFine(F, () => { if (E) drawEntry(s, b, { wood: K.paint === b.accent ? K.hi : K.paint, wall: shade(o.c, 0.8), stone: lerpColor(o.c, 0xd8c0a0, 0.6) }); else sbEntry(b, F, u, "plain", yh); }); }
     for (const [k, room] of [[1, d1 - u], [-1, u - d0]]) if (room - K.hw > 0.36) ersLamp(F, u + k * (K.hw + 0.2), SB_G + 2.05, 0);
   }
   segs.forEach(([s0, s1], si) => {
@@ -155,8 +153,8 @@ function ersBase(K: ErsKit, F: SbFace, o: ErsBase) {
     const y0 = f === "roll" || f === "gate" ? SB_G : ys; solid(t0); at = t1; if (y0 > SB_G) { skin(F, t0, t1, SB_G, y0, o.c); sbFlat(F, t0, t1, e, 0, y0, shade(o.c, 1.05)); }
     ersFilled(K, F, f, t0, t1, y0, yh, e, i); sbWall(F, t0, e, t0, 0, 1, 0, y0, yh, frame); sbWall(F, t1, e, t1, 0, -1, 0, y0, yh, frame);
     if (o.arch) ersArched(F, t0, t1, yh, Math.min((t1 - t0) / 2, o.head * 0.4), o.c, 0, 6);
-    ersFine(F, () => { sbFlat(F, t0, t1, e, 0, yh, shade(frame, 0.7), -1); if (o.lintel !== undefined && !o.arch) { sbQ(F, t0 - 0.22, t1 + 0.22 > L ? L - 0.015 : t1 + 0.22, 0.05, yh, yh + 0.26, o.lintel); sbFlat(F, Math.max(0.015, t0 - 0.22), Math.min(L - 0.015, t1 + 0.22), 0, 0.05, yh + 0.26, shade(o.lintel, 1.15)); } });
-    if (b.done.includes("awning") && (f === "shop" || f === "old") && !o.arch && !(o.covered && !F.which)) { const y = Math.max(SB_LOW, yh), w = ersOut(F, y, 1.1); for (const [h, k] of [[0.75, 1], [0.72, -1]]) sbSlope(F, [t0 + 0.05, w, y], [t1 - 0.05, w, y], [t1 - 0.05, 0.06, y + h], [t0 + 0.05, 0.06, y + h], [0, k, k], k > 0 ? (i % 2 ? shade(b.accent, 1.15) : b.accent) : shade(b.accent, 0.55)); }
+    kitFine(F, () => { sbFlat(F, t0, t1, e, 0, yh, shade(frame, 0.7), -1); if (o.lintel !== undefined && !o.arch) { sbQ(F, t0 - 0.22, t1 + 0.22 > L ? L - 0.015 : t1 + 0.22, 0.05, yh, yh + 0.26, o.lintel); sbFlat(F, Math.max(0.015, t0 - 0.22), Math.min(L - 0.015, t1 + 0.22), 0, 0.05, yh + 0.26, shade(o.lintel, 1.15)); } });
+    if (b.done.includes("awning") && (f === "shop" || f === "old") && !o.arch && !(o.covered && !F.which)) { const y = Math.max(SB_LOW, yh), w = shopOutSome(F, y, 1.1); for (const [h, k] of [[0.75, 1], [0.72, -1]]) sbSlope(F, [t0 + 0.05, w, y], [t1 - 0.05, w, y], [t1 - 0.05, 0.06, y + h], [t0 + 0.05, 0.06, y + h], [0, k, k], k > 0 ? (i % 2 ? shade(b.accent, 1.15) : b.accent) : shade(b.accent, 0.55)); }
   }
   if (at < L - 0.001) solid(L);
 }
@@ -187,12 +185,12 @@ function ersRow(K: ErsKit, blocks: ErsBlock[], o: ErsBase): SbFace[] {
     const under = b.mat === "stucco" && !q.skin && ((B.set >= 1.4 && B.set < 3) || (!B.set && n === 1 && b.n0 >= 1.45 && (b.type === "tradingpost" || b.type === "wagonstore"))), dim: ErsSkin = (G, t0, t1, ya, yb, col) => { if (t1 - t0 > 0.01 && yb - ya > 0.01) sbQ(G, t0, t1, 0, ya, yb, shade(col, 0.84)); };
     for (const k of fronts) ersBase(K, face(k), { ...q, y1, ...(under && !k ? { skin: dim } : {}) });
 
-    ersFine(F, () => { for (const k of [1, 2]) if (!fronts.includes(k) && !clad.includes(k) && (ends[k - 1] || bared.includes(k))) sbWall(F, k === 1 ? 0 : F.L, -rec, k === 1 ? 0 : F.L, 0, k === 1 ? -1 : 1, 0, SB_G, y1, shade(c, 0.95)); });
+    kitFine(F, () => { for (const k of [1, 2]) if (!fronts.includes(k) && !clad.includes(k) && (ends[k - 1] || bared.includes(k))) sbWall(F, k === 1 ? 0 : F.L, -rec, k === 1 ? 0 : F.L, 0, k === 1 ? -1 : 1, 0, SB_G, y1, shade(c, 0.95)); });
     const into = reach(i), hair = behind(i);
     if (B.line || B.crisp || B.skin) ersCrisp(K, P, y1, B.top, c, [0, 3, ...bared], B.skin ?? q.skin ?? ersPlain(K), B.line);
     else {
       ercMass(b, s, hair ? { ...P, a0: P.a0 - into[0], a1: P.a1 + into[1], n0: P.n0 + hair, n1: P.n1 - hair } : P, y1, B.top, c, K.lid, { faces: [0, 3, ...bared], r: B.r ?? 0.26, ph: 0.5, square: [!ends[0], !ends[1]], butt: [!bared.includes(1), !bared.includes(2)] });
-      ersFine(F, () => { for (const [k, t] of [[0, 0], [1, F.L]]) if (!ends[k] || b.flank[k] !== "party") for (const o of [0, P.n0 - P.n1 + 0.42]) sbFlat(F, t ? t - 0.42 : 0.02, t ? t - 0.02 : 0.42, o - 0.4, o - (o ? 0 : 0.02), y1 + 0.002, shade(c, 1.04)); });
+      kitFine(F, () => { for (const [k, t] of [[0, 0], [1, F.L]]) if (!ends[k] || b.flank[k] !== "party") for (const o of [0, P.n0 - P.n1 + 0.42]) sbFlat(F, t ? t - 0.42 : 0.02, t ? t - 0.02 : 0.42, o - 0.4, o - (o ? 0 : 0.02), y1 + 0.002, shade(c, 1.04)); });
     }
     ersGapside(K, P, SB_G, B.top, c, ends); if (F.L > 5) DC.roofs.push({ r: frontRect(b.side, P.a0, P.a1, P.n0, P.n1), top: B.top - 0.5 }); return F;
   });
@@ -209,7 +207,7 @@ function ersGapside(K: ErsKit, P: SbRect, y0: number, y1: number, c: number, on:
 function ersCrisp(K: ErsKit, P: SbRect, y0: number, y1: number, c: number, faces: number[], skin: ErsSkin = ersPlain(K), line?: ErsLine) {
   const { b, s } = K, F = sbFace(b, s, P, 0), D = P.n1 - P.n0; for (const q of faces) { const G = sbFace(b, s, P, q); if (q === 3) sbQ(G, 0, G.L, 0, y0, y1, shade(c, 0.95)); else skin(G, 0, G.L, y0, y1, c); }
   if (!line) sbFlat(F, 0, F.L, -D, 0, y1, shade(c, 1.07)); const e0 = line ? (faces.includes(1) ? 0.004 : 0) : 0.32, e1 = line ? (faces.includes(2) ? 0.004 : 0) : 0.32; sbFlat(F, e0, F.L - e1, (line ? 0.004 : 0.32) - D, line ? 0 : -0.32, y1 + (line ? -0.04 : 0.014), K.lid);
-  if (line) { ercGable(F, line, y1, 0, c, 0.36); ersFine(F, () => { for (const [[t, y], k] of [[line[0], -1], [line[line.length - 1], 1]] as const) if (y > y1 + 0.02) sbWall(F, t, -0.36, t, 0, k, 0, y1, y, shade(c, 0.94)); }); }
+  if (line) { ercGable(F, line, y1, 0, c, 0.36); kitFine(F, () => { for (const [[t, y], k] of [[line[0], -1], [line[line.length - 1], 1]] as const) if (y > y1 + 0.02) sbWall(F, t, -0.36, t, 0, k, 0, y1, y, shade(c, 0.94)); }); }
 }
 // A skin with a row of deep openings in it on the front: each [from, to, foot, head], its glass `rec` back in a frame of `frame`. `lintel` is a slim bar over each.
 function ersPunched(K: ErsKit, skin: ErsSkin, holes: [number, number, number, number][], rec: number, frame: number, o: { fill?: ErsFill; lintel?: number; on?: number[] } = {}): ErsSkin {
@@ -217,7 +215,7 @@ function ersPunched(K: ErsKit, skin: ErsSkin, holes: [number, number, number, nu
     if (!(o.on ?? [0]).includes(F.which)) { skin(F, t0, t1, y0, y1, c); return; } let at = t0;
     holes.forEach(([a, z, p, head], i) => {
       if (z > t1 - 0.1 || a < at) return; const q = head > y1 - 0.02 ? y1 - 0.3 : head; skin(F, at, a, y0, y1, c); at = z; skin(F, a, z, y0, p, c); skin(F, a, z, q, y1, c); ersFilled(K, F, o.fill ?? "glass", a, z, p, q, -rec, i + 9); if (q - p > 2.8 && z - a > 0.8) sbQ(F, a, z, -rec + 0.02, (p + q) / 2 - 0.3, (p + q) / 2 + 0.3, frame);
-      sbWall(F, a, -rec, a, 0, 1, 0, p, q, frame); sbWall(F, z, -rec, z, 0, -1, 0, p, q, frame); ersFine(F, () => { sbFlat(F, a, z, -rec, 0, p, shade(frame, 1.15)); sbFlat(F, a, z, -rec, 0, q, shade(frame, 0.7), -1); if (o.lintel !== undefined) ersBox(F, Math.max(0.02, a - 0.3), Math.min(F.L - 0.02, z + 0.3), q, q + 0.16, 0, 0.05, o.lintel); });
+      sbWall(F, a, -rec, a, 0, 1, 0, p, q, frame); sbWall(F, z, -rec, z, 0, -1, 0, p, q, frame); kitFine(F, () => { sbFlat(F, a, z, -rec, 0, p, shade(frame, 1.15)); sbFlat(F, a, z, -rec, 0, q, shade(frame, 0.7), -1); if (o.lintel !== undefined) ersBox(F, Math.max(0.02, a - 0.3), Math.min(F.L - 0.02, z + 0.3), q, q + 0.16, 0, 0.05, o.lintel); });
     });
     skin(F, at, t1, y0, y1, c);
   };
@@ -244,23 +242,23 @@ function ersPorch(K: ErsKit, t0: number, t1: number, back: number, out: number, 
   if (kind === "timber") ercPortal(F, t0, t1, back, out, y0, y, sbRound(W / 2.9, 1, 7), wood, shade(K.c, 1.04), lane ? skip : undefined);
   else if (kind === "white" || kind === "iron") {   // posts under a roof that falls to the street
     const c = kind === "white" ? hi : ERS_IRON, r = kind === "white" ? 0.1 : 0.06, u = y - 0.4, n = sbRound(W / 2.7, 1, 7), yb = y + Math.min(0.55, (out - back) * 0.28), top = kind === "white" ? shade(K.lid, 0.95) : lerpColor(K.lid, 0x8fa39a, 0.35);
-    sbQ(F, t0, t1, out, u, y, c); sbSlope(F, [t0, out, y], [t1, out, y], [t1, back, yb], [t0, back, yb], [0, 0.4, 1], top); for (const [t, k] of [[t0, -1], [t1, 1]] as const) sbSlope(F, [t, out, u], [t, out, y], [t, back, yb], [t, back, u], [k, 0, 0], shade(c, 0.95)); ersFine(F, () => sbFlat(F, t0, t1, back, out, u, shade(c, 0.75), -1));
+    sbQ(F, t0, t1, out, u, y, c); sbSlope(F, [t0, out, y], [t1, out, y], [t1, back, yb], [t0, back, yb], [0, 0.4, 1], top); for (const [t, k] of [[t0, -1], [t1, 1]] as const) sbSlope(F, [t, out, u], [t, out, y], [t, back, yb], [t, back, u], [k, 0, 0], shade(c, 0.95)); kitFine(F, () => sbFlat(F, t0, t1, back, out, u, shade(c, 0.75), -1));
     for (let i = 0; i <= n; i++) {
       const t = t0 + r + 0.05 + (W - 2 * r - 0.1) * i / n; if (lane && t > skip[0] - r && t < skip[1] + r) continue; const o = out - 0.04; sbQ(F, t - r, t + r, o, y0, u, c);
-      ersFine(F, () => { for (const k of [-1, 1]) sbWall(F, t + k * r, o - 2 * r, t + k * r, o, k, 0, y0, u, shade(c, 0.88)); if (kind === "white") { sbQ(F, t - r - 0.05, t + r + 0.05, o + 0.02, u - 0.16, u, c); sbQ(F, t - r - 0.05, t + r + 0.05, o + 0.02, y0, y0 + 0.22, c); } else for (const k of [-1, 1]) if (t + k * 0.5 > t0 && t + k * 0.5 < t1 && (!lane || t + k * 0.6 < skip[0] || t + k * 0.6 > skip[1])) sbTri(F, [t + k * r, o - 0.01, u], [t + k * 0.55, o - 0.01, u], [t + k * r, o - 0.01, u - 0.5], [0, 1, 0], c); });
+      kitFine(F, () => { for (const k of [-1, 1]) sbWall(F, t + k * r, o - 2 * r, t + k * r, o, k, 0, y0, u, shade(c, 0.88)); if (kind === "white") { sbQ(F, t - r - 0.05, t + r + 0.05, o + 0.02, u - 0.16, u, c); sbQ(F, t - r - 0.05, t + r + 0.05, o + 0.02, y0, y0 + 0.22, c); } else for (const k of [-1, 1]) if (t + k * 0.5 > t0 && t + k * 0.5 < t1 && (!lane || t + k * 0.6 < skip[0] || t + k * 0.6 > skip[1])) sbTri(F, [t + k * r, o - 0.01, u], [t + k * 0.55, o - 0.01, u], [t + k * r, o - 0.01, u - 0.5], [0, 1, 0], c); });
     }
   } else {   // thick piers of earth
     const c = shade(K.c, 1.03), pw = 0.5 + M(120) * 0.3, head = y - 0.55, holes = ersGaps(t0, t1, 2.6 + M(121), pw, lane ? skip : null), ends = [t0, t1]; let at = t0;
     sbQ(F, t0, t1, out, head, y, c); sbFlat(F, t0, t1, back, out, y, shade(c, 1.05)); for (const k of [0, 1]) sbWall(F, ends[k], back, ends[k], out, k ? 1 : -1, 0, head, y, shade(c, 0.93));
-    ersFine(F, () => { sbFlat(F, t0, t1, back, out, head, shade(c, 0.68), -1); });
+    kitFine(F, () => { sbFlat(F, t0, t1, back, out, head, shade(c, 0.68), -1); });
     for (const [a, z] of [...holes, [t1, t1]]) {
-      if (a - at > 0.12) { sbQ(F, at, a, out, y0, head, c); if (low && a - at > 0.42) ersLamp({ ...F, n: F.n - out }, (at + a) / 2, y0 + 2.3, 0); for (const [q, k] of [[a, 1], [at, -1]] as const) sbWall(F, q, out - 0.45, q, out, k, 0, y0, head, shade(c, 0.86)); ersFine(F, () => sbWall(F, at, out - 0.45, a, out - 0.45, 0, -1, y0, head, shade(c, 0.8))); }
+      if (a - at > 0.12) { sbQ(F, at, a, out, y0, head, c); if (low && a - at > 0.42) ersLamp({ ...F, n: F.n - out }, (at + a) / 2, y0 + 2.3, 0); for (const [q, k] of [[a, 1], [at, -1]] as const) sbWall(F, q, out - 0.45, q, out, k, 0, y0, head, shade(c, 0.86)); kitFine(F, () => sbWall(F, at, out - 0.45, a, out - 0.45, 0, -1, y0, head, shade(c, 0.8))); }
       if (kind === "arches" && z > a) { const E = K.E, over = lane && a < skip[1] && z > skip[0] ? Math.max(0.12, head - (E ? E.top : 2.5) - (out > 0 ? 0.57 : 0.2)) : 9; ersArched(F, a, z, head, Math.min((z - a) / 2, 1.1, over), c, out, 6); } at = z;
     }
   }
   // (A lantern hangs in the middle of each bay but the door's.)
-  if (low && kind !== "piers" && kind !== "arches") { const n = sbRound(W / 2.9, 1, 7), o = out - 0.12, u = y - 0.4; for (let i = 0; i < n; i++) { const t = t0 + W * (i + 0.5) / n; if (lane && t > skip[0] - 0.25 && t < skip[1] + 0.25) continue; sbQ(F, t - 0.13, t + 0.13, o, u - 0.52, u - 0.16, 0xffd890, ERS_GAS); ersFine(F, () => { sbQ(F, t - 0.17, t + 0.17, o + 0.012, u - 0.16, u - 0.06, 0x4a3426); sbQ(F, t - 0.02, t + 0.02, o, u - 0.06, u + 0.1, 0x4a3426); }); } }
-  if (low) ersFine(F, () => { sbFlat(F, t0 + 0.02, t1 - 0.02, back, out - 0.02, SB_G + 0.013, lerpColor(K.c, 0xb07850, 0.4)); ersLit(K.s, () => { const n = sbRound(W / 4, 1, 4); for (let i = 0; i < n; i++) { const t = t0 + W * (i + 0.5) / n; sbFlat(F, t - 0.5, t + 0.5, (back + out) / 2 - 0.35, (back + out) / 2 + 0.35, y - (kind === "timber" ? 0.17 : kind === "white" || kind === "iron" ? 0.42 : 0.57), ERS_GLOW, -1); } }); });
+  if (low && kind !== "piers" && kind !== "arches") { const n = sbRound(W / 2.9, 1, 7), o = out - 0.12, u = y - 0.4; for (let i = 0; i < n; i++) { const t = t0 + W * (i + 0.5) / n; if (lane && t > skip[0] - 0.25 && t < skip[1] + 0.25) continue; sbQ(F, t - 0.13, t + 0.13, o, u - 0.52, u - 0.16, 0xffd890, KIT_LAMP); kitFine(F, () => { sbQ(F, t - 0.17, t + 0.17, o + 0.012, u - 0.16, u - 0.06, 0x4a3426); sbQ(F, t - 0.02, t + 0.02, o, u - 0.06, u + 0.1, 0x4a3426); }); } }
+  if (low) kitFine(F, () => { sbFlat(F, t0 + 0.02, t1 - 0.02, back, out - 0.02, SB_G + 0.013, lerpColor(K.c, 0xb07850, 0.4)); ersLit(K.s, () => { const n = sbRound(W / 4, 1, 4); for (let i = 0; i < n; i++) { const t = t0 + W * (i + 0.5) / n; sbFlat(F, t - 0.5, t + 0.5, (back + out) / 2 - 0.35, (back + out) / 2 + 0.35, y - (kind === "timber" ? 0.17 : kind === "white" || kind === "iron" ? 0.42 : 0.57), ERS_GLOW, -1); } }); });
 }
 // The openings between thick piers from t0 to t1, one of them round the lane to the door.
 function ersGaps(t0: number, t1: number, pitch: number, pw: number, skip: readonly [number, number] | null): ErsLine {
@@ -277,12 +275,12 @@ function ersCover(K: ErsKit, blocks: ErsBlock[], kind: ErsCover, y: number, span
   if (b.n0 >= 1.45) ersPorch(K, t0, t1, 0, b.n0 - 0.12, y, kind); else if (brow) ersBrow(K, F, t0, t1, Math.max(y, SB_LOW + 0.06), K.wood);
 }
 function ersBrow(K: ErsKit, F: SbFace, t0: number, t1: number, y: number, c: number, want = 1.2) {
-  y = Math.max(y, SB_LOW + 0.2); const out = ersOut(F, y, want); ersBox(F, t0, t1, y, y + 0.14, 0, out, c, true, true); ersGlowLine(F, t0, t1, y); if (out > 0.3) ersBeams(K, F, t0 + 0.1, t1 - 0.1, y - 0.1, out - 0.06, c, 1.1);
+  y = Math.max(y, SB_LOW + 0.2); const out = shopOutSome(F, y, want); ersBox(F, t0, t1, y, y + 0.14, 0, out, c, true, true); ersGlowLine(F, t0, t1, y); if (out > 0.3) ersBeams(K, F, t0 + 0.1, t1 - 0.1, y - 0.1, out - 0.06, c, 1.1);
 }
 // Pots, a bench and a few plants between a front and the pavement, clear of the way to the door and of the stretch `off`.
 function ersYard(K: ErsKit, off: [number, number] | null = null) {
   const { b, s, L, M, Mi, F } = K; if (b.n0 < 0.75) return;
-  ersFine(F, () => { const n = Math.min(3, Math.max(1, Math.round(L / 5.5))); for (let i = 0; i < n; i++) {
+  kitFine(F, () => { const n = Math.min(3, Math.max(1, Math.round(L / 5.5))); for (let i = 0; i < n; i++) {
     const t = 0.7 + (L - 1.4) * (i + 0.2 + 0.6 * M(60 + i)) / n, o = Math.min(b.n0 - 0.45, 0.5), k = Mi(80 + i, 4); if ((t > K.t - K.hw - 0.9 && t < K.t + K.hw + 0.9) || (off && t > off[0] - 0.5 && t < off[1] + 0.5)) continue;
     if (k < 2) { ersDrum(K, t, o, 0.27, SB_G, SB_G + 0.55, k ? K.paint : shade(ERS_BRICK, 1.15), 0.8, 6, 0x6a4a34); oacPlant(b, s, K.R.a0 + t, K.R.n0 - o, SB_G + 0.5, 0.6, k ? 0 : 3, b.model + i); } else if (k === 2) ersBox(F, t - 0.8, t + 0.8, SB_G, SB_G + 0.45, 0.06, 0.5, K.paint); else oacPlant(b, s, K.R.a0 + t, K.R.n0 - o, SB_G, 0.7, 0, b.model + i);
   } });
@@ -313,7 +311,7 @@ function ersShuttered(K: ErsKit, F: SbFace, t0: number, t1: number, y: number, h
   const n = Math.max(1, Math.round((t1 - t0) / every)), p = (t1 - t0) / n, w = Math.min(0.95, p - 1), sh = Math.min(0.42, (p - w) / 2 - 0.08), kind = K.Mi(110, 3), c = K.paint;
   for (let i = 0; i < n; i++) {
     const t = t0 + p * (i + 0.5); sbPic(F, t - w / 2, t + w / 2, 0.03, y, y + h, SB_SASH, 0xffffff, K.cell + i + v * 5); if (sh > 0.2) for (const d of [-1, 1]) { const a = t + d * (w / 2 + 0.05 + sh / 2); sbQ(F, a - sh / 2, a + sh / 2, 0.035, y, y + h, c); }
-    ersFine(F, () => { sbQ(F, t - w / 2 - 0.05, t + w / 2 + 0.05, 0.015, y - 0.08, y + h, K.hi); if (kind === 0) sbTri(F, [t - w / 2 - 0.2, 0.05, y + h], [t + w / 2 + 0.2, 0.05, y + h], [t, 0.05, y + h + 0.42], [0, 1, 0], K.hi); else ersBox(F, t - w / 2 - 0.15, t + w / 2 + 0.15, y + h, y + h + 0.2, 0, 0.08, K.hi); });
+    kitFine(F, () => { sbQ(F, t - w / 2 - 0.05, t + w / 2 + 0.05, 0.015, y - 0.08, y + h, K.hi); if (kind === 0) sbTri(F, [t - w / 2 - 0.2, 0.05, y + h], [t + w / 2 + 0.2, 0.05, y + h], [t, 0.05, y + h + 0.42], [0, 1, 0], K.hi); else ersBox(F, t - w / 2 - 0.15, t + w / 2 + 0.15, y + h, y + h + 0.2, 0, 0.08, K.hi); });
   }
 }
 // Merchants' stores of the wagon road: a flat earth front under a brick coping, a shopfront of white timber, tall windows with shutters and a white gallery.
@@ -328,7 +326,7 @@ const ersWagonstore: SbDraw = (b, _g, s, rnd) => {
   // (The windows upstairs, from y up to `most` m tall, end with their heads under the teeth of a coping whose top is at `to`.)
   const tall = (y: number, to: number, most: number) => Math.min(most, to - rows * 0.13 - 0.5 - y);
   U.forEach((G, i) => {
-    if (k === 2) ercBrick(G, a, G.L - a, blocks[i].top + 0.515, brick, rows); else if (k === 3) { for (const d of [0, 1]) { const p = d ? L * 0.8 : L * 0.2; sbSlope(G, [p, 0.05, h - 0.02], [p, 0.05, h + 0.2], [L / 2, 0.05, h + 1.45], [L / 2, 0.05, h + 1.15], [0, 1, 0], hi); ersFine(G, () => sbSlope(G, [p, -0.3, h + 0.2], [p, 0.05, h + 0.2], [L / 2, 0.05, h + 1.45], [L / 2, -0.3, h + 1.45], [d ? 1 : -1, 0, 1], hi)); } ercBrick(G, a, z, h - 0.02, brick, rows); } else for (const [p, q, y] of steps) ercBrick(G, Math.max(a, p), Math.min(z, q), y + 0.015, brick, rows);
+    if (k === 2) ercBrick(G, a, G.L - a, blocks[i].top + 0.515, brick, rows); else if (k === 3) { for (const d of [0, 1]) { const p = d ? L * 0.8 : L * 0.2; sbSlope(G, [p, 0.05, h - 0.02], [p, 0.05, h + 0.2], [L / 2, 0.05, h + 1.45], [L / 2, 0.05, h + 1.15], [0, 1, 0], hi); kitFine(G, () => sbSlope(G, [p, -0.3, h + 0.2], [p, 0.05, h + 0.2], [L / 2, 0.05, h + 1.45], [L / 2, -0.3, h + 1.45], [d ? 1 : -1, 0, 1], hi)); } ercBrick(G, a, z, h - 0.02, brick, rows); } else for (const [p, q, y] of steps) ercBrick(G, Math.max(a, p), Math.min(z, q), y + 0.015, brick, rows);
     if (two) ersShuttered(K, G, 0.35, G.L - 0.35, back ? 4.3 : 4.5, tall(back ? 4.3 : 4.5, k === 2 ? blocks[i].top + 0.5 : h, back ? 2 : 1.7), back ? 2.3 : 2.5, i);
   });
   for (const q of K.fr) if (q) { const G = sbFace(b, s, P, q), y = k === 2 && fs.length > 1 ? blocks[q === 1 ? 0 : fs.length - 1].top : h - 0.5; if (two) ersShuttered(K, G, 0.6, G.L - 0.6, 4.5, tall(4.5, y, 1.6), 3.8, 1); ercBrick(G, 0.02, G.L, y + 0.015, brick, rows); }
@@ -341,21 +339,21 @@ const ersRailstore: SbDraw = (b, _g, s, rnd) => {
   const K = ersStart(b, s, rnd), { M, Mi, F, L, D, hi, c, R } = K, k = Mi(1, 6), up = b.floors - 1, y1 = 4.15, fh = 3.3, top = y1 + up * fh + 0.35, metal = M(2) < 0.5 ? K.paint : lerpColor(K.lid, hi, 0.25), skin = ersPlain(K), m = L / 2, arch = k === 1 || k === 5 || (k !== 2 && M(4) < 0.5), n = Math.max(2, sbRound((L - 0.6) / (k === 1 ? 2.1 : 2.5), 2, 6));
   const line: ErsLine | undefined = k === 5 ? ercCurve(0, L, top + 0.35, 1.7) : undefined;
   ersRow(K, [{ t0: 0, t1: L, set: 0, top, crisp: true, line }].map((B) => (D ? { ...B, set: D, top: 4.15, line: undefined } : B)), { y1: D ? 3.85 : y1, head: 3.15, pitch: 2.7 + M(5) * 0.6, pier: 0.18, rec: 0.3, c: lerpColor(c, metal, 0.12), fill: () => (M(6) < 0.6 ? "old" : "shop"), frame: metal });
-  if (D) { ersCrisp(K, R, y1, top, c, [0, 1, 2, 3], skin, line); ersGapside(K, R, y1, top, c); ersPorch(K, 0.035, L - 0.035, -D, -0.02, y1 - 0.02, "iron"); ersFine(F, () => sbFlat(F, 0.02, L - 0.02, -D, 0, y1 - 0.001, shade(c, 0.7), -1)); }
+  if (D) { ersCrisp(K, R, y1, top, c, [0, 1, 2, 3], skin, line); ersGapside(K, R, y1, top, c); ersPorch(K, 0.035, L - 0.035, -D, -0.02, y1 - 0.02, "iron"); kitFine(F, () => sbFlat(F, 0.02, L - 0.02, -D, 0, y1 - 0.001, shade(c, 0.7), -1)); }
   for (const q of K.fr) {
     const W = sbFace(b, s, R, q), w = W.L, e = q ? sbRound(w / 3.4, 2, 5) : n, bay = k === 2 && !q ? Math.min(3.2, L * 0.45) : 0, bt = K.right ? L - bay / 2 - 0.5 : bay / 2 + 0.5;
     for (let f = 0; f < up; f++) for (let i = 0; i < e; i++) {
       const t = 0.3 + (w - 0.6) * (i + 0.5) / e, y = y1 + 0.75 + fh * f, hw = Math.min(0.55, (w - 0.6) / e / 2 - 0.25); if (bay && Math.abs(t - bt) < bay / 2 + hw + 0.15) continue;
-      sbPic(W, t - hw, t + hw, 0.024, y, y + 2, arch ? SB_ARCHED : SB_SASH, 0xffffff, K.cell + i, f); ersFine(W, () => { sbQ(W, t - hw - 0.12, t + hw + 0.12, 0.012, y - 0.12, y + 2 + (arch ? 0 : 0.14), hi); if (arch) { const r = hw + 0.12; for (let j = 0; j < 4; j++) { const [a, z] = [Math.PI * j / 4, Math.PI * (j + 1) / 4]; sbTri(W, [t, 0.012, y + 2], [t + Math.cos(a) * r, 0.012, y + 2 + Math.sin(a) * r * 0.7], [t + Math.cos(z) * r, 0.012, y + 2 + Math.sin(z) * r * 0.7], [0, 1, 0], hi); } } else ersBox(W, t - hw - 0.2, t + hw + 0.2, y + 2.14, y + 2.32, 0, 0.12, metal); });
+      sbPic(W, t - hw, t + hw, 0.024, y, y + 2, arch ? SB_ARCHED : SB_SASH, 0xffffff, K.cell + i, f); kitFine(W, () => { sbQ(W, t - hw - 0.12, t + hw + 0.12, 0.012, y - 0.12, y + 2 + (arch ? 0 : 0.14), hi); if (arch) { const r = hw + 0.12; for (let j = 0; j < 4; j++) { const [a, z] = [Math.PI * j / 4, Math.PI * (j + 1) / 4]; sbTri(W, [t, 0.012, y + 2], [t + Math.cos(a) * r, 0.012, y + 2 + Math.sin(a) * r * 0.7], [t + Math.cos(z) * r, 0.012, y + 2 + Math.sin(z) * r * 0.7], [0, 1, 0], hi); } } else ersBox(W, t - hw - 0.2, t + hw + 0.2, y + 2.14, y + 2.32, 0, 0.12, metal); });
     }
     if (bay) sbBay(W, bt, bay, y1 + 0.3, fh, up, lerpColor(c, hi, 0.4), metal, [sbVar(FACADE.VICT_SASH, 2), 34, 94, 1.6], K.cell);
     if (k === 1) for (let i = 0; i <= e; i++) { const t = Math.min(w - 0.2, Math.max(0.2, 0.3 + (w - 0.6) * i / e)); ersBox(W, t - 0.16, t + 0.16, y1 + 0.2, top - 0.4, 0, 0.12, lerpColor(c, hi, 0.45)); }
     sbCornice(W, y1 + 0.16, 0.36, 0.22, metal); if (!line || q) { sbCornice(W, top + 0.5, k === 0 || k === 3 ? 1.05 : 0.75, k === 0 ? 0.75 : 0.5, metal); sbWall(W, 0, 0, w, 0, 0, -1, top, top + 0.5, shade(metal, 0.8)); if (!q) sbBrackets(W, top + 0.02, 0.42, 0.34, sbRound(w / 1.5, 3, 9), shade(metal, 1.12)); }
   }
-  const y = top + 0.5; if (k === 0) { const w = Math.min(2.6, L * 0.3); sbTri(F, [m - w, 0.4, y], [m + w, 0.4, y], [m, 0.4, y + 1.1], [0, 1, 0], metal); for (const d of [-1, 1]) sbSlope(F, [m + d * w, -0.1, y], [m + d * w, 0.4, y], [m, 0.4, y + 1.1], [m, -0.1, y + 1.1], [d, 0, 1], shade(metal, 1.15)); ersFine(F, () => { sbTri(F, [m - w, -0.1, y], [m + w, -0.1, y], [m, -0.1, y + 1.1], [0, -1, 0], shade(metal, 0.8)); ersSun(F, m, y + 0.4, 0.26, 0.415, hi); }); }
+  const y = top + 0.5; if (k === 0) { const w = Math.min(2.6, L * 0.3); sbTri(F, [m - w, 0.4, y], [m + w, 0.4, y], [m, 0.4, y + 1.1], [0, 1, 0], metal); for (const d of [-1, 1]) sbSlope(F, [m + d * w, -0.1, y], [m + d * w, 0.4, y], [m, 0.4, y + 1.1], [m, -0.1, y + 1.1], [d, 0, 1], shade(metal, 1.15)); kitFine(F, () => { sbTri(F, [m - w, -0.1, y], [m + w, -0.1, y], [m, -0.1, y + 1.1], [0, -1, 0], shade(metal, 0.8)); ersSun(F, m, y + 0.4, 0.26, 0.415, hi); }); }
   if (k === 1) for (const [w, h] of [[0.34, 0.75], [0.17, 1.35]]) { const o = -0.4 + w * 0.2, col = w > 0.3 ? metal : shade(metal, 1.12); ersBox(F, m - L * w, m + L * w, top, y + h, o, 0.25 - w * 0.3, col, true); sbWall(F, m - L * w, o, m + L * w, o, 0, -1, top, y + h, shade(col, 0.8)); }
-  if (k === 3 && up) { const o = ersOut(F, y1, 1.1); ersBox(F, 0.05, L - 0.05, y1 + 0.17, y1 + 0.3, 0, o, ERS_IRON, true, true); ersRail(F, 0.06, L - 0.06, o - 0.03, y1 + 0.3, 0.95, ERS_IRON, 0.35); }
-  if (k === 4) { const r = Math.min(1.1, F.high - 0.05), a = K.right ? L - r - 0.14 : r + 0.14, [x, z] = frontPt(b.side, R.a0 + a, R.n0); ersDrum(K, a, 0, r, y1 + 0.3, top + 0.7, lerpColor(c, hi, 0.35), 1, 8, metal); s.cone(x, top + 1.5, z, r + 0.1, 1.6, metal, 8); ersFine(F, () => { for (let f = 0; f < up; f++) sbPic(F, a - r * 0.36, a + r * 0.36, r * 0.93 + 0.03, y1 + 0.85 + fh * f, y1 + 2.6 + fh * f, SB_SASH, 0xffffff, K.cell + 3, f); }); }
+  if (k === 3 && up) { const o = shopOutSome(F, y1, 1.1); ersBox(F, 0.05, L - 0.05, y1 + 0.17, y1 + 0.3, 0, o, ERS_IRON, true, true); ersRail(F, 0.06, L - 0.06, o - 0.03, y1 + 0.3, 0.95, ERS_IRON, 0.35); }
+  if (k === 4) { const r = Math.min(1.1, F.high - 0.05), a = K.right ? L - r - 0.14 : r + 0.14, [x, z] = frontPt(b.side, R.a0 + a, R.n0); ersDrum(K, a, 0, r, y1 + 0.3, top + 0.7, lerpColor(c, hi, 0.35), 1, 8, metal); s.cone(x, top + 1.5, z, r + 0.1, 1.6, metal, 8); kitFine(F, () => { for (let f = 0; f < up; f++) sbPic(F, a - r * 0.36, a + r * 0.36, r * 0.93 + 0.03, y1 + 0.85 + fh * f, y1 + 2.6 + fh * f, SB_SASH, 0xffffff, K.cell + 3, f); }); }
   if (!D) ersCover(K, [], "iron", 3.95, [0.035, L - 0.035], false); ersTop(K, top); ersYard(K);
 };
 // Shops of the Earth Law: porches across them or between their masses, towers, stepped tops, bell walls, buttresses and painted bands.
@@ -383,7 +381,7 @@ const ersPorchshops: SbDraw = (b, _g, s, rnd) => {
   });
   if (k === 7) ersButtresses(K, { ...F, n: F.n + D }, 0.95, lo - 0.5, 0.8, c);
   if (k === 2) { const w = Math.min(3.6, L * 0.4), a = Math.max(0.3, Math.min(L - w - 0.3, L * [0.5, 0.25, 0.75][Mi(10, 3)] - w / 2)), h = two ? hi : lo; ercBells({ ...F, n: F.n + D }, a, a + w, h - 0.02, 1.5 + M(11) * 0.4, w > 2.6 ? 2 : 1, -0.3, tone(2)); }
-  if (k === 6) ersSun({ ...F, n: F.n + D }, L / 2, (two ? 7 : 4.6) + 0.95, 0.42, 0.014, paint); if (k === 5) { const G = fs[0], h = two ? hi : lo + 0.5; ersFine(G, () => sbQ(G, 0.02, L - 0.02, 0.008, h - 1, h - 0.45, lerpColor(c, pale, 0.5))); ersZigzag(G, 0.05, L - 0.05, h - 0.98, 0.5, 0.02, paint); }
+  if (k === 6) ersSun({ ...F, n: F.n + D }, L / 2, (two ? 7 : 4.6) + 0.95, 0.42, 0.014, paint); if (k === 5) { const G = fs[0], h = two ? hi : lo + 0.5; kitFine(G, () => sbQ(G, 0.02, L - 0.02, 0.008, h - 1, h - 0.45, lerpColor(c, pale, 0.5))); ersZigzag(G, 0.05, L - 0.05, h - 0.98, 0.5, 0.02, paint); }
   if (k === 9) ercWindow(fs[0], L / 2, (two ? 7 : 4.6) + 0.55, 0.7, 0.6, ERS_PANE, K.cell, c, paint, { arch: true });
   if (k === 4) {   // a second floor behind a gallery, or a shade of poles on the roof
     if (two) { const G = ersPile(K, 0, L, D + 1.8, 4.05, 7.4); ersWindows(K, G, 0.3, L - 0.3, 4.3, 0.95, 2, 2.6, {}, c); ercPortal(F, 0.12, L - 0.12, -D - 1.8, -D - 0.36, 4.05, 6.7, sbRound(L / 2.8, 2, 7), wood, shade(c, 1.04)); }
@@ -397,7 +395,7 @@ const ersPorchshops: SbDraw = (b, _g, s, rnd) => {
 const ersChapelhall: SbDraw = (b, _g, s, rnd) => {
   const K = ersStart(b, s, rnd), { M, Mi, F, L, D, wood, c, paint, hi } = K, k = Mi(1, 7), H = 5.4 + (b.floors - 1) * 1.9 + M(2) * 0.6, y1 = 3.95, far = K.right ? 1 : 0, shop = b.shop > 0, white = lerpColor(c, 0xfff2dc, 0.4), W = { ...F, n: F.n + D };
   const o: ErsBase = { y1, head: 2.95, pitch: shop ? 3.2 : 3.6, pier: 0.9, rec: 0.4, c, fill: (i, n) => (shop ? "old" : n > 1 && i % 2 ? "wall" : "deep"), frame: paint, arch: shop && k !== 3, most: 3 }, full: ErsLine = [[0, L]], small: Partial<ErsBase> = { fill: "deep" };
-  const tower = (B: ErsBlock, G: SbFace) => { const w = G.L; ercBells(G, 0.02, w - 0.02, B.top - 0.02, 1.9, 1, -0.02, white, 0xb0823c, Math.min(w, 2.2)); ersFine(G, () => sbQ(G, 0.3, w - 0.3, 0.012, B.top - 1, B.top - 0.7, paint)); if (M(3) < 0.6) ercDome(b, s, K.R.a0 + B.t0 + w / 2, K.R.n0 + B.set + 1.1, B.top + 1.86, Math.min(1, w * 0.42), 0.9, M(4) < 0.5 ? paint : white, white); };
+  const tower = (B: ErsBlock, G: SbFace) => { const w = G.L; ercBells(G, 0.02, w - 0.02, B.top - 0.02, 1.9, 1, -0.02, white, 0xb0823c, Math.min(w, 2.2)); kitFine(G, () => sbQ(G, 0.3, w - 0.3, 0.012, B.top - 1, B.top - 0.7, paint)); if (M(3) < 0.6) ercDome(b, s, K.R.a0 + B.t0 + w / 2, K.R.n0 + B.set + 1.1, B.top + 1.86, Math.min(1, w * 0.42), 0.9, M(4) < 0.5 ? paint : white, white); };
   let blocks: ErsBlock[], bell: (() => void) | null = null;
   if (k === 0) { blocks = ersBlocks(full, () => ({ set: D, top: H, line: ercCurve(0, L, H + 0.3, 2.4) })); }
   else if (k === 1) blocks = ersBlocks(ersCuts(K, [0.22, 0.78], 2), (i, n) => (i === 1 && n > 2 ? { set: D, top: H, line: ercCurve(0, 1, H + 0.3, 1.8) } : { set: 0, top: H + 0.9, base: small, c: white, crisp: true }));
@@ -413,8 +411,8 @@ const ersChapelhall: SbDraw = (b, _g, s, rnd) => {
   blocks.forEach((B, i) => { const G = fs[i], w = G.L; if (B.crisp && !B.line) { tower(B, G); ercWindow(G, w / 2, 4.5, 0.6, 1, ERS_PANE, K.cell + i, white, paint, { arch: true }); return; }
     if (w > 4) { const n = k === 3 ? 0 : k === 0 || k === 1 ? 1 : sbRound(w / 3.6, 1, 4); for (let j = 0; j < n; j++) put(G, w * (j + 0.5) / n, 4.35, n === 1 ? 1.3 : 0.8, H - 5.35 + (B.line ? 0.7 : 0), n === 1 ? SB_STEEL : ERS_PANE, K.cell + j); if (!B.line && k !== 6) ersBeams(K, G, 0.4, w - 0.4, B.top - 0.7, 0.42, wood, 1.1); }
   });
-  if (k === 0) { const y = H + 0.75; ersFine(W, () => { sbQ(W, L / 2 - 0.42, L / 2 + 0.42, 0.014, y, y + 0.7, 0x5a3c2c); sbArch(W, L / 2 - 0.42, L / 2 + 0.42, y + 0.4, 0.3, y + 0.7, 0.026, c, 4); sbQ(W, L / 2 - 0.2, L / 2 + 0.2, 0.026, y + 0.05, y + 0.42, 0xc8943c); }); }
-  if (k === 3) { const w = Math.min(L * 0.5, 7), o1 = ersOut(F, SB_LOW + 0.05, 1.4), a = Math.max(0.2, Math.min(L - w - 0.2, K.t - w / 2)); if (!D) { ersBox(F, a, a + w, SB_LOW + 0.05, SB_LOW + 0.5, 0, o1, paint, true, true); ersFine(F, () => { sbQ(F, a, a + w, o1 + 0.012, SB_LOW + 0.13, SB_LOW + 0.2, 0xffe0a0, ERS_LAMP); }); } ersFine(W, () => sbQ(W, L * 0.1, L * 0.9, 0.012, H - 0.35, H + 0.25, lerpColor(c, hi, 0.5))); ersZigzag(W, L * 0.1, L * 0.9, H - 0.32, 0.52, 0.026, paint); if (H > 6) for (const d of [-1, 0, 1]) { const x = L / 2 + d * Math.min(1.8, L * 0.14); sbQ(W, x - 0.35, x + 0.35, 0.014, 4.7, H - 0.7, d ? paint : lerpColor(paint, hi, 0.4)); } }
+  if (k === 0) { const y = H + 0.75; kitFine(W, () => { sbQ(W, L / 2 - 0.42, L / 2 + 0.42, 0.014, y, y + 0.7, 0x5a3c2c); sbArch(W, L / 2 - 0.42, L / 2 + 0.42, y + 0.4, 0.3, y + 0.7, 0.026, c, 4); sbQ(W, L / 2 - 0.2, L / 2 + 0.2, 0.026, y + 0.05, y + 0.42, 0xc8943c); }); }
+  if (k === 3) { const w = Math.min(L * 0.5, 7), o1 = shopOutSome(F, SB_LOW + 0.05, 1.4), a = Math.max(0.2, Math.min(L - w - 0.2, K.t - w / 2)); if (!D) { ersBox(F, a, a + w, SB_LOW + 0.05, SB_LOW + 0.5, 0, o1, paint, true, true); kitFine(F, () => { sbQ(F, a, a + w, o1 + 0.012, SB_LOW + 0.13, SB_LOW + 0.2, 0xffe0a0, ERS_LAMP); }); } kitFine(W, () => sbQ(W, L * 0.1, L * 0.9, 0.012, H - 0.35, H + 0.25, lerpColor(c, hi, 0.5))); ersZigzag(W, L * 0.1, L * 0.9, H - 0.32, 0.52, 0.026, paint); if (H > 6) for (const d of [-1, 0, 1]) { const x = L / 2 + d * Math.min(1.8, L * 0.14); sbQ(W, x - 0.35, x + 0.35, 0.014, 4.7, H - 0.7, d ? paint : lerpColor(paint, hi, 0.4)); } }
   if (k === 4) { ersButtresses(K, W, 1.1, H - 1, 0.9, c); ersSun(W, L / 2, H + 0.05, 0.5, 0.014, paint); }
   ersSides(K, blocks, 4.4, 0.7, H - 5.6 > 0.7 ? 1.4 : 1); if (D) ersCover(K, blocks, k === 0 || k === 5 ? "arches" : "timber", 3.92); else if (k === 5 || k === 2 || k === 6) ersCover(K, [], k === 5 ? "arches" : "timber", 3.92, [Math.max(0, K.t - 2.6), Math.min(L, K.t + 2.6)], k !== 5); ersYard(K, b.n0 >= 1.45 ? [K.t - 2.6, K.t + 2.6] : null);
 };
@@ -429,10 +427,10 @@ const ersWoolhouse: SbDraw = (b, _g, s, rnd) => {
   else if (k === 5) blocks = own(ersBlocks(ersCuts(K, [0.36, 0.7], 2.6), (i) => ({ set: D, top: H + [0, -0.8, 0.7][far ? 2 - i : i], c: shade(c, [1, 0.95, 1.04][i % 3]) })));
   else blocks = ersBlocks(full, () => ({ set: D, top: H, r: 0.4 }));
   const fs = ersRow(K, blocks, o);
-  blocks.forEach((B, i) => { const G = fs[i], w = G.L, y = B.top - (B.line ? 0.75 : 1.65); if (k === 4 && B.top > H) { sbQ(G, w * 0.2, w * 0.8, 0.014, B.top - 2.7, B.top - 0.9, 0x5a4030); ersFine(G, () => { for (let j = 0; j < 7; j++) sbQ(G, w * 0.2, w * 0.8, 0.03, B.top - 2.65 + j * 0.26, B.top - 2.51 + j * 0.26, wood); }); if (two) ercWindow(G, w / 2, 4.6, 0.7, 0.8, ERS_PANE, K.cell, c, paint); } else { ersWindows(K, G, 0.5, w - 0.5, y, 0.8, 0.62, 2.7, { lintel: wood }, c, SB_STEEL); } });
+  blocks.forEach((B, i) => { const G = fs[i], w = G.L, y = B.top - (B.line ? 0.75 : 1.65); if (k === 4 && B.top > H) { sbQ(G, w * 0.2, w * 0.8, 0.014, B.top - 2.7, B.top - 0.9, 0x5a4030); kitFine(G, () => { for (let j = 0; j < 7; j++) sbQ(G, w * 0.2, w * 0.8, 0.03, B.top - 2.65 + j * 0.26, B.top - 2.51 + j * 0.26, wood); }); if (two) ercWindow(G, w / 2, 4.6, 0.7, 0.8, ERS_PANE, K.cell, c, paint); } else { ersWindows(K, G, 0.5, w - 0.5, y, 0.8, 0.62, 2.7, { lintel: wood }, c, SB_STEEL); } });
   if (k === 0) ersButtresses(K, W, 1, H - 1.75, 1, shade(c, 1.02));
   if (k === 1) for (const d of [0, 1]) { const y = H + 0.02; sbSlope(W, [d * L, -0.37, y], [L / 2, -0.37, y + L * 0.12], [L / 2, -b.d + D, y + L * 0.12], [d * L, -b.d + D, y], [d ? 1 : -1, 0, 3], tin); sbTri(W, [d * L, -b.d + D, H], [L / 2, -b.d + D, H], [L / 2, -b.d + D, y + L * 0.12], [0, -1, 0], shade(c, 0.9)); }
-  if (k === 2 || k === 1) { const w = Math.min(L * 0.36, 6), a = L / 2 - w / 2, y0 = k === 1 ? H + L * 0.12 * 0.7 : H - 0.5, G = ersPile(K, a, a + w, D + 1.4, y0, y0 + 1.8, lerpColor(c, wood, 0.25), 99, ersPlain(K)); sbPic(G, 0.3, w - 0.3, 0.02, y0 + 0.75, y0 + 1.6, SB_STEEL, 0xffffff, K.cell); const Q = b.d - D - 1.4; for (const d of [0, 1]) sbSlope(G, [d ? w + 0.3 : -0.3, 0.3, y0 + 1.75], [w / 2, 0.3, y0 + 2.35], [w / 2, -Q + 0.4, y0 + 2.35], [d ? w + 0.3 : -0.3, -Q + 0.4, y0 + 1.75], [d ? 1 : -1, 0, 2], tin); sbTri(G, [0, 0.005, y0 + 1.8], [w, 0.005, y0 + 1.8], [w / 2, 0.005, y0 + 2.33], [0, 1, 0], c); ersFine(G, () => sbTri(G, [0, -Q + 0.41, y0 + 1.8], [w, -Q + 0.41, y0 + 1.8], [w / 2, -Q + 0.41, y0 + 2.33], [0, -1, 0], c)); }
+  if (k === 2 || k === 1) { const w = Math.min(L * 0.36, 6), a = L / 2 - w / 2, y0 = k === 1 ? H + L * 0.12 * 0.7 : H - 0.5, G = ersPile(K, a, a + w, D + 1.4, y0, y0 + 1.8, lerpColor(c, wood, 0.25), 99, ersPlain(K)); sbPic(G, 0.3, w - 0.3, 0.02, y0 + 0.75, y0 + 1.6, SB_STEEL, 0xffffff, K.cell); const Q = b.d - D - 1.4; for (const d of [0, 1]) sbSlope(G, [d ? w + 0.3 : -0.3, 0.3, y0 + 1.75], [w / 2, 0.3, y0 + 2.35], [w / 2, -Q + 0.4, y0 + 2.35], [d ? w + 0.3 : -0.3, -Q + 0.4, y0 + 1.75], [d ? 1 : -1, 0, 2], tin); sbTri(G, [0, 0.005, y0 + 1.8], [w, 0.005, y0 + 1.8], [w / 2, 0.005, y0 + 2.33], [0, 1, 0], c); kitFine(G, () => sbTri(G, [0, -Q + 0.41, y0 + 1.8], [w, -Q + 0.41, y0 + 1.8], [w / 2, -Q + 0.41, y0 + 2.33], [0, -1, 0], c)); }
   if (k === 5) ersBeams(K, fs[0], 0.4, fs[0].L - 0.4, blocks[0].top - 0.7, 0.4, wood, 1.1);
   for (const q of K.fr) if (q) { const G = sbFace(b, s, { ...K.R, n0: K.R.n0 + D }, q); ersWindows(K, G, 0.8, G.L - 0.8, H - (k === 3 ? 1.55 : k === 1 ? 1.1 : 2.4), 0.8, 0.62, 3.4, { lintel: wood }, c, SB_STEEL); }
   if (k !== 0 || D) ersCover(K, blocks, M(5) < 0.6 ? "timber" : "white", 3.86, k === 2 || k === 1 ? [L * 0.12, L * 0.88] : [0, L]); if (b.shop) ersTop(K, k === 1 || k === 2 ? 0 : H - 0.5, 0);
@@ -452,13 +450,13 @@ const ersGallerycourt: SbDraw = (b, _g, s, rnd) => {
   const fs = ersRow(K, blocks, { ...o });
   blocks.forEach((B, i) => {
     const G = fs[i], w = G.L; if (B.base?.fill === "wall" && k === 1) {   // a niche with a figure of stone in it
-      const n = Math.min(1.5, w * 0.5), a = w / 2 - n / 2, y = 1.1, h = 2.6; sbQ(G, a, a + n, 0.012, y, y + h, shade(paint, 0.85)); ersFine(G, () => { sbArch(G, a, a + n, y + h - n / 2, n / 2, y + h, 0.024, B.c!, 6); sbQ(G, a, a + 0.16, 0.024, y, y + h - 0.6, shade(B.c!, 0.6)); ersBox(G, a - 0.1, a + n + 0.1, y - 0.14, y, 0, 0.16, B.c!); sbTri(G, [w / 2 - 0.3, 0.05, y], [w / 2 + 0.3, 0.05, y], [w / 2 + 0.05, 0.05, y + 1.6], [0, 1, 0], 0xf4e6cc); ersSun(G, w / 2 + 0.04, y + 1.6, 0.26, 0.055, 0xf4e6cc); });
+      const n = Math.min(1.5, w * 0.5), a = w / 2 - n / 2, y = 1.1, h = 2.6; sbQ(G, a, a + n, 0.012, y, y + h, shade(paint, 0.85)); kitFine(G, () => { sbArch(G, a, a + n, y + h - n / 2, n / 2, y + h, 0.024, B.c!, 6); sbQ(G, a, a + 0.16, 0.024, y, y + h - 0.6, shade(B.c!, 0.6)); ersBox(G, a - 0.1, a + n + 0.1, y - 0.14, y, 0, 0.16, B.c!); sbTri(G, [w / 2 - 0.3, 0.05, y], [w / 2 + 0.3, 0.05, y], [w / 2 + 0.05, 0.05, y + 1.6], [0, 1, 0], 0xf4e6cc); ersSun(G, w / 2 + 0.04, y + 1.6, 0.26, 0.055, 0xf4e6cc); });
     }
     if (B.top > 6.3 && k !== 4) { const n = sbRound(w / 5, 1, 2); for (let j = 0; j < n; j++) ercWindow(G, w * (j + 0.5) / n, 4.7, 1.3, 1.3, ERS_PANE, K.cell + j, B.c ?? c, k === 5 ? paint : shade(c, 0.7)); } if (k === 0 && B.c === pale && !two) ersBeams(K, G, 0.5, w - 0.5, B.top - 0.75, 0.4, wood, 1.2);
   });
-  if (k === 3 && blocks.length > 1) { const B = blocks.find((q) => q.set > 1.5); if (B && !ersHolds(K, B)) { const r = Math.min(1.98, (B.t1 - B.t0) / 2 - 0.02), m = (B.t0 + B.t1) / 2; ersDrum(K, m, -r - 0.02, r, SB_G, hi, pale, 1, 14); ersFine(F, () => { for (let i = 0; i < 3; i++) sbQ(F, m - 0.16, m + 0.16, 0.0, 1.4 + i * 1, 1.9 + i * 1, paint); }); } }
+  if (k === 3 && blocks.length > 1) { const B = blocks.find((q) => q.set > 1.5); if (B && !ersHolds(K, B)) { const r = Math.min(1.98, (B.t1 - B.t0) / 2 - 0.02), m = (B.t0 + B.t1) / 2; ersDrum(K, m, -r - 0.02, r, SB_G, hi, pale, 1, 14); kitFine(F, () => { for (let i = 0; i < 3; i++) sbQ(F, m - 0.16, m + 0.16, 0.0, 1.4 + i * 1, 1.9 + i * 1, paint); }); } }
   if (court) {   // a low wall with a timber gate before the court
-    const { t0, t1 } = court, G = F, m = (t0 + t1) / 2, h = 2.1, q = 0.75, w = 0.35; for (const [a, z] of [[t0, m - q], [m + q, t1]]) { ersBox(G, a, z, SB_G, SB_G + h, -w, 0, c, true); ersFine(G, () => sbWall(G, a, -w, z, -w, 0, -1, SB_G, SB_G + h, shade(c, 0.9))); } ersBox(G, m - q - 0.45, m + q + 0.45, SB_G + h, SB_G + h + 0.7, -w, 0, c, true, true); sbQ(G, m - q, m + q, -0.2, SB_G, SB_G + h, paint); ersFine(G, () => { for (const x of [-0.4, 0, 0.4]) sbQ(G, m + x - 0.03, m + x + 0.03, -0.187, SB_G, SB_G + h, shade(paint, 0.7)); }); sbFlat(G, t0, t1, -5.2, -w, SB_G + 0.013, 0xd8b48c); ersFine(G, () => { oacPlant(b, s, K.R.a0 + t0 + (t1 - t0) * 0.25, K.R.n0 + 2.4, SB_G, 2.9, 2, b.model); });
+    const { t0, t1 } = court, G = F, m = (t0 + t1) / 2, h = 2.1, q = 0.75, w = 0.35; for (const [a, z] of [[t0, m - q], [m + q, t1]]) { ersBox(G, a, z, SB_G, SB_G + h, -w, 0, c, true); kitFine(G, () => sbWall(G, a, -w, z, -w, 0, -1, SB_G, SB_G + h, shade(c, 0.9))); } ersBox(G, m - q - 0.45, m + q + 0.45, SB_G + h, SB_G + h + 0.7, -w, 0, c, true, true); sbQ(G, m - q, m + q, -0.2, SB_G, SB_G + h, paint); kitFine(G, () => { for (const x of [-0.4, 0, 0.4]) sbQ(G, m + x - 0.03, m + x + 0.03, -0.187, SB_G, SB_G + h, shade(paint, 0.7)); }); sbFlat(G, t0, t1, -5.2, -w, SB_G + 0.013, 0xd8b48c); kitFine(G, () => { oacPlant(b, s, K.R.a0 + t0 + (t1 - t0) * 0.25, K.R.n0 + 2.4, SB_G, 2.9, 2, b.model); });
   }
   if (k === 6) { const n = sbRound(L / 4, 1, 4); for (let i = 0; i < n; i++) { const t = L * (i + 0.5) / n; ersBeams(K, W, t - 0.8, t + 0.8, 4.4, 0.4, wood, 0.6); } }
   if (k !== 4 && k !== 6 && !court) { if (D) ersCover(K, blocks.map((B) => ({ ...B, set: B.set === D ? D : 0 })), M(7) < 0.6 ? "timber" : "piers", 3.92); else ersCover(K, [], "timber", 3.92, [Math.max(0, K.t - 2.4), Math.min(L, K.t + 2.4)], M(8) < 0.6); } else if (D) ersCover(K, blocks.map((B) => ({ ...B, set: B.set === D ? D : 0 })), "piers", 3.92);
@@ -477,12 +475,12 @@ const ersMotorlodge: SbDraw = (b, _g, s, rnd) => {
   else if (k === 4) blocks = own(ersBlocks(ersCuts(K, even.filter((_, i) => i < 4), 2.8), (i, m) => { const j = far ? i : m - 1 - i; return { set: D, top: lo - 0.3 + (hi + 1 - lo) * (j / Math.max(1, m - 1)) ** 1.4, c: j % 2 ? pale : c }; }));
   else blocks = own(ersBlocks(ersCuts(K, even, 2.8), (i) => ({ set: i % 2 ? 5 : 0, top: i % 2 ? lo - 0.35 : i % 4 ? hi : lo + 0.45, c: i % 2 ? shade(c, 0.93) : c })));
   const fs = ersRow(K, blocks, o); if (k === 3 && blocks.length > 1) tower = far;
-  const rooms = (G: SbFace, y: number, off: number, v: number) => { const w = G.L, m = sbRound(w / 3.7, 1, 9), p = w / m, u = y < 1 && G.which === 0 && Math.abs(G.n - b.n0 - D) < 0.05 ? b.door - G.a : -9; for (let i = 0; i < m; i++) { const d = p * i + p * 0.3, x = p * i + p * 0.7; if (Math.abs(d - u) > K.hw + 0.98) { sbQ(G, d - 0.46, d + 0.46, off + 0.03, y, y + 2.15, ERS_DOORS[(i + v + b.model) % 6]); ersFine(G, () => { sbQ(G, d - 0.56, d + 0.56, off + 0.015, y, y + 2.25, wood); }); if (i % 2 === 0 && Math.abs(d - 0.76 - u) > K.hw + 0.5) ersLamp(G, d - 0.76, y + 1.95, off); } if (Math.abs(x - u) > K.hw + 1 && p > 2.4) ercWindow(G, x, y + 0.95, 1, 1.1, ERS_PANE, K.cell + i + v, c, K.paint, { at: off }); } };
+  const rooms = (G: SbFace, y: number, off: number, v: number) => { const w = G.L, m = sbRound(w / 3.7, 1, 9), p = w / m, u = y < 1 && G.which === 0 && Math.abs(G.n - b.n0 - D) < 0.05 ? b.door - G.a : -9; for (let i = 0; i < m; i++) { const d = p * i + p * 0.3, x = p * i + p * 0.7; if (Math.abs(d - u) > K.hw + 0.98) { sbQ(G, d - 0.46, d + 0.46, off + 0.03, y, y + 2.15, ERS_DOORS[(i + v + b.model) % 6]); kitFine(G, () => { sbQ(G, d - 0.56, d + 0.56, off + 0.015, y, y + 2.25, wood); }); if (i % 2 === 0 && Math.abs(d - 0.76 - u) > K.hw + 0.5) ersLamp(G, d - 0.76, y + 1.95, off); } if (Math.abs(x - u) > K.hw + 1 && p > 2.4) ercWindow(G, x, y + 0.95, 1, 1.1, ERS_PANE, K.cell + i + v, c, K.paint, { at: off }); } };
   blocks.forEach((B, i) => { const G = fs[i], w = G.L; if (i !== tower) rooms(G, SB_G, 0, i * 2); if (B.top > 5.7 && i !== tower) { ersWindows(K, G, 0.4, w - 0.4, 4.6, 0.95, 1.15, 2.8, { lintel: wood }, B.c); } if (i !== tower && (k === 0 ? !(i % 2) : k !== 5 || !(i % 2))) ersBeams(K, G, 0.4, w - 0.4, B.top - 0.7, 0.4, wood, 1.15); });
-  if (tower >= 0) { const G = fs[tower], w = G.L, h = blocks[tower].top; sbQ(G, w / 2 - 0.55, w / 2 + 0.55, 0.012, h - 2.4, h - 0.9, shade(paint, 0.9)); ersFine(G, () => { sbArch(G, w / 2 - 0.55, w / 2 + 0.55, h - 1.45, 0.55, h - 0.9, 0.026, pale, 6); ersSun(G, w / 2, h - 1.7, 0.3, 0.026, 0xffe0a0); }); if (Math.abs(K.t - (blocks[tower].t0 + w / 2)) > K.hw + w / 2) ercWindow(G, w / 2, SB_G + 0.8, Math.min(1.8, w - 0.8), 1.5, ERS_PANE, K.cell, pale, paint, { lintel: wood }); }
+  if (tower >= 0) { const G = fs[tower], w = G.L, h = blocks[tower].top; sbQ(G, w / 2 - 0.55, w / 2 + 0.55, 0.012, h - 2.4, h - 0.9, shade(paint, 0.9)); kitFine(G, () => { sbArch(G, w / 2 - 0.55, w / 2 + 0.55, h - 1.45, 0.55, h - 0.9, 0.026, pale, 6); ersSun(G, w / 2, h - 1.7, 0.3, 0.026, 0xffe0a0); }); if (Math.abs(K.t - (blocks[tower].t0 + w / 2)) > K.hw + w / 2) ercWindow(G, w / 2, SB_G + 0.8, Math.min(1.8, w - 0.8), 1.5, ERS_PANE, K.cell, pale, paint, { lintel: wood }); }
   if (k === 1) { if (two) { const G = ersPile(K, 0, L, D + 1.8, 3.5, 6.9); rooms(G, 3.51, 0, 3); ercPortal(F, 0.1, L - 0.1, -D - 1.8, -D - 0.36, 3.51, 6.3, sbRound(L / 3.6, 3, 9), wood, shade(c, 1.04)); } else { const w = Math.min(5, L * 0.28), a = far ? L - w - 0.4 : 0.4, G = ersPile(K, a, a + w, D + 0.9, lo - 0.4, lo + 1.9, pale, 5); ersWindows(K, G, 0.3, w - 0.3, lo + 0.35, 0.7, 0.8, 1.8, {}, pale); } }
   if (k === 5) blocks.forEach((B) => { if (B.set < 3) return; const { t0, t1 } = B; ercPortal(F, t0 + 0.01, t1 - 0.01, -5, -0.3, SB_G, 3.9, 1, wood, shade(lid, 0.95)); sbFlat(F, t0, t1, -5, 0, SB_G + 0.013, 0xb89878); });
-  if (k === 2) blocks.forEach((B) => { if (B.set < 3) return; const { t0, t1 } = B, w = t1 - t0; ersPorch(K, t0 + 0.01, t1 - 0.01, -5.5, -3.9, 3.9, "timber"); sbFlat(F, t0, t1, -3.9, 0, SB_G + 0.013, 0xd8b48c); ersBox(F, t0, t0 + w * 0.3, SB_G, SB_G + 0.95, -0.35, 0, pale, true); ersBox(F, t1 - w * 0.3, t1, SB_G, SB_G + 0.95, -0.35, 0, pale, true); ersFine(F, () => oacPlant(b, s, K.R.a0 + t0 + w * 0.2, K.R.n0 + 1.6, SB_G, 2.6, 2, b.model)); });
+  if (k === 2) blocks.forEach((B) => { if (B.set < 3) return; const { t0, t1 } = B, w = t1 - t0; ersPorch(K, t0 + 0.01, t1 - 0.01, -5.5, -3.9, 3.9, "timber"); sbFlat(F, t0, t1, -3.9, 0, SB_G + 0.013, 0xd8b48c); ersBox(F, t0, t0 + w * 0.3, SB_G, SB_G + 0.95, -0.35, 0, pale, true); ersBox(F, t1 - w * 0.3, t1, SB_G, SB_G + 0.95, -0.35, 0, pale, true); kitFine(F, () => oacPlant(b, s, K.R.a0 + t0 + w * 0.2, K.R.n0 + 1.6, SB_G, 2.6, 2, b.model)); });
   else if (k !== 5) ersCover(K, blocks, "timber", 3.92, [0, L], false);
   ersSides(K, blocks, 4.6, 0.8, 1); ersYard(K);
 };
@@ -497,10 +495,10 @@ const ersMudworks: SbDraw = (b, _g, s, rnd) => {
   else blocks = ersBlocks([[0, L]], () => ({ set: D, top: H, r: 0.34 }));
   const fs = ersRow(K, blocks, o);
   if (k === 0) ersButtresses(K, W, 1.1, two ? 4.7 : H - 0.7, 1, shade(c, 1.03));
-  if (k === 1) { const B = blocks.find((q) => q.set > 3); if (B) { const w = B.t1 - B.t0, r = Math.min(1.9, w / 2 - 0.1), m = (B.t0 + B.t1) / 2, u = shade(ERS_BRICK, 1.1); ersDrum(K, m, -2.2, r, SB_G, 2.7, u, 0.97, 10, u); ersDrum(K, m, -2.2, r * 0.97, 2.7, 6.4, shade(u, 1.06), 0.34, 10, 0x4a3426); sbFlat(F, B.t0, B.t1, -4.4, 0, SB_G + 0.013, 0xcaa27c); const e = -2.2 + r * 0.96; ersFine(F, () => { sbQ(F, m - 0.5, m + 0.5, e, SB_G, 1.5, 0x3a261c); sbQ(F, m - 0.3, m + 0.3, e + 0.02, SB_G + 0.1, 0.8, 0xffa040, ERS_LAMP); }); ersBox(F, B.t0, B.t0 + w * 0.36, SB_G, SB_G + 0.8, -0.35, 0, c, true); } }
+  if (k === 1) { const B = blocks.find((q) => q.set > 3); if (B) { const w = B.t1 - B.t0, r = Math.min(1.9, w / 2 - 0.1), m = (B.t0 + B.t1) / 2, u = shade(ERS_BRICK, 1.1); ersDrum(K, m, -2.2, r, SB_G, 2.7, u, 0.97, 10, u); ersDrum(K, m, -2.2, r * 0.97, 2.7, 6.4, shade(u, 1.06), 0.34, 10, 0x4a3426); sbFlat(F, B.t0, B.t1, -4.4, 0, SB_G + 0.013, 0xcaa27c); const e = -2.2 + r * 0.96; kitFine(F, () => { sbQ(F, m - 0.5, m + 0.5, e, SB_G, 1.5, 0x3a261c); sbQ(F, m - 0.3, m + 0.3, e + 0.02, SB_G + 0.1, 0.8, 0xffa040, ERS_LAMP); }); ersBox(F, B.t0, B.t0 + w * 0.36, SB_G, SB_G + 0.8, -0.35, 0, c, true); } }
   if (k === 2 || k === 5) { const a = far ? L - 1.5 : 1.5, G = { ...F, n: F.n + 3 + D }, y = blocks[far ? blocks.length - 1 : 0].top - 0.5; if (k === 2) { ersDrum(K, a, -D - 3, 0.75, y, y + 4.4, shade(ERS_BRICK, 1.12), 0.68, 8, 0x3a2a22); ersDrum(K, a, -D - 3, 0.62, y + 4.1, y + 4.55, pale, 1, 8, 0x3a2a22); } else { ersBox(G, a - 0.6, a + 0.6, y, y + 2.4, -1.2, 0, c, true); sbWall(G, a - 0.6, -1.2, a + 0.6, -1.2, 0, -1, y, y + 2.4, shade(c, 0.9)); } }
-  blocks.forEach((B, i) => { const G = fs[i], w = G.L; if (k === 3) { ersFine(G, () => sbQ(G, w / 2 - 0.7, w / 2 + 0.7, 0.014, B.top - 0.2, B.top + 0.5, shade(c, 0.6))); sbPic(G, w / 2 - 0.6, w / 2 + 0.6, 0.03, B.top - 0.1, B.top + 0.4, SB_STEEL, 0xffffff, K.cell + i); } else if (two && B.set < 3) ersWindows(K, G, 0.5, w - 0.5, 4.8, 1.3, 0.9, 3, {}, B.c ?? c, SB_STEEL); });
-  if (k === 4) { const o1 = ersOut(F, SB_LOW + 0.3, 1.2), y = SB_LOW + 0.1; if (!D) { sbSlope(F, [0.02, o1, y], [L - 0.02, o1, y], [L - 0.02, 0.01, y + 0.55], [0.02, 0.01, y + 0.55], [0, 0.4, 1], lerpColor(K.lid, 0x9aa8a0, 0.35)); ersFine(F, () => { sbSlope(F, [0.02, o1, y - 0.01], [L - 0.02, o1, y - 0.01], [L - 0.02, 0.01, y + 0.5], [0.02, 0.01, y + 0.5], [0, -0.4, -1], 0x7a5a44); sbQ(F, 0.02, L - 0.02, o1 + 0.01, y - 0.08, y + 0.02, wood); }); } ersFine(W, () => sbQ(W, 0.02, L - 0.02, 0.013, H - 0.95, H - 0.5, paint)); }
+  blocks.forEach((B, i) => { const G = fs[i], w = G.L; if (k === 3) { kitFine(G, () => sbQ(G, w / 2 - 0.7, w / 2 + 0.7, 0.014, B.top - 0.2, B.top + 0.5, shade(c, 0.6))); sbPic(G, w / 2 - 0.6, w / 2 + 0.6, 0.03, B.top - 0.1, B.top + 0.4, SB_STEEL, 0xffffff, K.cell + i); } else if (two && B.set < 3) ersWindows(K, G, 0.5, w - 0.5, 4.8, 1.3, 0.9, 3, {}, B.c ?? c, SB_STEEL); });
+  if (k === 4) { const o1 = shopOutSome(F, SB_LOW + 0.3, 1.2), y = SB_LOW + 0.1; if (!D) { sbSlope(F, [0.02, o1, y], [L - 0.02, o1, y], [L - 0.02, 0.01, y + 0.55], [0.02, 0.01, y + 0.55], [0, 0.4, 1], lerpColor(K.lid, 0x9aa8a0, 0.35)); kitFine(F, () => { sbSlope(F, [0.02, o1, y - 0.01], [L - 0.02, o1, y - 0.01], [L - 0.02, 0.01, y + 0.5], [0.02, 0.01, y + 0.5], [0, -0.4, -1], 0x7a5a44); sbQ(F, 0.02, L - 0.02, o1 + 0.01, y - 0.08, y + 0.02, wood); }); } kitFine(W, () => sbQ(W, 0.02, L - 0.02, 0.013, H - 0.95, H - 0.5, paint)); }
   if (D) ersCover(K, blocks.map((B) => ({ ...B, set: B.set === D ? D : 0 })), "timber", 3.92); ersSides(K, blocks, 4.8, 1.2, 0.9);
 };
 // Shops of rammed earth: wavering bands of straw, ochre, rose and terracotta with sharp corners, deep plates of glass, thin rusted lintels and brows of timber slats.
@@ -519,29 +517,28 @@ const ersRammedshops: SbDraw = (b, _g, s, rnd) => {
   if (k === 2) { const w = L * 0.6, a = far ? L - w - 0.3 : 0.3, y0 = lo - 0.32, h = up ? H + 0.4 : lo + 1.2, n = sbRound(w / 2.6, 1, 5); ersPile(K, a, a + w, D + 1.6, y0, h, plain, 99, ersPunched(K, other, up ? ersEven(0.4, w - 0.4, n, 1.9, y0 + 0.55, h - y0 - 1.15) : ersEven(0.2, w - 0.2, n, 9, y0 + 0.35, 0.75), 0.3, rust)); }
   if (k === 4) {   // a box over the street on the walls of earth, clad in slats
     const y0 = up ? 4.46 : lo + 0.01, h = up ? H : lo + 0.9, e = 0.5, P: SbRect = { a0: R.a0 + (far ? L * 0.14 : 0.02), a1: R.a1 - (far ? 0.02 : L * 0.14), n0: R.n0 - e, n1: R.n1 - 1 }, q = sbFace(b, s, P, 0); ersCrisp(K, P, y0, h, wood, [0, 1, 2, 3], up ? ersPunched(K, (Q, t0, t1, a, z) => { if (t1 - t0 > 0.01 && z - a > 0.01) sbQ(Q, t0, t1, 0, a, z, Q.which === 3 ? c : b.mat === "metal" ? rust : wood); }, ersEven(0.4, q.L - 0.4, sbRound(q.L / 3.6, 1, 4), 2.2, y0 + 0.7, h - y0 - 1.5), 0.3, rust) : (Q, t0, t1, a, z) => sbQ(Q, t0, t1, 0, a, z, wood)); ersGapside(K, P, y0, h + 0.2, wood);
-    ersFine(q, () => { sbFlat(q, 0, q.L, -e - D - 0.01, 0, y0, shade(wood, 0.6), -1); for (let y = y0 + 0.2; y < h - 0.1; y += 0.3) { if (up && y > y0 + 0.65 && y < h - 0.75) continue; sbQ(q, 0.02, q.L - 0.02, 0.013, y, y + 0.08, shade(wood, 0.62)); } });
+    kitFine(q, () => { sbFlat(q, 0, q.L, -e - D - 0.01, 0, y0, shade(wood, 0.6), -1); for (let y = y0 + 0.2; y < h - 0.1; y += 0.3) { if (up && y > y0 + 0.65 && y < h - 0.75) continue; sbQ(q, 0.02, q.L - 0.02, 0.013, y, y + 0.08, shade(wood, 0.62)); } });
   }
   if (k !== 4) { if (D) ersCover(K, blocks, k === 3 ? "piers" : "timber", 3.95); else if (k !== 3) { const [a, z] = k === 0 && blocks.length > 1 ? [blocks[far].t0, blocks[far].t1] : k === 1 && blocks.length > 1 ? [blocks[1 - far].t0, blocks[1 - far].t1] : [0, L]; ersSlats(K, F, a + 0.02, z - 0.02, 3.98, k === 6 ? rust : wood, k === 6); } } else if (D) ersPorch(K, 0.02, L - 0.02, -D, -0.02, 3.95, "iron");
   ersYard(K);
 };
 // A thin line of light on a wall, under a brow at y.
-const ersGlowLine = (F: SbFace, t0: number, t1: number, y: number) => sbQ(F, t0 + 0.1, t1 - 0.1, 0.06, y - 0.13, y - 0.03, 0xffd890, ERS_GAS);
+const ersGlowLine = (F: SbFace, t0: number, t1: number, y: number) => sbQ(F, t0 + 0.1, t1 - 0.1, 0.06, y - 0.13, y - 0.03, 0xffd890, KIT_LAMP);
 // A brow of slats over a front, or one thin plate of steel.
 function ersSlats(K: ErsKit, F: SbFace, t0: number, t1: number, y: number, c: number, plate = false) {
-  const out = ersOut(F, y, 1.3); if (out < 0.25) return; ersBox(F, t0, t1, y, y + (plate ? 0.1 : 0.2), out - (plate ? out : 0.1), out, c, true, true); ersGlowLine(F, t0, t1, y); if (plate) return; sbFlat(F, t0, t1, 0, out - 0.1, y + 0.1, lerpColor(c, K.c, 0.35)); ersFine(F, () => { sbFlat(F, t0, t1, 0, out - 0.1, y + 0.09, shade(c, 0.6), -1); const n = sbRound((t1 - t0) / 0.5, 3, 26), w = (t1 - t0) / n; for (let i = 0; i < n; i++) sbFlat(F, t0 + w * (i + 0.2), t0 + w * (i + 0.75), 0, out - 0.1, y + 0.13, c); });
+  const out = shopOutSome(F, y, 1.3); if (out < 0.25) return; ersBox(F, t0, t1, y, y + (plate ? 0.1 : 0.2), out - (plate ? out : 0.1), out, c, true, true); ersGlowLine(F, t0, t1, y); if (plate) return; sbFlat(F, t0, t1, 0, out - 0.1, y + 0.1, lerpColor(c, K.c, 0.35)); kitFine(F, () => { sbFlat(F, t0, t1, 0, out - 0.1, y + 0.09, shade(c, 0.6), -1); const n = sbRound((t1 - t0) / 0.5, 3, 26), w = (t1 - t0) / n; for (let i = 0; i < n; i++) sbFlat(F, t0 + w * (i + 0.2), t0 + w * (i + 0.75), 0, out - 0.1, y + 0.13, c); });
 }
 
-const ERS_WAY = (looks: number[], depths: number[], w: number) => looks.flatMap((l) => depths.map((d) => ({ e: [ENTRY.recess, l, 0, d], w })));
 const ERS_OLD = [{ e: [ENTRY.flush, 2], w: 2.5 }, { e: [ENTRY.flush, 5], w: 2 }, { e: [ENTRY.flush, 0], w: 1.5 }], ERS_NEW = [{ e: [ENTRY.flush, 1], w: 2.5 }, { e: [ENTRY.flush, 4], w: 2.5 }, { e: [ENTRY.recess, 4, 0, 0.8], w: 1 }], ERS_WORK = [{ e: [ENTRY.flush, 0], w: 3 }, { e: [ENTRY.flush, 5], w: 2 }, { e: [ENTRY.flush, 3], w: 1.5 }];
 export const EARTHSHOP_TYPES: Record<string, BuildingType> = {
-  tradingpost: { draw: ersTradingpost, years: [1800, 1912], width: [6, 18], depth: [10, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_OLD, ...ERS_WAY([2, 5], [1.8, 2.2], 1.4)] },
-  wagonstore: { draw: ersWagonstore, years: [1848, 1908], width: [6, 18], depth: [10, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_OLD, ...ERS_WAY([2, 5], [1.6, 2], 0.9)] },
-  railstore: { draw: ersRailstore, years: [1880, 1913], width: [6, 16], depth: [10, 16], floors: [2, 3], mats: ["stucco", "stone", "metal"], shop: "always", entries: [...ERS_OLD, { e: [ENTRY.recess, 5, 0, 0.8], w: 1.5 }, ...ERS_WAY([5], [1.6], 0.8)] },
-  porchshops: { draw: ersPorchshops, years: [1913, 1950], width: [7, 30], depth: [11, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_OLD, { e: [ENTRY.flush, 1], w: 1 }, ...ERS_WAY([2, 5, 1], [1.8, 2.2], 1.3)], done: ["awning"] },
-  chapelhall: { draw: ersChapelhall, years: [1905, 1948], width: [9, 24], depth: [12, 16], floors: [1, 2], mats: ["stucco"], shop: "may", mid: true, entries: [{ e: [ENTRY.flush, 5], w: 4 }, { e: [ENTRY.recess, 5, 0, 0.8], w: 2 }, ...ERS_WAY([5], [1.8, 2.2], 1)] },
-  woolhouse: { draw: ersWoolhouse, years: [1885, 1940], width: [10, 30], depth: [12, 16], floors: [1, 2], mats: ["stucco", "stone", "wood"], shop: "may", entries: [...ERS_WORK, ...ERS_WAY([5], [1.8, 2.2], 1)] },
-  gallerycourt: { draw: ersGallerycourt, years: [1947, 1989], width: [8, 34], depth: [11, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_NEW, { e: [ENTRY.flush, 5], w: 1.5 }, ...ERS_WAY([4, 1], [1.8, 2.2], 0.9)] },
-  motorlodge: { draw: ersMotorlodge, years: [1935, 1969], width: [16, 42], depth: [12, 15], floors: [1, 2], mats: ["stucco"], entries: [{ e: [ENTRY.flush, 1], w: 3 }, { e: [ENTRY.flush, 2], w: 2 }, ...ERS_WAY([1, 2], [1.8], 1)] },
-  mudworks: { draw: ersMudworks, years: [1946, 1988], width: [8, 24], depth: [11, 16], floors: [1, 2], mats: ["stucco", "concrete", "metal"], shop: "may", entries: [...ERS_WORK, { e: [ENTRY.flush, 1], w: 1.5 }, ...ERS_WAY([0], [1.8], 0.5)] },
-  rammedshops: { draw: ersRammedshops, years: [1990, 2023], width: [8, 34], depth: [12, 16], floors: [1, 3], mats: ["stone", "stucco", "metal"], shop: "always", entries: [...ERS_NEW, ...ERS_WAY([4, 1], [1.6, 2.2], 0.8)], done: ["solar"] },
+  tradingpost: { draw: ersTradingpost, years: [1800, 1912], width: [6, 18], depth: [10, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_OLD, ...shopWay([2, 5], [1.8, 2.2], 1.4)] },
+  wagonstore: { draw: ersWagonstore, years: [1848, 1908], width: [6, 18], depth: [10, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_OLD, ...shopWay([2, 5], [1.6, 2], 0.9)] },
+  railstore: { draw: ersRailstore, years: [1880, 1913], width: [6, 16], depth: [10, 16], floors: [2, 3], mats: ["stucco", "stone", "metal"], shop: "always", entries: [...ERS_OLD, { e: [ENTRY.recess, 5, 0, 0.8], w: 1.5 }, ...shopWay([5], [1.6], 0.8)] },
+  porchshops: { draw: ersPorchshops, years: [1913, 1950], width: [7, 30], depth: [11, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_OLD, { e: [ENTRY.flush, 1], w: 1 }, ...shopWay([2, 5, 1], [1.8, 2.2], 1.3)], done: ["awning"] },
+  chapelhall: { draw: ersChapelhall, years: [1905, 1948], width: [9, 24], depth: [12, 16], floors: [1, 2], mats: ["stucco"], shop: "may", mid: true, entries: [{ e: [ENTRY.flush, 5], w: 4 }, { e: [ENTRY.recess, 5, 0, 0.8], w: 2 }, ...shopWay([5], [1.8, 2.2], 1)] },
+  woolhouse: { draw: ersWoolhouse, years: [1885, 1940], width: [10, 30], depth: [12, 16], floors: [1, 2], mats: ["stucco", "stone", "wood"], shop: "may", entries: [...ERS_WORK, ...shopWay([5], [1.8, 2.2], 1)] },
+  gallerycourt: { draw: ersGallerycourt, years: [1947, 1989], width: [8, 34], depth: [11, 16], floors: [1, 2], mats: ["stucco"], shop: "always", entries: [...ERS_NEW, { e: [ENTRY.flush, 5], w: 1.5 }, ...shopWay([4, 1], [1.8, 2.2], 0.9)] },
+  motorlodge: { draw: ersMotorlodge, years: [1935, 1969], width: [16, 42], depth: [12, 15], floors: [1, 2], mats: ["stucco"], entries: [{ e: [ENTRY.flush, 1], w: 3 }, { e: [ENTRY.flush, 2], w: 2 }, ...shopWay([1, 2], [1.8], 1)] },
+  mudworks: { draw: ersMudworks, years: [1946, 1988], width: [8, 24], depth: [11, 16], floors: [1, 2], mats: ["stucco", "concrete", "metal"], shop: "may", entries: [...ERS_WORK, { e: [ENTRY.flush, 1], w: 1.5 }, ...shopWay([0], [1.8], 0.5)] },
+  rammedshops: { draw: ersRammedshops, years: [1990, 2023], width: [8, 34], depth: [12, 16], floors: [1, 3], mats: ["stone", "stucco", "metal"], shop: "always", entries: [...ERS_NEW, ...shopWay([4, 1], [1.6, 2.2], 0.8)], done: ["solar"] },
 };

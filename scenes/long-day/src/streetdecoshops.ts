@@ -14,12 +14,9 @@ import { FACADE } from "./facadetiles.ts";
 import { frontPt } from "./shapes.ts";
 import { ENTRY, entryOf } from "./streetdoors.ts";
 import { avBase } from "./streetavenues.ts";
-import {
-  SB_ARCHED, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_LOW, SB_METAL, SB_SASH, SB_THREE, SB_TWO, sbAdded, sbArch, sbBar, sbBay, sbBlock, sbBody, sbEntry, sbFace, sbFlat,
-  sbFronts, sbGround, sbLot, sbModel, sbOwnEntry, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbSkin, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbVault, sbWall,
-} from "./streetblocks.ts";
+import { SB_ARCHED, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_LOW, SB_METAL, SB_SASH, SB_THREE, SB_TWO, sbAdded, sbArch, sbBar, sbBay, sbBlock, sbBody, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOwnEntry, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbSkin, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbVault, sbWall } from "./streetblocks.ts";
+import { KIT_SHINE, kitGrey } from "./kit/kit.ts";
 
-const PK_GLOW = -6;   // (the tile that shines after dark in its own colour)
 type PkWin = readonly [tile: number, x0: number, x1: number];   // a tile's window column, by its pixels
 const PK_TALL: PkWin = [FACADE.DECO, 34, 94], PK_TALL2: PkWin = [sbVar(FACADE.DECO, 1), 34, 94], PK_TWIN: PkWin = [sbVar(FACADE.DECO, 2), 26, 102], PK_WIDE: PkWin = [sbVar(FACADE.OFFICE, 3), 2, 126];
 const PK_PANE: PkWin = [sbVar(FACADE.CURTAIN, 1), 0, 128], PK_SLIT: PkWin = [sbVar(FACADE.BRUTALIST, 1), 22, 60];
@@ -34,10 +31,9 @@ interface PkKit {
   own: number;    // the wall's own, a tone off
   neon: number;   // what a lit line shines in
 }
-const pkLum = (c: number) => (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
 function pkStart(b: Building, s: Batch, rnd: Rand): PkKit {
-  const { M, Mi } = sbModel(b), R = sbLot(b), dark = pkLum(b.wall) < 115;
-  const quiet = dark ? lerpColor(b.wall, 0xf2ead6, 0.85) : lerpColor(b.wall, 0x2c2f36, 0.85), con = Math.abs(pkLum(b.trim) - pkLum(b.wall)) > 60 ? b.trim : quiet, rgb = [con >> 16 & 255, con >> 8 & 255, con & 255], mass = Math.max(...rgb) - Math.min(...rgb) < 70 ? con : quiet;
+  const { M, Mi } = sbModel(b), R = sbLot(b), dark = kitGrey(b.wall) < 115;
+  const quiet = dark ? lerpColor(b.wall, 0xf2ead6, 0.85) : lerpColor(b.wall, 0x2c2f36, 0.85), con = Math.abs(kitGrey(b.trim) - kitGrey(b.wall)) > 60 ? b.trim : quiet, rgb = [con >> 16 & 255, con >> 8 & 255, con & 255], mass = Math.max(...rgb) - Math.min(...rgb) < 70 ? con : quiet;
   return { b, s, rnd, M, Mi, R, w: R.a1 - R.a0, fr: sbFronts(b), cell: Math.floor(rnd() * 40), con, mass, own: shade(b.wall, dark ? 1.3 : 0.84), neon: lerpColor(b.accent, 0xffd890, 0.35) };
 }
 // Whether this one has a lit line on its head.
@@ -54,7 +50,7 @@ function pkSlab(F: SbFace, t0: number, t1: number, y0: number, y1: number, o0: n
   const m = F.s.mark(); sbQ(F, t0, t1, o1, y0, y1, c); sbWall(F, t0, o0, t1, o0, 0, -1, y0, y1, shade(c, 0.92)); const n = far ? F.s.mark() : m;
   sbWall(F, t0, o0, t0, o1, -1, 0, y0, y1, shade(c, 0.95)); sbWall(F, t1, o0, t1, o1, 1, 0, y0, y1, shade(c, 0.95)); sbFlat(F, t0, t1, o0, o1, y1, c); if (!far || o1 - o0 < 1.5) F.s.fineFrom(n);   // (A deep one keeps its sides and its top, which may carry a mast.)
 }
-const pkGlow = (F: SbFace, t0: number, t1: number, y0: number, y1: number, o: number, c: number) => sbQ(F, t0, t1, o, y0, y1, c, PK_GLOW);
+const pkGlow = (F: SbFace, t0: number, t1: number, y0: number, y1: number, o: number, c: number) => sbQ(F, t0, t1, o, y0, y1, c, KIT_SHINE);
 // A stepped head over a wall's top at y, about tm: each step is [half its width, how tall it is, its colour], from the lowest up.
 // It returns its top.
 function pkSteps(F: SbFace, tm: number, y: number, steps: [number, number, number][], o = 0, th = 0.4) {
@@ -345,7 +341,7 @@ const pkFairpavilion: SbDraw = (b, _g, s, rnd) => {
     pkShape(F, [[m - r - 0.4, top + 0.2], ...pkBow(m - r, m + r, top + 0.8, r * 0.62, 8), [m + r + 0.4, top + 0.2]], up ? y1 + 1.2 : y1 + 0.17, b.wall, two, 0.3, 0.9);
     const yb = up ? y1 + 1.4 : y1 + 0.3; pkFan(F, m, Math.max(yb, top - 0.9), g, [0x34506a, 0x46667f], two, 7, 0.33, 0.02, false, 1); if (top - 0.9 > yb) sbQ(F, m - g, m + g, 0.33, yb, top - 0.9, 0xffffff, PK_PANE[0], K.cell, 3, 0, 1);
   } else if (k === 2) {   // a rotunda in rings
-    const r = Math.min(m - 0.5, 3.8 + M(6) * 1.8, (R.n1 - R.n0) / 2 - 0.6), oc = -r - 0.5, n = M(7) < 0.4 ? 8 : 10; let y = top; [[1, 2.6 + M(8), b.wall], [0.8, 1.3, two], [0.6, 1.1, b.wall], [0.4, 0.9, b.accent]].forEach(([f, h, c], i) => { if (i === 1) pkDrum(F, m, oc, r * f, n, y, y + h, 0xffffff, b.trim, [PK_PANE[0], 0, 128], 0.5, K.cell); else pkDrum(F, m, oc, r * f, n, y, y + h, c, shade(c, 0.95), i ? null : PK_SLIT, 1, K.cell); if (!i) pkHoop(F, m, oc, r, 0.16, Math.PI / n, Math.PI / n + PK_TURN, n, y + h - 0.35, y + h + 0.05, two); if (lit && i === 2) pkArc(F, m, oc, r * f + 0.02, Math.PI / n, Math.PI / n + PK_TURN, n, y + 0.4, y + 0.55, K.neon, [PK_GLOW, 0, 0]); y += h; });
+    const r = Math.min(m - 0.5, 3.8 + M(6) * 1.8, (R.n1 - R.n0) / 2 - 0.6), oc = -r - 0.5, n = M(7) < 0.4 ? 8 : 10; let y = top; [[1, 2.6 + M(8), b.wall], [0.8, 1.3, two], [0.6, 1.1, b.wall], [0.4, 0.9, b.accent]].forEach(([f, h, c], i) => { if (i === 1) pkDrum(F, m, oc, r * f, n, y, y + h, 0xffffff, b.trim, [PK_PANE[0], 0, 128], 0.5, K.cell); else pkDrum(F, m, oc, r * f, n, y, y + h, c, shade(c, 0.95), i ? null : PK_SLIT, 1, K.cell); if (!i) pkHoop(F, m, oc, r, 0.16, Math.PI / n, Math.PI / n + PK_TURN, n, y + h - 0.35, y + h + 0.05, two); if (lit && i === 2) pkArc(F, m, oc, r * f + 0.02, Math.PI / n, Math.PI / n + PK_TURN, n, y + 0.4, y + 0.55, K.neon, [KIT_SHINE, 0, 0]); y += h; });
     pkSteps(F, m, top + 0.8, [[Math.min(m - 0.2, r * 1.05), 0.6, b.wall]], 0, 0.4);
   } else if (k === 4) {   // the whole front opens as a fan
     const r = Math.min(m - 0.25, up ? 6.6 + M(6) : 5.4 + M(6)), yb = up ? y1 + 0.5 : y1 + 0.2, n = 11; pkFan(F, m, yb, r, [b.wall, M(8) < 0.5 ? b.accent : two], b.trim, n, 0.34, 0.75, M(7) < 0.5); pkFan(F, m, yb, r * 0.42, [0x34506a, 0x46667f], two, 7, 0.38, 0.02);
@@ -360,7 +356,6 @@ const pkFairpavilion: SbDraw = (b, _g, s, rnd) => {
 };
 // A plain wall with columns of windows on it, over a box that stands back.
 function pkStripWall(K: PkKit, F: SbFace, y0: number, top: number, n: number, win: PkWin, hidden: [number, number][]) { const { b } = K; pkWall(F, 0, F.L, y0, top, b.wall, b.mat); for (let i = 0; i < n; i++) if (!hidden.some(([a, z]) => F.L * (i + 0.8) / n > a - 0.15 && F.L * (i + 0.2) / n < z + 0.15)) sbStrip(F, F.L * (i + 0.2) / n, F.L * (i + 0.8) / n, 0.02, y0, top - y0, 1, win[0], win[1], win[2], b.wall, K.cell + i); }
-
 
 // A broadcaster's house: blank studio walls with speed lines, and one tall mast or slab. Its model picks where the tall part stands.
 const pkRadiohouse: SbDraw = (b, _g, s, rnd) => {
@@ -637,7 +632,7 @@ const pkFinshop: SbDraw = (b, _g, s, rnd) => {
     } else if (k === 3) {   // blocks of stone and glass that step up to one end
       const n = 3, up3 = front && M(9) < 0.5; for (let i = 0; i < n; i++) { const a = L * i / n, z = L * (i + 1) / n, c = i % 2 ? K.con : b.wall, h = 0.6 + (up3 ? i : n - 1 - i) * 0.9; pkWall(F, a, z, y1 + 0.12, top + h, c, b.mat); if (i < n) { sbWall(F, a + 0.02, -0.5, z - 0.02, -0.5, 0, -1, top, top + h, shade(c, 0.9)); sbFlat(F, a + 0.01, z - 0.01, -0.5, 0, top + h, shade(c, 1.05)); for (const [t, d] of [[a + 0.012, -1], [z - 0.012, 1]]) sbWall(F, t, -0.5, t, 0, d, 0, top, top + h, c); } const j = sbRound(L / n / 2.8, 1); pkPics(K, F, a + 0.3, z - 0.3, j, 0.02, y1 + 0.1, fh, main, i % 2 ? SB_GLASS : SB_TWO, 0.12, i % 2 ? 0.15 : 0.7, 0.4); }
     } else if (k === 4) {   // a lattice of chevrons before the glass
-      wall(sbRound(L / 3, 2)); const ink = pkLum(K.con) > 120 ? K.con : lerpColor(b.wall, 0xf2ead6, 0.8), n = sbRound(L / 2.6, 3, 9), p = L / n, h = fh * main + 0.9, rows = Math.max(1, main); for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) for (const d of [0, 1]) { const g = s.mark(), a = Math.max(0.02, p * i) + d * p / 2, z = Math.min(L - 0.02, a + p / 2), ya = y1 + 0.12 + h * r / rows, H = h / rows - 0.3, u = d ? H : 0, v = d ? 0 : H; sbSlope(F, [a, 0.1, ya + u], [z, 0.1, ya + v], [z, 0.1, ya + v + 0.3], [a, 0.1, ya + u + 0.3], [0, 1, 0], (r + i) % 3 ? ink : b.accent); if ((r + i) % 2) s.fineFrom(g); }
+      wall(sbRound(L / 3, 2)); const ink = kitGrey(K.con) > 120 ? K.con : lerpColor(b.wall, 0xf2ead6, 0.8), n = sbRound(L / 2.6, 3, 9), p = L / n, h = fh * main + 0.9, rows = Math.max(1, main); for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) for (const d of [0, 1]) { const g = s.mark(), a = Math.max(0.02, p * i) + d * p / 2, z = Math.min(L - 0.02, a + p / 2), ya = y1 + 0.12 + h * r / rows, H = h / rows - 0.3, u = d ? H : 0, v = d ? 0 : H; sbSlope(F, [a, 0.1, ya + u], [z, 0.1, ya + v], [z, 0.1, ya + v + 0.3], [a, 0.1, ya + u + 0.3], [0, 1, 0], (r + i) % 3 ? ink : b.accent); if ((r + i) % 2) s.fineFrom(g); }
       pkBar(F, 0, L, top - 0.25, top + 0.5, -0.1, dk, -rec, "ftu"); pkShape(F, Array.from({ length: 2 * n + 1 }, (_, i): [number, number] => [Math.max(0.02, Math.min(L - 0.02, p * i / 2)), top + 0.55 + (i % 2 ? 1.1 : 0.1)]), top + 0.5, ink, b.accent, -0.12, 0.16); pkBack(F, rec, top, top + 0.5, dk); const q = s.mark(); for (let f = 1; f < main; f++) sbQ(F, 0.02, L - 0.02, -0.04, y1 + fh * f - 0.12, y1 + fh * f + 0.12, dk); s.fineFrom(q);
     } else {   // tall round-headed openings in a stone wall
       const n = sbRound(L / 3.4, 2), p = L / n, r = p * 0.36; wall(sbRound(L / 3, 2)); for (let i = 0; i < n; i++) { const c = p * (i + 0.5); pkWall(F, p * i, c - r, y1 + 0.12, top + 0.5, b.wall, b.mat); pkWall(F, c + r, p * (i + 1), y1 + 0.12, top + 0.5, b.wall, b.mat); sbArch(F, c - r, c + r, top - r - 0.1, r, top + 0.5, 0, b.wall, 6); const q = s.mark(); for (let f = 1; f < main; f++) sbBar(F, c - r, c + r, y1 + fh * f - 0.12, y1 + fh * f + 0.2, -0.1, dk, -rec, "ftu"); s.fineFrom(q); } pkSteps(F, m, top + 0.5, [[L / 2, 0.5, b.wall], [L * (0.5 - 1 / (n + 1)), 0.6, K.con], [L * (0.5 - 1.6 / (n + 1.4)), 0.6, b.wall]], 0, 0.5);

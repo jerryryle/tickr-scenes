@@ -22,10 +22,8 @@ import { FACADE, FACADE_PALE_GLASS } from "./facadetiles.ts";
 import { avBase } from "./streetavenues.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 import { GN_GREENS, gnBody, gnCreeper, gnGround, gnHang, gnHedge, gnLawn, gnTree } from "./streetgarden.ts";
-import {
-  SB_CASE, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_LOW, SB_SASH, SB_TWO, sbArch, sbBar, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbLot,
-  sbModel, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTri, sbVar, sbVault, sbWall,
-} from "./streetblocks.ts";
+import { SB_CASE, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_LOW, SB_SASH, SB_TWO, sbArch, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbPic, sbPt, sbQ, sbRoof, sbRound, sbShopGlass, sbSlope, sbStrip, sbTri, sbVar, sbVault, sbWall } from "./streetblocks.ts";
+import { kitLight } from "./kit/kit.ts";
 
 const VH_ARCADE = 1.2;   // m
 const VH_FRENCH: SbCrop = [FACADE.VICT_GRAND, 46, 28, 86, 102], VH_SLIM: SbCrop = [FACADE.DECO, 46, 10, 82, 98], VH_PANES: SbCrop = [FACADE.VICT_MILL, 34, 48, 94, 100];
@@ -43,7 +41,6 @@ function vhStart(b: Building, s: Batch, rnd: Rand): VhKit {
   const { M, Mi } = sbModel(b), R = sbLot(b), F = sbFace(b, s, R, 0), E = entryOf(b), deep = E && E.kind === ENTRY.recess ? E.n - b.n0 : 0, k = E?.keep ?? [b.door - 0.95, b.door + 0.95];
   return { b, s, rnd, M, Mi, R, F, w: F.L, d: b.d, fr: sbFronts(b), cell: Math.floor(rnd() * 40), E, door: b.door - b.a0, D: deep >= VH_ARCADE ? deep : 0, keep: [k[0] - b.a0, k[1] - b.a0], ky: (E?.top ?? SB_G + 2.4) + 0.56, white: lerpColor(b.wall, 0xfbf9f2, 0.8) };
 }
-const vhLum = (c: number) => ((c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11) / 255;
 
 // ---- pieces ------------------------------------------------------------------------------------------
 // A free-standing piece over t0..t1, from o0 out to o1. `parts`: "f" front, "b" back, "l" and "r" its ends ("e" both), "t" top, "u"
@@ -262,7 +259,7 @@ const vhLimehouse: SbDraw = (b, _g, s, rnd) => {
 
 // A timber house behind galleries, one on each floor. Its model picks the roof, how the posts stand, and what fills between them.
 const vhGalleryhouse: SbDraw = (b, _g, s, rnd) => {
-  const K = vhStart(b, s, rnd), { M, Mi, R, F, w, D, E } = K, c = b.wall, f = b.floors, fh = 3.05 + M(1) * 0.3, y0 = E?.sill ?? SB_G, y1 = Math.max(y0 + 3.2, K.ky + 0.15, SB_LOW + 0.05), top = y1 + (f - 1) * fh, k = Mi(3, 6), post = vhLum(b.trim) > vhLum(c) - 0.02 || M(4) < 0.5 ? b.trim : K.white, sh = b.accent;
+  const K = vhStart(b, s, rnd), { M, Mi, R, F, w, D, E } = K, c = b.wall, f = b.floors, fh = 3.05 + M(1) * 0.3, y0 = E?.sill ?? SB_G, y1 = Math.max(y0 + 3.2, K.ky + 0.15, SB_LOW + 0.05), top = y1 + (f - 1) * fh, k = Mi(3, 6), post = kitLight(b.trim) > kitLight(c) - 0.02 || M(4) < 0.5 ? b.trim : K.white, sh = b.accent;
   const G = D || 1.35, over = D ? 0 : Math.min(0.55, F.high - 0.1), pitch = Math.max(w * f > 20 ? 2.4 : 0, [1.7, 2.4, 3.1][Mi(5, 3)]), twin = M(6) < 0.3, pw = twin ? 0.42 : 0.17, val = Mi(7, 4), rail = [0, 0, 3, 1, 2][Mi(8, 5)], left = K.door > w / 2;
   const wing = k === 4 && w > 6.2, ww = wing ? w * (0.38 + M(9) * 0.06) : 0, W0 = wing && !left ? w - ww : 0, W1 = wing ? W0 + ww : 0, g0 = wing && left ? ww : 0, g1 = wing && !left ? w - ww : w, free = !wing || !D || (left ? K.keep[0] > ww + 0.05 : K.keep[1] < w - ww - 0.05);
   const B: SbRect = vhIn(R, G + 0.012), BF = sbFace(b, s, { ...B, n0: B.n0 - 0.012 }, 0); for (let i = D ? 0 : 1; i < f; i++) { const y = i ? y1 + (i - 1) * fh : SB_G; vhDim(K, B, y, i ? y + fh : y1, c, 0.6); } vhBody(K, B, y1, top, c, f - 1); if (D) vhBody(K, B, SB_G, y1, c); else { vhGround(K, y1, c); }
@@ -302,7 +299,7 @@ const vhGalleryhouse: SbDraw = (b, _g, s, rnd) => {
 
 // A narrow town house with its ornament in relief and bands of patterned tile. Its model picks the parapet, the windows and the tiles apart.
 const vhTilerow: SbDraw = (b, _g, s, rnd) => {
-  const K = vhStart(b, s, rnd), { M, Mi, R, F, w, E, D } = K, c = b.wall, f = b.floors, fh = 3.35 + M(1) * 0.4, y0 = E?.sill ?? SB_G, y1 = Math.max(y0 + 3.4 + M(2) * 0.3, K.ky + 0.2, SB_LOW + 0.1), top = y1 + (f - 1) * fh, k = Mi(3, 7), bay = Mi(4, 5), sh = b.accent, rel = vhLum(c) > 0.87 ? lerpColor(b.accent, 0xfbf6e8, 0.62) : K.white, t1 = lerpColor(b.accent, 0x2f6f9a, 0.25), t2 = 0xfaf5e6;
+  const K = vhStart(b, s, rnd), { M, Mi, R, F, w, E, D } = K, c = b.wall, f = b.floors, fh = 3.35 + M(1) * 0.4, y0 = E?.sill ?? SB_G, y1 = Math.max(y0 + 3.4 + M(2) * 0.3, K.ky + 0.2, SB_LOW + 0.1), top = y1 + (f - 1) * fh, k = Mi(3, 7), bay = Mi(4, 5), sh = b.accent, rel = kitLight(c) > 0.87 ? lerpColor(b.accent, 0xfbf6e8, 0.62) : K.white, t1 = lerpColor(b.accent, 0x2f6f9a, 0.25), t2 = 0xfaf5e6;
   // A band of patterned tile: diamonds, chequers, or a wave of half discs.
   const pat = Mi(5, 4), tiles = (a: number, z: number, y: number, h: number, o = 0.016, F = K.F) => { sbQ(F, a, z, o, y, y + h, pat === 1 ? t2 : lerpColor(t1, t2, pat === 3 ? 0.75 : 0)); const m = s.mark(), n = Math.max(2, Math.min(w > 9 ? 18 : 12, Math.round((z - a) / (h * (pat === 1 ? 0.7 : 1.2))))), p = (z - a) / n;
     for (let i = 0; i < n; i++) { const u = a + p * i, e = o + 0.012; if (pat === 0) sbSlope(F, [u + p * 0.08, e, y + h / 2], [u + p / 2, e, y + h * 0.08], [u + p * 0.92, e, y + h / 2], [u + p / 2, e, y + h * 0.92], [0, 1, 0], i % 2 ? t2 : 0xf0c65a); else if (pat === 1) sbQ(F, u, u + p, e, y + (i % 2 ? h / 2 : 0), y + (i % 2 ? h : h / 2), i % 4 < 2 ? t1 : shade(t1, 0.8)); else if (pat === 2) { sbTri(F, [u, e, y], [u + p, e, y], [u + p / 2, e, y + h], [0, 1, 0], t2); } else { sbTri(F, [u, e, y + h], [u + p, e, y + h], [u + p / 2, e, y], [0, 1, 0], t1); sbTri(F, [u + p * 0.32, e + 0.01, y + h], [u + p * 0.68, e + 0.01, y + h], [u + p / 2, e + 0.01, y + h * 0.5], [0, 1, 0], 0xf0c65a); } } s.fineFrom(m); };

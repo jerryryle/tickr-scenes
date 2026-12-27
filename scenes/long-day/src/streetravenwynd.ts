@@ -13,8 +13,10 @@ import { BAY } from "./facade.ts";
 import { hash2 } from "./rng.ts";
 import { SB_G, SB_SASH, sbBar, sbFlat, sbPic, sbPt, sbQ, sbWall, sbWoodDoor } from "./streetblocks.ts";
 import { ENTRY } from "./streetdoors.ts";
-import { FYK_LIGHT, FYK_TEXEL, fykBox, fykDoor, fykDormer, fykEnd, fykFace, fykFine, fykGable, fykHip, fykKeep, fykMass, fykRoof, fykShop, fykSkinQ, fykStart } from "./streetferry.ts";
+import { FYK_TEXEL, fykBox, fykDoor, fykDormer, fykFace, fykHip, fykKeep, fykMass, fykRoof, fykShop, fykSkinQ, fykStart } from "./streetferry.ts";
 import { rvnInk, rvnRoof, rvnStack, rvnStart, rvnWall } from "./streetraven.ts";
+import { houseEnd, houseGable } from "./kit/house.ts";
+import { KIT_LIGHT, kitFine } from "./kit/kit.ts";
 
 // ---- windows and doors ---------------------------------------------------------------------------------
 const RVY_RUBBED = 0xa65f4a;   // (the soft red brick that was rubbed to shape for the arch over a window)
@@ -22,7 +24,7 @@ const RVY_RUBBED = 0xa65f4a;   // (the soft red brick that was rubbed to shape f
 function rvyWin(K: FykKit, G: SbFace, t: number, w: number, u: number, v: number, c: number, o: { blind?: boolean; arch?: number; sill?: number } = {}) {
   const a = t - w / 2, z = t + w / 2;
   if (o.blind) sbQ(G, a, z, 0.03, u, v, shade(c, 1.2)); else sbPic(G, a, z, 0.03, u, v, SB_SASH, c, K.cell++);
-  fykFine(K, () => { sbQ(G, a - 0.1, z + 0.1, 0.055, u - 0.13, u, o.sill ?? K.trim); if (o.arch !== undefined) sbQ(G, a - 0.12, z + 0.12, 0.02, v, v + 0.22, o.arch); });
+  kitFine(K, () => { sbQ(G, a - 0.1, z + 0.1, 0.055, u - 0.13, u, o.sill ?? K.trim); if (o.arch !== undefined) sbQ(G, a - 0.12, z + 0.12, 0.02, v, v + 0.22, o.arch); });
 }
 // The middles of the windows' columns: the door stands in one of them, and they lie evenly about the middle of the front.
 function rvyCols(K: FykKit): number[] {
@@ -34,7 +36,7 @@ function rvyCols(K: FykKit): number[] {
 // Those of a column of windows `half` m wide each way that stand clear of the entrance.
 const rvyClear = (K: FykKit, cols: readonly number[], half: number) => { const k = fykKeep(K, 0.12); return cols.filter((t) => t + half < k.a || t - half > k.z); };
 // A strip of glass over the door up to y, which shows the hall's lamp after dark.
-const rvyLight = (K: FykKit, y: number) => { if (K.E) sbPic(K.F, K.pd - K.E.half, K.pd + K.E.half, 0.035, K.E.top + 0.02, y, FYK_LIGHT, 0xffffff, K.cell++); };
+const rvyLight = (K: FykKit, y: number) => { if (K.E) sbPic(K.F, K.pd - K.E.half, K.pd + K.E.half, 0.035, K.E.top + 0.02, y, KIT_LIGHT, 0xffffff, K.cell++); };
 
 // ---- the wynds -----------------------------------------------------------------------------------------
 // A wynd house. Its model sets its door case, its dormer and whether pale bands mark its floors. One house in five has bricked a window up, which is its owner's own doing.
@@ -59,7 +61,7 @@ function rvyCase(K: FykKit, kind: "pilasters" | "hood") {
   const E = K.E, c = K.trim; fykDoor(K, { hood: !E, wood: c }); if (!E) return;
   const yh = E.top + 0.4, h = E.half + 0.1; rvyLight(K, yh);
   if (kind === "pilasters") { for (const k of [-1, 1]) { const q = K.pd + k * (h + 0.1); fykBox(K, q - 0.1, q + 0.1, -0.09, 0, E.sill, yh, c, "flr"); } fykBox(K, K.pd - h - 0.28, K.pd + h + 0.28, -0.17, 0, yh, yh + 0.26, c, "flrtu"); }
-  else { fykBox(K, K.pd - h - 0.2, K.pd + h + 0.2, -0.34, 0, yh, yh + 0.13, c, "flrtu"); fykFine(K, () => { for (const k of [-1, 1]) fykBox(K, K.pd + k * h - 0.06, K.pd + k * h + 0.06, -0.24, 0, yh - 0.34, yh, c, "flru"); }); }
+  else { fykBox(K, K.pd - h - 0.2, K.pd + h + 0.2, -0.34, 0, yh, yh + 0.13, c, "flrtu"); kitFine(K, () => { for (const k of [-1, 1]) fykBox(K, K.pd + k * h - 0.06, K.pd + k * h + 0.06, -0.24, 0, yh - 0.34, yh, c, "flru"); }); }
 }
 
 // ---- the Esplanade -------------------------------------------------------------------------------------
@@ -70,7 +72,7 @@ function rvyFan(K: FykKit, p: number, y: number, r: number) {
   const N = 6, at = (i: number, q: number, o: number) => { const f = i * Math.PI / N, [x, z] = sbPt(K.F, p - Math.cos(f) * q, o); return [x, y + Math.sin(f) * q, z] as const; }, [ox, oz] = sbPt(K.F, 0, 0), [hx, hz] = sbPt(K.F, 0, 1), out = [hx - ox, 0, hz - oz] as [number, number, number];
   const disc = (q: number, o: number, c: number, raw: boolean) => { const m = sbPt(K.F, p, o); for (let i = 0; i < N; i++) K.s.tri(m[0], y, m[1], ...at(i, q, o), ...at(i + 1, q, o), c, out, raw); };
   disc(r + 0.2, 0.03, K.trim, false); K.s.aux.set(K.cell++ + FYK_TEXEL[0], FYK_TEXEL[1], FYK_TEXEL[2]); disc(r, 0.05, 0xffffff, true); K.s.aux.set(0, 0, -1);
-  fykFine(K, () => { for (let i = 1; i < N; i++) { const f = i * Math.PI / N, c = Math.cos(f) * r, e = Math.sin(f) * r, m = sbPt(K.F, p, 0.065), a = sbPt(K.F, p - c - e * 0.05, 0.065), z = sbPt(K.F, p - c + e * 0.05, 0.065); K.s.tri(m[0], y, m[1], a[0], y + e - c * 0.05, a[1], z[0], y + e + c * 0.05, z[1], K.trim, out); } });
+  kitFine(K, () => { for (let i = 1; i < N; i++) { const f = i * Math.PI / N, c = Math.cos(f) * r, e = Math.sin(f) * r, m = sbPt(K.F, p, 0.065), a = sbPt(K.F, p - c - e * 0.05, 0.065), z = sbPt(K.F, p - c + e * 0.05, 0.065); K.s.tri(m[0], y, m[1], a[0], y + e - c * 0.05, a[1], z[0], y + e + c * 0.05, z[1], K.trim, out); } });
 }
 // A course of stone along the whole of a face, `out` before it from y0 to y1, and `back` in from it. It runs from line to line of the lot, so that it goes on unbroken into the next house's, and round a corner.
 function rvyCourse(G: SbFace, L: number, y0: number, y1: number, out: number, c: number, back = 0) {
@@ -90,16 +92,16 @@ const rvyEsplanade: SbDraw = (b, _g, s, rnd) => {
     if (!shop) {
       for (const [a, z] of front ? [[0, K.q0 - 0.02], [K.q1 + 0.02, L]] : [[0, L]]) if (z - a > 0.1) sbQ(G, a, z, 0.012, SB_G, H.first, low);
       if (front) sbQ(G, K.q0 - 0.02, K.q1 + 0.02, 0.012, K.ky, H.first, low);
-      fykFine(K, () => { for (let i = 1; i < 6; i++) { const y = SB_G + i * 0.6; let left: [number, number][] = [[0, L]]; for (const h of holes) if (h.u < y && h.v > y) left = left.flatMap(([a, z]): [number, number][] => (h.z <= a || h.a >= z ? [[a, z]] : [[a, h.a], [h.z, z]])); for (const [a, z] of left) if (z - a > 0.12) sbQ(G, a, z, 0.024, y - 0.035, y + 0.035, shade(low, 0.72)); } });
+      kitFine(K, () => { for (let i = 1; i < 6; i++) { const y = SB_G + i * 0.6; let left: [number, number][] = [[0, L]]; for (const h of holes) if (h.u < y && h.v > y) left = left.flatMap(([a, z]): [number, number][] => (h.z <= a || h.a >= z ? [[a, z]] : [[a, h.a], [h.z, z]])); for (const [a, z] of left) if (z - a > 0.12) sbQ(G, a, z, 0.024, y - 0.035, y + 0.035, shade(low, 0.72)); } });
       for (const t of ground) rvyWin(K, G, t, 1, SB_G + 0.95, SB_G + 2.85, low, { sill: trim });
     }
     for (const t of at) { rvyWin(K, G, t, 1, H.first + 0.5, H.first + 2.75, wall, { sill: trim }); rvyWin(K, G, t, 0.92, H.second + 0.65, H.second + 1.95, wall, { sill: trim }); }
-    fykFine(K, () => { for (const t of at) sbBar(G, t - 0.72, t + 0.72, H.first + 2.85, H.first + 3.0, 0.14, trim, 0, "fetu"); });   // (a small ledge over each tall window)
+    kitFine(K, () => { for (const t of at) sbBar(G, t - 0.72, t + 0.72, H.first + 2.85, H.first + 3.0, 0.14, trim, 0, "fetu"); });   // (a small ledge over each tall window)
     rvyCourse(G, L, H.first - 0.16, H.first + 0.14, 0.1, trim); rvyCourse(G, L, H.cornice - 0.1, H.cornice + 0.16, 0.22, shade(trim, 0.86)); rvyCourse(G, L, H.cornice + 0.16, H.cornice + 0.42, 0.5, trim, -0.1);
     rvyCourse(G, L, H.cornice + 0.42, H.parapet, 0.02, wall, -0.25); rvyCourse(G, L, H.parapet, H.parapet + 0.13, 0.08, trim, -0.3);
   };
   face(F, w, cols, true);
-  for (const e of [0, 1] as const) if (K.ends[e] === "street") { const n = Math.max(2, Math.round(d / 2.6)); face(fykEnd(K, e), d, Array.from({ length: n }, (_, i) => d * (i + 0.5) / n), false); }
+  for (const e of [0, 1] as const) if (K.ends[e] === "street") { const n = Math.max(2, Math.round(d / 2.6)); face(houseEnd(K, e), d, Array.from({ length: n }, (_, i) => d * (i + 0.5) / n), false); }
   if (b.shop) rvyShop(K);
   // (On a corner the roof is hipped, so that the parapet hides it on both streets.)
   if (corner) { sbFlat(F, 0, w, -d, 0, H.cornice + 0.3, shade(K.roof, 0.8)); fykHip(K, [K.ends[0] === "street" ? 0.5 : 0, K.ends[1] === "street" ? w - 0.5 : w, 0.5, d], H.cornice + 0.2, 1.7, 0, K.roof, K.roof); [0, 1].forEach((e) => { if (K.ends[e] !== "street") rvnStack(K, e ? w - 0.66 : 0.06, d * 0.5, H.cornice + 1.3, { h: 1.6 }); }); }
@@ -111,7 +113,7 @@ function rvyShop(K: FykKit) {
   const F = K.F, c = K.hue, y1 = SB_G + 2.75, y2 = SB_G + 3.25;
   for (const [a, z] of [[0.4, K.q0 - 0.18], [K.q1 + 0.18, K.w - 0.4]]) if (z - a > 0.9) {
     sbQ(F, a, z, 0.02, SB_G, y2, c); fykShop(K, F, a + 0.12, z - 0.12, SB_G, y1, { at: 0.02, bay: 1.9, c, base: shade(c, 0.8), stall: 0.6, old: true });
-    fykBox(K, a - 0.06, z + 0.06, -0.14, 0, y2, y2 + 0.1, c, "ftu"); fykFine(K, () => sbQ(F, a + 0.25, z - 0.25, 0.034, y1 + 0.2, y1 + 0.3, 0xd8bc78));
+    fykBox(K, a - 0.06, z + 0.06, -0.14, 0, y2, y2 + 0.1, c, "ftu"); kitFine(K, () => sbQ(F, a + 0.25, z - 0.25, 0.034, y1 + 0.2, y1 + 0.3, 0xd8bc78));
   }
 }
 
@@ -145,7 +147,7 @@ export function rvyHouse(s: Batch, R: Recipe, b: Rect, rnd: Rand) {
   } else if (shape === 1) {   // a gable to the view, and a lower wing set back from it
     const n2 = fl - 1, T2 = P + n2 * RVY_H - 0.2, rise = q * 0.56, L = line(1.3, d - 0.4, T2, 2.9);
     body(0.1, q, 0.1, d, fl, T); body(q, w - 0.1, 1.3, d - 0.4, n2, T2); rows(all.slice(0, cut), 0.1, fl, 0.92); rows(all.slice(cut), 1.3, n2, 0.92);
-    fykRoof(K, "N", fykGable(0.1, q, T, rise), 0.1, d, { fo: 0.2, bo: 0.1, e0: 0.2, e1: 0.2, end: wall, k: "slate", c: roof, edge: trim, lines: "none", th: 0.2 });
+    fykRoof(K, "N", houseGable(0.1, q, T, rise), 0.1, d, { fo: 0.2, bo: 0.1, e0: 0.2, e1: 0.2, end: wall, k: "slate", c: roof, edge: trim, lines: "none", th: 0.2 });
     over(L, q - 1.1, w - 0.1); eave(q, w - 0.1, 1.3, T2); rvyWin(K, { ...K.F, n: K.F.n + 0.1 }, (0.1 + q) / 2, 0.8, T + 0.45, T + 1.6, wall, { arch: RVY_RUBBED });
     rvnStack(K, w - 0.72, (d + 0.9) / 2, T2 + 2.9, { pots: 3 }); rvnStack(K, (0.1 + q) / 2 - 0.3, d * 0.68, T + rise, { pots: 2, h: 1 });
   } else {   // a wide house with a chimney at each end
@@ -156,18 +158,18 @@ export function rvyHouse(s: Batch, R: Recipe, b: Rect, rnd: Rand) {
   // The door at the foot of the foundation, with the lower storey's windows beside it.
   if (walk) { rvyWay(K, K.F, K.pd, 0); for (const i of all) if (i !== dc) rvyWin(K, K.F, cols[i], 0.8, P - 1.95, P - 0.75, stone ? RVY_CRAG : wall, {}); }
   const back = fykFace(K, w, d, 0, d); rvyWay(K, back, w - up, P);
-  fykFine(K, () => { for (const i of all) if (Math.abs(cols[i] - up) > 1.3 && (shape !== 1 || i < cut)) rvyWin(K, back, w - cols[i], 0.92, P + 0.7, P + 2.2, wall); });
+  kitFine(K, () => { for (const i of all) if (Math.abs(cols[i] - up) > 1.3 && (shape !== 1 || i < cut)) rvyWin(K, back, w - cols[i], 0.92, P + 0.7, P + 2.2, wall); });
 }
 // The foundation of a house on a slope has four walls up to its floor and a ledge at their head, which the walls over it stand in from. The ledge is thinner than a pixel
 // from the street, so it is dark enough to look like the wall round it under the light from above. A paler one broke up into dashes.
 function rvyFoot(K: FykKit, P: number, c: number, k: FykSkin) {
-  const { w, d, F } = K; fykSkinQ(F, 0, w, 0, 0, P, c, k); for (const e of [0, 1] as const) fykSkinQ(fykEnd(K, e), 0, d, 0, 0, P, shade(c, 0.93), k);
+  const { w, d, F } = K; fykSkinQ(F, 0, w, 0, 0, P, c, k); for (const e of [0, 1] as const) fykSkinQ(houseEnd(K, e), 0, d, 0, 0, P, shade(c, 0.93), k);
   fykSkinQ(fykFace(K, w, d, 0, d), 0, w, -0.02, 0, P - 0.02, shade(c, 0.9), k); sbFlat(F, 0, w, -d, 0, P, shade(c, 0.62));
 }
 // The door at the end of a path, in a pale case under a lintel.
 function rvyWay(K: FykKit, G: SbFace, t: number, y: number) {
   sbPic(G, t - 0.52, t + 0.52, 0.05, y, y + 2.2, sbWoodDoor(K.Mi(9, 4)), K.hue);
-  fykFine(K, () => { sbQ(G, t - 0.7, t + 0.7, 0.03, y, y + 2.36, K.trim); sbBar(G, t - 0.85, t + 0.85, y + 2.36, y + 2.5, 0.3, K.trim, 0, "fetu"); });
+  kitFine(K, () => { sbQ(G, t - 0.7, t + 0.7, 0.03, y, y + 2.36, K.trim); sbBar(G, t - 0.85, t + 0.85, y + 2.36, y + 2.5, 0.3, K.trim, 0, "fetu"); });
 }
 
 // (A door flush with the front, or up one step, or a little way in: what fits before a front that stands 0.4 m back.)

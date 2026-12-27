@@ -7,14 +7,13 @@ import { whCurve, whTaper, whTube } from "./city-whimsy/whimsy-buildings-town.ts
 import type { WhP3 } from "./city-whimsy/whimsy-buildings-town.ts";
 import { fizDoor, fizGlow, fizLine, fizLot, fizPlain, fizTrunk, fizWin, fizWinOn } from "./streetfizz.ts";
 import type { FizLot } from "./streetfizz.ts";
+import { kitBetween, kitClamp } from "./kit/kit.ts";
 
 const FZT_WOOD = 0x8a5a3a, FZT_BRASS = 0xe0a83a;
 type FztProfile = readonly (readonly [number, number])[];
-const fztClamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const fztMix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fztEase = (t: number) => t * t * (3 - 2 * t);
 // The turns (about x, then z) that lay an upright shape along the way (dx, dy, dz).
-const fztAim = (dx: number, dy: number, dz: number): [number, number] => { const l = Math.hypot(dx, dy, dz) || 1; return [Math.atan2(dz, dy), Math.asin(fztClamp(-dx / l, -1, 1))]; };
+const fztAim = (dx: number, dy: number, dz: number): [number, number] => { const l = Math.hypot(dx, dy, dz) || 1; return [Math.atan2(dz, dy), Math.asin(kitClamp(-dx / l, -1, 1))]; };
 // The shop of a tower that stands at one: a small room beside the door, from the front line back to `depth`, with one
 // big window under a striped awning. Its middle is at x.
 function fztShop(L: FizLot, x: number, hw: number, depth: number, wall = L.c1) {
@@ -30,7 +29,7 @@ function fztShop(L: FizLot, x: number, hw: number, depth: number, wall = L.c1) {
 }
 // A crutch as tall as a house: one shaft, two bows that part from it, a handle between them and a padded top.
 function fztCrutch(s: Batch, foot: WhP3, top: WhP3, r: number) {
-  const w = r * 4.2, at = (t: number, o: number): WhP3 => [fztMix(foot[0], top[0], t) + o, fztMix(foot[1], top[1], t), fztMix(foot[2], top[2], t)];
+  const w = r * 4.2, at = (t: number, o: number): WhP3 => [kitBetween(foot[0], top[0], t) + o, kitBetween(foot[1], top[1], t), kitBetween(foot[2], top[2], t)];
   fizLine(s, [at(0, 0), at(0.5, 0)], FZT_WOOD, r * 1.2);
   for (const e of [-1, 1]) fizLine(s, [at(0.44, e * r * 0.3), at(0.62, e * w * 0.9), at(0.98, e * w)], FZT_WOOD, r * 0.85);
   const p = at(1, 0); s.box(p[0], p[1], p[2], w * 2.9, r * 2.6, r * 3.4, WH.red);
@@ -55,10 +54,10 @@ const FZT_ROOM_H: Record<string, number> = { cushion: 1.05, crate: 1.35, boot: 1
 const FZT_DROP: readonly (readonly [number, number, number])[] = [[0, -0.02, 0.78], [0, 0.3, 1], [0.12, 0.62, 0.74], [0.46, 0.9, 0.36], [0.95, 0.94, 0]];
 function fztWobblestack(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M } = L, cw = fztClamp(L.w * 0.27, 2.2, 3.1), cd = fztClamp(L.d * 0.27, 1.9, 2.5), yaw = m * (0.22 + 0.12 * M(1)), C = Math.cos(yaw), K = Math.sin(yaw), zc = cw * Math.abs(K) + cd * C + 0.45, Y = 4;
+    const { m, M } = L, cw = kitClamp(L.w * 0.27, 2.2, 3.1), cd = kitClamp(L.d * 0.27, 1.9, 2.5), yaw = m * (0.22 + 0.12 * M(1)), C = Math.cos(yaw), K = Math.sin(yaw), zc = cw * Math.abs(K) + cd * C + 0.45, Y = 4;
     const at = (x: number, y: number, z: number): WhP3 => [x * C + z * K, y, zc + z * C - x * K];
     // The chair: its seat, its legs that splay a little, and its back's two posts and two rails.
-    const n = fztClamp(L.floors - 1, 3, 5), k0 = Math.floor(M(2) * 2), R0 = cw * 0.86, backH = R0 * FZT_ROOM_H[FZT_ROOMS[k0]] + 1.7;
+    const n = kitClamp(L.floors - 1, 3, 5), k0 = Math.floor(M(2) * 2), R0 = cw * 0.86, backH = R0 * FZT_ROOM_H[FZT_ROOMS[k0]] + 1.7;
     s.box(0, Y - 0.24, zc, 2 * cw + 0.5, 0.48, 2 * cd + 0.4, FZT_WOOD, yaw);
     for (const e of [-1, 1]) {
       whTaper(s, at(e * cw * 1.04, 0, -cd), at(e * cw * 0.92, Y - 0.3, -cd * 0.92), 0.22, 0.36, FZT_WOOD, 5);
@@ -75,7 +74,7 @@ function fztWobblestack(b: Building, _g: Batch, s: Batch) {
     const step = M(3) < 0.5 ? 1 : 4, z = zc - 0.25;
     for (let k = 0; k < n; k++) {
       const kind = k === n - 1 ? "drop" : FZT_ROOMS[(k0 + k * step) % 5], r = k === 0 ? R0 : R0 * (0.72 + 0.3 * M(10 + k)), h = r * FZT_ROOM_H[kind], c = k % 2 ? L.c2 : L.c1, fr = k % 2 ? L.c1 : L.c2, tilt = side * (0.05 + 0.07 * M(20 + k));
-      if (k) x = fztClamp(x + side * (0.45 + 0.6 * M(30 + k)), -1.3, 1.3);
+      if (k) x = kitClamp(x + side * (0.45 + 0.6 * M(30 + k)), -1.3, 1.3);
       if (kind === "crate") { fztCrate(s, x, y, z, 1.85 * r, h, 1.6 * r, tilt, c); fizWin(s, [x - Math.sin(tilt) * h / 2, y + h * 0.5, z - 0.85 * r], [0, 0, -1], 0.8, fr, "slab", tilt); }
       else if (kind === "boot") {
         const e = side, P: WhP3[] = [[x + e * r * 1.2, y + r * 0.4, z], [x + e * r * 0.95, y + r * 0.45, z], [x - e * r * 0.2, y + r * 0.6, z], [x - e * r * 0.42, y + r, z], [x - e * r * 0.36, y + h, z]];
@@ -97,21 +96,21 @@ function fztWobblestack(b: Building, _g: Batch, s: Batch) {
 // ---- quarreltower: a stalk of storeys ---------------------------------------------------------
 function fztQuarreltower(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M, floors: n } = L, H = n * 3.2, side = L.w / 2 + 0.45, rt = fztClamp(L.w * 0.2, 2, 2.7), rf = rt * (0.56 + 0.1 * M(1)), z0 = rf + 1, xf = Math.abs(L.door), xt = -(side - rt - 0.25) * (0.75 + 0.25 * M(2)), A = fztClamp(H * 0.045, 0.3, 1.3) * (0.6 + 0.6 * M(3)) * (M(4) < 0.5 ? 1 : -1);
-    const rr = (t: number) => fztMix(rf, rt, t), X = (t: number) => m * fztClamp(fztMix(xf, xt, fztEase(t)) + A * Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI), -side + rr(t), side - rr(t)), Z = (t: number) => z0 + fztEase(t) * (rt - rf + 0.4 * M(5)), at = (t: number): WhP3 => [X(t), t * H, Z(t)];
+    const { m, M, floors: n } = L, H = n * 3.2, side = L.w / 2 + 0.45, rt = kitClamp(L.w * 0.2, 2, 2.7), rf = rt * (0.56 + 0.1 * M(1)), z0 = rf + 1, xf = Math.abs(L.door), xt = -(side - rt - 0.25) * (0.75 + 0.25 * M(2)), A = kitClamp(H * 0.045, 0.3, 1.3) * (0.6 + 0.6 * M(3)) * (M(4) < 0.5 ? 1 : -1);
+    const rr = (t: number) => kitBetween(rf, rt, t), X = (t: number) => m * kitClamp(kitBetween(xf, xt, fztEase(t)) + A * Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI), -side + rr(t), side - rr(t)), Z = (t: number) => z0 + fztEase(t) * (rt - rf + 0.4 * M(5)), at = (t: number): WhP3 => [X(t), t * H, Z(t)];
     // The two colours go by turns. The storeys of a low tower also bulge between waists.
     // (Its last three points round the top off, in the next storey's colour.)
     const q = n < 7 ? 2 : 1, N = q * n, dome = [0.92, 0.55, 0], [tx, ty, tz] = at(1);
     fizTrunk(s, [...whCurve(N, at), ...[0.5, 0.92, 1.1].map((v): WhP3 => [tx - m * v * v * rt * 0.3, ty + v * rt, tz])], (i) => (i > N ? rt * dome[i - N - 1] : rr(i / N) * (q === 1 ? 1 : i % 2 ? 1.05 : 0.9)), (i) => (Math.floor(Math.min(i, N) / q) % 2 ? L.c2 : L.c1), 9);
     for (let k = 1; k < n - 1; k += n > 6 ? 3 : 2) { const t = (k + 0.5) / n; fizWinOn(s, X(t), t * H, Z(t), rr(t) * 1.04, m * (0.35 - 0.5 * M(10 + k)), 0.75, k % 2 ? L.c1 : L.c2); }
     // The spyglass looks out of the top storey over the other side of the lot: three tubes, each wider than the last, with a ring at each joint.
-    const t = (n - 0.42) / n, p = at(t), dx = m * (side - 0.4) - p[0], l = Math.abs(dx), up = l * (0.16 + 0.2 * M(6)), q0 = rr(t) / l * 0.7, g = (v: number): WhP3 => { const u = fztMix(q0, 1, v); return [p[0] + dx * u, p[1] + 0.1 + up * u, p[2] - 0.5 - u * 1.6]; };
+    const t = (n - 0.42) / n, p = at(t), dx = m * (side - 0.4) - p[0], l = Math.abs(dx), up = l * (0.16 + 0.2 * M(6)), q0 = rr(t) / l * 0.7, g = (v: number): WhP3 => { const u = kitBetween(q0, 1, v); return [p[0] + dx * u, p[1] + 0.1 + up * u, p[2] - 0.5 - u * 1.6]; };
     whTaper(s, g(0), g(0.42), 0.42, 0.5, FZT_BRASS, 7); whTaper(s, g(0.36), g(0.74), 0.6, 0.7, FZT_BRASS, 7); whTaper(s, g(0.68), g(0.96), 0.82, 1, FZT_BRASS, 7);
     const [ax, az] = fztAim(dx, up, -1.6), ring = (v: number, r: number) => s.cyl(...g(v), r, 0.24, L.pop, 8, ax, az);
     ring(0.97, 1.12); const f = s.mark(); ring(0.37, 0.74); ring(0.69, 0.96); s.fineFrom(f);
     // The crutch props the side that hangs over.
     const tc = 0.5 + 0.14 * M(7), cx = X(tc) - m * rr(tc) * 0.93, cy = tc * H - 0.3, cz = Z(tc) - 0.4;
-    fztCrutch(s, [-m * (L.w / 2 - 0.7), 0, cz], [fztClamp(cx, -L.w / 2 + 0.6, L.w / 2 - 0.6), cy, cz], fztClamp(cy * 0.016, 0.17, 0.27));
+    fztCrutch(s, [-m * (L.w / 2 - 0.7), 0, cz], [kitClamp(cx, -L.w / 2 + 0.6, L.w / 2 - 0.6), cy, cz], kitClamp(cy * 0.016, 0.17, 0.27));
     fizDoor(L, z0 - rf * 0.5, L.c2);
     fztShop(L, L.door - m * 2.5, 1.35, z0);
   });
@@ -120,10 +119,10 @@ function fztQuarreltower(b: Building, _g: Batch, s: Batch) {
 // ---- noddingpair: two towers and one window ---------------------------------------------------
 function fztNoddingpair(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M } = L, H = L.floors * 3.2, rh = fztClamp(L.w * 0.17, 1.9, 2.6), rf = rh * (0.6 + 0.08 * M(1)), X = Math.abs(L.door), Hc = H - rh * 1.75, z0 = rh + 0.5, bow = Math.min(L.w / 2 + 0.4 - rf - X, 0.4 + M(2)), N = 8;
+    const { m, M } = L, H = L.floors * 3.2, rh = kitClamp(L.w * 0.17, 1.9, 2.6), rf = rh * (0.6 + 0.08 * M(1)), X = Math.abs(L.door), Hc = H - rh * 1.75, z0 = rh + 0.5, bow = Math.min(L.w / 2 + 0.4 - rf - X, 0.4 + M(2)), N = 8;
     // Each rises past the window and comes down to it, so that it nods, and its head ends in a round nose.
     const at = (e: number, t: number): WhP3 => { const u = 1 - t, a = u * u * u, B = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [e * (a * X + B * (X + bow * 2) + c * X * (0.8 + 0.2 * M(3)) - d * 0.1), B * Hc * 0.92 + c * (Hc * 1.04 + 2.05 * rh) + d * Hc, z0]; };
-    const rad = (t: number) => (t < 0.5 ? fztMix(rf, rf * 0.86, t * 2) : fztMix(rf * 0.86, rh, fztEase(Math.min(1, (t - 0.5) / 0.32))));
+    const rad = (t: number) => (t < 0.5 ? kitBetween(rf, rf * 0.86, t * 2) : kitBetween(rf * 0.86, rh, fztEase(Math.min(1, (t - 0.5) / 0.32))));
     for (const e of [m, -m]) {
       const c = e === m ? L.c1 : L.c2, [nx, ny] = at(e, 1);
       fizTrunk(s, [...whCurve(N, (t) => at(e, t)), [nx - e * rh * 0.3, ny - rh * 0.1, z0]], (i) => (i > N ? 0 : i === N ? rh * 0.82 : rad(i / N)), (i) => (i === 4 ? WH.cream : c), 9);
@@ -144,7 +143,7 @@ function fztNoddingpair(b: Building, _g: Batch, s: Batch) {
 const FZT_FLOOR: FztProfile = [[0, 0], [0.97, 0.03], [1, 0.95], [0, 1]];
 function fztSneezetower(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M, floors: n } = L, r = fztClamp(L.w * 0.2, 1.9, 2.5), h = 3.1, x0 = Math.abs(L.door), far = L.w / 2, z = r + 0.9, pw = 1.9 + 0.7 * M(1);
+    const { m, M, floors: n } = L, r = kitClamp(L.w * 0.2, 1.9, 2.5), h = 3.1, x0 = Math.abs(L.door), far = L.w / 2, z = r + 0.9, pw = 1.9 + 0.7 * M(1);
     // (The tip ends at the lot's edge, so that it stays out of the building next door.)
     const D = x0 + far - r * 2.1 - 0.3, X = (t: number) => x0 - D * Math.pow(t, pw);
     let y = 0, x = X(0);
@@ -176,16 +175,16 @@ function fztSneezetower(b: Building, _g: Batch, s: Batch) {
 const FZT_PUDDING: readonly (readonly [number, number, number])[] = [[0, -0.24, 0.95], [0.02, 0.32, 1.24], [0.08, 0.86, 1.34], [0.26, 1.36, 1.04], [0.44, 1.64, 0.5], [0.5, 1.72, 0]];
 function fztDomepalace(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M } = L, H = L.floors * 3.2, side = L.w / 2 + 0.45, rf = 1.85, zc = rf + 0.95, yTop = H * 0.66, rb = fztClamp(L.w * 0.21, 2, 2.9), bx = 0.35 * m * Math.sin(4);
+    const { m, M } = L, H = L.floors * 3.2, side = L.w / 2 + 0.45, rf = 1.85, zc = rf + 0.95, yTop = H * 0.66, rb = kitClamp(L.w * 0.21, 2, 2.9), bx = 0.35 * m * Math.sin(4);
     fizTrunk(s, whCurve(3, (t): WhP3 => [0.35 * m * Math.sin(t * 4), yTop * t, zc]), (i) => [rf, rf * 0.72, rb * 0.92, rb][i], (i) => (i === 2 ? L.c2 : L.c1), 7);
     fizWinOn(s, bx, yTop * 0.84, zc, rb * 0.89, 0, 1, WH.cream, "arch");
     const k = Math.min(rb, (H - yTop) / 1.9);
     fizTrunk(s, FZT_PUDDING.map(([x, y]): WhP3 => [bx + m * x * k, yTop + y * k, zc]), (i) => FZT_PUDDING[i][2] * rb, (i) => (i % 2 ? L.c2 : L.c1), 7);
     // The small ones stand on stems either side, by turns, and one stands out over the door.
-    const span = (H * 0.8 - 3.6) / 2, R = fztClamp(Math.min(span / 3.9, (side - 1.36 * rb) / 2.9), 0.65, 1.5);
+    const span = (H * 0.8 - 3.6) / 2, R = kitClamp(Math.min(span / 3.9, (side - 1.36 * rb) / 2.9), 0.65, 1.5);
     const one = (x: number, y: number, z: number, r: number) => {
       const from = Math.max(2.6, y - r * 2.2);
-      whTube(s, [[x * 0.12, from, zc + (z - zc) * 0.2], [x * 0.75, from + r * 0.8, fztMix(zc, z, 0.8)], [x, y, z]], () => 0.42, () => L.c1, 3);
+      whTube(s, [[x * 0.12, from, zc + (z - zc) * 0.2], [x * 0.75, from + r * 0.8, kitBetween(zc, z, 0.8)], [x, y, z]], () => 0.42, () => L.c1, 3);
       fizTrunk(s, [[x, y - r * 0.5, z], [x, y, z], [x, y + r * 1.2, z], [x, y + r * 1.65, z], [x, y + r * 2.2, z], [x, y + r * 2.65, z], [x, y + r * 2.9, z]], (j) => r * [0, 0.92, 0.92, 1.24, 1.1, 0.42, 0][j], (j) => (j < 2 ? L.c2 : L.c1), 5);
       fizWinOn(s, x, y + r * 0.62, z, r * 0.92, 0, r * 0.5, WH.cream, "arch");
     };
@@ -254,21 +253,21 @@ const FZT_FLAT: FztProfile = [[0, 0], [0.98, 0.3], [0.86, 1]];
 // The flats' tops are all round.
 const FZT_LID: FztProfile = [[0.86, 0], [0.72, 0.6], [0, 1]];
 function fztLadder(s: Batch, a: WhP3, b: WhP3, c: number) {
-  const n = Math.max(3, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.9)), w = 0.4, at = (t: number, e: number): WhP3 => [fztMix(a[0], b[0], t), fztMix(a[1], b[1], t), fztMix(a[2], b[2], t) + e];
+  const n = Math.max(3, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.9)), w = 0.4, at = (t: number, e: number): WhP3 => [kitBetween(a[0], b[0], t), kitBetween(a[1], b[1], t), kitBetween(a[2], b[2], t) + e];
   for (const e of [-w, w]) whTube(s, [at(0, e), at(1, e)], () => 0.09, () => c, 3);
   for (let i = 1; i < n; i++) whTube(s, [at(i / n, -w), at(i / n, w)], () => 0.07, () => c, 3);
 }
 function fztPerchflats(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M } = L, H = L.floors * 3.2 + 1, n = fztClamp(Math.floor((H - 7) / 3.3) + 1 - (M(1) < 0.4 ? 1 : 0), 4, 6), rl = 2.4, zc = rl + 0.9, side = L.w / 2 + 0.35, hf = 2.6;
+    const { m, M } = L, H = L.floors * 3.2 + 1, n = kitClamp(Math.floor((H - 7) / 3.3) + 1 - (M(1) < 0.4 ? 1 : 0), 4, 6), rl = 2.4, zc = rl + 0.9, side = L.w / 2 + 0.35, hf = 2.6;
     const F = Array.from({ length: n }, (_, i) => {
       const r = 1.4 + 0.35 * M(10 + i), e = i % 2 ? -m : m, last = i === n - 1;
-      return { r, x: last ? e * 0.7 : e * Math.min(side - r, 2.6 + 1.6 * M(20 + i)), y: fztMix(4.4, H - hf - 1.2, i / (n - 1)) + (last || !i ? 0 : (M(30 + i) - 0.5) * 0.6), z: zc + (i % 4 < 2 ? -0.6 : 1) };
+      return { r, x: last ? e * 0.7 : e * Math.min(side - r, 2.6 + 1.6 * M(20 + i)), y: kitBetween(4.4, H - hf - 1.2, i / (n - 1)) + (last || !i ? 0 : (M(30 + i) - 0.5) * 0.6), z: zc + (i % 4 < 2 ? -0.6 : 1) };
     });
     s.lathe("fztcushion", FZT_TURNED.cushion, 0, -0.35, zc, rl, 3.7, L.c1, 8);
     F.forEach((f, i) => {
       const a = i / n * Math.PI * 2 + 0.4, fx = Math.cos(a) * 0.9, fz = zc + Math.sin(a) * 0.9;
-      whTube(s, whCurve(2, (t): WhP3 => [fztMix(fx, f.x, Math.pow(t, 1.5)), fztMix(2.6, f.y + 0.1, t), fztMix(fz, f.z, t)]), () => 0.2, () => FZT_WOOD, 3);
+      whTube(s, whCurve(2, (t): WhP3 => [kitBetween(fx, f.x, Math.pow(t, 1.5)), kitBetween(2.6, f.y + 0.1, t), kitBetween(fz, f.z, t)]), () => 0.2, () => FZT_WOOD, 3);
       s.lathe("fztflat", FZT_FLAT, f.x, f.y, f.z, f.r, hf, i % 2 ? L.c1 : L.c2, 8);
       s.lathe("fztlid", FZT_LID, f.x, f.y + hf, f.z, f.r, 1.25, L.roof, 8);
       fizWinOn(s, f.x, f.y + hf * 0.52, f.z, f.r * 0.95, 0, 0.7, WH.cream);
@@ -280,7 +279,7 @@ function fztPerchflats(b: Building, _g: Batch, s: Batch) {
       else s.boxR((a[0] + z[0]) / 2, (a[1] + z[1]) / 2, (a[2] + z[2]) / 2, Math.hypot(z[0] - a[0], z[1] - a[1]), 0.14, 0.8, FZT_WOOD, 0, 0, Math.atan2((z[1] - a[1]) * e, Math.abs(z[0] - a[0])));
     }
     // The washing.
-    const p = F[n - 3], q = F[n - 2], e = Math.sign(q.x - p.x), on = (t: number): WhP3 => [fztMix(p.x + e * p.r * 0.9, q.x - e * q.r * 0.9, t), fztMix(p.y + hf * 0.9, q.y + 0.5, t) - Math.sin(t * Math.PI) * 0.35, fztMix(p.z, q.z, t) - 1];
+    const p = F[n - 3], q = F[n - 2], e = Math.sign(q.x - p.x), on = (t: number): WhP3 => [kitBetween(p.x + e * p.r * 0.9, q.x - e * q.r * 0.9, t), kitBetween(p.y + hf * 0.9, q.y + 0.5, t) - Math.sin(t * Math.PI) * 0.35, kitBetween(p.z, q.z, t) - 1];
     whTube(s, whCurve(3, on), () => 0.05, () => WH.ink, 3);
     for (let i = 0; i < 4; i++) { const a = on((i + 0.18) / 4), c = on((i + 0.86) / 4), h = i % 2 ? 0.8 : 1.15, col = [WH.cream, L.pop, L.c1, L.c2][i]; for (const f of [-1, 1]) { s.tri(...a, ...c, c[0], c[1] - h, c[2], col, [0, 0, f]); s.tri(...a, c[0], c[1] - h, c[2], a[0], a[1] - h, a[2], col, [0, 0, f]); } }
     s.fineFrom(k);

@@ -9,11 +9,11 @@ import { FR, frCircle, frDome, frFinial, frStarburst } from "./city-fair/fair-bu
 import { FACADE, FACADE_KINDS, FACADE_PALE_GLASS } from "./facadetiles.ts";
 import { BAY } from "./facade.ts";
 import { shade } from "./colour.ts";
-import { FT_CLEAR, FT_DOORS, FT_FLOOR, FT_GLOW, FT_GROUND, FT_PANE, FT_TOP, ftBox, ftEnd, ftFace, ftFine, ftFoot, ftGlassWall, ftGlow, ftHides, ftLobby, ftPane, ftPort, ftRect, ftRibbon, ftRound, ftSlab, ftStart, ftUnder, ftWalls } from "./streetfair.ts";
+import { FT_CLEAR, FT_DOORS, FT_FLOOR, FT_GROUND, FT_PANE, FT_TOP, ftBox, ftEnd, ftFace, ftFoot, ftGlassWall, ftGlow, ftHides, ftLobby, ftPane, ftPort, ftRect, ftRibbon, ftRound, ftSlab, ftStart, ftUnder, ftWalls } from "./streetfair.ts";
+import { KIT_SHINE, kitClamp, kitFine } from "./kit/kit.ts";
 
 type FttP3 = [number, number, number];
 type FttGrow = (d: number) => FrPt[];   // an outline, and the same one `d` wider all round
-const fttClamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const FTT_LEAF = [0x5f9a58, 0x7cae5c], FTT_DOOR = [0xf07a2a, 0x9ac83a], FTT_DARK = 0x33434f;
 
 // ---- shared parts --------------------------------------------------------------------------------------------------
@@ -54,15 +54,15 @@ function fttDrum(K: FtKit, x: number, z: number, r: number, y0: number, y1: numb
 // A saucer R wide on a foot at y: a deep dish, a rim that glows after dark, and a shallow lid. It is deeper than the fairground's own, since it is seen from below.
 const FTT_SAUCER: readonly (readonly [number, number])[] = [[0.3, 0], [0.62, 0.17], [1, 0.52], [0.98, 0.64], [0.62, 0.84], [0.22, 1], [0, 1]];
 function fttSaucer(K: FtKit, x: number, y: number, z: number, R: number, h: number) {
-  K.s.lathe("fttSaucer", FTT_SAUCER, x, y, z, R - 0.03, h, FR.white, 16); ftGlow(K, FT_GLOW, () => K.s.tubeSeg(x, y + h * 0.58, z, R, h * 0.13, K.b.accent, 16));
+  K.s.lathe("fttSaucer", FTT_SAUCER, x, y, z, R - 0.03, h, FR.white, 16); ftGlow(K, KIT_SHINE, () => K.s.tubeSeg(x, y + h * 0.58, z, R, h * 0.13, K.b.accent, 16));
 }
 // A glass pavilion on a roof, under a thin roof of its own.
 function fttPavilion(K: FtKit, x: number, z: number, w: number, d: number, y: number, c: number) {
   const r = Math.min(w, d) / 2 - 0.02, p = fttPlan(x - w / 2, x + w / 2, z - d / 2, z + d / 2, [r, r, r, r], 3);
   ftGlassWall(K, p(0), y, y + 2.8, FR.offWhite, 1); fttDeck(K, p, y + 2.8, 0.3, c, 0.8); return y + 3.1;
 }
-function fttBurst(K: FtKit, x: number, y: number, z: number, h: number, r: number) { K.s.tubeSeg(x, y + h / 2, z, 0.13, h, FR.steel, 6); ftFine(K, () => frStarburst(K.s, x, y + h + r * 0.6, z, r, K.rnd)); }
-function fttPlant(K: FtKit, x: number, y: number, z: number, r: number, k: number) { ftFine(K, () => K.s.ico(x, y + r * 0.7, z, r, FTT_LEAF[k % 2], 0.9, k)); }
+function fttBurst(K: FtKit, x: number, y: number, z: number, h: number, r: number) { K.s.tubeSeg(x, y + h / 2, z, 0.13, h, FR.steel, 6); kitFine(K, () => frStarburst(K.s, x, y + h + r * 0.6, z, r, K.rnd)); }
+function fttPlant(K: FtKit, x: number, y: number, z: number, r: number, k: number) { kitFine(K, () => K.s.ico(x, y + r * 0.7, z, r, FTT_LEAF[k % 2], 0.9, k)); }
 
 // ---- ribbonslab: white bands and blue glass on a row of legs --------------------------------------------------------
 const fttRibbonslab: BuildingDrawer = (b, _g, s, rnd) => {
@@ -73,8 +73,8 @@ const fttRibbonslab: BuildingDrawer = (b, _g, s, rnd) => {
   const xa = 0.35, xb = W - 0.35, zf = model === 1 ? Math.max(n0, 1.2) : Math.max(-0.5, n0 - 0.9), zb = n1, T = zb - zf, R = T / 2 - 0.03, F = Math.min(b.floors, 14);
   const at = (t: number) => (far ? xb - t : xa + t);   // (t metres from the end that is farther from the door)
   // The ground floor is glass round the door. The far end of the slab stands clear on its legs.
-  const open = W < 15 ? 1.2 : fttClamp(W * (0.22 + 0.2 * M(3)), 1.2, (far ? xb - dx : dx - xa) - 2.2), g0 = far ? xa + 0.9 : xa + open, g1 = far ? xb - open : xb - 0.9;
-  const lg = fttClamp(dx - 1.7 - g0, 0, 1.4), rg = fttClamp(g1 - dx - 1.7, 0, 1.4);
+  const open = W < 15 ? 1.2 : kitClamp(W * (0.22 + 0.2 * M(3)), 1.2, (far ? xb - dx : dx - xa) - 2.2), g0 = far ? xa + 0.9 : xa + open, g1 = far ? xb - open : xb - 0.9;
+  const lg = kitClamp(dx - 1.7 - g0, 0, 1.4), rg = kitClamp(g1 - dx - 1.7, 0, 1.4);
   ftGlassWall(K, fttPlan(g0, g1, n0, n1 - 0.7, [lg, rg, 1.4, 1.4], 2)(0), y0, y1, FR.offWhite, v); ftFoot(b, g0, g1, n0, n1, y1);
   const ends: [number, number, number, number] = model === 1 ? (far ? [R, 0, 0, R] : [0, R, R, 0]) : model === 4 ? [2.2, 2.2, 2.2, 2.2] : model === 3 ? (far ? [0.8, R, R, 0.8] : [R, 0.8, 0.8, R]) : [R, R, R, R];
   const plan = fttPlan(xa, xb, zf, zb, ends);
@@ -107,7 +107,7 @@ const fttRibbonslab: BuildingDrawer = (b, _g, s, rnd) => {
       fttBurst(K, at(T * 0.5), top, cz, 3.4, 1.4); s.boxFaces(55, at(W * 0.55), top + 1.05, cz, W * 0.26, 2.1, T * 0.38, FR.offWhite);
       if (Mi(5, 2)) s.boxFaces(55, at(W * 0.55), top + 2.2, cz, W * 0.26 + 0.8, 0.22, T * 0.38 + 0.8, b.accent);
     } else if (model === 1) {
-      const r = fttClamp(W * 0.09, 1.7, 2.4), x = at(fttClamp(W * (0.16 + 0.2 * M(4)), r + 0.6, Math.max(r + 0.6, (far ? xb - dx : dx - xa) - r - 1.6))); fttDrum(K, x, r + 0.1, r, y0, top + 3.2, FR.white, b.accent);
+      const r = kitClamp(W * 0.09, 1.7, 2.4), x = at(kitClamp(W * (0.16 + 0.2 * M(4)), r + 0.6, Math.max(r + 0.6, (far ? xb - dx : dx - xa) - r - 1.6))); fttDrum(K, x, r + 0.1, r, y0, top + 3.2, FR.white, b.accent);
       s.boxFaces(55, at(W * 0.62), top + 0.9, cz + 0.6, W * 0.24, 1.8, T * 0.4, FR.offWhite);
       if (K.ends[far ? 1 : 0] !== "street") { const e = far ? xb + 0.02 : xa - 0.02, w = [zb - 0.8, zf + 0.8]; ftWalls(K, far ? [[e, w[0]], [e, w[1]]] : [[e, w[1]], [e, w[0]]], y2, top - 0.45, FR.white); }   // (a plain end wall)
     } else if (model === 4) {
@@ -151,7 +151,7 @@ const fttSaucertower: BuildingDrawer = (b, _g, s, rnd) => {
     const ra = Ra / 1.42, rb = Rb / 1.36, y = fttPodium(K, Math.min(xa - ra, xb - rb) - 0.3, Math.max(xa + ra, xb + rb) + 0.3, n1 - 0.4, 2.6, FR.white);
     fttRoundTower(K, xa, z, ra, Ra, y, F, { lift: 0, tiers: 1, v }); fttRoundTower(K, xb, z + 0.3, rb, Rb, y, Math.max(3, Math.round(F * (0.5 + 0.15 * M(4)))), { lift: 1, tiers: 1, v });
   } else {
-    const R = R0 * (0.92 + 0.08 * M(3)), r = R / (model === 5 ? 1.6 : 1.44), x = fttClamp(dx + (far ? 1 : -1) * (1 + 3 * M(4)), R + 0.1, W - R - 0.1);
+    const R = R0 * (0.92 + 0.08 * M(3)), r = R / (model === 5 ? 1.6 : 1.44), x = kitClamp(dx + (far ? 1 : -1) * (1 + 3 * M(4)), R + 0.1, W - R - 0.1);
     const y = fttPodium(K, Math.max(0.4, x - r - 0.4 - (W > 18 ? 2.5 * M(5) : 0)), Math.min(W - 0.4, x + r + 0.4 + (W > 18 ? 2.5 * M(6) : 0)), n1 - 0.3, r * 0.8, FR.white);
     fttRoundTower(K, x, z, r, R, y, F, { lift: model === 1 ? 1 : model === 3 ? 2 : 0, tiers: model === 2 ? 2 : 1, waist: model === 5, ledges: model === 3, dome: model === 3 || model === 5 && Mi(7, 2) === 1, v });
   }
@@ -162,12 +162,12 @@ const fttSaucertower: BuildingDrawer = (b, _g, s, rnd) => {
 const FTT_STALK: readonly (readonly [number, number])[] = [[1, 0], [0.62, 0.1], [0.45, 0.35], [0.4, 0.7], [0.5, 0.92], [0.9, 1]];
 const FTT_DISH: readonly (readonly [number, number])[] = [[0, 0], [0.55, 0.1], [1, 0.6], [0.96, 1], [0, 1]];
 const fttPylonsign: BuildingDrawer = (b, _g, s, rnd) => {
-  const K = ftStart(b, s, rnd), { M, Mi, W, n0, n1, y0, dx } = K, model = Mi(1, 5), z = (n1 - 0.55) / 2, R = Math.min(z + 0.75, W / 2 - 0.1, 7) * (0.9 + 0.1 * M(2)), x = fttClamp(dx, R + 0.1, W - R - 0.1);
+  const K = ftStart(b, s, rnd), { M, Mi, W, n0, n1, y0, dx } = K, model = Mi(1, 5), z = (n1 - 0.55) / 2, R = Math.min(z + 0.75, W / 2 - 0.1, 7) * (0.9 + 0.1 * M(2)), x = kitClamp(dx, R + 0.1, W - R - 0.1);
   const zd = Math.max(z, n0 + 3.2), rd = Math.min(n1 - zd, zd - n0 - 0.05, R - 0.25, 3.9 + 0.8 * M(3)), H = 24 + 14 * M(4), wide = (K.E ? K.E.half : 0.8) + 0.4;
   const drum = fttDisc(x, zd, rd, 14), y = y0 + FT_GROUND + 0.35;
   ftGlassWall(K, drum(0), y0, y0 + FT_GROUND, FR.offWhite, 1); fttDeck(K, drum, y0 + FT_GROUND, 0.35, b.accent, 0.28); ftLobby(K, zd, FR.white, { half: Math.max(1.35, wide), h: Math.max(2.75, K.top - y0 + 0.2) });
   ftFoot(b, x - rd, x + rd, zd - rd, zd + rd, y0 + 3);
-  const Y = y0 + H, ring = (r: number, at: number, h: number) => ftGlow(K, FT_GLOW, () => s.cyl(x, at, z, r, h, b.accent, 14));
+  const Y = y0 + H, ring = (r: number, at: number, h: number) => ftGlow(K, KIT_SHINE, () => s.cyl(x, at, z, r, h, b.accent, 14));
   if (model === 0) {   // This is the plain one: a waisted stalk and one saucer.
     s.lathe("fttStalk", FTT_STALK, x, y - 0.05, z, 2.1, H - (y - y0) + 0.3, FR.white, 12); fttSaucer(K, x, Y, z, R, 3.4); frFinial(s, x, Y + 3.3, z, 4.6);
   } else if (model === 1) {   // Three raking legs carry a saucer with a glass dome.
@@ -175,12 +175,12 @@ const fttPylonsign: BuildingDrawer = (b, _g, s, rnd) => {
     ring(1.15, y + (Y - y) * 0.62, 0.5); fttSaucer(K, x, Y, z, R, 3); frDome(s, x, Y + 2.2, z, R * 0.45, FR.glass, 12); frFinial(s, x, Y + 2.1 + R * 0.45, z, 3);
   } else if (model === 2) {   // Three dishes stand one over another, each smaller than the one below.
     s.tubeSeg(x, (y + Y + 6) / 2, z, 0.75, Y + 6 - y, FR.white, 12);
-    [1, 0.72, 0.46].forEach((k, i) => { const h = Y - 5.6 + i * 4.6; s.lathe("fttDish", FTT_DISH, x, h, z, R * k, 1.5 * (0.7 + 0.3 * k), FR.white, 16); ftGlow(K, FT_GLOW, () => s.tubeSeg(x, h + 1.22 * (0.7 + 0.3 * k), z, R * k * 1.004, 0.4, b.accent, 16)); });
+    [1, 0.72, 0.46].forEach((k, i) => { const h = Y - 5.6 + i * 4.6; s.lathe("fttDish", FTT_DISH, x, h, z, R * k, 1.5 * (0.7 + 0.3 * k), FR.white, 16); ftGlow(K, KIT_SHINE, () => s.tubeSeg(x, h + 1.22 * (0.7 + 0.3 * k), z, R * k * 1.004, 0.4, b.accent, 16)); });
     frFinial(s, x, Y + 5.9, z, 4);
   } else if (model === 3) {   // A tall blade of a sign stands on the stalk with lit discs up it, over a low saucer.
     const yr = y0 + 13 + 3 * M(5), top = Y + 5, w = 1.5, n = 5; s.tubeSeg(x, (y + yr) / 2, z, 0.95, yr - y, FR.white, 12); fttSaucer(K, x, yr, z, R, 3.1);
     s.boxFaces(63, x, (yr + 1.8 + top) / 2, z, 2 * w, top - yr - 1.8, 0.7, b.accent); s.boxFaces(63, x, top + 0.2, z, 2 * w + 0.5, 0.4, 1.1, FR.white);
-    for (const q of [-1, 1]) for (let i = 0; i < n; i++) { const h = yr + 4.4 + (top - yr - 6) * i / (n - 1), r = 0.95; ftGlow(K, FT_GLOW, () => s.cyl(x, h, z + q * 0.36, r, 0.12, FR.lamp, 10, Math.PI / 2)); }
+    for (const q of [-1, 1]) for (let i = 0; i < n; i++) { const h = yr + 4.4 + (top - yr - 6) * i / (n - 1), r = 0.95; ftGlow(K, KIT_SHINE, () => s.cyl(x, h, z + q * 0.36, r, 0.12, FR.lamp, 10, Math.PI / 2)); }
     fttBurst(K, x, top + 0.4, z, 2, 1.7);
   } else {   // A hoop stands round the head of the stalk, and the saucer sits in it.
     const r = Math.min(R, 6.4), yc = Y + 1, n = 16, P = (a: number, q: number, o: number): FttP3 => [x + Math.cos(a) * q, yc + Math.sin(a) * q, z + o];
@@ -196,10 +196,10 @@ const FTT_ROOM = 3.3;   // m: a room's height, with its joint
 const fttRoomstack: BuildingDrawer = (b, _g, s, rnd) => {
   const K = ftStart(b, s, rnd), { M, Mi, W, n0, n1, y0, dx, far } = K, F = Math.min(b.floors, 12), G = 3.75;
   // The models: 0 the heap falls away from one end, 1 it has two peaks, 2 one peak, 3 a bridge of rooms over a gap, and 4 steps back from the street.
-  let model = Mi(1, 5); const nc = fttClamp(Math.round((W - 1.2) / 5.4), 2, 5); if (model === 3 && (nc < 4 || F < 5) || model === 1 && nc < 4) model = Mi(3, 2) * 2; if (nc < 3 && model !== 4) model = 0;
+  let model = Mi(1, 5); const nc = kitClamp(Math.round((W - 1.2) / 5.4), 2, 5); if (model === 3 && (nc < 4 || F < 5) || model === 1 && nc < 4) model = Mi(3, 2) * 2; if (nc < 3 && model !== 4) model = 0;
   const cw = (W - 1.3) / nc, zm = (n0 + n1) / 2 + 0.2, mid = Math.floor(nc / 2), high = (c: number, rank: number) => {   // how many rooms are heaped in a column
     const t = (far ? nc - 1 - c : c) / (nc - 1), k = model === 0 ? 1 - (nc < 3 ? 0.45 : 0.72) * t : model === 1 ? 0.45 + 0.55 * Math.abs(2 * t - 1) ** 0.8 : model === 2 ? 1 - 0.68 * Math.abs(2 * t - (0.7 + 0.6 * M(5))) : 1;
-    const h = Math.round(F * k + (M(20 + c) - 0.5) * (F < 4 ? 0.5 : 1.3)); return fttClamp(rank ? h : model === 4 ? Math.round(h * (0.35 + 0.25 * M(30 + c))) : h - (F < 4 ? 0 : 1) - Mi(30 + c, 2), 1, F);
+    const h = Math.round(F * k + (M(20 + c) - 0.5) * (F < 4 ? 0.5 : 1.3)); return kitClamp(rank ? h : model === 4 ? Math.round(h * (0.35 + 0.25 * M(30 + c))) : h - (F < 4 ? 0 : 1) - Mi(30 + c, 2), 1, F);
   };
   const has = (c: number, rank: number, f: number): boolean => {
     if (c < 0 || c >= nc || f < 0 || f >= high(c, rank)) return false; if (f === 0) return true;
@@ -261,7 +261,7 @@ const fttPlugtower: BuildingDrawer = (b, _g, s, rnd) => {
     const a = y + 1, e = y + 3, q = half, w = far ? 1 : -1; ftBox(K, x - q, x + q, z - q, z + q, y, a, concrete);
     ftFace(K, [x - w * q, a, z - q], [x - w * q, a, z + q], [x + w * q, e, z + q], [x + w * q, e, z - q], [-w, 1, 0], b.accent); ftFace(K, [x + w * q, a, z - q], [x + w * q, a, z + q], [x + w * q, e, z + q], [x + w * q, e, z - q], [w, 0, 0], concrete);
     for (const o of [-1, 1]) s.tri(x - w * q, a, z + o * q, x + w * q, a, z + o * q, x + w * q, e, z + o * q, concrete, [0, 0, o], true);
-    if (jib) { const X = (t: number) => fttClamp(x + w * t, 0.4, W - 0.4); fttStrut(K, [x, a, z], [x, e + 1.8, z], 0.2, 0.2, ink, 5); fttStrut(K, [X(-3), e + 1.2, z], [X(HW + 1.5), e + 1.8, z], 0.2, 0.14, ink, 5); ftFine(K, () => fttStrut(K, [X(HW + 1), e + 1.7, z], [X(HW + 1), e - 1.4, z], 0.06, 0.06, FTT_DARK, 4)); }
+    if (jib) { const X = (t: number) => kitClamp(x + w * t, 0.4, W - 0.4); fttStrut(K, [x, a, z], [x, e + 1.8, z], 0.2, 0.2, ink, 5); fttStrut(K, [X(-3), e + 1.2, z], [X(HW + 1.5), e + 1.8, z], 0.2, 0.14, ink, 5); kitFine(K, () => fttStrut(K, [X(HW + 1), e + 1.7, z], [X(HW + 1), e - 1.4, z], 0.06, 0.06, FTT_DARK, 4)); }
   };
   // A shaft at x with `n` levels of pods from y up. The front has empty sockets at two levels.
   const shaft = (x: number, base: number, y: number, n: number, half: number, pw: number, salt: number, hang: (l: number, w: number) => boolean, extra = 0) => {
@@ -276,7 +276,7 @@ const fttPlugtower: BuildingDrawer = (b, _g, s, rnd) => {
   };
   if (model === 3) {
     // The rack: two thin shafts, a floor beam at every level, and pods pushed in from both sides. The sky shows through an empty bay.
-    const n = Math.max(2, Math.min(3, Math.floor((W - 5.4) / 3.7))), pw = 3.45, w = n * 3.7, x0 = fttClamp(dx - w / 2 + (far ? 2 : -2), 2.6, W - w - 2.6), x1 = x0 + w, y = fttPodium(K, x0 - 2.1, x1 + 2.1, n1 - 0.4, 1.6, FR.white), g = y + step + 0.4, L = cap(Math.min(F, 7), g, 6.5), top = g + L * step, d = Math.min(HW - 0.2, 3.4);
+    const n = Math.max(2, Math.min(3, Math.floor((W - 5.4) / 3.7))), pw = 3.45, w = n * 3.7, x0 = kitClamp(dx - w / 2 + (far ? 2 : -2), 2.6, W - w - 2.6), x1 = x0 + w, y = fttPodium(K, x0 - 2.1, x1 + 2.1, n1 - 0.4, 1.6, FR.white), g = y + step + 0.4, L = cap(Math.min(F, 7), g, 6.5), top = g + L * step, d = Math.min(HW - 0.2, 3.4);
     for (const [i, x] of [x0 - 1, x1 + 1].entries()) { const t = top + (i === far ? 1.4 : 0); ftBox(K, x - 1, x + 1, z - 1.5, z + 1.5, y, t, concrete); if (i === far) head(x, t, 0.98, Mi(5, 2) === 0); else ftBox(K, x - 1.15, x + 1.15, z - 1.65, z + 1.65, t, t + 0.35, b.accent); }
     for (let l = 0; l <= L; l++) for (const o of [-1, 1]) s.boxFaces(60, (x0 + x1) / 2, g + l * step, z + o * 0.8, w, 0.3, 0.3, ink);
     const e = [Mi(6, L * n), 0]; e[1] = (e[0] + n + 1 + Mi(7, Math.max(1, L * n - 2 * n - 2))) % (L * n);
@@ -286,12 +286,12 @@ const fttPlugtower: BuildingDrawer = (b, _g, s, rnd) => {
       for (const uz of [-1, 1]) fttPod(K, x, yl, z, 0, uz, pw, ph, d - 0.4 * M(k + 300 + uz), Mi(k + 600, 6) ? FR.white : b.wall, paint(k + 900 + uz), Mi(k + 1200 + uz, 5) < 2, uz > 0);
     }
   } else if (model === 1) {
-    const hs = 1.45, xa = far ? W - HW - 0.1 : HW + 0.1, xb = far ? fttClamp(xa - 2 * HW - 0.6, HW * 0.9, W) : fttClamp(xa + 2 * HW + 0.6, 0, W - HW * 0.9), y = fttPodium(K, Math.min(xa, xb) - 2.4, Math.max(xa, xb) + 2.4, n1 - 0.4, 1.6, FR.white);
-    const n = cap(Math.min(F, 7), y + 4.4, 7), nb = fttClamp(Math.round(n * (0.5 + 0.2 * M(4))), 3, 4), inner = far ? 3 : 1;
+    const hs = 1.45, xa = far ? W - HW - 0.1 : HW + 0.1, xb = far ? kitClamp(xa - 2 * HW - 0.6, HW * 0.9, W) : kitClamp(xa + 2 * HW + 0.6, 0, W - HW * 0.9), y = fttPodium(K, Math.min(xa, xb) - 2.4, Math.max(xa, xb) + 2.4, n1 - 0.4, 1.6, FR.white);
+    const n = cap(Math.min(F, 7), y + 4.4, 7), nb = kitClamp(Math.round(n * (0.5 + 0.2 * M(4))), 3, 4), inner = far ? 3 : 1;
     head(xa, shaft(xa, y, y + 4.4, n, hs, 3, 2000, (l, w) => w !== inner || l % 2 === 0), hs, true); head(xb, shaft(xb, y, y + 2.6, nb, hs, 3, 4000, (l, w) => w !== 4 - inner || l % 2 === 1), hs, false);
     if (Math.abs(xa - xb) > 2 * hs) ftBox(K, Math.min(xa, xb) + hs, Math.max(xa, xb) - hs, z - 0.6, z + 0.6, y + 2.1, y + 2.5, FR.white, true);
   } else {
-    const half = model === 2 ? 1.5 : 1.7, pw = model === 2 ? 4.3 : 3.2, x = fttClamp(dx + (far ? 1 : -1) * (1 + 2.5 * M(4)), HW + 0.1, W - HW - 0.1), side = W > 16 ? 2.5 * M(5) : 0;
+    const half = model === 2 ? 1.5 : 1.7, pw = model === 2 ? 4.3 : 3.2, x = kitClamp(dx + (far ? 1 : -1) * (1 + 2.5 * M(4)), HW + 0.1, W - HW - 0.1), side = W > 16 ? 2.5 * M(5) : 0;
     const y = fttPodium(K, Math.max(0.4, x - 3.4 - side), Math.min(W - 0.4, x + 3.4 + side), n1 - 0.4, 1.8, FR.white), g = y + 4.2 + M(6) * 1.2, n = cap(Math.min(F, 12), g, 7), gap = Math.max(2, Math.round(n * (0.45 + 0.2 * M(7))));
     const top = shaft(x, y, g, n, half, pw, 2000, model === 2 ? (l, w) => l % 2 === w % 2 : model === 4 ? (l, w) => l !== gap && l !== gap + 1 && (n < 9 || (l + w) % 4 !== 0) : (l, w) => n < 9 || (l + w) % 4 !== 1, model === 4 ? 2 : 0.4);
     head(x, top, half, model !== 4 && Mi(5, 2) === 0); if (model === 4) s.cyl(x, y + 1.2, z, half + 0.7, 0.3, ink, 14);
@@ -332,7 +332,7 @@ const fttWindtower: BuildingDrawer = (b, _g, s, rnd) => {
   // lies along the street, and 4 a ring with a floor across its middle.
   let model = Mi(1, 5); if (F < 8 && W >= 20) model = 3; else if (model === 3) model = W >= 26 && F < 11 ? 3 : 0; if (model === 4 && F < 10) model = 1;
   const y1 = y0 + FT_GROUND + 0.35, lead = 3.0, nf = Math.max(4, Math.min(F - 1, Math.floor((y0 + FT_TOP - lead - 0.6 - y1) / FT_FLOOR))), H = y1 + nf * FT_FLOOR + lead, tall = H - y1;
-  const A = Math.min(W / 2 - 0.4, model === 3 ? 19 : fttClamp(tall * (0.27 + 0.06 * M(2)), 6.2, 11)), x = fttClamp(dx + (far ? 1 : -1) * 2 * M(3), A + 0.3, W - A - 0.3), T = Math.min(n1 - n0 - 0.8, 7.5), z0 = n0 + 0.55, z1 = z0 + T, zc = (z0 + z1) / 2;
+  const A = Math.min(W / 2 - 0.4, model === 3 ? 19 : kitClamp(tall * (0.27 + 0.06 * M(2)), 6.2, 11)), x = kitClamp(dx + (far ? 1 : -1) * 2 * M(3), A + 0.3, W - A - 0.3), T = Math.min(n1 - n0 - 0.8, 7.5), z0 = n0 + 0.55, z1 = z0 + T, zc = (z0 + z1) / 2;
   const tile = (Mi(4, 2) ? FACADE.RIBBON : FACADE.CURTAIN) + FACADE_KINDS * Mi(5, 4), oval = (u: number, e: number) => Math.max(0, 1 - Math.abs(u) ** e) ** (1 / e), G0 = y1 + FT_FLOOR * (nf > 5 ? 2 : 1), G1 = y1 + nf * FT_FLOOR - (nf > 8 ? FT_FLOOR : 0);
   const foot = model === 1 ? 0.24 : model === 3 ? 0.45 : 0.4, xo = (y: number) => { const t = (y - y1) / tall; return A * (t < foot ? oval((t - foot) / (foot + 0.32), 2.2) : oval((t - foot) / (1 - foot), model === 1 ? 1.7 : 2.3)); };
   const limb = model === 3 ? Math.min(5.2, A * 0.34) : Math.max(3.3, A * 0.42), gm = (G0 + G1) / 2, bar = model === 4 ? [y1 + Math.round((gm - y1) / FT_FLOOR) * FT_FLOOR, 0] : null; if (bar) bar[1] = bar[0] + FT_FLOOR;
@@ -340,7 +340,7 @@ const fttWindtower: BuildingDrawer = (b, _g, s, rnd) => {
   const ys = Array.from({ length: nf + 1 }, (_, i) => y1 + i * FT_FLOOR), wheels: [number, number, number][] = [];
   const reach = xo(y1); fttPodium(K, x - reach - 0.4, x + reach + 0.4, n1 - 0.2, 1.2, FR.white, 1);
   if (model === 2) {
-    const g = Math.min(3.4, A * 0.36), low = Math.max(3, Math.round(nf * (0.66 + 0.12 * M(6)))), sail = (n: number) => { const h = n * FT_FLOOR + lead; return (y: number) => g + 0.4 + (A - g - 0.4) * (1 - fttClamp((y - y1) / h, 0, 1) ** 2.1); };
+    const g = Math.min(3.4, A * 0.36), low = Math.max(3, Math.round(nf * (0.66 + 0.12 * M(6)))), sail = (n: number) => { const h = n * FT_FLOOR + lead; return (y: number) => g + 0.4 + (A - g - 0.4) * (1 - kitClamp((y - y1) / h, 0, 1) ** 2.1); };
     [nf, low].forEach((n, i) => { const q = (i === 0) === (far === 1) ? 1 : -1, t = y1 + n * FT_FLOOR; fttLimb(K, x, q, [...ys.slice(0, n + 1), t + lead], n, () => g, sail(n), z0, z1, tile); });
     const span = low * FT_FLOOR, n = span > 20 ? 3 : 2, r = Math.min(g - 0.35, span / n / 2 - 0.9);
     for (let i = 0; i < n; i++) { const y = y1 + span * (i + 0.62) / n; wheels.push([x, y, r]); s.boxFaces(60, x, y, zc + 0.75, 2 * g + 0.2, 0.7, 1, FR.white); }
@@ -352,7 +352,7 @@ const fttWindtower: BuildingDrawer = (b, _g, s, rnd) => {
     for (const [a, e] of gaps) {
       lid(a, true); lid(e, false); const m = (a + e) / 2, h = e - a, w = inside(m, true);
       if (!bar && w * 2 > h * 1.3) { const n = w * 2 > h * 2.3 ? 3 : 2, r = Math.min(h / 2 - 0.7, w / n - 0.35); for (let i = 0; i < n; i++) { const X = x + (i - (n - 1) / 2) * 2 * (r + 0.3); wheels.push([X, m, r]); s.boxFaces(51, X, (a + m) / 2, zc + 0.75, 0.6, m - a, 0.7, FR.white); } }
-      else { const n = bar ? Math.max(1, Math.min(2, Math.floor(h / (2 * w)))) : fttClamp(Math.floor(h / (2 * w)), 2, 3), r = Math.min(w - 0.45, h / n / 2 - 0.3); for (let i = 0; i < n; i++) { const y = a + h * (i + 0.5) / n; wheels.push([x, y, r]); s.boxFaces(60, x, y, zc + 0.75, 2 * inside(y, true) + 0.2, 0.5, 0.7, FR.white); } }
+      else { const n = bar ? Math.max(1, Math.min(2, Math.floor(h / (2 * w)))) : kitClamp(Math.floor(h / (2 * w)), 2, 3), r = Math.min(w - 0.45, h / n / 2 - 0.3); for (let i = 0; i < n; i++) { const y = a + h * (i + 0.5) / n; wheels.push([x, y, r]); s.boxFaces(60, x, y, zc + 0.75, 2 * inside(y, true) + 0.2, 0.5, 0.7, FR.white); } }
     }
   }
   wheels.forEach(([wx, wy, r], i) => fttWheel(K, wx, wy, zc, r, M(40 + i) * 2, FR.white));

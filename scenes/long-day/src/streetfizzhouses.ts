@@ -5,9 +5,9 @@ import type { Batch } from "./geom.ts";
 import { fizDoor, fizLot, fizRound, fizWin } from "./streetfizz.ts";
 import { WH } from "./city-whimsy/whimsy-palette.ts";
 import type { WhP3 } from "./city-whimsy/whimsy-buildings-town.ts";
+import { kitBetween } from "./kit/kit.ts";
 
 type FzhLine = readonly (readonly [number, number])[];
-const fzhMix = (a: number, b: number, t: number) => a + (b - a) * t;
 // A smooth line through some points (Catmull and Rom's), as n + 1 points, closer together where it bends: `bend` is
 // how many metres of it a turn of 1 rad counts for.
 function fzhLine(P: readonly WhP3[], n: number, bend = 0): WhP3[] {
@@ -22,7 +22,7 @@ function fzhLine(P: readonly WhP3[], n: number, bend = 0): WhP3[] {
   for (let i = 0, k = 1; i <= n; i++) {
     const s = far[far.length - 1] * i / n; while (k < far.length - 1 && far[k] < s) k++;
     const t = (s - far[k - 1]) / (far[k] - far[k - 1] || 1), a = fine[k - 1], b = fine[k];
-    out.push([fzhMix(a[0], b[0], t), fzhMix(a[1], b[1], t), fzhMix(a[2], b[2], t)]);
+    out.push([kitBetween(a[0], b[0], t), kitBetween(a[1], b[1], t), kitBetween(a[2], b[2], t)]);
   }
   return out;
 }
@@ -69,7 +69,7 @@ const fzhKnot = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
 const FZH_COAT = [0.86, 1, 0.96, 0.78, 0.42];
 const fzhButtons = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   const { m, w, M } = L, R = w / 2 - 0.3, Rz = Math.min(R, (L.d - 0.7) / 2), cz = Rz + 0.45, H = L.floors * 2.5 + 1.2 + M(1) * 0.8, up = 1 + M(2) * 0.35, N = FZH_COAT.length - 1, SEG = 10, hem = 0.5, out = 0.24, shirt = L.c2 === WH.cream ? L.pop : WH.cream;
-  const n0 = s.mark(), side = (k: number) => (k < SEG / 2 ? 1 : -1), rad = (t: number) => { const q = Math.max(0, Math.min(N - 1e-6, t * N)), i = Math.floor(q); return fzhMix(FZH_COAT[i], FZH_COAT[i + 1], q - i); };
+  const n0 = s.mark(), side = (k: number) => (k < SEG / 2 ? 1 : -1), rad = (t: number) => { const q = Math.max(0, Math.min(N - 1e-6, t * N)), i = Math.floor(q); return kitBetween(FZH_COAT[i], FZH_COAT[i + 1], q - i); };
   const lap = (t: number) => (t > 0.99 ? 0.15 : 0.6 + 0.3 * Math.cos(t * N * Math.PI));
   fzhSkin(s, FZH_COAT.map((_, i): WhP3 => [0, hem + H * i / N, 0]), (i) => R * FZH_COAT[i], (_i, k) => (side(k) * m > 0 ? L.c2 : L.c1), SEG);
   fzhWarp(s, n0, (x, y, z, tri) => {
@@ -82,7 +82,7 @@ const fzhButtons = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
     s.tri(...p(i, 0), ...p(i + 1, 0), ...p(i + 1, up), L.c1, [m, 0, 0]); s.tri(...p(i, 0), ...p(i + 1, up), ...p(i, up), L.c1, [m, 0, 0]);
   }
   const n1 = s.mark(); s.tubeSeg(0, (hem + up) / 2, 0, R * 0.82, hem + up, shirt, 5); fzhWarp(s, n1, (x, y, z) => [x, y, cz + z * Rz / R]);
-  const on = (t: number, o = 0): WhP3 => { const q = Math.floor(Math.min(t * N, N - 1e-6)), k = t * N - q; return [m * fzhMix(lap(q / N), lap((q + 1) / N), k), hem + up + H * t, cz - Rz * rad(t) - out - o]; };
+  const on = (t: number, o = 0): WhP3 => { const q = Math.floor(Math.min(t * N, N - 1e-6)), k = t * N - q; return [m * kitBetween(lap(q / N), lap((q + 1) / N), k), hem + up + H * t, cz - Rz * rad(t) - out - o]; };
   const n2 = s.mark();   // (the lap's edge, turned back to the wall)
   for (let i = 0; i < N; i++) { const p = on(i / N), q = on((i + 1) / N), o = out + 0.1; s.tri(...p, ...q, q[0], q[1], q[2] + o, L.roof, [m, 0, 0]); s.tri(...p, q[0], q[1], q[2] + o, p[0], p[1], p[2] + o, L.roof, [m, 0, 0]); }
   s.fineFrom(n2);
@@ -148,7 +148,7 @@ const fzhScarf = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   for (let i = 0; i < 5; i++) for (const f of [-1, 1] as const) { s.tri(...edge(i, -1), ...edge(i, 1), ...edge(i + 1, 1), stripe(i), [0, 0, f]); s.tri(...edge(i, -1), ...edge(i + 1, 1), ...edge(i + 1, -1), stripe(i), [0, 0, f]); }
   const f = s.mark(), [x0, fy0] = edge(5, -1), [x1, fy1] = edge(5, 1);   // (The fringe hangs from the end's own slanted edge.)
   for (let i = 0; i < 4; i++) for (const q of [-1, 1] as const) {
-    const u = (i + 0.08) / 4, v = (i + 0.78) / 4, a = fzhMix(x0, x1, u), c = fzhMix(x0, x1, v), ya = fzhMix(fy0, fy1, u), yc = fzhMix(fy0, fy1, v), y = Math.min(fy0, fy1) - 0.5;
+    const u = (i + 0.08) / 4, v = (i + 0.78) / 4, a = kitBetween(x0, x1, u), c = kitBetween(x0, x1, v), ya = kitBetween(fy0, fy1, u), yc = kitBetween(fy0, fy1, v), y = Math.min(fy0, fy1) - 0.5;
     s.tri(a, ya, z, c, yc, z, c, y, z, L.roof, [0, 0, q]); s.tri(a, ya, z, c, y, z, a, y, z, L.roof, [0, 0, q]);
   }
   s.fineFrom(f);

@@ -5,7 +5,9 @@ import type { Building } from "./streetbuild.ts";
 import type { FykKit, FykLine } from "./streetferry.ts";
 import { shade } from "./colour.ts";
 import { SB_G, SB_SASH, sbFlat } from "./streetblocks.ts";
-import { fykBox, fykFine, fykPipe, fykQuad, fykRoof, fykStart, fykTop } from "./streetferry.ts";
+import { fykBox, fykPipe, fykRoof, fykStart } from "./streetferry.ts";
+import { houseQuad, houseTop } from "./kit/house.ts";
+import { kitFine } from "./kit/kit.ts";
 
 // The colours a type is built and painted in: its walls, its stone or painted trim, its doors and shopfronts, and its roof.
 export interface RvnInk { walls: number[]; trims: number[]; accents: number[]; roofs: number[] }
@@ -37,23 +39,23 @@ export function rvnRoof(K: FykKit, y: number, rise: number, o: { n0?: number; n1
   const low = K.left ? 0 : 1; if (K.b.flank[0] === "party") rvnWall(K, low ? K.w - 0.3 : -0.06, low ? K.w + 0.06 : 0.3, L, c);   // (6 cm past the line, to where the next roof starts)
   const stacks = o.stacks ?? [true, false];
   ([[0, stacks[0]], [1, stacks[1]]] as const).forEach(([e, on]) => { if (on) rvnStack(K, (e === 0) === K.left ? 0.05 : K.w - 0.65, ridge, top, { pots: o.pots, c }); });
-  fykTop(K, top + 1.6);
+  houseTop(K, top + 1.6);
 }
 // The wall between two houses where it rises `up` m over the slates, from p = q0 to q1 along the front: its coping, its two sides and its front end, over the roof line L.
 export function rvnWall(K: FykKit, q0: number, q1: number, L: FykLine, c: number, up = 0.45) {
   const P = (p: number, n: number, h: number) => [p, n, h] as const, y = L[0][1], n = L[0][0] - 0.02;   // (2 cm before the slates' edge, so that the two never share a plane)
   for (let i = 0; i + 1 < L.length; i++) {
     const [e, u] = L[i], [z, v] = L[i + 1], a = i ? e : n;
-    fykQuad(K, P(q0, a, u + up), P(q1, a, u + up), P(q1, z, v + up), P(q0, z, v + up), [0, 0, 1], shade(c, 1.12));
-    for (const [q, h] of [[q0, -1], [q1, 1]] as const) fykQuad(K, P(q, a, u - 0.1), P(q, z, v - 0.1), P(q, z, v + up), P(q, a, u + up), [h, 0, 0], shade(c, 0.86));
+    houseQuad(K, P(q0, a, u + up), P(q1, a, u + up), P(q1, z, v + up), P(q0, z, v + up), [0, 0, 1], shade(c, 1.12));
+    for (const [q, h] of [[q0, -1], [q1, 1]] as const) houseQuad(K, P(q, a, u - 0.1), P(q, z, v - 0.1), P(q, z, v + up), P(q, a, u + up), [h, 0, 0], shade(c, 0.86));
   }
-  fykQuad(K, P(q0, n, y - 0.1), P(q1, n, y - 0.1), P(q1, n, y + up), P(q0, n, y + up), [0, -1, 0], c);
+  houseQuad(K, P(q0, n, y - 0.1), P(q1, n, y - 0.1), P(q1, n, y + up), P(q0, n, y + up), [0, -1, 0], c);
 }
 // A chimney across a ridge: 0.6 m along the front from p, its middle at n, standing 1.3 m over the ridge at y, with a row of clay pots.
 export function rvnStack(K: FykKit, p: number, n: number, y: number, o: { pots?: number; c?: number; h?: number; w?: number } = {}) {
   const c = o.c ?? K.wall, pots = o.pots ?? 4, half = 0.2 + pots * 0.19, h = o.h ?? 1.3, w = o.w ?? 0.6;
   fykBox(K, p, p + w, n - half, n + half, y - 1.1, y + h, shade(c, 0.88), "fblrt", 0x2c2a29);
-  fykFine(K, () => { fykBox(K, p - 0.05, p + w + 0.05, n - half - 0.05, n + half + 0.05, y + h - 0.3, y + h - 0.12, shade(c, 0.76), "fblrt"); for (let i = 0; i < pots; i++) fykPipe(K, p + w / 2, n - half + (i + 0.5) * half * 2 / pots, y + h, y + h + 0.42, 0.11, RVN_POT, 4); });
+  kitFine(K, () => { fykBox(K, p - 0.05, p + w + 0.05, n - half - 0.05, n + half + 0.05, y + h - 0.3, y + h - 0.12, shade(c, 0.76), "fblrt"); for (let i = 0; i < pots; i++) fykPipe(K, p + w / 2, n - half + (i + 0.5) * half * 2 / pots, y + h, y + h + 0.42, 0.11, RVN_POT, 4); });
 }
 export const rvnOld = (b: Building) => b.year < 1851;   // (built under the window tax, so it may have a window bricked up)
 // The kit's start for a Ravensgate building. Its plain windows are the Victorian sash, which only gaslight lights after dark.

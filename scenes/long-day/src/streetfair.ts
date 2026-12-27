@@ -4,7 +4,7 @@
 // A drawer works in its **lot's frame**, in metres. x runs along the front from 0 to K.W, z runs in from the back of the pavement (the street is at
 // z < 0, and the front wall's line is z = K.n0), and y is measured from the roadway, so the pavement is at K.y0. A drawer calls ftStart, puts down its shapes
 // with Batch's own methods and the ones here, and ends with ftEnd, which turns them to the building's side of the block and draws the entrance.
-// What goes inside ftFine is left out from Batch.fineFrom's distance.
+// What goes inside kitFine is left out from Batch.fineFrom's distance.
 import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -23,8 +23,9 @@ import { PLACED, solidMass, toTile } from "./placed.ts";
 import { FRONT_NODE, frontPt } from "./shapes.ts";
 import { SB_G, sbModel } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryOf } from "./streetdoors.ts";
+import { kitFine } from "./kit/kit.ts";
 
-export const FT_GLOW = -6, FT_LAMP = -2;   // a tag for ftGlow: a thing shines in its own colour after dark, or as a warm lamp
+export const FT_LAMP = -2;   // a tag for ftGlow: a thing shines in its own colour after dark, or as a warm lamp
 export const FT_FLOOR = 3.4, FT_GROUND = 4.2;   // m: a storey, and a ground floor of shop glass
 export const FT_TOP = 57;   // m over the pavement: nothing passes it (the Needle Rule, with a metre to spare)
 // Glass to put in a wall of its own: a pane without a blind, and one with.
@@ -61,7 +62,6 @@ export function ftEnd(K: FtKit, ink: EntryInk = {}) {
   if (K.E) drawEntry(s, b, ink);
   else lookDoor(s, { side: b.side, a: b.door, n: b.n0, half: 0.8, h: 2.35, look: 4, frame: FR.steel, panel: b.accent } as KerbDoor, SB_G, DOOR_BACK);
 }
-export const ftFine = (K: FtKit, f: () => void) => { const m = K.s.mark(); f(); K.s.fineFrom(m); };
 export const ftGlow = (K: FtKit, tag: number, f: () => void) => { K.s.aux.set(0, 0, tag); f(); K.s.aux.set(0, 0, -1); };
 
 // The entrances of its buildings, by weight: [glass pair, panelled door, a glass door in a recess] and the wide shutter that a business with pallets needs.
@@ -122,7 +122,7 @@ export function ftPort(K: FtKit, x: number, y: number, z: number, nx: number, nz
 }
 // The open joints between a wall's panels, on the front at z: the Take-Down Clause has them stay in sight.
 export function ftJoints(K: FtKit, x0: number, x1: number, y0: number, y1: number, z: number, c: number, wide = 1.4, tall = 1.4) {
-  ftFine(K, () => {
+  kitFine(K, () => {
     const n = Math.max(1, Math.round((x1 - x0) / wide)), m = Math.max(1, Math.round((y1 - y0) / tall)), col = shade(c, 0.8);
     for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n; K.s.wall(x + 0.02, z - 0.01, x - 0.02, z - 0.01, y0, y1, col, -1, 0, 0, 0, 0); }
     for (let i = 1; i < m; i++) { const y = y0 + (y1 - y0) * i / m; K.s.wall(x1, z - 0.012, x0, z - 0.012, y - 0.02, y + 0.02, col, -1, 0, 0, 0, 0); }
@@ -136,7 +136,7 @@ export function ftLobby(K: FtKit, z1: number, c: number, o: { half?: number; h?:
 // A pole and the flag on it, in three bands of `inks`: upright from the foot (x, y, z), h tall, flying along x towards `way`.
 export function ftFlag(K: FtKit, x: number, y: number, z: number, h: number, inks: readonly number[], way: 1 | -1 = 1, upright = K.Mi(71, 2) === 1, size = 1) {
   const w = 1.5 * size, t = 0.96 * size, top = y + h - 0.12;
-  K.s.tubeSeg(x, y + h / 2, z, 0.045, h, FR.steel, 5); ftFine(K, () => K.s.ico(x, y + h + 0.04, z, 0.1, FR.gold));
+  K.s.tubeSeg(x, y + h / 2, z, 0.045, h, FR.steel, 5); kitFine(K, () => K.s.ico(x, y + h + 0.04, z, 0.1, FR.gold));
   inks.slice(0, 3).forEach((c, i) => {
     const [a0, a1, b0, b1] = upright ? [w * i / 3, w * (i + 1) / 3, top - t, top] : [0, w, top - t * (i + 1) / 3, top - t * i / 3], sag = (q: number) => 0.14 * Math.sin(q / w * 5) , X = (q: number) => x + way * (0.05 + q), lo = (q: number) => 0.12 * q / w;
     ftFace(K, [X(a0), b0 - lo(a0), z + sag(a0)], [X(a1), b0 - lo(a1), z + sag(a1)], [X(a1), b1 - lo(a1), z + sag(a1)], [X(a0), b1 - lo(a0), z + sag(a0)], [0, 0, -1], c, true);

@@ -7,8 +7,7 @@ import type { SbFace, SbP3, SbRect } from "./streetblocks.ts";
 import { shade } from "./colour.ts";
 import { frontPt } from "./shapes.ts";
 import { sbFace, sbFlat, sbQ, sbSlope, sbTri, sbWall } from "./streetblocks.ts";
-
-const rdcFine = (s: Batch, f: () => void) => { const m = s.mark(); f(); s.fineFrom(m); };
+import { kitFineIn } from "./kit/kit.ts";
 
 // A shape turned about an upright axis at (a, n) of the building's side: `line` is its outline as [radius, height], from the foot up (or, for an underside, inwards as it
 // goes down), and `c` one colour or one a band. `seg` sides, `from` and `to` the part of the turn it covers (0 to 1, from the street's right hand round), `squash` its depth over its width.
@@ -37,7 +36,7 @@ export function rdcCut(F: SbFace, line: readonly (readonly [number, number])[], 
     const p = line[i], q = line[(i + 1) % n]; sbTri(F, [mid[0], o, mid[1]], [p[0], o, p[1]], [q[0], o, q[1]], [0, 1, 0], c);
     if (back) sbTri(F, [mid[0], o - th, mid[1]], [p[0], o - th, p[1]], [q[0], o - th, q[1]], [0, -1, 0], shade(c, 0.86));
   }
-  rdcFine(F.s, () => {
+  kitFineIn(F.s, () => {
     for (let i = 0; i < n; i++) {
       const p = line[i], q = line[(i + 1) % n], dt = q[0] - p[0], dy = q[1] - p[1], k = dy * ((p[0] + q[0]) / 2 - mid[0]) - dt * ((p[1] + q[1]) / 2 - mid[1]) < 0 ? -1 : 1;
       sbSlope(F, [p[0], o - th, p[1]], [q[0], o - th, q[1]], [q[0], o, q[1]], [p[0], o, p[1]], [dy * k, 0, -dt * k], edge);
@@ -58,7 +57,7 @@ export function rdcHut(b: Building, s: Batch, R: SbRect, y0: number, h: number, 
     const [u0, v0] = at(i), [u1, v1] = at(i + 1), m = (i + 0.5) / n * Math.PI, g = H(-Math.cos(m), Math.sin(m) * 1.2);
     sbSlope(F, P(u0, v0, 0), P(u1, v1, 0), P(u1, v1, W), P(u0, v0, W), g, shade(c, i % 2 ? 0.96 : 1.03));
     for (const [w, k] of [[0, 1], [W, -1]] as const) sbTri(F, P(S / 2, y0, w), P(u0, v0, w), P(u1, v1, w), along ? [-k, 0, 0] : [0, k, 0], end);
-    rdcFine(s, () => {
+    kitFineIn(s, () => {
       const q = Math.max(2, Math.round(W / 1.6)), O = (u: number, v: number): [number, number] => [S / 2 + (u - S / 2) * 1.012, y0 + (v - y0) * 1.012 + 0.02], [a0, c0] = O(u0, v0), [a1, c1] = O(u1, v1);
       for (let j = 1; j < q; j++) { const w = W * j / q; sbSlope(F, P(a0, c0, w - 0.07), P(a1, c1, w - 0.07), P(a1, c1, w + 0.07), P(a0, c0, w + 0.07), g, shade(c, 0.8)); }
     });
@@ -86,7 +85,7 @@ export function rdcSun(F: SbFace, t0: number, t1: number, back: number, yb: numb
   const up: SbP3 = [0, (yb - yo) / (out - back), 1], dn: SbP3 = [0, -up[1], -1], P = (t: number, k: number, d: number): SbP3 => [t, back + (out - back) * k, yb + (yo - yb) * k + d];
   sbSlope(F, P(t0, 0, 0), P(t1, 0, 0), P(t1, 1, 0), P(t0, 1, 0), up, glass); sbSlope(F, P(t0, 0, -th), P(t1, 0, -th), P(t1, 1, -th), P(t0, 1, -th), dn, shade(fr, 1.25));
   sbQ(F, t0, t1, out, yo - th, yo, fr); sbWall(F, t0, back, t1, back, 0, -1, yb - th, yb, fr); for (const [t, k] of [[t0, -1], [t1, 1]] as const) sbSlope(F, P(t, 0, -th), P(t, 1, -th), P(t, 1, 0), P(t, 0, 0), [k, 0, 0], fr);
-  rdcFine(F.s, () => {
+  kitFineIn(F.s, () => {
     const n = Math.max(1, Math.round((t1 - t0) / every)), w = 0.05; for (let i = 0; i <= n; i++) { const t = Math.min(t1 - w, Math.max(t0 + w, t0 + (t1 - t0) * i / n)); sbSlope(F, P(t - w, 0, 0.015), P(t + w, 0, 0.015), P(t + w, 1, 0.015), P(t - w, 1, 0.015), up, fr); }
     sbSlope(F, P(t0, 0.48, 0.027), P(t1, 0.48, 0.027), P(t1, 0.52, 0.027), P(t0, 0.52, 0.027), up, fr);
   });

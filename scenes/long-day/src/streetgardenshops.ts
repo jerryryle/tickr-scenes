@@ -19,10 +19,8 @@ import { FACADE } from "./facadetiles.ts";
 import { ENTRY, entryOf } from "./streetdoors.ts";
 import { avBase } from "./streetavenues.ts";
 import { gnBody, gnCreeper, gnGround, gnHang, gnHedge, gnLawn, gnTree } from "./streetgarden.ts";
-import {
-  SB_ARCHED, SB_CASE, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_OVER, SB_SASH, SB_TWO, sbArch, sbBlock, sbFace, sbFlat, sbFronts,
-  sbHip, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTri, sbVar, sbWall,
-} from "./streetblocks.ts";
+import { SB_ARCHED, SB_CASE, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_OVER, SB_SASH, SB_TWO, sbArch, sbBlock, sbFace, sbFlat, sbFronts, sbHip, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { kitGrey } from "./kit/kit.ts";
 
 const VS_WHITE = 0xf6f3ea, VS_PANE = 0x7ea4b2, VS_DARK = 0x34444c, VS_HONEY = 0xb98d58;
 
@@ -37,9 +35,8 @@ interface VsKit {
   two: boolean;    // whether it is drawn on two fronts, a corner's
   lean: number;    // how much wider its bays are for being drawn on two fronts
 }
-const vsLum = (c: number) => (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
 function vsStart(b: Building, s: Batch, rnd: Rand): VsKit {
-  const { M, Mi } = sbModel(b), R = sbLot(b), E = entryOf(b), deep = E && E.kind === ENTRY.recess ? E.n - b.n0 : 0, pale = vsLum(b.trim) > 150;
+  const { M, Mi } = sbModel(b), R = sbLot(b), E = entryOf(b), deep = E && E.kind === ENTRY.recess ? E.n - b.n0 : 0, pale = kitGrey(b.trim) > 150;
   return { b, s, rnd, M, Mi, R, w: R.a1 - R.a0, fr: sbFronts(b), two: sbFronts(b).length > 1, lean: sbFronts(b).length > 1 ? Math.max(1.35, Math.min(1.9, (R.a1 - R.a0 + b.d) / 18)) : 1, E, cell: Math.floor(rnd() * 40), D: deep >= 1.4 ? deep : 0,
     hi: pale ? b.trim : lerpColor(b.wall, VS_WHITE, 0.75), sh: pale || M(61) < 0.5 ? b.accent : b.trim, sky: lerpColor(lerpColor(b.wall, b.accent, 0.18), 0x9cc0c4, 0.35) };
 }

@@ -7,14 +7,13 @@ import { whCurve } from "./city-whimsy/whimsy-buildings-town.ts";
 import type { WhP3 } from "./city-whimsy/whimsy-buildings-town.ts";
 import { fizDoor, fizLine, fizLot, fizTearAt, fizTrunk, fizWin, fizWinOn } from "./streetfizz.ts";
 import type { FizLot } from "./streetfizz.ts";
+import { kitBetween, kitClamp } from "./kit/kit.ts";
 
 const FZD_WOOD = 0x8a5a3a, FZD_GRASS = 0x92d85c;
 const FZD_CROWN: readonly (readonly [number, number])[] = [[0, 0], [0.8, 0.1], [1, 0.5], [0.66, 0.92], [0, 1]];
 const FZD_BASKET: readonly (readonly [number, number])[] = [[0, 0], [0.65, 0], [1, 1], [0, 0.8]];
 // Bends a point of a house that was laid out straight.
 type FzdBend = (x: number, y: number, z: number) => WhP3;
-const fzdMix = (a: number, b: number, t: number) => a + (b - a) * t;
-const fzdClamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 // The stripe's colour beside cream: the building's second colour, or `other` where that is cream itself.
 const fzdStripe = (L: FizLot, other: number) => (L.c2 === WH.cream ? other : L.c2);
 
@@ -35,13 +34,13 @@ const fzdRing = (at: FzdBend, x0: number, x1: number, y: number, z0: number, z1:
 // everything on them upside down, and its garden, from whose edge the fence and the tree hang.
 const FZD_PICKET: readonly (readonly [number, number])[] = [[-0.17, 0.05], [0.17, 0.05], [0.17, -0.85], [0, -1.15], [-0.17, -0.85]];
 const fzdUpside = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
-  const { m, w, d, M } = L, W = w / 2, dir = M(1) < 0.7 ? -m : m, lean = dir * fzdMix(0.2, 0.55, M(2));
+  const { m, w, d, M } = L, W = w / 2, dir = M(1) < 0.7 ? -m : m, lean = dir * kitBetween(0.2, 0.55, M(2));
   // (The house keeps 2.2 m free for the tree on the side away from the door.)
   const hw = Math.min(4.1, W - 1.45), cx = m * (W - 0.6 - hw), zf = 0.15, zb = Math.min(d - 0.7, 8.4);
-  const yr = 3.75, pitch = fzdMix(0.62, 0.85, M(3)), rh = hw * pitch, ye = yr + rh, wh = fzdMix(3.3, 3.9, M(4)) + (L.floors - 2) * 2.1, yt = ye + wh, H = yt - yr;
+  const yr = 3.75, pitch = kitBetween(0.62, 0.85, M(3)), rh = hw * pitch, ye = yr + rh, wh = kitBetween(3.3, 3.9, M(4)) + (L.floors - 2) * 2.1, yt = ye + wh, H = yt - yr;
   const at: FzdBend = (x, y, z) => { const t = Math.max(0, y - yr) / H; return [x + lean * t * t, y - (x - cx) * 2 * lean * t / H * 0.75, z]; };
   // The chimney, its rim on the ground.
-  const cz = 2.55, chx = L.door, topY = yr + (Math.abs(chx - cx) + 1.1) * pitch + 0.3, N = 3, kink = fzdMix(0.2, 0.4, M(5)) * (M(6) < 0.5 ? -1 : 1), st = fzdStripe(L, L.c1);
+  const cz = 2.55, chx = L.door, topY = yr + (Math.abs(chx - cx) + 1.1) * pitch + 0.3, N = 3, kink = kitBetween(0.2, 0.4, M(5)) * (M(6) < 0.5 ? -1 : 1), st = fzdStripe(L, L.c1);
   const ring = (i: number): WhP3[] => { const t = i / N, r = [1.45, 1.08, 1, 1][i], x = chx + Math.sin(t * Math.PI * 1.5) * kink; return fzdRing((X, Y, Z) => [X, i ? Y + (X - chx) * 0.12 * Math.sin(i * 2.1) : 0, Z], x - r, x + r, t * topY, cz - r, cz + r); };
   for (let i = 0; i < N; i++) fzdHull(s, ring(i), ring(i + 1), i % 2 ? WH.cream : st, 0);
   fizDoor(L, 1.5, L.c2);
@@ -66,7 +65,7 @@ const fzdUpside = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   fzdHull(s, slab(yt, 0), slab(yt + 0.75, 0.1), FZD_GRASS, 1); fzdHull(s, slab(yt + 0.75, 0.1), slab(yt + 1.25, 1.5), FZD_WOOD, 2);
   // Its window, and the front door of the days when it was the right way up.
   const wall = (x: number, y: number, o: number): WhP3 => { const p = at(cx + x, y, zf - bul * 0.6 * (1 - Math.abs(y - y1) / (wh * 0.5))); return [p[0], p[1], p[2] - o]; };
-  const r = fzdMix(0.85, 1, M(7)), wx = hw * 0.42;
+  const r = kitBetween(0.85, 1, M(7)), wx = hw * 0.42;
   fizWin(s, wall(m * wx, y1 + 0.1, 0.04), [0, 0, -1], r, WH.cream, "arch", Math.PI);
   fizWin(s, at(cx, ye - rh * 0.2, zf - 0.02), [0, 0, -1], Math.min(0.75, rh * 0.28), WH.cream, "arch", Math.PI);
   const door = (q: number, h: number, o: number, c: number) => { const P = ([[-q, 0], [q, 0], [q, -h], [0, -h - q * 0.9], [-q, -h]] as const).map(([x, y]) => wall(x - m * wx, yt + y, o + (y ? 0.12 : 0.2))); for (const i of [1, 2, 3]) s.tri(...P[0], ...P[i], ...P[i + 1], c, [0, 0, -1]); };
@@ -79,7 +78,7 @@ const fzdUpside = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   const cr0: WhP3 = [-m * W * 0.55, 0, 2.2], cr1 = v(m > 0 ? 1 : 3, 2.2); fizLine(s, [cr0, [(cr0[0] + cr1[0]) / 2 - m * 0.4, cr1[1] / 2, 2.2], cr1], FZD_WOOD, 0.15);
   s.fineFrom(f);
   // The tree, held by its roots over the edge.
-  const tz = 0.75, k = at(gs - m * (W - 0.6), yt, tz), len = Math.min(wh * 0.62, 2.7), cr = fzdMix(1, 1.2, M(8));
+  const tz = 0.75, k = at(gs - m * (W - 0.6), yt, tz), len = Math.min(wh * 0.62, 2.7), cr = kitBetween(1, 1.2, M(8));
   fizTrunk(s, [[k[0] + m * 1.6, k[1] + 1.1, tz], [k[0] - m * 0.2, k[1] + 1.05, tz], [k[0] - m * 0.1, k[1] - len, tz - 0.3]], (i) => [0.08, 0.36, 0.22][i], () => FZD_WOOD, 3);
   s.lathe("fzdcrown", FZD_CROWN, k[0] - m * 0.1, k[1] - len + 0.7, tz - 0.3, cr, cr * 2.1, L.pop, 6, 0, Math.PI);
 });
@@ -95,7 +94,7 @@ function fzdPath(P: WhP3[], len: number): WhP3[] {
   fine.push(P[P.length - 1]);
   const run = [0]; for (let i = 1; i < fine.length; i++) run.push(run[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1], fine[i][2] - fine[i - 1][2]));
   const all = run[run.length - 1], n = Math.max(2, Math.round(all / len)), out: WhP3[] = [];
-  for (let i = 0, k = 0; i <= n; i++) { const g = all * i / n; while (k + 2 < run.length && run[k + 1] < g) k++; const t = (g - run[k]) / (run[k + 1] - run[k] || 1); out.push([0, 1, 2].map((q) => fzdMix(fine[k][q], fine[k + 1][q], t)) as WhP3); }
+  for (let i = 0, k = 0; i <= n; i++) { const g = all * i / n; while (k + 2 < run.length && run[k + 1] < g) k++; const t = (g - run[k]) / (run[k + 1] - run[k] || 1); out.push([0, 1, 2].map((q) => kitBetween(fine[k][q], fine[k + 1][q], t)) as WhP3); }
   return out;
 }
 // A bent teardrop as fizTear draws, of `seg` sides and with a point at each share of its height in `U`, its foot at y; from the point `roof` up it has the colour `tip`.
@@ -104,12 +103,12 @@ function fzdTear(s: Batch, y: number, z: number, x: number, R: number, H: number
   fizTrunk(s, [...foot, ...P.map((q): WhP3 => [q.p[0], q.p[1] + y, z])], (i) => (i < n ? 0.3 : P[i - n].r), (i) => (i - n < roof ? c : tip), seg);
 }
 const fzdLoop = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
-  const { m, w, M } = L, r = fzdClamp(w * 0.28, 2.2, Math.min(3.4, L.d / 2 - 0.6)), cz = r + 0.9, H = 3.1 * L.floors + 1.6, lean = m * fzdMix(0.12, 0.3, M(1)), A = w / 2 - 0.5;
+  const { m, w, M } = L, r = kitClamp(w * 0.28, 2.2, Math.min(3.4, L.d / 2 - 0.6)), cz = r + 0.9, H = 3.1 * L.floors + 1.6, lean = m * kitBetween(0.12, 0.3, M(1)), A = w / 2 - 0.5;
   const body = fizTearAt(0, cz, r, H, lean);
   fzdTear(s, 0, cz, 0, r, H, lean, [0, 0.14, 0.32, 0.6, 0.82, 1], 3, L.c1, L.c1, 9);
   // The stairs: out of one window, over the tip and in at the other.
-  const y0 = H * fzdMix(0.34, 0.4, M(2)), y1 = H * fzdMix(0.4, 0.5, M(3)), top = H + fzdMix(1.1, 2, M(4)), z = cz - r * 0.72, sk = fzdMix(-0.25, 0.25, M(5)), st = fzdStripe(L, L.pop);
-  const P: WhP3[] = ([[-r * 0.65, y0], [-r * 1.2, y0 + 0.5], [-A, fzdMix(y0, top, 0.45)], [A * (sk - 0.55), fzdMix(y0, top, 0.86)], [A * sk, top], [A * (sk + 0.55), fzdMix(y1, top, 0.84)], [A, fzdMix(y1, top, 0.42)], [r * 1.2, y1 + 0.5], [r * 0.65, y1]] as const).map(([x, y]) => [m * x, y, z]);
+  const y0 = H * kitBetween(0.34, 0.4, M(2)), y1 = H * kitBetween(0.4, 0.5, M(3)), top = H + kitBetween(1.1, 2, M(4)), z = cz - r * 0.72, sk = kitBetween(-0.25, 0.25, M(5)), st = fzdStripe(L, L.pop);
+  const P: WhP3[] = ([[-r * 0.65, y0], [-r * 1.2, y0 + 0.5], [-A, kitBetween(y0, top, 0.45)], [A * (sk - 0.55), kitBetween(y0, top, 0.86)], [A * sk, top], [A * (sk + 0.55), kitBetween(y1, top, 0.84)], [A, kitBetween(y1, top, 0.42)], [r * 1.2, y1 + 0.5], [r * 0.65, y1]] as const).map(([x, y]) => [m * x, y, z]);
   // (There are two steps to each length of the keel that carries them. All of it is banked, the treads turned to the street.)
   const Q = fzdPath(P, 1.4).map((q, i, A): WhP3 => (i % 2 && i + 1 < A.length ? [(A[i - 1][0] + A[i + 1][0]) / 2, (A[i - 1][1] + A[i + 1][1]) / 2, z] : q)), N = Q.length - 1, hw = 0.75, bank = 0.45;
   const nor = Q.map((_, i): WhP3 => { const a = Q[Math.max(0, i - 1)], c = Q[Math.min(N, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [-m * (c[1] - a[1]) / l, m * (c[0] - a[0]) / l, 0]; });
@@ -125,8 +124,8 @@ const fzdLoop = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   for (let i = 0; i < N; i++) {
     // (A step's corner is level with its upper end and upright over its lower one, as far as the flight's slope lets it be.)
     const a = Q[i], c = Q[i + 1], u = nor[i], v = nor[i + 1], up = c[1] > a[1], ex = up ? a[0] : c[0], ey = up ? c[1] : a[1], ux = (u[0] + v[0]) / 2, uy = (u[1] + v[1]) / 2;
-    const h = Math.max(0.5, (ex - a[0]) * ux + (ey - a[1]) * uy), l = Math.hypot(c[0] - a[0], c[1] - a[1]), t = fzdClamp(((ex - a[0]) * (c[0] - a[0]) + (ey - a[1]) * (c[1] - a[1])) / (l * l), 0.18, 0.82);
-    const E = (e: number): WhP3 => { const k = h - e * bank; return [fzdMix(a[0], c[0], t) + ux * k, fzdMix(a[1], c[1], t) + uy * k, z - e]; }, T: WhP3 = [c[0] - a[0], c[1] - a[1], 0], k = i % 2 ? st : WH.cream;
+    const h = Math.max(0.5, (ex - a[0]) * ux + (ey - a[1]) * uy), l = Math.hypot(c[0] - a[0], c[1] - a[1]), t = kitClamp(((ex - a[0]) * (c[0] - a[0]) + (ey - a[1]) * (c[1] - a[1])) / (l * l), 0.18, 0.82);
+    const E = (e: number): WhP3 => { const k = h - e * bank; return [kitBetween(a[0], c[0], t) + ux * k, kitBetween(a[1], c[1], t) + uy * k, z - e]; }, T: WhP3 = [c[0] - a[0], c[1] - a[1], 0], k = i % 2 ? st : WH.cream;
     quad(at(i, 0, hw), E(hw), E(-hw), at(i, 0, -hw), k, [ux - T[0], uy - T[1], 0]); quad(at(i + 1, 0, hw), E(hw), E(-hw), at(i + 1, 0, -hw), k, [ux + T[0], uy + T[1], 0]);
     for (const e of [hw, -hw]) s.tri(...at(i, 0, e), ...at(i + 1, 0, e), ...E(e), k, [0, 0, -e]);
   }
@@ -138,16 +137,16 @@ const fzdLoop = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
 
 // ---- stalkcottage -----------------------------------------------------------------------------
 const fzdStalk = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
-  const { m, w, M } = L, W = w / 2, top = 7 + L.floors * 1.6 + M(1) * 1.7, z = 2.3, hw = fzdMix(1.6, 1.9, M(6)), reach = Math.min(W - hw - 1.4, fzdMix(1.2, 2.4, M(2))), belly = fzdMix(0.9, 1.8, M(3)), foot = fzdMix(0.85, 1.1, M(4)), side = -m, x0 = L.door;
+  const { m, w, M } = L, W = w / 2, top = 7 + L.floors * 1.6 + M(1) * 1.7, z = 2.3, hw = kitBetween(1.6, 1.9, M(6)), reach = Math.min(W - hw - 1.4, kitBetween(1.2, 2.4, M(2))), belly = kitBetween(0.9, 1.8, M(3)), foot = kitBetween(0.85, 1.1, M(4)), side = -m, x0 = L.door;
   // The stalk swings out over the door's side, and then back and over to the other.
   const line = (t: number): WhP3 => [x0 * (1 - t) + side * (reach * t * t * t - belly * Math.sin(t * Math.PI) * 0.9), top * t, z + 0.5 * Math.sin(t * Math.PI)];
   const T = [0, 0.1, 0.28, 0.46, 0.64, 0.82, 0.95, 1];
-  fizTrunk(s, T.map(line), (i) => (i === 0 ? foot * 1.3 : i === 7 ? 1.1 : fzdMix(foot, 0.42, T[i])), () => L.c2, 6);
+  fizTrunk(s, T.map(line), (i) => (i === 0 ? foot * 1.3 : i === 7 ? 1.1 : kitBetween(foot, 0.42, T[i])), () => L.c2, 6);
   fizDoor(L, 1.7, L.c2);
   // The cottage on its tip nods the way the stalk leans.
-  const e = line(1), tilt = side * fzdMix(0.2, 0.36, M(5)), c = Math.cos(tilt), k = Math.sin(tilt), ez = e[2];
+  const e = line(1), tilt = side * kitBetween(0.2, 0.36, M(5)), c = Math.cos(tilt), k = Math.sin(tilt), ez = e[2];
   const at: FzdBend = (x, y, q) => [e[0] + x * c + y * k, e[1] - x * k + y * c, ez + q];
-  const h = fzdMix(2.1, 2.5, M(5)), hd = 1.7, rh = fzdMix(1.9, 2.6, M(7)), R = (y: number, o: number, q = o) => fzdRing(at, -hw - o, hw + o, y, -hd - q, hd + q);
+  const h = kitBetween(2.1, 2.5, M(5)), hd = 1.7, rh = kitBetween(1.9, 2.6, M(7)), R = (y: number, o: number, q = o) => fzdRing(at, -hw - o, hw + o, y, -hd - q, hd + q);
   fzdHull(s, R(-0.1, -0.1), R(0.2, 0.3), L.c2, 3); fzdHull(s, R(0.2, 0), R(h, 0.35), L.c1, 0);
   // (Its roof swells like a cushion up to a short ridge.)
   fzdHull(s, R(h - 0.15, 0.54), R(h + rh * 0.5, 0.28), L.roof, 1); fzdHull(s, R(h + rh * 0.5, 0.28), R(h + rh, -hw * 0.45, -hd * 0.8), L.roof, 2);
@@ -159,7 +158,7 @@ const fzdStalk = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
     for (const n of [-1, 1]) leaf.forEach((q, i) => s.tri(...(i ? leaf[i - 1] : o), ...q, ...low, L.roof, [0, 0, n]));
   }
   // The basket on its pulley.
-  const p = at(side * (hw + 1.15), 0.1, 0), by = fzdMix(0.6, 3.4, M(8));
+  const p = at(side * (hw + 1.15), 0.1, 0), by = kitBetween(0.6, 3.4, M(8));
   s.lathe("fzdbasket", FZD_BASKET, p[0], by, p[2], 0.8, 1, L.pop, 6);
   const f = s.mark();
   fizLine(s, [at(side * hw * 0.6, 0.05, 0), p], FZD_WOOD, 0.13); s.cyl(p[0], p[1] - 0.25, p[2], 0.36, 0.18, L.pop, 6, Math.PI / 2);
@@ -169,13 +168,13 @@ const fzdStalk = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
 
 // ---- ramphouse --------------------------------------------------------------------------------
 const fzdRamp = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
-  const { m, w, d, M } = L, R0 = Math.min(w / 2 - 0.1, d / 2 - 0.1, 4.8), cz = R0 + 0.15, top = 7.4 + L.floors * 1.4 + M(1) * 1.2, turns = fzdMix(3.87, 4.2, M(2)), R1 = fzdMix(1.9, 2.2, M(3)), lean = fzdMix(0.4, 1, M(4)) * (M(5) < 0.5 ? -1 : 1), bow = fzdMix(-0.6, 0.6, M(6));
-  const ax = (y: number) => { const t = y / top; return lean * t * t + bow * Math.sin(t * Math.PI); }, pr = (y: number) => fzdMix(1.6, 1.05, y / top);
+  const { m, w, d, M } = L, R0 = Math.min(w / 2 - 0.1, d / 2 - 0.1, 4.8), cz = R0 + 0.15, top = 7.4 + L.floors * 1.4 + M(1) * 1.2, turns = kitBetween(3.87, 4.2, M(2)), R1 = kitBetween(1.9, 2.2, M(3)), lean = kitBetween(0.4, 1, M(4)) * (M(5) < 0.5 ? -1 : 1), bow = kitBetween(-0.6, 0.6, M(6));
+  const ax = (y: number) => { const t = y / top; return lean * t * t + bow * Math.sin(t * Math.PI); }, pr = (y: number) => kitBetween(1.6, 1.05, y / top);
   fizTrunk(s, whCurve(2, (t): WhP3 => [ax(t * top), t * top, cz]), (i) => pr(i / 2 * top), () => L.c1, 5);
   // (The ramp sets out at the door's side, away from it, and is over the porch when it first comes round. Its last length runs in under the house.)
   const n = Math.round(turns * 7), a0 = 1.25, first = 3.95, one = 1 - a0 / (2 * Math.PI), st = fzdStripe(L, L.pop);
   const P = Array.from({ length: n + 1 }, (_, i) => {
-    const g = i / 7, y = g < one ? first * g / one : fzdMix(first, top, (g - one) / (turns - one)), a = m * (a0 + g * 2 * Math.PI), R = i === n ? 1 : fzdMix(R0, R1, Math.pow(g / turns, 0.85)), x = ax(y), q = (k: number, o: number): WhP3 => [x + Math.sin(a) * k, y + o, cz - Math.cos(a) * k];
+    const g = i / 7, y = g < one ? first * g / one : kitBetween(first, top, (g - one) / (turns - one)), a = m * (a0 + g * 2 * Math.PI), R = i === n ? 1 : kitBetween(R0, R1, Math.pow(g / turns, 0.85)), x = ax(y), q = (k: number, o: number): WhP3 => [x + Math.sin(a) * k, y + o, cz - Math.cos(a) * k];
     return { lo: q(R, -0.35), up: q(R, 0.5), in: q(pr(y) * 0.85, 0), inl: q(pr(y) * 0.85, -0.35), out: [Math.sin(a), 0, -Math.cos(a)] as WhP3 };
   });
   for (let i = 0; i < n; i++) { const A = P[i], B = P[i + 1], c = i % 2 ? WH.cream : st; s.tri(...A.lo, ...B.lo, ...B.up, c, A.out); s.tri(...A.lo, ...B.up, ...A.up, c, A.out); }
@@ -187,7 +186,7 @@ const fzdRamp = (b: Building, _g: Batch, s: Batch) => fizLot(b, s, (L) => {
   }
   s.tri(...P[0].lo, ...P[0].up, ...P[0].in, st, [-m * Math.cos(a0), 0, -Math.sin(a0)]);
   s.fineFrom(f);
-  const r = fzdMix(2.3, 2.7, M(7)), hh = fzdMix(4.4, 5.4, M(8)), x = ax(top), tip = -Math.sign(lean) * fzdMix(0.2, 0.4, M(9)), B = fizTearAt(x, cz, r, hh, tip)(0.3);
+  const r = kitBetween(2.3, 2.7, M(7)), hh = kitBetween(4.4, 5.4, M(8)), x = ax(top), tip = -Math.sign(lean) * kitBetween(0.2, 0.4, M(9)), B = fizTearAt(x, cz, r, hh, tip)(0.3);
   fzdTear(s, top, cz, x, r, hh, tip, [0, 0.22, 0.5, 0.78, 1], 1, L.c2, L.roof, 6, [[x, top - 0.02, cz]]);
   fizWinOn(s, B.p[0], top + B.p[1], cz, B.r * 0.98, -0.15 * m, 1, L.pop, "round");
   fizDoor(L, cz - 1.2, L.c1);

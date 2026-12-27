@@ -16,11 +16,8 @@ import type { SbBase, SbCrop, SbDraw, SbFace, SbFill, SbRect, SbWin } from "./st
 import { lerpColor, shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryOf } from "./streetdoors.ts";
-import {
-  SB_ARCHED, SB_BRICK_WIN, SB_G, SB_GLASS, SB_IRON, SB_LOW, SB_OVER, SB_SASH, SB_SMOOTH_WIN, SB_TWO, sbAdded, sbBar, sbBase, sbBay, sbBehind, sbBlock, sbBody,
-  sbBrackets, sbColumns, sbCutWall, sbEntry, sbEscape, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbPic, sbQ, sbReface, sbRoof, sbRoofTop, sbRound, sbSkin,
-  sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbWall,
-} from "./streetblocks.ts";
+import { SB_ARCHED, SB_BRICK_WIN, SB_G, SB_GLASS, SB_IRON, SB_LOW, SB_OVER, SB_SASH, SB_SMOOTH_WIN, SB_TWO, sbAdded, sbBar, sbBase, sbBay, sbBehind, sbBlock, sbBody, sbBrackets, sbColumns, sbCutWall, sbEntry, sbEscape, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbPic, sbQ, sbReface, sbRoof, sbRoofTop, sbRound, sbSkin, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { houseSeg } from "./kit/house.ts";
 
 type MrPath = readonly (readonly [t: number, o: number])[];
 interface MrKit {
@@ -49,11 +46,6 @@ function mrSplit(K: MrKit, F: SbFace, y0: number, y1: number, draw: (t0: number,
 }
 
 // ---- pieces ------------------------------------------------------------------------------------------
-// The face along a line on F from (ta, oa) to (tb, ob): a bay's front or its cheek.
-function mrSeg(F: SbFace, ta: number, oa: number, tb: number, ob: number): SbFace {
-  const L = Math.hypot(tb - ta, ob - oa), ct = (tb - ta) / L, co = (ob - oa) / L, m = Math.max(oa, ob);
-  return { ...F, a: F.a + F.da * ta + F.oa * oa, n: F.n + F.dn * ta + F.on * oa, da: F.da * ct + F.oa * co, dn: F.dn * ct + F.on * co, oa: F.oa * ct - F.da * co, on: F.on * ct - F.dn * co, L, low: F.low - m, high: F.high - m, c0: false, c1: false };
-}
 // A cornice or a band along a path, `proj` out from it, its corners mitred.
 function mrCrown(F: SbFace, P: MrPath, y0: number, y1: number, proj: number, c: number) {
   if (F.c0 || F.c1) proj = Math.min(proj, SB_OVER);
@@ -182,7 +174,7 @@ function mrBay(K: MrKit, F: SbFace, t0: number, t1: number, y0: number, y1: numb
   const P: MrPath = shape === "bow" ? [[t0, 0], [t0 + w * 0.13, out * 0.58], [t0 + w * 0.35, out], [t1 - w * 0.35, out], [t1 - w * 0.13, out * 0.58], [t1, 0]] : [[t0, 0], [t0 + k, out], [t1 - k, out], [t1, 0]];
   const mid = (P.length - 2) / 2;
   for (let i = 0; i + 1 < P.length; i++) {
-    const G = mrSeg(F, ...P[i], ...P[i + 1]), m = i === mid;
+    const G = houseSeg(F, ...P[i], ...P[i + 1]), m = i === mid;
     sbSkin(G, y0, y1, m ? c : shade(c, Math.abs(i - mid) > 1 ? 0.84 : 0.93), mat);
     if (G.L > 0.72 && (m || shape !== "square")) for (const [y, h] of at) { const n = m && G.L > 2.1 ? 2 : 1; mrRow(K, G, 0, G.L, n, y, m && n === 1 ? 1.25 : 1, h, q); }
   }
@@ -207,7 +199,7 @@ function mrMansard(K: MrKit, y: number, h: number, back: number, at: readonly nu
 // A dormer on a slope that falls back `run` m for each it rises: its face at `o`. `kind`: a gable (0), a round head (1) or a flat lid (2).
 function mrDormer(K: MrKit, F: SbFace, t: number, y: number, w: number, h: number, o: number, run: number, kind: number, c: number) {
   const a = t - w / 2 - 0.12, e = t + w / 2 + 0.12, deep = (h + 0.1) * run + 0.1;
-  sbQ(F, a, e, o, y, y + h, c); const G = mrSeg(F, 0, o, F.L, o); mrWin(K, G, t, y + 0.16, w - 0.3, h - 0.36, {});
+  sbQ(F, a, e, o, y, y + h, c); const G = houseSeg(F, 0, o, F.L, o); mrWin(K, G, t, y + 0.16, w - 0.3, h - 0.36, {});
   for (const [x, d] of [[a, -1], [e, 1]] as const) sbTri(F, [x, o, y], [x, o, y + h], [x, o - h * run - 0.05, y + h], [d, 0, 0], shade(c, 0.8));
   if (kind === 2) { sbBar(F, a - 0.08, e + 0.08, y + h, y + h + 0.13, o + 0.12, c, o - deep - 0.2 * run, "fet"); return; }
   const r = kind ? 0.42 : 0.55;
@@ -253,7 +245,7 @@ function mrCornice(K: MrKit, F: SbFace, P: MrPath, y: number, kind: number, c: n
   const h = (kind === 2 ? 0.75 : 1) * big, out = (kind === 2 ? 0.62 : 0.55) * big, lid = 0.26 * big;
   const m0 = K.s.mark(); mrCrown(F, P, y - h, y - h + 0.12, 0.1, c); K.s.fineFrom(m0); mrCrown(F, P, y - h + 0.12, y - lid, 0.05, shade(c, 0.86)); mrCrown(F, P, y - lid, y, out, c);
   // (Only what faces the street has them, and a side street's front only the big ones.)
-  const seg = P.slice(1).map((q, i) => mrSeg(F, P[i][0], P[i][1], q[0], q[1])).filter((G) => G.L > 0.8 && Math.abs(G.da * F.da + G.dn * F.dn) > 0.99), m = K.s.mark();
+  const seg = P.slice(1).map((q, i) => houseSeg(F, P[i][0], P[i][1], q[0], q[1])).filter((G) => G.L > 0.8 && Math.abs(G.da * F.da + G.dn * F.dn) > 0.99), m = K.s.mark();
   if (big > 1.2 && kind !== 2) for (const G of seg) mrBrackets(G, y - lid - 0.002, (h - lid) * (kind ? 0.66 : 0.95), out * (kind === 1 ? 0.6 : 0.78), Math.max(2, Math.round(G.L / (kind ? 1.5 : 1.05))), shade(c, kind === 1 ? 0.95 : 1));
   else if (kind !== 2) for (const G of seg) sbBrackets(G, y - lid - 0.002, (h - lid) * (kind ? 0.66 : 0.95), out * (kind === 1 ? 0.6 : 0.78), Math.max(2, Math.round(G.L / (kind ? 1.5 : 1.05))), shade(c, kind === 1 ? 0.95 : 1));
   else if (!F.which) for (const G of seg) { const n = Math.round((G.L - 0.2) / 0.62); for (let i = 0; i < n; i++) { const t = 0.12 + ((G.L - 0.24) * (i + 0.5)) / n; sbQ(G, t - 0.14, t + 0.14, 0.2, y - lid - 0.2, y - lid - 0.002, c); } }
@@ -340,7 +332,7 @@ const mrBrownstone: SbDraw = (b, _g, s, rnd) => {
   mrDoor(K, plain ? 0 : roman ? 2 : form === "grec" ? 1 : ([1, 2, 1] as const)[Mi(15, 3)], roman ? shade(low, 1.15) : low, M(16) < 0.5); mrArea(K, shade(stone, 0.85));
   if (roman) {   // a gable over the front with a window in it, before a steep roof
     const shape = (["gable", "step", "curve"] as const)[Mi(17, 3)], h = 2.5 + M(18) * 0.8, half = w > 6.6 && M(19) < 0.5, g0 = half ? (right ? w * 0.42 : 0.03) : 0.03, g1 = half ? (right ? w - 0.03 : w * 0.58) : w - 0.03;
-    mrCrown(F, mrFlat(F), top - 0.18, top + 0.06, 0.14, hc); mrCrest(F, mrShape(shape, g0, g1, top, h), top, mrTone(b.wall), hc); mrWin(K, mrSeg(F, 0, 0.014, w, 0.014), (g0 + g1) / 2, top + 0.6, Math.min(1.1, (g1 - g0) * 0.22), h * 0.32, { round: true, hc });
+    mrCrown(F, mrFlat(F), top - 0.18, top + 0.06, 0.14, hc); mrCrest(F, mrShape(shape, g0, g1, top, h), top, mrTone(b.wall), hc); mrWin(K, houseSeg(F, 0, 0.014, w, 0.014), (g0 + g1) / 2, top + 0.6, Math.min(1.1, (g1 - g0) * 0.22), h * 0.32, { round: true, hc });
     if (half) mrPitched(K, top, 1.9, [], 1, 0); else mrTop(K);
   } else mrTop(K);
 };
@@ -677,7 +669,7 @@ const mrSliver: SbDraw = (b, _g, s, rnd) => {
       for (const [t, d] of [[0.036, -1], [L - 0.036, 1]]) sbWall(F, t, -0.2, t, 0, d, 0, y1, top, blank);
     } else if (form === "bow") {   // a folded front of glass
       const P: MrPath = M(8) < 0.5 ? [[0, 0], [L * 0.62, q ? 0.02 : 0.75], [L, 0]] : [[0, 0], [L * 0.3, q ? 0.02 : 0.7], [L * 0.7, q ? 0.02 : 0.7], [L, 0]];
-      for (let i = 0; i + 1 < P.length; i++) { const G = mrSeg(F, ...P[i], ...P[i + 1]); sbTiled(G, 0, G.L, 0, y1, fh, up, tile, 0xffffff, Math.max(1, Math.round(G.L / 2.8)), cell + i * 3); }
+      for (let i = 0; i + 1 < P.length; i++) { const G = houseSeg(F, ...P[i], ...P[i + 1]); sbTiled(G, 0, G.L, 0, y1, fh, up, tile, 0xffffff, Math.max(1, Math.round(G.L / 2.8)), cell + i * 3); }
       for (let f = 0; f <= up; f++) mrCrown(F, P, y1 + fh * f - 0.1, y1 + fh * f + 0.12, f && f < up ? 0.05 : 0.11, metal); for (let i = 1; i + 1 < P.length; i++) for (const [y, u] of [[y1, -1], [top, 1]]) sbTri(F, [0, 0, y], [P[i][0], P[i][1], y], [P[i + 1][0], P[i + 1][1], y], [0, 0, u], metal);
     } else {
       const a = form === "stack" && !q ? (left ? bw : 0) : form === "stack" && ((q === 1) === left) ? deep : 0, e = form === "stack" && !q && !left ? L - bw : L, m = Math.max(1, Math.round((e - a) / (q ? 3.6 : form === "grid" ? 2.6 : 3.4))), p = (e - a) / m;

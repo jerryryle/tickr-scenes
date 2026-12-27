@@ -16,10 +16,9 @@ import { lerpColor, shade } from "./colour.ts";
 import { DC } from "./decor.ts";
 import { FACADE } from "./facadetiles.ts";
 import { ENTRY, entryOf } from "./streetdoors.ts";
-import {
-  SB_ARCHED, SB_DARK, SB_G, SB_GLASS, SB_LOW, SB_SASH, SB_STEEL, SB_THREE, SB_TWO, sbArch, sbBar, sbBlock, sbBody, sbEntry, sbFace, sbFlat, sbFronts,
-  sbGround, sbIn, sbLot, sbModel, sbOwnEntry, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSkin, sbSlope, sbStorey, sbStrip, sbTiled, sbTri, sbVar, sbWall,
-} from "./streetblocks.ts";
+import { SB_ARCHED, SB_DARK, SB_G, SB_GLASS, SB_LOW, SB_SASH, SB_STEEL, SB_THREE, SB_TWO, sbArch, sbBar, sbBlock, sbBody, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbIn, sbLot, sbModel, sbOwnEntry, sbPic, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSkin, sbSlope, sbStorey, sbStrip, sbTiled, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { kitGrey } from "./kit/kit.ts";
+import { towerFlush } from "./kit/tower.ts";
 
 const TC_LINE = SB_G + 34;   // the top of the main cornice that Terminal City's buildings share
 const TC_MAX = 98;           // m: no tower's top storey passes it
@@ -34,10 +33,9 @@ interface TcKit {
   cell: number;
   lean: boolean;               // whether it is so wide, or has so many fronts, that more of it goes afar
 }
-const tcLight = (c: number) => (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
 // (`b` in the kit is the building with its flat roofs' colour. Snow whitens a flat roof, and dusts a steep one.)
 function tcStart(o: Building, s: Batch, rnd: Rand): TcKit {
-  const { M, Mi } = sbModel(o), snow = DC.plan?.climate?.snowCover, R = sbLot(o), lit = tcLight(o.trim) > 128;
+  const { M, Mi } = sbModel(o), snow = DC.plan?.climate?.snowCover, R = sbLot(o), lit = kitGrey(o.trim) > 128;
   const b = { ...o, roof: snow ? 0xdde5ea : lerpColor(0x65645f, o.roof, 0.12) };
   return { b, s, rnd, M, Mi, R, w: R.a1 - R.a0, d: o.d, fr: sbFronts(o), cu: snow ? lerpColor(o.roof, 0xe8eef2, 0.55) : o.roof, pale: lit ? o.trim : lerpColor(o.wall, 0xf0e6d0, 0.55), dark: lit ? o.accent : o.trim, cell: Math.floor(rnd() * 40), lean: sbFronts(o).length > 1 || o.a1 - o.a0 > 20 };
 }
@@ -48,14 +46,12 @@ function tcBar(F: SbFace, t0: number, t1: number, y0: number, y1: number, out: n
   const m = F.s.mark(); if (parts.includes("f")) sbBar(F, t0, t1, y0, y1, out, c, back, "f");
   const n = Math.min(y1 - y0, t1 - t0) < 0.55 ? m : F.s.mark(), rest = parts.replace("f", ""); if (rest) sbBar(F, t0, t1, y0, y1, out, c, back, rest); F.s.fineFrom(n);
 }
-// Whether R stands against a neighbour's side of the lot at end k.
-const tcFlush = (b: Building, R: SbRect, k: 0 | 1) => b.flank[k] !== "street" && (k ? b.a1 - R.a1 : R.a0 - b.a0) < 1.1;
 // A face of a box, whose bars turn each corner that is clear of a neighbour.
 function tcFace(K: TcKit, R: SbRect, q: number): SbFace {
-  const F = sbFace(K.b, K.s, R, q); if (q === 0 || q === 3) { F.c0 = !tcFlush(K.b, R, 0); F.c1 = !tcFlush(K.b, R, 1); } return F;
+  const F = sbFace(K.b, K.s, R, q); if (q === 0 || q === 3) { F.c0 = !towerFlush(K.b, R, 0); F.c1 = !towerFlush(K.b, R, 1); } return F;
 }
 // The faces of a box that a cornice runs round: its front, and each side clear of a neighbour.
-const tcRound = (K: TcKit, R: SbRect) => [0, 1, 2].filter((q) => !q || !tcFlush(K.b, R, (q - 1) as 0 | 1)).map((q) => tcFace(K, R, q));
+const tcRound = (K: TcKit, R: SbRect) => [0, 1, 2].filter((q) => !q || !towerFlush(K.b, R, (q - 1) as 0 | 1)).map((q) => tcFace(K, R, q));
 // A cornice `h` tall up to y: a frieze, a bed and a deep top, with blocks under it when `blocks`.
 function tcCornice(F: SbFace, y: number, h: number, out: number, c: number, blocks = 0, back = -TC_REC) {
   // (Its ends show only where it stops against a neighbour.)
@@ -108,7 +104,7 @@ function tcFinial(F: SbFace, t: number, o: number, y: number, h: number, c: numb
 // wall, where its end is a plain wall in colour `wall`, as both its ends are when `plain`. It hips at any other end. It returns its flat top, which is no wider than a line on a hip or a spire.
 type TcProfile = readonly (readonly [inn: number, h: number])[];
 function tcRise(K: TcKit, R: SbRect, y: number, prof: TcProfile, c: number, wall: number, free = false, plain = false): SbRect {
-  const { b, s } = K, F = sbFace(b, s, R, 0), W = F.L, D = R.n1 - R.n0, e0 = plain || (!free && tcFlush(b, R, 0)), e1 = plain || (!free && tcFlush(b, R, 1)), mid = e0 === e1 ? W / 2 : e0 ? 0 : W;
+  const { b, s } = K, F = sbFace(b, s, R, 0), W = F.L, D = R.n1 - R.n0, e0 = plain || (!free && towerFlush(b, R, 0)), e1 = plain || (!free && towerFlush(b, R, 1)), mid = e0 === e1 ? W / 2 : e0 ? 0 : W;
   const at = ([i, h]: readonly [number, number]) => { const n = Math.min(i, D / 2); let t0 = e0 ? 0.024 : Math.min(i, mid), t1 = e1 ? W - 0.024 : Math.max(W - i, mid); if (t0 > t1) t0 = t1 = mid; return { t0, t1, o0: -n, o1: -D + n, y: y + h }; };
   const L = prof.map(at);
   for (let i = 0; i + 1 < L.length; i++) {
@@ -238,13 +234,13 @@ interface TcSkin {
 function tcShaft(K: TcKit, F: SbFace, y0: number, n: number, fh: number, S: TcSkin, plain = false, inner = false) {
   if (n < 1 || F.L < 0.6) return;
   const { s, b } = K, L = F.L, y1 = y0 + n * fh, e = Math.min(S.end, L * 0.22), k = sbRound((L - 2 * e) / S.pitch, 1, Math.min(S.most ?? 10, Math.floor(13 / S.per))), p = (L - 2 * e) / k, flat = !S.pier || plain, o = flat ? 0 : -TC_REC, pw = Math.min(S.pier, p * 0.45);
-  sbSkin(F, y0, y1, flat ? S.c : S.back, b.mat, o); const m0 = s.mark(), dark = !flat && tcLight(S.back) <= tcLight(S.c) * 0.66;   // (Afar, piers alone tell of a dark wall on a flank, and windows of one in the piers' colour.)
+  sbSkin(F, y0, y1, flat ? S.c : S.back, b.mat, o); const m0 = s.mark(), dark = !flat && kitGrey(S.back) <= kitGrey(S.c) * 0.66;   // (Afar, piers alone tell of a dark wall on a flank, and windows of one in the piers' colour.)
   // (A tile of the window's own kind, laid across a flat wall, is one piece however many windows it shows.)
   if (flat && (plain || S.per === 1)) sbTiled(F, e, L - e, 0.02, y0, fh, n, S.win[0], S.c, plain ? sbRound((L - 2 * e) / 3.1, 1) : k, K.cell + F.which * 11);
   else for (let i = 0; i < k; i++) { const room = (p - (flat ? 0.3 : pw + 0.12)) / S.per, w = Math.min(S.win[3], room * 0.96); for (let j = 0; j < S.per; j++) { const m = s.mark(), t = e + p * (i + 0.5) + (j - (S.per - 1) / 2) * Math.min(room, w * 1.12); sbStrip(F, t - w / 2, t + w / 2, o + 0.02, y0, fh, n, S.win[0], S.win[1], S.win[2], flat ? S.c : S.back, K.cell + F.which * 11 + i * S.per + j); if (K.lean && (j || (F.which && i % 2 && k > 3))) s.fineFrom(m); } }
   if (K.lean && (inner || (dark && (F.which || (n < 4 && y0 > TC_LINE))))) s.fineFrom(m0);
   if (!flat) {
-    const m = s.mark(); for (let i = 0; i <= k; i++) { const m1 = s.mark(); tcBar(F, i ? e + p * i - pw / 2 : 0.025, i < k ? e + p * i + pw / 2 : L - 0.025, y0, y1, 0, S.c, -TC_REC, y0 > TC_LINE && k > 3 ? "f" : "fe"); if (K.lean && F.which && i % 2 && i < k) s.fineFrom(m1); } if (K.lean && (F.which || k > 4) && !dark && tcLight(S.back) < tcLight(S.c) * 1.05) s.fineFrom(m);
+    const m = s.mark(); for (let i = 0; i <= k; i++) { const m1 = s.mark(); tcBar(F, i ? e + p * i - pw / 2 : 0.025, i < k ? e + p * i + pw / 2 : L - 0.025, y0, y1, 0, S.c, -TC_REC, y0 > TC_LINE && k > 3 ? "f" : "fe"); if (K.lean && F.which && i % 2 && i < k) s.fineFrom(m1); } if (K.lean && (F.which || k > 4) && !dark && kitGrey(S.back) < kitGrey(S.c) * 1.05) s.fineFrom(m);
     if (S.arch) for (let i = 0; i < k; i++) { const t0 = e + p * i + pw / 2, t1 = e + p * (i + 1) - pw / 2, r = Math.min((t1 - t0) / 2, fh * (S.per > 1 ? 0.17 : 0.26)); const m = s.mark(); sbArch(F, t0, t1, y1 - r - 0.25, r, y1, 0.004, S.c, 4); s.fineFrom(m); }
   }
   if (S.bands) { const m = s.mark(); for (let f = S.bands; f < n; f += S.bands) sbBar(F, 0, L, y0 + f * fh - 0.18, y0 + f * fh + 0.14, 0.1, S.bc ?? K.pale, 0, "ftu"); s.fineFrom(m); }
@@ -264,7 +260,7 @@ function tcBlock(K: TcKit, R: SbRect, y0: number, n: number, fh: number, S: TcSk
     if ((q === 3 && o.noBack) || (!q && o.front === false)) continue;
     const F = tcFace(K, R, q), k = (q - 1) as 0 | 1; if (o.court && !q) { F.c0 ||= o.court[0]; F.c1 ||= o.court[1]; }
     if (q === 3) sbTiled(F, 0, F.L, 0, y0, fh, n, b.year < 1946 ? FACADE.BRICK : FACADE.PUNCHED, shade(b.wall, 0.92), sbRound(F.L / 3.3, 1), K.cell + 7);
-    else if (q && !o.court?.[k] && tcFlush(b, R, k)) tcParty(K, F, y0, n, fh);
+    else if (q && !o.court?.[k] && towerFlush(b, R, k)) tcParty(K, F, y0, n, fh);
     else tcShaft(K, F, y0, n, fh, S, q > 0 && b.flank[k] !== "street" && !o.full, q > 0 && !!o.court?.[k]);
   }
   return y1;
@@ -281,7 +277,7 @@ function tcCut(K: TcKit, cuts: readonly [number, number][], deep: number, y0: nu
   tcBlock(K, V.back, y0, n, fh, S, { front: !cuts.length });
   for (const [a0, a1] of cuts) { const F = sbFace(b, s, { ...V.back, a0, a1 }, 0); F.c0 = F.c1 = false; sbTiled(F, 0, F.L, 0, y0, fh, n, S.win[0], S.c, sbRound(F.L / 2.6, 1), K.cell + 3); const G = { ...F, high: 0.5 }; top(G); }
   if (!cuts.length) for (const F of tcRound(K, R)) top(F); else for (const q of [1, 2]) if (b.flank[q - 1] === "street") top(tcFace(K, V.back, q));
-  sbBody(b, s, V.back, y1, y1 + h, b.wall, [0, 1, 2]); for (const q of [1, 2]) if (tcFlush(b, R, (q - 1) as 0 | 1)) tcParty(K, sbFace(b, s, cuts.some(([a, z]) => (q === 1 ? a < R.a0 + 0.01 : z > R.a1 - 0.01)) ? V.back : R, q), y1, 1, h);
+  sbBody(b, s, V.back, y1, y1 + h, b.wall, [0, 1, 2]); for (const q of [1, 2]) if (towerFlush(b, R, (q - 1) as 0 | 1)) tcParty(K, sbFace(b, s, cuts.some(([a, z]) => (q === 1 ? a < R.a0 + 0.01 : z > R.a1 - 0.01)) ? V.back : R, q), y1, 1, h);
   sbRoof(b, s, V.back, y1 + h, 0, b.wall); return V;
 }
 
@@ -314,7 +310,7 @@ export const tcTerminalBlock: SbDraw = (o, _g, s, rnd) => {
   tcBase(K, arcs[Mi(14, 5)], 0.7, M(15) < 0.5 ? K.pale : top);
   tcCut(K, cuts, deep, y1, n, fh, S, (F) => tcCornice(F, TC_LINE, cz, out, cor, F.L > 4 ? blocks : 0), cz);
   // What stands over the cornice.
-  const crown = cuts.length ? ["none", "hips", "attic", "hips"][Mi(16, 4)] : (w > 19 ? ["mansard", "ends", "attic", "mansard", "rail", "middle"] : ["mansard", "attic", "mansard", "rail"])[Mi(16, w > 19 ? 6 : 4)], y = TC_LINE, F0 = sbFace(b, s, R, 0), In = (x: number): SbRect => ({ a0: R.a0 + (tcFlush(b, R, 0) ? 0 : x), a1: R.a1 - (tcFlush(b, R, 1) ? 0 : x), n0: R.n0 + x, n1: R.n1 });
+  const crown = cuts.length ? ["none", "hips", "attic", "hips"][Mi(16, 4)] : (w > 19 ? ["mansard", "ends", "attic", "mansard", "rail", "middle"] : ["mansard", "attic", "mansard", "rail"])[Mi(16, w > 19 ? 6 : 4)], y = TC_LINE, F0 = sbFace(b, s, R, 0), In = (x: number): SbRect => ({ a0: R.a0 + (towerFlush(b, R, 0) ? 0 : x), a1: R.a1 - (towerFlush(b, R, 1) ? 0 : x), n0: R.n0 + x, n1: R.n1 });
   if (crown === "mansard") {
     const k = Mi(17, 3), h = 3.9 + M(18) * 1.6, P = In(0.35), nd = sbRound(w / (3.4 + M(19) * 2), 2, 7), roof: TcRoof = { y, p: tcMansard(k, 1.7 + M(20) * 0.8, h) }, T = tcRise(K, P, y, roof.p, K.cu, b.wall);
     for (const q of fr) { const F = tcFace(K, P, q); tcDormers(K, F, roof, q ? 3 : nd, 1.5, y + 0.25, 1.9, -0.05, K.pale, 1 + Mi(21, 2)); }
@@ -329,9 +325,9 @@ export const tcTerminalBlock: SbDraw = (o, _g, s, rnd) => {
     }
     tcRail(K, F0, crown === "ends" ? l[0] + e - R.a0 + 0.2 : 0, crown === "ends" ? l[1] - R.a0 - 0.2 : l[0] - R.a0 - 0.2, y, top); if (crown === "middle") tcRail(K, F0, l[0] + e - R.a0 + 0.2, w, y, top); sbRoofTop(b, s, { ...R, n0: R.n0 + D + 1 }, y, rnd, { tank: true });
   } else if (crown === "attic") {
-    const V: SbRect = cuts.length ? { ...R, n0: R.n0 + deep } : R, P: SbRect = { a0: V.a0 + (tcFlush(b, V, 0) ? 0 : 1.3), a1: V.a1 - (tcFlush(b, V, 1) ? 0 : 1.3), n0: V.n0 + 1.3, n1: V.n1 - 0.4 }, h = 3.7, low = M(18) < 0.6;
+    const V: SbRect = cuts.length ? { ...R, n0: R.n0 + deep } : R, P: SbRect = { a0: V.a0 + (towerFlush(b, V, 0) ? 0 : 1.3), a1: V.a1 - (towerFlush(b, V, 1) ? 0 : 1.3), n0: V.n0 + 1.3, n1: V.n1 - 0.4 }, h = 3.7, low = M(18) < 0.6;
     tcBlock(K, P, y, 1, h, { pitch: 3, pier: 0.8, end: 0.9, per: 1, win: [SB_ARCHED[0], 34, 94, 2], c: top, back: half, most: 9 }); for (const F of tcRound(K, P)) { tcBar(F, 0, F.L, y + h, y + h + 0.4, 0.4, cor, -TC_REC); if (!low) avBack(F, y + h, y + h + 0.4, shade(cor, 0.8), -TC_REC); }
-    if (low) for (const q of [1, 2, 3]) if (q === 3 || tcFlush(b, P, (q - 1) as 0 | 1)) { const F = sbFace(b, s, P, q), m = s.mark(); sbQ(F, 0, F.L, 0, y + h, y + h + 0.3, shade(b.wall, 0.9)); s.fineFrom(m); }
+    if (low) for (const q of [1, 2, 3]) if (q === 3 || towerFlush(b, P, (q - 1) as 0 | 1)) { const F = sbFace(b, s, P, q), m = s.mark(); sbQ(F, 0, F.L, 0, y + h, y + h + 0.3, shade(b.wall, 0.9)); s.fineFrom(m); }
     const T = low ? tcRise(K, P, y + h + 0.3, tcLine(3.2, 2.7), K.cu, b.wall) : P; if (!low) sbRoof(b, s, P, y + h, 0, b.wall); if (!cuts.length) tcRail(K, F0, 0, w, y, top); sbRoofTop(b, s, T, y + h + (low ? 3 : 0.02), rnd, { units: 1 });
   } else if (crown === "hips") {
     const { wings } = tcCourts(R, cuts, deep), wide = Math.max(...wings.map(([P]) => P.a1 - P.a0)); for (const [P] of wings) { const W2 = P.a1 - P.a0, D = Math.min(d - 1.5, deep + 2.5), Q: SbRect = { a0: P.a0 + 0.3, a1: P.a1 - 0.3, n0: P.n0 + 0.3, n1: P.n0 + D }, h = Math.min(6.4, W2 * 0.55) * (W2 > wide - 0.1 ? 1.15 : 0.9), roof: TcRoof = { y, p: tcMansard(Mi(17, 3), Math.min(W2, D) * 0.36, h) }; tcRise(K, Q, y, roof.p, K.cu, b.wall, true); const F = sbFace(b, s, Q, 0); F.c0 = F.c1 = true; tcDormers(K, F, roof, W2 > 9 ? 3 : 1, 1.6, y + 0.2, 1.8, -0.1, K.pale, 1 + Mi(21, 2)); }
@@ -366,7 +362,7 @@ export const tcRailHotel: SbDraw = (o, _g, s, rnd) => {
     const G = sbFace(b, s, mid, 0); G.high = 0.9; cornice(G, ym + 0.4); const Q = { ...mid, n1: Math.min(R.n1 - 0.1, R.n0 + D + 2) }; const mr: TcRoof = { y: ym + 0.4, p: tcMansard(bend, 2.2, 4.4) }, mf = sbFace(b, s, Q, 0); mf.c0 = mf.c1 = true; tcRise(K, Q, ym + 0.4, mr.p, K.cu, b.wall, true); sbQ(sbFace(b, s, Q, 3), 0, Q.a1 - Q.a0, 0, ym, ym + 0.4, shade(b.wall, 0.92)); tcDormers(K, mf, mr, sbRound((w - 2 * tw) / 4, 1, 5), 1.6, ym + 0.6, 1.9, -0.05, stone, kind);
     towers.forEach((T, i) => {
       tcBlock(K, T, y1, n, fh, { ...S, end: 1.2 }, { court: [i > 0, i < 1] }); const T2 = tcFace(K, T, 0), F = { ...T2, c0: i > 0 || T2.c0, c1: i < 1 || T2.c1 }; quoins(F, y1, yt); cornice(F, yt + 0.5); for (const q of [1, 2]) if (q === (i ? 1 : 2) || b.flank[q - 1] === "street") cornice(tcFace(K, T, q), yt + 0.5); sbFlat(F, 0, tw, -D, 0, yt + 0.45, b.roof); sbQ(sbFace(b, s, T, 3), 0, tw, 0, yt, yt + 0.45, shade(b.wall, 0.92));
-      const cap = Mi(11, 4), [t, c] = tcMid(T), P = sbIn(T, 0.4, 0.4), y = yt + 0.5; for (const q of [1, 2]) if (tcFlush(b, T, (q - 1) as 0 | 1)) tcParty(K, sbFace(b, s, T, q), yt, 1, 0.5);
+      const cap = Mi(11, 4), [t, c] = tcMid(T), P = sbIn(T, 0.4, 0.4), y = yt + 0.5; for (const q of [1, 2]) if (towerFlush(b, T, (q - 1) as 0 | 1)) tcParty(K, sbFace(b, s, T, q), yt, 1, 0.5);
       if (cap === 0) { hip(T, y, tw * 1.15, tw * 0.44, 1, 1); tcFinial(F, t, c, y + tw * 1.12, 3, K.pale); }
       else if (cap === 1) { sbBlock(b, s, P.a0, P.a1, P.n0, P.n1, y, y + 3.4, stone); for (const q of [0, 1, 2]) { const E = sbFace(b, s, P, q); const m = s.mark(); for (const k of [0, 1]) sbPic(E, E.L * (0.14 + k * 0.4), E.L * (0.46 + k * 0.4), 0.03, y + 0.5, y + 3, SB_ARCHED, stone, k); if (q) s.fineFrom(m); } tcDome(F, t, c, y + 3.4, tw * 0.46, tw * 0.62, K.cu, true); tcFinial(F, t, c, y + 3.2 + tw * 0.62, 2.6, K.pale); }
       else if (cap === 2) { const roof: TcRoof = { y, p: tcBreak(tw * 0.34, tw * 0.75) }, U = tcRise(K, P, y, roof.p, K.cu, b.wall, true), e = tw * 0.2; tcDormer(sbFace(b, s, P, 0), P.a1 / 2 - P.a0 / 2, 1.8, y + 0.2, 2.2, -0.02, tcReach(roof, 1.8, y + 0.2, 2.2, -0.02, kind), stone, K.cu, kind); const [x, z] = sbPt(F, t, c), m = s.mark(); s.boxOpen(3, x, y + tw * 0.75 + 0.9, z, e, 1.8, e, stone); tcHipOn(K, tcSquare(U, e * 1.3), y + tw * 0.75 + 1.8, e * 1.5); s.fineFrom(m); }
@@ -380,7 +376,7 @@ export const tcRailHotel: SbDraw = (o, _g, s, rnd) => {
     const g = sbFace(b, s, { ...R, a0: R.a0 + wing, a1: R.a1 - wing }, 0); tcRail(K, g, 0, cw, y1 + 0.05, stone);
   } else {
     const yt = y1 + n * fh, flat = form === "flat"; tcCut(K, [], 0, y1, n, fh, S, (F) => { cornice(F, yt + 1, flat ? 1.7 : 1.2); if (S.pier === 0) quoins(F, y1, yt); }, 1);
-    const y = yt + 1, P: SbRect = { ...R, a0: R.a0 + (tcFlush(b, R, 0) ? 0 : 0.3), a1: R.a1 - (tcFlush(b, R, 1) ? 0 : 0.3), n0: R.n0 + 0.3 };
+    const y = yt + 1, P: SbRect = { ...R, a0: R.a0 + (towerFlush(b, R, 0) ? 0 : 0.3), a1: R.a1 - (towerFlush(b, R, 1) ? 0 : 0.3), n0: R.n0 + 0.3 };
     if (flat) {   // two storeys in a mansard, with a gable or a taller roof over the middle
       const h = 6.6 + M(9), nd = sbRound(w / 3.8, 2, 7), roof: TcRoof = { y, p: tcMansard(bend, 2.8, h) }, T = tcRise(K, P, y, roof.p, K.cu, b.wall), mid = w > 20 && M(10) < 0.65, mw = Math.min(9, w * 0.26), F = tcFace(K, P, 0);
       for (const [t0, t1, m] of mid ? [[0, (w - mw) / 2, sbRound((w - mw) / 7.4, 1, 4)], [(w + mw) / 2, w, sbRound((w - mw) / 7.4, 1, 4)]] : [[0, F.L, nd]]) tcDormers(K, F, roof, m, 1.7, y + 0.3, 2.1, -0.05, stone, kind, t0, t1);
@@ -433,7 +429,7 @@ export const tcLineOffice: SbDraw = (o, _g, s, rnd) => {
     if (small) { const y = top - fh, m = sbRound((x1 - x0) / 2.1, 3, 14); sbSkin(F, y, top, b.wall, "stone"); sbTiled(F, x0 + 0.6, x1 - 0.6, 0.02, y, fh, 1, sbVar(FACADE.VICT_GRAND, 2), b.wall, m, K.cell); tcBar(F, 0, F.L, y - 0.15, y + 0.25, 0.16, light, 0, "ftu"); }
     tcCornice(F, top + 0.4, 0.9, 0.42, light, 1.1); avBack(F, top, top + 0.4, shade(light, 0.8), -TC_REC);
   }
-  sbFlat(F0, 0, w, -d, 0, top - 0.004, b.roof); for (const [k, q] of [[0, 1], [1, 2]] as const) if (tcFlush(b, R, k)) { const F = sbFace(b, s, R, q); sbQ(F, 0, d, -0.02, top, top + 0.4, shade(b.wall, 0.85)); }
+  sbFlat(F0, 0, w, -d, 0, top - 0.004, b.roof); for (const [k, q] of [[0, 1], [1, 2]] as const) if (towerFlush(b, R, k)) { const F = sbFace(b, s, R, q); sbQ(F, 0, d, -0.02, top, top + 0.4, shade(b.wall, 0.85)); }
   const y = top + 0.4, P: SbRect = { ...R, n0: R.n0 + 0.2 }, D = Math.min(d, 13);
   // A stone gable to the street from t0 to t1, `h` tall, with its own roof running back.
   const gable = (t0: number, t1: number, h: number, step: boolean, deep: number) => {
@@ -444,7 +440,7 @@ export const tcLineOffice: SbDraw = (o, _g, s, rnd) => {
     const round = form === "turret", tw = round ? Math.min(5, w * 0.36) : Math.min(7.5, w * (w > 15 ? 0.32 : 0.46)), a0 = end ? R.a1 - tw : R.a0, h = 3.8 + M(9) * 3, T: SbRect = { a0: a0 + 0.03, a1: a0 + tw - 0.03, n0: R.n0 + 0.03, n1: R.n0 + tw }, t = a0 - R.a0 + tw / 2;
     const Q: SbRect = { ...P, a0: end ? R.a0 : R.a0 + tw * 0.6, a1: end ? R.a1 - tw * 0.6 : R.a1, n1: R.n0 + D }; const roof: TcRoof = { y, p: tcLine(Math.min(5, D * 0.45), 5.6) }, L = Q.a1 - Q.a0; tcRise(K, Q, y, roof.p, K.cu, b.wall); tcDormers(K, sbFace(b, s, Q, 0), roof, sbRound((w - tw) / 4.6, 1, 4), 1.8, y + 0.1, 2.1, -0.05, b.wall, 1, end ? 0 : 3.2, end ? L - 3.2 : L);
     if (round) { const r = tr, c = 0.52 - r, t = end ? w - r * 1.15 - 0.05 : r * 1.15 + 0.05; tcDrum(F0, t, c, r, y1 + fh * 0.8, y + h * 0.6, b.wall, sbVar(FACADE.VICT_SASH, 0), n, K.cell, r * 1.4); tcCone(F0, t, c, y + h * 0.6, r * 1.14, r * 2.5, K.cu); tcFinial(F0, t, c, y + h * 0.6 + r * 2.4, 2, light); }
-    else { sbBlock(b, s, T.a0, T.a1, T.n0, T.n1, y - 0.4, y + h, b.wall); for (const q of [0, 1, 2, 3]) { const F = sbFace(b, s, T, q); const side = tcFlush(b, T, end ? 1 : 0) && q === (end ? 2 : 1); F.high = 0.4; F.c0 = q > 0 || end || !tcFlush(b, T, 0); F.c1 = q > 0 || !end || !tcFlush(b, T, 1); if (q < 3) for (const i of [0, 1, 2]) sbPic(F, F.L * (0.1 + i * 0.28), F.L * (0.33 + i * 0.28), 0.03, y + h * 0.25, y + h - 0.7, SB_ARCHED, b.wall, i); if (q < 3 && !side) tcBar(F, 0, F.L, y + h - 0.4, y + h + 0.3, 0.3, light, -0.1); else sbQ(F, 0, F.L, 0, y + h, y + h + 0.3, b.wall); } const e = Mi(10, 3), H = tw * (1 + M(11) * 0.5); tcRise(K, T, y + h + 0.3, e === 0 ? tcLine(tw / 2, H) : e === 1 ? tcHollow(tw / 2, H * 1.2) : tcBreak(tw * 0.42, H * 0.75), K.cu, b.wall, true); tcFinial(F0, t, -tw / 2, y + h + (e === 1 ? H * 1.2 : e ? H * 0.75 : H), 2.4, light); }
+    else { sbBlock(b, s, T.a0, T.a1, T.n0, T.n1, y - 0.4, y + h, b.wall); for (const q of [0, 1, 2, 3]) { const F = sbFace(b, s, T, q); const side = towerFlush(b, T, end ? 1 : 0) && q === (end ? 2 : 1); F.high = 0.4; F.c0 = q > 0 || end || !towerFlush(b, T, 0); F.c1 = q > 0 || !end || !towerFlush(b, T, 1); if (q < 3) for (const i of [0, 1, 2]) sbPic(F, F.L * (0.1 + i * 0.28), F.L * (0.33 + i * 0.28), 0.03, y + h * 0.25, y + h - 0.7, SB_ARCHED, b.wall, i); if (q < 3 && !side) tcBar(F, 0, F.L, y + h - 0.4, y + h + 0.3, 0.3, light, -0.1); else sbQ(F, 0, F.L, 0, y + h, y + h + 0.3, b.wall); } const e = Mi(10, 3), H = tw * (1 + M(11) * 0.5); tcRise(K, T, y + h + 0.3, e === 0 ? tcLine(tw / 2, H) : e === 1 ? tcHollow(tw / 2, H * 1.2) : tcBreak(tw * 0.42, H * 0.75), K.cu, b.wall, true); tcFinial(F0, t, -tw / 2, y + h + (e === 1 ? H * 1.2 : e ? H * 0.75 : H), 2.4, light); }
   } else if (form === "gables") {
     const k = w > 20 ? 3 : w < 11 ? 1 : 2, gw = Math.min(8.5, w / k * 0.86), hm = Math.min(gw * (0.8 + M(9) * 0.3) * 0.92, 6.9), h = hm * 0.95, Q = { ...P, n1: R.n0 + D }, roof: TcRoof = { y, p: tcLine(D * 0.48, hm) }; tcRise(K, Q, y, roof.p, K.cu, b.wall, false, true);   // (The gables' ridges end under the main one, whose own ends are gables too.)
     for (const q of fr.slice(1)) { const G = sbFace(b, s, Q, q), z = s.mark(); for (const i of [-1, 0, 1]) sbPic(G, G.L / 2 + i * 1.55 - 0.62, G.L / 2 + i * 1.55 + 0.62, 0.02, y + 0.5, y + 0.5 + hm * (i ? 0.34 : 0.46), SB_ARCHED, b.wall, i + 1); s.fineFrom(z); }

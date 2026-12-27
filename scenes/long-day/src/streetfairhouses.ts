@@ -8,15 +8,16 @@ import type { SbCrop } from "./streetblocks.ts";
 import { FR, frCircle } from "./city-fair/fair-buildings-town.ts";
 import { lerpColor, shade } from "./colour.ts";
 import { FACADE, FACADE_PALE_GLASS } from "./facadetiles.ts";
-import { FT_DOORS, FT_GLOW, FT_LAMP, FT_PANE, ftBox, ftEnd, ftFace, ftFine, ftFoot, ftGlassWall, ftGlow, ftHides, ftJoints, ftLobby, ftPane, ftRect, ftRound, ftSlab, ftStart, ftWalls } from "./streetfair.ts";
+import { FT_DOORS, FT_LAMP, FT_PANE, ftBox, ftEnd, ftFace, ftFoot, ftGlassWall, ftGlow, ftHides, ftJoints, ftLobby, ftPane, ftRect, ftRound, ftSlab, ftStart, ftWalls } from "./streetfair.ts";
+import { KIT_SHINE, kitFine } from "./kit/kit.ts";
+import { towerWithin } from "./kit/tower.ts";
 
 // ---- what several types share --------------------------------------------------------------------------------
 type FthP = readonly [number, number, number];
 const FTH_H = 3, FTH_SHOP = 4.3;   // m: a house's front wall, which clears the strip of glass over its door, and a shop's glass with its fascia
 const FTH_CLEAR: SbCrop = [FACADE.CURTAIN + FACADE_PALE_GLASS, 6, 8, 58, 96];   // a pane of the fair's blue glass, which nearly always has a light behind it after dark
-const fthClamp = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
 // The middle of something w wide that stands on the lot as near to x as it can.
-const fthSpot = (K: FtKit, w: number, x = K.dx) => fthClamp(x, w / 2 + 0.35, K.W - w / 2 - 0.35);
+const fthSpot = (K: FtKit, w: number, x = K.dx) => towerWithin(x, w / 2 + 0.35, K.W - w / 2 - 0.35);
 // The middle of a house w wide: its door is somewhere along its front by the model.
 const fthMid = (K: FtKit, w: number, k: number) => fthSpot(K, w, K.dx + (K.M(k) - 0.5) * Math.max(0, w - 3.4));
 // What `f` draws is the glass of room i: the fair's blue by day, and lit like any window after dark. Batch.tri takes it if it is tagged (ftFace is).
@@ -50,7 +51,7 @@ const fthTurn = (K: FtKit, x: number, z: number, prof: readonly (readonly [numbe
 function fthWin(K: FtKit, x0: number, x1: number, y0: number, y1: number, z: number, c: number, i = 0, back = false, k = FTH_CLEAR, bay = 1.5) {
   if (x1 - x0 < 0.5) return; const q = back ? 1 : -1, [a, b] = back ? [x0, x1] : [x1, x0], e = back ? -0.1 : 0.1;
   K.s.wall(a + e, z + q * 0.025, b - e, z + q * 0.025, y0 - 0.1, y1 + 0.1, c, -1, 0, 0, 0, 0); ftPane(K, a, z, b, z, y0, y1, k, 0.05, i);
-  const n = Math.round((x1 - x0) / bay); ftFine(K, () => { for (let j = 1; j < n; j++) { const x = a + (b - a) * j / n; K.s.wall(x + e * 0.4, z + q * 0.075, x - e * 0.4, z + q * 0.075, y0, y1, c, -1, 0, 0, 0, 0); } });
+  const n = Math.round((x1 - x0) / bay); kitFine(K, () => { for (let j = 1; j < n; j++) { const x = a + (b - a) * j / n; K.s.wall(x + e * 0.4, z + q * 0.075, x - e * 0.4, z + q * 0.075, y0, y1, c, -1, 0, 0, 0, 0); } });
 }
 // The same in a side wall at x, which looks along x towards `way`.
 function fthSideWin(K: FtKit, x: number, way: 1 | -1, z0: number, z1: number, y0: number, y1: number, c: number, i = 0, k = FTH_CLEAR) {
@@ -87,7 +88,7 @@ const fthSteel: BuildingDrawer = (b, _g, s, rnd) => {
   let m = Mi(1, 5); const w = Math.min(K.W - 0.8, [10.4, 8.4, 8.6, 10.8, 10][m] + 1.6 * M(2)); if (m === 2 && K.W < w + 4.9) m = 0;
   const cx = fthMid(K, w, 3), roof = [lerpColor(c, 0x40566a, 0.62), b.accent, shade(c, 0.72)][Mi(4, 3)], rise = 1.75 + 0.5 * M(5);
   let x0 = cx - w / 2, x1 = cx + w / 2; const left = K.far === 0;   // (the end farther from the door has the porch, the wing or the garage)
-  if (m === 2) { x0 = left ? fthClamp(K.dx - w * 0.4, 4.6, K.W - w - 0.4) : fthClamp(K.dx - w * 0.6, 0.4, K.W - w - 4.6); x1 = x0 + w; }
+  if (m === 2) { x0 = left ? towerWithin(K.dx - w * 0.4, 4.6, K.W - w - 0.4) : towerWithin(K.dx - w * 0.6, 0.4, K.W - w - 4.6); x1 = x0 + w; }
   ftFoot(b, x0, x1, n0, z1, y); ftHides(K, x0 + 0.1, x1 - 0.1, n0 + (m === 0 ? 2.2 : 0.1), z1 - 0.1, y0, y);
   const porch = m === 0 ? 2.7 : 0, f0 = left ? x0 + porch : x0, f1 = left ? x1 : x1 - porch;
   ftWalls(K, ftRect(x0, x1, n0 + (porch ? 2 : 0.02), z1), y0, y, c); fthSquares(K, f0, f1, y0, y, n0, c);
@@ -97,7 +98,7 @@ const fthSteel: BuildingDrawer = (b, _g, s, rnd) => {
     s.wall(left ? e : e, left ? n0 : n0 + 2.1, e, left ? n0 + 2.1 : n0, y0, y, c, -1, 0, 0, 0, 0); s.wall(left ? x1 : x0, left ? n0 + 2.1 : n0, left ? x1 : x0, left ? n0 : n0 + 2.1, y0, y, c, -1, 0, 0, 0, 0);
     // (Its post is a zigzag of white steel between two rods.)
     const p = q + k * 0.12; fthRod(K, [p, y0, n0 + 0.1], [p, y, n0 + 0.1], 0.07, white); fthRod(K, [p + k * 0.55, y0, n0 + 0.1], [p + k * 0.55, y, n0 + 0.1], 0.07, white);
-    ftFine(K, () => { for (let i = 0; i < 4; i++) { const u = i % 2 ? 0.55 : 0, h = FTH_H / 4; fthRod(K, [p + k * u, y0 + i * h, n0 + 0.1], [p + k * (0.55 - u), y0 + (i + 1) * h, n0 + 0.1], 0.045, white); } });
+    kitFine(K, () => { for (let i = 0; i < 4; i++) { const u = i % 2 ? 0.55 : 0, h = FTH_H / 4; fthRod(K, [p + k * u, y0 + i * h, n0 + 0.1], [p + k * (0.55 - u), y0 + (i + 1) * h, n0 + 0.1], 0.045, white); } });
     fthWin(K, Math.min(q + k * 0.4, e - k * 0.3), Math.max(q + k * 0.4, e - k * 0.3), y0 + 0.5, y0 + 2.3, n0 + 2, white, 7);
   }
   // Its picture windows are in frames of white, each a wide pane between two narrow ones.
@@ -118,7 +119,7 @@ const fthSteel: BuildingDrawer = (b, _g, s, rnd) => {
   }
   if (m === 2) {
     const p = left ? x0 - 4.2 : x1 + 1, q = p + 3.2, z = n0 + 1.2; ftWalls(K, ftRect(p, q, z, z1 - 0.6), y0, y - 0.3, c); fthGable(K, p, q, z, z1 - 0.6, y - 0.3, 1.1, true, roof, shade(c, 0.97), white, 0.25, 0.25);
-    s.wall(q - 0.35, z - 0.025, p + 0.35, z - 0.025, y0, y0 + 2.25, b.accent, -1, 0, 0, 0, 0); ftFine(K, () => { for (const h of [0.75, 1.5]) s.wall(q - 0.35, z - 0.05, p + 0.35, z - 0.05, y0 + h - 0.03, y0 + h + 0.03, shade(b.accent, 0.75), -1, 0, 0, 0, 0); });
+    s.wall(q - 0.35, z - 0.025, p + 0.35, z - 0.025, y0, y0 + 2.25, b.accent, -1, 0, 0, 0, 0); kitFine(K, () => { for (const h of [0.75, 1.5]) s.wall(q - 0.35, z - 0.05, p + 0.35, z - 0.05, y0 + h - 0.03, y0 + h + 0.03, shade(b.accent, 0.75), -1, 0, 0, 0, 0); });
     ftBox(K, left ? q : x1, left ? x0 : p, z + 0.8, z + 3.6, y - 0.62, y - 0.45, white, true);   // (a covered way joins the two)
   }
   ftEnd(K);
@@ -206,7 +207,7 @@ const fthTriangles: BuildingDrawer = (b, _g, s, rnd) => {
   };
   const foot = Math.sqrt(1 - low * low) * r;
   s.tubeSeg(cx, y0 + (lift + 0.35) / 2, cz, foot * 0.93, lift + 0.35, m === 3 && pat !== 3 ? b.accent : shade(c, 0.86), 16); fthDome(K, G, cx, y, cz, r, c, glass);
-  if (m === 2) { const q = r * 0.6, side = K.W - (cx + r) > cx - r ? 1 : -1, x = fthClamp(cx + side * (r + q * 0.55), q + 0.35, K.W - q - 0.35); if (Math.abs(x - cx) > r * 0.8 && Math.abs(x - K.dx) > 1) { const z = Math.abs(x - K.dx) < q + 1.6 ? cz + r - q : cz + r * 0.2; s.tubeSeg(x, y0 + 0.3, z, q * 0.93, 0.6, shade(c, 0.86), 12); fthDome(K, FTH_GEO2, x, y0 + 0.36, z, q, c, (d, i) => (d[1] > 0.8 ? 2 : glass(d, i))); } }
+  if (m === 2) { const q = r * 0.6, side = K.W - (cx + r) > cx - r ? 1 : -1, x = towerWithin(cx + side * (r + q * 0.55), q + 0.35, K.W - q - 0.35); if (Math.abs(x - cx) > r * 0.8 && Math.abs(x - K.dx) > 1) { const z = Math.abs(x - K.dx) < q + 1.6 ? cz + r - q : cz + r * 0.2; s.tubeSeg(x, y0 + 0.3, z, q * 0.93, 0.6, shade(c, 0.86), 12); fthDome(K, FTH_GEO2, x, y0 + 0.36, z, q, c, (d, i) => (d[1] > 0.8 ? 2 : glass(d, i))); } }
   if (m === 3) for (const a of [-1.05, 1.05, 2.6]) {   // (a pointed bay leans out of the dome on three sides, away from the door)
     const u = Math.sin(a), v = -Math.cos(a), px = cx + u * r; if (v < 0 && Math.abs(px - K.dx) < 2.7) continue;
     const P = (t: number, o: number, h: number): FthP => [cx + u * o - v * t, h, cz + v * o + u * t], o = r + 0.12, A = P(-1.35, o, y0), B = P(1.35, o, y0), T = P(0, o + 0.1, y0 + 4.1), I = P(0, r * 0.55, y0 + 4.1);
@@ -267,7 +268,7 @@ function fthBay(K: FtKit, L: FthLine, a: number, c: number, z: number, col: numb
   const cuts = [a, ...L.map((q) => q[0]).filter((x) => x > a + 0.05 && x < c - 0.05), c], h = back ? 1 : -1, y0 = K.y0, beam = y0 + 2.55, top = (x: number) => fthAt(L, x) + 0.05;
   for (let i = 0; i + 1 < cuts.length; i++) { const [p, q] = [cuts[i], cuts[i + 1]], y = room ? beam + 0.16 : y0; fthQuad(K, [p, y, z], [q, y, z], [q, top(q), z], [p, top(p), z], [0, 0, h], room ? -room : col); }
   if (!room) return; const [p, q] = back ? [a, c] : [c, a]; ftPane(K, p, z, q, z, y0 + 0.12, beam, FTH_CLEAR, 0, room); ftBox(K, a, c, z - 0.06, z + 0.06, y0, y0 + 0.14, FR.white); ftBox(K, a, c, z - 0.07, z + 0.07, beam, beam + 0.18, FR.white);
-  const n = Math.max(1, Math.round((c - a) / 1.7)); for (let i = 0; i <= n; i++) { const x = fthClamp(a + (c - a) * i / n, a + 0.045, c - 0.045); ftBox(K, x - 0.06, x + 0.06, z - 0.09, z + 0.09, y0, top(x), FR.white); }
+  const n = Math.max(1, Math.round((c - a) / 1.7)); for (let i = 0; i <= n; i++) { const x = towerWithin(a + (c - a) * i / n, a + 0.045, c - 0.045); ftBox(K, x - 0.06, x + 0.06, z - 0.09, z + 0.09, y0, top(x), FR.white); }
 }
 // A low white house of glass under a roof that dips in the middle: evenly, to one side, in a curve like a gull's wings, twice, or as two sheets either side of a tall wall.
 const fthButterfly: BuildingDrawer = (b, _g, s, rnd) => {
@@ -296,7 +297,7 @@ const fthButterfly: BuildingDrawer = (b, _g, s, rnd) => {
   if (port > 1) { const x = X(0.97); for (const z of [n0 - 0.5, z1 - 0.6]) if (Math.abs(x - K.dx) > 1.6) s.tubeSeg(x, (y0 + fthAt(L, x)) / 2, z, 0.08, fthAt(L, x) - y0, FR.white, 6); }
   if (m === 4) { const over = Math.abs(mid - K.dx) < 1.75, z = over ? n0 + 0.6 : Math.max(0.3, n0 - 1.7); ftBox(K, mid - 0.24, mid + 0.24, z, z1 - 1.5, over ? lo : y0, hi + 1.1, b.accent, true); }
   else if (m !== 3) {   // (The rain runs off the dip by a spout into a round pool on the lawn.)
-    const x = X(m === 1 ? 0.3 : 0.5); if (Math.abs(x - K.dx) > 2.4) { s.cyl(x, y0 + 0.1, zf + 0.9, 0.8, 0.2, FR.white, 10); s.cyl(x, y0 + 0.13, zf + 0.9, 0.65, 0.2, FR.glass, 10); ftFine(K, () => fthRod(K, [x, y0 + 0.2, zf + 0.12], [x, lo + 0.1, zf + 0.12], 0.035, FR.gold)); }
+    const x = X(m === 1 ? 0.3 : 0.5); if (Math.abs(x - K.dx) > 2.4) { s.cyl(x, y0 + 0.1, zf + 0.9, 0.8, 0.2, FR.white, 10); s.cyl(x, y0 + 0.13, zf + 0.9, 0.65, 0.2, FR.glass, 10); kitFine(K, () => fthRod(K, [x, y0 + 0.2, zf + 0.12], [x, lo + 0.1, zf + 0.12], 0.035, FR.gold)); }
   }
   ftEnd(K);
 };
@@ -319,7 +320,7 @@ const fthGarden: BuildingDrawer = (b, _g, s, rnd) => {
     const c = [0, 1, 2].map((d) => (p[d] + q[d] + r[d]) / 3); if (c[1] > 0.62 || c[2] < -0.6 || (c[2] <= 0.12 && !(c[1] < 0.35 && i * 5 % 3 === 0))) return;
     const col = shade(sky, 0.94 + (i * 3 % 4) * 0.025), inn = lerpColor(col, 0xffffff, 0.25), o: FthP = [c[0], c[1], c[2]], n: FthP = [-c[0], -c[1], -c[2]], A = P(p, 0.99), B = P(q, 0.99), C = P(r, 0.99);
     const side = (h: FthP, k: number) => { K.s.tri(...A, ...B, ...C, k, h, true); if (t) K.s.tri(...A, ...C, ...P(t, 0.99), k, h, true); };
-    side(o, col); if (c[2] > 0.12 && c[1] < 0.35) ftGlow(K, FT_GLOW, () => side(n, inn)); else side(n, inn);   // (after dark the garden's lamps light the far side low down, behind the trees)
+    side(o, col); if (c[2] > 0.12 && c[1] < 0.35) ftGlow(K, KIT_SHINE, () => side(n, inn)); else side(n, inn);   // (after dark the garden's lamps light the far side low down, behind the trees)
   };
   const bar = (p: FthP, q: FthP, w: number) => fthRod(K, P(p), P(q), w, FR.white);
   if (m === 0 || m === 3) { FTH_GEO2.t.forEach((t, i) => pane(t[0], t[1], t[2], null, i)); FTH_GEO2.e.forEach(([p, q]) => { if (p[1] + q[1] > 0.02) bar(p, q, 0.075); }); }

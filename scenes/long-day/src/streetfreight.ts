@@ -20,10 +20,9 @@ import { SHUTTER } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { ENTRY, entryOf } from "./streetdoors.ts";
 import { avBack, avBay, avCornice, avFar, avLid } from "./streetavenues.ts";
-import {
-  SB_ARCHED, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_SASH, SB_STEEL, SB_THREE, SB_TWO, sbArch, sbBar, sbBehind, sbBlock, sbBody, sbEntry, sbFace, sbFlat, sbFronts,
-  sbGround, sbHip, sbLot, sbModel, sbOldShop, sbOwnEntry, sbPic, sbPlain, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbWall,
-} from "./streetblocks.ts";
+import { SB_ARCHED, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_SASH, SB_STEEL, SB_THREE, SB_TWO, sbArch, sbBar, sbBehind, sbBlock, sbBody, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbHip, sbLot, sbModel, sbOldShop, sbOwnEntry, sbPic, sbPlain, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { houseDisc } from "./kit/house.ts";
+import { kitClamp } from "./kit/kit.ts";
 
 const fzLoad = (v: number): SbCrop => [sbVar(FACADE.VICT_WAREHOUSE, v % 4), 31, 20, 97, 124];   // a loading door's leaves
 
@@ -33,7 +32,6 @@ function fzStart(b0: Building, s: Batch, rnd: Rand): FzKit {
   return { ...sbModel(b), b, s, rnd, R, fr: sbFronts(b), w: R.a1 - R.a0, E: entryOf(b), cell: Math.floor(rnd() * 40), stone: lerpColor(b.trim, 0xcdc2a8, 0.68), roof: snow ? lerpColor(b0.roof, SNOW, 0.42) : b0.roof };
 }
 const fzFine = (F: SbFace, from: number) => F.s.fineFrom(from);   // (what was drawn since `from` is fine work)
-const fzClamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 // ---- walls ---------------------------------------------------------------------------------------------
 // sbBar with its ends, top and underside as fine work, and its front too where it is a thin line.
@@ -75,10 +73,7 @@ function fzRing(F: SbFace, m: number, ys: number, rx: number, ry: number, w: num
 function fzFan(F: SbFace, t: number, y: number, r: number, h: number, o: number, c: number) {
   const P = [[-1, 0], [-0.7, 0.71], [0, 1], [0.7, 0.71], [1, 0]].map(([u, v]): SbP3 => [t + u * r, o, y + v * h]); for (let i = 1; i < 4; i++) sbTri(F, P[0], P[i], P[i + 1], [0, 1, 0], c);
 }
-function fzDisc(F: SbFace, t: number, y: number, r: number, o: number, c: number, n = 8) {
-  const P = (i: number): SbP3 => [t + Math.cos(2 * Math.PI * (i + 0.5) / n) * r, o, y + Math.sin(2 * Math.PI * (i + 0.5) / n) * r]; for (let i = 1; i < n - 1; i++) sbTri(F, P(0), P(i), P(i + 1), [0, 1, 0], c);
-}
-const fzRound = (F: SbFace, t: number, y: number, r: number, o: number, frame: number) => { fzDisc(F, t, y, r, o + 0.012, 0x2f3c4a, 6); const m = F.s.mark(); fzDisc(F, t, y, r * 1.28, o, frame, 6); fzFine(F, m); };   // a round window
+const fzRound = (F: SbFace, t: number, y: number, r: number, o: number, frame: number) => { houseDisc(F, t, y, r, o + 0.012, 0x2f3c4a, 6); const m = F.s.mark(); houseDisc(F, t, y, r * 1.28, o, frame, 6); fzFine(F, m); };   // a round window
 // A window's look: its picture, what is over it (a lintel 1, a low arch 2, a hood on the wall 3, a pediment 4, a round arch 5), and the tile's own
 // column that stands for it where there are too many to draw one by one.
 interface FzWin { crop: SbCrop; head: number; col: SbWin }
@@ -216,7 +211,7 @@ function fzDormer(K: FzKit, F: SbFace, t: number, y: number, w: number, h: numbe
   const a = t - w / 2, e = t + w / 2, r = K.roof, y2 = y + h, back = -deep;
   if (kind === 4) {   // a round window in a hood
     const R = w / 2, m0 = F.s.mark(), P = (i: number, k: number, u: number): SbP3 => [t - Math.cos(Math.PI * i / 4) * R * k, u, y + R + Math.sin(Math.PI * i / 4) * R * k];
-    sbQ(F, a, e, o, y, y + R, c); fzFan(F, t, y + R, R, R, o, c); fzFine(F, m0); fzDisc(F, t, y + R, R * 0.68, o + 0.02, 0x2f3c4a, 6); const m1 = F.s.mark();
+    sbQ(F, a, e, o, y, y + R, c); fzFan(F, t, y + R, R, R, o, c); fzFine(F, m0); houseDisc(F, t, y + R, R * 0.68, o + 0.02, 0x2f3c4a, 6); const m1 = F.s.mark();
     for (let i = 0; i < 4; i++) { const g = Math.PI * (i + 0.5) / 4; sbSlope(F, P(i, 1.12, o + 0.1), P(i + 1, 1.12, o + 0.1), P(i + 1, 1.12, back), P(i, 1.12, back), [-Math.cos(g), 0, Math.sin(g)], shade(r, 0.92)); } fzFine(F, m1);
     return;
   }
@@ -323,7 +318,7 @@ const fzMansardshop: SbDraw = (b0, _g, s, rnd) => {
 const fzCornerblock: SbDraw = (b0, _g, s, rnd) => {
   const K = fzStart(b0, s, rnd), { b, M, Mi, R, fr, w, stone } = K, form = (["oriels", "gables", "grandarch", "bands"] as const)[Mi(1, 4)], steep = form === "gables" || M(2) < (form === "bands" ? 0.45 : 0.75), attic = steep && b.floors > 3 ? 1 : 0;
   const gh = 4.6 + M(3) * 0.4, fh = 3.35 + M(4) * 0.3, up = b.floors - 1 - attic, y1 = SB_G + gh, top = y1 + up * fh, rec = 0.32, W = FZ_WINS[[2, 1, 3, 2, 0][Mi(5, 5)]], arch = M(6) < 0.5, low = [stone, b.wall, shade(b.wall, 0.78)][Mi(7, 3)], light = b.mat === "brick" ? stone : shade(b.wall, 1.14);
-  const cr = fr.includes(1) ? 0 : fr.includes(2) ? 1 : -1, tr = cr >= 0 ? fzClamp(w * 0.13, 1.55, 2.2) : 0, y = top + 0.55, spires: [number, number][] = [];   // (the face and the place of each oriel)
+  const cr = fr.includes(1) ? 0 : fr.includes(2) ? 1 : -1, tr = cr >= 0 ? kitClamp(w * 0.13, 1.55, 2.2) : 0, y = top + 0.55, spires: [number, number][] = [];   // (the face and the place of each oriel)
   fzShell(K, y1, y, rec, form === "grandarch" ? 0.3 : 0, FACADE.BRICK, up);
   for (const q of fr) {
     const F = sbFace(b, s, R, q), L = F.L, side = q > 0, E = fzEdges(F, 3.1 + M(8) * 0.7, side ? 0 : Mi(9, 3), 2, 7), n = E.length - 1, mid = (i: number) => (E[i] + E[i + 1]) / 2;
@@ -333,7 +328,7 @@ const fzCornerblock: SbDraw = (b0, _g, s, rnd) => {
     // The turret's stretch of the wall stays plain, and the wall ends in a cornice that the oriels and gables stand before.
     const c0 = F.c0 && cr >= 0 && (q ? q === cr + 1 : cr === 0) ? tr * 1.5 : 0, c1 = !q && cr === 1 ? L - tr * 1.5 : L, on = (t: number, h: number) => t - h >= c0 && t + h <= c1;
     if (form === "grandarch" && !side) {
-      const half = Math.min(L * 0.24, 3.4), D = fzClamp(L / 2, c0 + half + 0.8, c1 - half - 0.8), rise = Math.min(half, 2.4), ya = y1 + 0.5, yt = top - 0.35;
+      const half = Math.min(L * 0.24, 3.4), D = kitClamp(L / 2, c0 + half + 0.8, c1 - half - 0.8), rise = Math.min(half, 2.4), ya = y1 + 0.5, yt = top - 0.35;
       sbStrip(F, D - half, D + half, -0.3, y1, fh, up, sbVar(FACADE.OFFICE, 3), 4, 124, shade(b.trim, 0.9), K.cell); fzHoles(F, 0, L, y1, top, [{ t0: D - half, t1: D + half, y0: ya, y1: yt, rise }], b.wall, b.mat, 0.3, 8, true);
       fzRing(F, D, yt - rise, half, rise, 0.45, light, 0.05, 8); { const m = s.mark(); for (const k of [-1, 1]) sbQ(F, D + k * (half + 0.22) - 0.22, D + k * (half + 0.22) + 0.22, 0.05, ya, yt - rise, light); for (const k of [-0.33, 0.33]) fzBar(F, D + half * k - 0.09, D + half * k + 0.09, ya, yt - rise * 0.12, -0.12, light, -0.3, "fe"); fzFine(F, m); }
       for (const [a, e] of [[c0 + 0.15, D - half - 0.55], [D + half + 0.55, c1 - 0.15]]) if (e - a > 1.5) fzWins(K, F, a, e, sbRound((e - a) / 2.4, 1), y1, fh, up, W, 1.15, b.wall, light);
@@ -383,7 +378,7 @@ const fzStationtavern: SbDraw = (b0, _g, s, rnd) => {
     if (form === "bow" && !side) {
       fzOriel(K, F, t, ow, y1 + 0.55, (top + 1 - y1 - 0.55) / up, up, M(10) < 0.5 ? b.trim : b.wall, W.col, 1, 3.1); const [a, e] = t < w / 2 ? [t + ow / 2 + 0.1, w - 0.2] : [0.2, t - ow / 2 - 0.1]; fzWins(K, F, a, e, sbRound((e - a) / 2.4, 1), y1, fh, up, W, 1.2);
     } else fzWins(K, F, 0.2, L - 0.2, side ? sbRound(L / 3.2, 2, 6) : bays, y1, fh, up, W, 1.15);
-    if (beams) { const m = s.mark(), o = side ? 0.03 : 0.014; for (let i = 0; i <= bays; i++) { const x = fzClamp(L * i / bays, 0.12, L - 0.12); sbQ(F, x - 0.1, x + 0.1, o, y1 + 0.1, top, dark); } for (let f = 0; f <= up; f++) sbQ(F, 0.02, L - 0.02, o + 0.004, y1 + fh * f + 0.12, y1 + fh * f + 0.32, dark); fzFine(F, m); }
+    if (beams) { const m = s.mark(), o = side ? 0.03 : 0.014; for (let i = 0; i <= bays; i++) { const x = kitClamp(L * i / bays, 0.12, L - 0.12); sbQ(F, x - 0.1, x + 0.1, o, y1 + 0.1, top, dark); } for (let f = 0; f <= up; f++) sbQ(F, 0.02, L - 0.02, o + 0.004, y1 + fh * f + 0.12, y1 + fh * f + 0.32, dark); fzFine(F, m); }
   }
   const F = sbFace(b, s, R, 0), deep = Math.min(b.d, 12), edge = M(11) < 0.6 ? stone : b.trim;
   if (form === "eaves") {
@@ -466,7 +461,7 @@ const fzArchwarehouse: SbDraw = (b0, _g, s, rnd) => {
   const K = fzStart(b0, s, rnd), { b, M, Mi, R, fr, w, stone } = K, form = (["giant", "tiers", "pavilions", "gabled"] as const)[Mi(1, 4)], hip = M(2) < (form === "pavilions" ? 0.5 : 0.68) ? 1 : 0, gh = 4.9 + M(3) * 0.4, fh = 3.45 + M(4) * 0.25, y1 = SB_G + gh, up = b.floors - 1 - hip, top = y1 + up * fh, rec = 0.5;
   const rock = b.mat === "stone" ? shade(b.wall, 0.82) : M(5) < 0.6 ? shade(stone, 0.86) : shade(b.wall, 0.72), ring = M(6) < 0.55 ? stone : shade(b.wall, 0.74), spc = [shade(b.wall, 0.6), shade(b.trim, 0.8), 0x4a4a46][Mi(7, 3)], glass = [FACADE.OFFICE, sbVar(FACADE.OFFICE, 2), sbVar(FACADE.OFFICE, 3)][Mi(8, 3)], pitch = 3.9 + M(9) * 2, low = M(10) < 0.6, yh = top + 0.9;
   fzShell(K, y1, yh, rec, rec, FACADE.BRICK, up);
-  const pw = form === "pavilions" ? fzClamp(w * 0.2, 2.4, 4) : 0, slim: FzWin = M(11) < 0.6 ? { crop: SB_ARCHED, head: 5, col: FZ_WINS[2].col } : { crop: SB_SASH, head: 1, col: FZ_WINS[0].col };
+  const pw = form === "pavilions" ? kitClamp(w * 0.2, 2.4, 4) : 0, slim: FzWin = M(11) < 0.6 ? { crop: SB_ARCHED, head: 5, col: FZ_WINS[2].col } : { crop: SB_SASH, head: 1, col: FZ_WINS[0].col };
   const small = (F: SbFace, t0: number, t1: number, y: number, k: number, h = fh - 1.3) => { const p = (t1 - t0) / k; for (let i = 0; i < k; i++) { sbPic(F, t0 + p * (i + 0.5) - Math.min(0.42, p * 0.34), t0 + p * (i + 0.5) + Math.min(0.42, p * 0.34), 0.03, y, y + h, slim.crop, ring, K.cell + i); } const m = s.mark(); sbQ(F, t0, t1, 0.02, y - 0.24, y - 0.04, ring); fzFine(F, m); };   // a group of narrow windows on one sill
   for (const q of fr) {
     const F = sbFace(b, s, R, q), L = F.L, side = q > 0, k = side ? 0 : Mi(12, 3), E = fzEdges(F, side ? 5.2 : pitch, form === "pavilions" ? 0 : k, 2, 6), n = E.length - 1, group = (E[1] - E[0]) > 3.3 ? 3 : 2;
@@ -589,22 +584,22 @@ const fzDinercar: SbDraw = (b0, g, s, rnd) => {
   for (const [x, z] of [[x0, r0], [x1 - r1, r1]]) if (z >= 0.15) sbWall(F, x, -dc, x + z, -dc, 0, -1, SB_G, y1, shade(steel, 0.85));   // (the back of each round end)
   for (const l of [left, right]) for (let i = 0; i + 1 < l.length; i++) { const p = l[i], q = l[i + 1], long = Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.1; if (!long) continue; seg(p, q, SB_G, y1, steel, 0); seg(p, q, yw, yt, 0xffffff, 0.02, form === "coach" ? SB_TWO : SB_GLASS4); const m = s.mark(); seg(p, q, yw - 0.42, yw - 0.14, stripe, 0.02); seg(p, q, SB_G, yw - (form === "stream" ? 0.14 : 0.42), low, 0.012); seg(p, q, SB_G, y0 - 0.2, shade(base, 0.7), 0.024); seg(p, q, yt + 0.1, yt + 0.26, stripe, 0.02); fzFine(F, m); }
   // Its long side: the door's stretch, and windows either side of it.
-  const m0 = s.mark(), c0 = fzClamp(keep[0], T0, T1), c1 = fzClamp(keep[1], T0, T1), C = { ...F }; if (E) sbOwnEntry(b, C, c0, c1, y1, steel, "plain"); else { sbQ(F, c0, c1, 0, SB_G, y1, steel); sbEntry(b, F, D, "plain", y1); } fzFine(F, m0);
+  const m0 = s.mark(), c0 = kitClamp(keep[0], T0, T1), c1 = kitClamp(keep[1], T0, T1), C = { ...F }; if (E) sbOwnEntry(b, C, c0, c1, y1, steel, "plain"); else { sbQ(F, c0, c1, 0, SB_G, y1, steel); sbEntry(b, F, D, "plain", y1); } fzFine(F, m0);
   for (const [a, e] of [[T0, c0], [c1, T1]]) {
     if (e - a < 0.05) continue; sbQ(F, a, e, 0, SB_G, y1, steel); sbQ(F, a, e, 0.018, yw - 0.42, yw - 0.14, form === "stream" ? metal : stripe); const p = form === "flared" ? 2.1 : form === "coach" ? 1.05 : 1.45, k = sbRound((e - a) / p, 1, 12), q = (e - a) / k, gap = form === "coach" ? 0.16 : 0.05;
     if (e - a > 0.6) { if (form === "coach") for (let i = 0; i < k; i++) sbPic(F, a + q * i + gap, a + q * (i + 1) - gap, 0.03, yw, yt, SB_TWO, 0xffffff, K.cell + i); else { sbQ(F, a, e, 0.018, yw, yt, 0xffffff, SB_GLASS4[0], K.cell, k, 1 - 104 / 128, 104 / 128); const m = s.mark(); for (let i = 1; i < k; i++) sbQ(F, a + q * i - 0.05, a + q * i + 0.05, 0.03, yw, yt, steel); fzFine(F, m); } }
     const m = s.mark(); sbQ(F, a, e, 0.012, SB_G, yw - (form === "stream" ? 0.14 : 0.42), low); sbQ(F, a, e, 0.024, SB_G, y0 - 0.2, shade(base, 0.7)); sbQ(F, a, e, 0.018, yt + 0.1, yt + 0.26, stripe); if (form !== "coach") for (const h of [0.45, 0.62]) sbQ(F, a, e, 0.02, SB_G + h - 0.03, SB_G + h + 0.03, metal); fzFine(F, m);
   }
   // The roof: a rim along the car's outline, and a shallow crown inside it.
-  const path: P2[] = [...left, ...right], cx = (x0 + x1) / 2, cy = -dc / 2, over = form === "flared" ? 0.32 : 0.1, crown = form === "coach" ? 0.45 : form === "stream" ? 0.8 : 0.35, inn = form === "stream" ? 1.1 : 0.7, grow = ([t, o]: P2, e: number): P2 => [fzClamp(t + Math.sign(t - cx) * Math.min(e, Math.abs(t - cx)), 0.02, w - 0.02), Math.min(o + (o > cy ? e : -e), F.low)];
+  const path: P2[] = [...left, ...right], cx = (x0 + x1) / 2, cy = -dc / 2, over = form === "flared" ? 0.32 : 0.1, crown = form === "coach" ? 0.45 : form === "stream" ? 0.8 : 0.35, inn = form === "stream" ? 1.1 : 0.7, grow = ([t, o]: P2, e: number): P2 => [kitClamp(t + Math.sign(t - cx) * Math.min(e, Math.abs(t - cx)), 0.02, w - 0.02), Math.min(o + (o > cy ? e : -e), F.low)];
   const lip = form === "flared" ? stripe : shade(steel, 0.92), top = form === "flared" ? b.roof : form === "coach" ? K.roof : lerpColor(steel, b.roof, 0.25), yr = y1 + 0.3;
   for (let i = 0; i < path.length; i++) {
     const p = path[i], q = path[(i + 1) % path.length]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.1) continue; const a = grow(p, over), e = grow(q, over), a2 = grow(p, -inn), e2 = grow(q, -inn), h: SbP3 = [(p[0] + q[0]) / 2 - cx, (p[1] + q[1]) / 2 - cy, 0]; const hx = Math.abs(h[0]) > (x1 - x0) / 2 - 1.95 ? h[0] / 3 : 0;
     sbSlope(F, [a[0], a[1], yr], [e[0], e[1], yr], [q[0], q[1], y1 - 0.02], [p[0], p[1], y1 - 0.02], [p[1] - q[1], q[0] - p[0], 0], lip); sbSlope(F, [a[0], a[1], yr], [e[0], e[1], yr], [e2[0], e2[1], yr + crown], [a2[0], a2[1], yr + crown], [hx, h[1] * 0.3, 2], top); sbTri(F, [a2[0], a2[1], yr + crown], [e2[0], e2[1], yr + crown], [cx, cy, yr + crown + 0.05], [0, 0, 1], top);
   }
   if (form === "coach") { const a = x0 + 1.1, e = x1 - 1.1, G = { ...F, high: 9 }; sbBlock(b, s, R.a0 + a, R.a0 + e, R.n0 + dc / 2 - 0.8, R.n0 + dc / 2 + 0.8, yr + 0.3, yr + 1.05, steel); sbPic(G, a + 0.2, e - 0.2, -dc / 2 + 0.82, yr + 0.55, yr + 0.9, [FACADE.RIBBON, 4, 40, 124, 80], 0xffffff); sbSlope(F, [a - 0.15, -dc / 2 + 1, yr + 1.07], [e + 0.15, -dc / 2 + 1, yr + 1.07], [e + 0.15, -dc / 2 - 1, yr + 1.07], [a - 0.15, -dc / 2 - 1, yr + 1.07], [0, 0, 1], top); sbQ(G, a - 0.15, e + 0.15, -dc / 2 + 1, yr + 0.95, yr + 1.07, shade(top, 0.8)); }
-  if (form === "stream" && M(7) < 0.7) for (const [hw, h] of [[1.5, 0.75], [0.95, 1.2], [0.4, 1.65]]) { const a = fzClamp(D - hw, x0, w), e = fzClamp(D + hw, 0, x1); fzBar({ ...F, high: 9 }, a, e, y1 + 0.02, y1 + 0.3 + h, 0.09 + hw * 0.02 - (hw > 1 ? 0.03 : 0), hw > 1 ? stripe : hw > 0.5 ? metal : b.accent, -0.35 - hw * 0.02, "fetb"); }
-  if (form === "flared") { const k = D < w / 2 ? 1 : -1, t = fzClamp(D + k * 1.9, 0.5, w - 0.5), h = 2.1 + M(7) * 1.2, G = { ...F, high: 9 }; for (const d of [-1, 1]) sbSlope(G, [t, 0.06, y1 + 0.1], [t, -1.5, y1 + 0.1], [t, -1.1, y1 + h], [t, 0.3, y1 + h + 0.35], [d, 0, 0], shade(stripe, d < 0 ? 1.2 : 1)); sbSlope(G, [t - 0.14, 0.07, y1 + 0.1], [t + 0.14, 0.07, y1 + 0.1], [t + 0.14, 0.31, y1 + h + 0.35], [t - 0.14, 0.31, y1 + h + 0.35], [0, 1, 0], metal); }
+  if (form === "stream" && M(7) < 0.7) for (const [hw, h] of [[1.5, 0.75], [0.95, 1.2], [0.4, 1.65]]) { const a = kitClamp(D - hw, x0, w), e = kitClamp(D + hw, 0, x1); fzBar({ ...F, high: 9 }, a, e, y1 + 0.02, y1 + 0.3 + h, 0.09 + hw * 0.02 - (hw > 1 ? 0.03 : 0), hw > 1 ? stripe : hw > 0.5 ? metal : b.accent, -0.35 - hw * 0.02, "fetb"); }
+  if (form === "flared") { const k = D < w / 2 ? 1 : -1, t = kitClamp(D + k * 1.9, 0.5, w - 0.5), h = 2.1 + M(7) * 1.2, G = { ...F, high: 9 }; for (const d of [-1, 1]) sbSlope(G, [t, 0.06, y1 + 0.1], [t, -1.5, y1 + 0.1], [t, -1.1, y1 + h], [t, 0.3, y1 + h + 0.35], [d, 0, 0], shade(stripe, d < 0 ? 1.2 : 1)); sbSlope(G, [t - 0.14, 0.07, y1 + 0.1], [t + 0.14, 0.07, y1 + 0.1], [t + 0.14, 0.31, y1 + h + 0.35], [t - 0.14, 0.31, y1 + h + 0.35], [0, 1, 0], metal); }
   // The kitchen behind it, with its flue, and planters on the paving beside the car.
   const kd = Math.min(b.d - dc - 0.4, 5.5), kw = Math.min(x1 - x0 - 1, 7 + M(5) * 4), ka = R.a0 + (M(6) < 0.5 ? x0 + 0.5 : x1 - 0.5 - kw), Q: SbRect = { a0: ka, a1: ka + kw, n0: R.n0 + dc - 0.02, n1: R.n0 + dc + kd }, kh = SB_G + 4.3;
   if (kd > 1.5) { sbBody(b, s, Q, SB_G, kh, base, []); sbRoof(b, s, Q, kh, 0.35, base); const [x, z] = sbPt(F, ka - R.a0 + kw * 0.7, -dc - 1.4); s.cyl(x, kh + 0.8, z, 0.28, 1.6, 0x9a9d9c, 6); const m = s.mark(); s.cone(x, kh + 1.8, z, 0.42, 0.3, 0x85898a, 6); s.fineFrom(m); }

@@ -15,7 +15,7 @@ import type { Rand } from "./rng.ts";
 import type { Building, Flank } from "./streetbuild.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { Entry } from "./streetdoors.ts";
-import type { SbCrop, SbFace, SbRect } from "./streetblocks.ts";
+import type { SbFace, SbRect } from "./streetblocks.ts";
 import { frontRect } from "./citykit.ts";
 import { lerpColor, shade } from "./colour.ts";
 import { WALLS } from "./contents.ts";
@@ -24,6 +24,8 @@ import { FACADE } from "./facadetiles.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSeam, sbVar, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
+import { houseEnd, houseHole, houseOut, houseY } from "./kit/house.ts";
+import { KIT_LIGHT, KIT_SHINE, kitLight } from "./kit/kit.ts";
 
 export type GykSkin = "lap" | "batten" | "shingle" | "brick" | "stone" | "concrete" | "metal" | "plain";
 export type GykPt = readonly [p: number, n: number, y: number];
@@ -44,9 +46,8 @@ export interface GykKit {
   big: boolean; skin: GykSkin; plain: boolean;   // (big: a wide or tall building, whose windows are drawn with less; plain: no fine trim)
   wall: number; trim: number; hue: number; roof: number; red: number; sea: number; dark: number; wood: number; stone: number; pale: number;
 }
-export const GYK_LIGHT: SbCrop = [FACADE.VICT_SASH, 51, 37, 63, 56], GYK_AMBER = 0xf0a850, GYK_GLOW = -6, GYK_LAMP = -2;   // (a plain piece of a sash, lit in warm light alone; and facade.ts's tags: a face that shines in its own colour after dark, and a warm lamp)
+export const GYK_AMBER = 0xf0a850, GYK_LAMP = -2;   // (a plain piece of a sash, lit in warm light alone; and facade.ts's tags: a face that shines in its own colour after dark, and a warm lamp)
 export const GYK_RED = 0xa0483a, GYK_WHITE = 0xf0ece0, GYK_ROPE = 0xb09a70, GYK_NETS = [0x3f8a96, 0xa0483a, 0x4f7a68, 0x8a7a52], GYK_FLOATS = [0xe8702c, 0xf0e8d8, 0x3f8a96, 0xe8b04a];
-export const gykLum = (c: number) => ((c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11) / 255;
 
 export function gykStart(b: Building, s: Batch, rnd: Rand, o: { open?: boolean; shop?: boolean } = {}): GykKit {
   const { M, Mi } = sbModel(b), R = sbLot(b), F0 = sbFace(b, s, R, 0), w = F0.L, E = entryOf(b), door = b.door - b.a0, left = door > w / 2 - 0.01;
@@ -59,18 +60,14 @@ export function gykStart(b: Building, s: Batch, rnd: Rand, o: { open?: boolean; 
   const r = frontRect(b.side, R.a0, R.a1, R.n0, R.n1); for (const [x, z] of [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]]) PLACED.foot.push(...toTile(x, z));
   WALLS.at = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, top: ky + 0.2 };
   const a = set(0), z = w - set(1), skin: GykSkin = b.mat === "shingle" ? "shingle" : b.mat === "brick" ? "brick" : b.mat === "stone" ? "stone" : b.mat === "concrete" ? "concrete" : b.mat === "metal" ? "metal" : Mi(60, 5) < 3 ? "lap" : "batten";
-  const pale = gykLum(b.trim) > 0.55;
+  const pale = kitLight(b.trim) > 0.55;
   return { b, s, M, Mi, R, F, w, d: b.d, cell: Math.floor(rnd() * 40), a, z, W: z - a, E, N: open ? E!.n - b.n0 : 0, open, pd: left ? door : w - door, q0, q1, lane: E?.lane ?? 0.7, sill: E ? E.sill : SB_G,
     ky, h1: o.shop ? Math.max(ky, SB_G + 3.2) + 1.05 : Math.max(ky + 0.14, SB_G + 2.95), fh: 2.8, f: b.floors, ends, left, room: Math.max(0, b.n0 - 0.12), planes: [], solids: [], due: [], at: { fine: 0, slope: null }, big: w * b.floors > 34, skin, plain: false,
-    wall: b.wall, trim: b.trim, hue: b.accent, roof: b.roof, red: gykLum(b.wall) < 0.45 ? GYK_WHITE : lerpColor(GYK_RED, b.accent, 0.12), sea: lerpColor(0x5a8890, b.accent, 0.1), dark: lerpColor(b.wall, 0x33383a, 0.72), wood: lerpColor(b.wall, 0x8a7d6a, 0.45), stone: lerpColor(0x9a9c98, b.wall, 0.2), pale: pale ? b.trim : GYK_WHITE };
+    wall: b.wall, trim: b.trim, hue: b.accent, roof: b.roof, red: kitLight(b.wall) < 0.45 ? GYK_WHITE : lerpColor(GYK_RED, b.accent, 0.12), sea: lerpColor(0x5a8890, b.accent, 0.1), dark: lerpColor(b.wall, 0x33383a, 0.72), wood: lerpColor(b.wall, 0x8a7d6a, 0.45), stone: lerpColor(0x9a9c98, b.wall, 0.2), pale: pale ? b.trim : GYK_WHITE };
 }
 export const gykFine = (K: GykKit, f: () => void) => { const m = K.s.mark(); K.at.fine++; f(); K.at.fine--; K.s.fineFrom(m); };
 export const gykTop = (y: number) => { if (WALLS.at) WALLS.at.top = Math.max(WALLS.at.top, y); };
-export const gykEnd = (K: GykKit, e: 0 | 1): SbFace => sbFace(K.b, K.s, K.R, (e === 0) === K.left ? 1 : 2);   // the face of the lot's end at p = 0 or p = w, whose t is n
-// How far a piece at height y may go: over the pavement (the least n), and along the front past the lot's two ends.
-export const gykOut = (K: GykKit, y: number, n: number) => Math.max(n, y >= SB_LOW ? -(K.b.n0 + SB_OVER - 0.03) : -K.room);
 export const gykLo = (K: GykKit, p: number, y = 9, n = 0) => Math.max(p, K.ends[0] === "street" && y >= SB_LOW ? -SB_OVER + 0.02 : n < -0.01 ? 0.052 : 0.013), gykHi = (K: GykKit, p: number, y = 9, n = 0) => Math.min(p, K.w + (K.ends[1] === "street" && y >= SB_LOW ? SB_OVER - 0.02 : n < -0.01 ? -0.052 : -0.013));
-export const gykY = (K: GykKit, i: number) => (i > 0 ? K.h1 + (i - 1) * K.fh : SB_G);   // storey i's floor
 export const gykRow = (len: number, k: string, each: number, lo = 1, hi = 9) => Array.from({ length: sbRound(len / each, lo, hi) }, () => k).join("");
 
 // ---- faces -----------------------------------------------------------------------------------------
@@ -96,7 +93,7 @@ export function gykClad(K: GykKit, P: GykPt, Q: GykPt, R: GykPt, S: GykPt, h: Gy
   if (dot < 0) [p, q, r, s] = [q, p, s, r]; const [tile, uLen, vLen] = gykSkinUV(k, Math.max(len(p, q), len(r, s)), len(p, s)); K.s.quad(p, q, r, s, c, tile, uLen, vLen);
 }
 // A level rectangle seen from below, which shines like a lamp after dark.
-export const gykGlow = (K: GykKit, p0: number, p1: number, n0: number, n1: number, y: number) => { if (p1 - p0 > 0.2 && n1 - n0 > 0.1) gykQuad(K, [p0, n0, y], [p1, n0, y], [p1, n1, y], [p0, n1, y], [0, 0, -1], GYK_AMBER, GYK_GLOW); };
+export const gykGlow = (K: GykKit, p0: number, p1: number, n0: number, n1: number, y: number) => { if (p1 - p0 > 0.2 && n1 - n0 > 0.1) gykQuad(K, [p0, n0, y], [p1, n0, y], [p1, n1, y], [p0, n1, y], [0, 0, -1], GYK_AMBER, KIT_SHINE); };
 // How far a face steps in so that it does not lie in one plane with one drawn before it that looks the same way: 0, or some steps of 5 cm. `k` is a letter of gykBox's `parts`, `at` the face's plane, and a..z and u..v its stretch.
 export function gykInset(K: GykKit, k: string, at: number, a: number, z: number, u: number, v: number): number {
   const s = k === "f" || k === "l" || k === "u" ? 0.05 : -0.05; let e = 0;
@@ -105,7 +102,7 @@ export function gykInset(K: GykKit, k: string, at: number, a: number, z: number,
 }
 // A box. `parts`: "f" front, "b" back, "l" and "r" its ends at p0 and p1, "t" top, "u" underside. `tag` as gykTri's.
 export function gykBox(K: GykKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "fblrt", top = shade(c, 1.06), tag?: number) {
-  n0 = gykOut(K, y0, n0); p0 = gykLo(K, p0, y0, n0); p1 = gykHi(K, p1, y0, n0); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; gykTop(y1);
+  n0 = houseOut(K, y0, n0); p0 = gykLo(K, p0, y0, n0); p1 = gykHi(K, p1, y0, n0); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; gykTop(y1);
   const e = (k: string, at: number, a: number, z: number, u: number, v: number) => (parts.includes(k) ? at + gykInset(K, k, at, a, z, u, v) : at), [P0, P1, N0, N1, Y0, Y1] = [p0, p1, n0, n1, y0, y1]; gykSolid(K, p0, p1, n0, n1, y0, y1);
   p0 = e("l", P0, N0, N1, Y0, Y1); p1 = e("r", P1, N0, N1, Y0, Y1); n0 = e("f", N0, P0, P1, Y0, Y1); n1 = e("b", N1, P0, P1, Y0, Y1); y0 = e("u", Y0, P0, P1, N0, N1); y1 = e("t", Y1, P0, P1, N0, N1);
   if (N1 > K.d - 0.02 && !parts.includes("b") && parts.includes("f") && /[lr]/.test(parts)) gykBack(K, p0, p1, K.d - 0.012, Y0, Y1, c);   // (a band that ends at the lot's back is closed there, just inside the wall under it)
@@ -157,9 +154,9 @@ function gykGlaze(K: GykKit, F: SbFace, o: number, h: GykPane, trim: number, cel
       else { sbQ(F, m - 0.03, m + 0.03, o + 0.06, u, v, shade(c, 0.6)); for (const y of [u + H * 0.2, u + H * 0.72]) sbQ(F, a + 0.06, z - 0.06, o + 0.06 + 0.01 * (y > u + H / 2 ? 1 : 2), y, y + 0.09, shade(c, 0.72)); }
     }); return;
   }
-  if (k === "o") { gykDisc(K, F, m, (u + v) / 2, H / 2 + 0.14, o + 0.03, trim, 8); gykDisc(K, F, m, (u + v) / 2, H / 2, o + 0.045, 0x33454f, 8); sbPic(F, m - H * 0.34, m + H * 0.34, o + 0.055, (u + v) / 2 - H * 0.34, (u + v) / 2 + H * 0.34, GYK_LIGHT, 0xffffff, cell); return; }
+  if (k === "o") { gykDisc(K, F, m, (u + v) / 2, H / 2 + 0.14, o + 0.03, trim, 8); gykDisc(K, F, m, (u + v) / 2, H / 2, o + 0.045, 0x33454f, 8); sbPic(F, m - H * 0.34, m + H * 0.34, o + 0.055, (u + v) / 2 - H * 0.34, (u + v) / 2 + H * 0.34, KIT_LIGHT, 0xffffff, cell); return; }
   const rooms = k === "g" ? sbRound(W / 4.5, 1) : 1, top = k === "a" ? v - W * 0.3 : v;
-  for (let i = 0; i < rooms; i++) sbPic(F, a + W * i / rooms, a + W * (i + 1) / rooms, o + 0.045, u, top, GYK_LIGHT, 0xffffff, cell + i);
+  for (let i = 0; i < rooms; i++) sbPic(F, a + W * i / rooms, a + W * (i + 1) / rooms, o + 0.045, u, top, KIT_LIGHT, 0xffffff, cell + i);
   if (k === "a") for (const [q, out, c] of [[e, 0.03, trim], [0, 0.045, 0x33454f]] as const) { const X = [-1, -0.7, 0, 0.7, 1], Y = [0, 0.72, 1, 0.72, 0]; for (let i = 0; i < 4; i++) gykFaceTri(K, F, m, top, m + X[i] * (W / 2 + q), top + Y[i] * (W * 0.3 + q), m + X[i + 1] * (W / 2 + q), top + Y[i + 1] * (W * 0.3 + q), o + out, c); }
   gykFine(K, () => {
     sbQ(F, a - e, z + e, o + 0.03, u - e * 0.8, k === "a" ? top : v + e * 1.1, trim); if (k === "x") for (const [p, q] of [[a - 0.55, a - 0.15], [z + 0.15, z + 0.55]]) sbQ(F, p, q, o + 0.04, u, v, K.red);
@@ -209,7 +206,7 @@ const gykBackTile = (k: GykSkin) => (k === "brick" ? FACADE.BRICK : k === "stone
 const gykHead = (F: SbFace, t0: number, t1: number, o: number, y1: number) => sbSeam(F, t0, o, t1, o, 0, 1, y1, 0.04);
 // A solid with walls. An end over a gap and its back have small windows from the atlas.
 export function gykMass(K: GykKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c = K.wall, o: GykSpec = {}) {
-  n0 = gykOut(K, y0, n0); const l0 = p0, l1 = p1; p0 = Math.max(n0 < -0.01 && K.ends[0] !== "street" ? 0.05 : 0, p0); p1 = Math.min(n0 < -0.01 && K.ends[1] !== "street" ? K.w - 0.05 : K.w, p1); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; gykTop(y1);
+  n0 = houseOut(K, y0, n0); const l0 = p0, l1 = p1; p0 = Math.max(n0 < -0.01 && K.ends[0] !== "street" ? 0.05 : 0, p0); p1 = Math.min(n0 < -0.01 && K.ends[1] !== "street" ? K.w - 0.05 : K.w, p1); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; gykTop(y1);
   const k = o.k ?? K.skin, parts = o.parts ?? "fblr", rows = o.rows ?? 1, H = (y1 - y0) / rows, trim = o.trim ?? K.trim, F = K.F, door = Math.abs(n0 - K.N) < 0.06 && y0 < SB_G + 0.6, skin = (f: SbFace, t0: number, t1: number, at: number, u: number, v: number, col: number) => { const [tile, uLen, vLen] = gykSkinUV(k, t1 - t0, v - u); sbQ(f, t0, t1, at, u, v, col, tile, 0, uLen, 0, vLen); };
   if (parts.includes("f")) {
     n0 += gykInset(K, "f", n0, p0, p1, y0, y1); const C = door && !K.open && p0 < K.pd && p1 > K.pd ? entryCut(K.b) : null;
@@ -220,7 +217,7 @@ export function gykMass(K: GykKit, p0: number, p1: number, n0: number, n1: numbe
   }
   // (An end wall that stands back on a ledge starts 3 cm under it, so that no slit shows along its foot.)
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
-    const S = gykEnd(K, e), q = e ? p1 : p0, x = q + gykInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = edge ? K.ends[e] : "party", len = n1 - n0;
+    const S = houseEnd(K, e), q = e ? p1 : p0, x = q + gykInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = edge ? K.ends[e] : "party", len = n1 - n0;
     if (fl === "gap" && len > 4 && H > 2 && x === q) sbQ(S, n0, n1, at, y0, y1, shade(c, 0.95), gykBackTile(k), K.cell++, sbRound(len / 4.4, 1), 0, rows); else skin(S, n0, n1, at, y0 - (n0 < -0.01 && y0 > SB_LOW - 0.1 && y0 < SB_LOW + 2 && (e ? p1 < l1 : p0 > l0) ? 0.03 : 0), y1, shade(c, 0.95)); gykHead(S, n0, n1, at, y1);
     if (fl === "street" && H > 1.9 && x === q) { const own = o.sd ?? (len > 3 ? gykRow(len, ".w", 2.9) + "." : "."); for (let r = 0; r < rows; r++) for (const h of gykPanes(K, gykRowOf(own, r, "."), n0, n1, y0 + H * r, y0 + H * (r + 1), false)) gykPane(K, S, at, h, trim); }
   }
@@ -260,8 +257,8 @@ export function gykRoof(K: GykKit, axis: "N" | "P", L: GykLine, e0: number, e1: 
     if (v > y + 0.001 && Math.abs(x1 - s) > 0.4 && (s - x0) * (x1 - s) >= 0) L = L.map((q, t) => (t === i ? [x0, y1 + (v - y1) * (x0 - x1) / (s - x1)] : q)) as GykLine; else if (v > y + 0.001 && (x0 - s) * (x1 - s) > 0 && Math.abs(x0 - s) < 0.06) L = L.map((q, t) => (t === i ? [x0, Math.max(y0, v)] : q)) as GykLine;
   }
   const low = Math.min(L[0][1], L[L.length - 1][1]) - th, base = o.base ?? Math.max(L[0][1], L[L.length - 1][1]);
-  const back = N ? K.d + 0.02 : gykHi(K, 99, low), f0 = N ? gykOut(K, low, e0 - (o.o0 ?? 0.35)) : gykLo(K, e0 - (o.o0 ?? 0.3), low), f1 = Math.min(back, e1 + (o.o1 ?? (N ? 0.02 : 0.3)));
-  const Q = N ? gykClip(L, gykLo(K, -9, low, f0), gykHi(K, 99, low, f0)) : gykClip(L, gykOut(K, L[0][1] - th, L[0][0]), K.d + 0.02), P = (x: number, e: number, y: number): GykPt => (N ? [x, e, y] : [e, x, y]), H = (x: number, e: number, y: number): GykPt => (N ? [x, e, y] : [e, x, y]);
+  const back = N ? K.d + 0.02 : gykHi(K, 99, low), f0 = N ? houseOut(K, low, e0 - (o.o0 ?? 0.35)) : gykLo(K, e0 - (o.o0 ?? 0.3), low), f1 = Math.min(back, e1 + (o.o1 ?? (N ? 0.02 : 0.3)));
+  const Q = N ? gykClip(L, gykLo(K, -9, low, f0), gykHi(K, 99, low, f0)) : gykClip(L, houseOut(K, L[0][1] - th, L[0][0]), K.d + 0.02), P = (x: number, e: number, y: number): GykPt => (N ? [x, e, y] : [e, x, y]), H = (x: number, e: number, y: number): GykPt => (N ? [x, e, y] : [e, x, y]);
   let hi = 0; for (const q of Q) hi = Math.max(hi, q[1]); gykTop(hi);
   { const x0 = Q[0][0], x1 = Q[Q.length - 1][0], s0 = o.span?.[0] ?? x0, s1 = o.span?.[1] ?? x1, has = (x: number, e: number, y: number) => { const v = y - gykHeight(L, x); return v < 0 && (v > -th || o.ends !== "" && y > base && x > s0 && x < s1 && e > e0 && e < e1); }, y0 = Math.min(base, low); if (N) gykSolid(K, x0, x1, f0, f1, y0, hi, has); else if (o.ends !== "") K.at.slope = L; if (!N) gykSolid(K, f0, f1, x0, x1, y0, hi, (p, n, y) => has(n, p, y)); }
   let under = Math.min(o.span?.[0] ?? L[0][0], Q[Q.length - 1][0]); if (!N) while (under < Q[Q.length - 1][0] - 0.1 && gykHeight(L, under) < base + th && gykHeight(L, under + 0.1) > gykHeight(L, under)) under += 0.1;
@@ -303,13 +300,11 @@ function gykGableWall(K: GykKit, N: boolean, G: GykLine, up: number, base: numbe
   }
   if (wins && N) for (const w of wins) gykPane(K, K.F, -e, w);
 }
-// A window in a gable, its middle at p.
-export const gykWin = (p: number, w: number, u: number, v: number, k = "w"): GykPane => ({ a: p - w / 2, z: p + w / 2, u, v, k });
 // A four-sided roof from the rectangle A = [p0, p1, n0, n1] at y0 up to B at y1.
 export type GykQuadR = readonly [p0: number, p1: number, n0: number, n1: number];
 export function gykHip(K: GykKit, A: GykQuadR, y0: number, B: GykQuadR, y1: number, c: number, o: { top?: number; k?: GykSkin; edge?: number; parts?: string } = {}) {
   if (y1 > y0 && A[3] > K.d - 0.02) y0 = K.planes.reduce((v, q) => (q.k === "b" && q.at > K.d - 0.06 && q.a < A[1] - 0.3 && q.z > A[0] + 0.3 && q.v > v && q.v < y0 + 0.2 ? q.v + 0.005 : v), y0);
-  const n0 = gykOut(K, y0, A[2]), lo = gykLo(K, A[0], y0), up = gykHi(K, A[1], y0), a: GykQuadR = [lo < 0.02 && lo > 0 ? 0 : lo, up > K.w - 0.02 && up < K.w ? K.w : up, n0, Math.min(A[3], K.d + 0.02)], k = o.k ?? "shingle", q = (i: GykPt, j: GykPt, l: GykPt, m: GykPt, h: GykPt) => gykClad(K, i, j, l, m, h, c, k), parts = o.parts ?? "fblr"; gykTop(y1);
+  const n0 = houseOut(K, y0, A[2]), lo = gykLo(K, A[0], y0), up = gykHi(K, A[1], y0), a: GykQuadR = [lo < 0.02 && lo > 0 ? 0 : lo, up > K.w - 0.02 && up < K.w ? K.w : up, n0, Math.min(A[3], K.d + 0.02)], k = o.k ?? "shingle", q = (i: GykPt, j: GykPt, l: GykPt, m: GykPt, h: GykPt) => gykClad(K, i, j, l, m, h, c, k), parts = o.parts ?? "fblr"; gykTop(y1);
   const e = y1 > y0 ? 1 : -1; if (e > 0) gykSolid(K, a[0], a[1], a[2], a[3], y0, y1, (p, n, y) => { const t = (y - y0) / (y1 - y0), l = (i: 0 | 1 | 2 | 3) => a[i] + (B[i] - a[i]) * t; return p > l(0) && p < l(1) && n > l(2) && n < l(3); });
   if (parts.includes("f")) q([a[0], a[2], y0], [a[1], a[2], y0], [B[1], B[2], y1], [B[0], B[2], y1], [0, -1, 0.3 * e]); if (parts.includes("b")) q([a[0], a[3], y0], [a[1], a[3], y0], [B[1], B[3], y1], [B[0], B[3], y1], [0, 1, 0.3 * e]);
   if (parts.includes("l")) q([a[0], a[2], y0], [a[0], a[3], y0], [B[0], B[3], y1], [B[0], B[2], y1], [-1, 0, 0.3 * e]); if (parts.includes("r")) q([a[1], a[2], y0], [a[1], a[3], y0], [B[1], B[3], y1], [B[1], B[2], y1], [1, 0, 0.3 * e]);
@@ -345,7 +340,7 @@ export function gykDormer(K: GykKit, p: number, w: number, n: number, y: number,
   // (Its front comes forward to where the roof is as low as its foot, or its foot goes up.)
   const L = K.at.slope; if (L && gykHeight(L, n) > y + 0.05) { let e = n; while (e > 0.08 && gykHeight(L, e) > y + 0.05) e -= 0.05; n = e; y = Math.max(y, gykHeight(L, n) - 0.05); }
   const c = o.c ?? K.wall, kind = o.kind ?? "gable", p0 = p - w / 2, p1 = p + w / 2, rise = o.rise ?? w * 0.42; gykMass(K, p0, p1, n, back, y, y + h, c, { fr: ".", parts: o.rear ? "fblr" : "flr", bare: true });
-  gykPane(K, K.F, -n, gykWin(p, Math.min(w - 0.5, kind === "shed" || o.win === "g" ? w - 0.5 : 1.05), y + 0.22, y + h - 0.18, o.win ?? "w"));
+  gykPane(K, K.F, -n, houseHole(p, Math.min(w - 0.5, kind === "shed" || o.win === "g" ? w - 0.5 : 1.05), y + 0.22, y + h - 0.18, o.win ?? "w"));
   const lid: GykLid = { c: o.roof ?? K.roof, end: c, base: y + h, span: [p0, p1], o0: kind === "prow" ? 0.55 : 0.2, th: 0.13, ends: o.rear ? "01" : "0", k: K.skin };
   if (kind === "shed") gykRoof(K, "P", [[n - 0.22, y + h + 0.06], [back, y + h + 0.25]], p0, p1, { ...lid, o0: 0.12, o1: 0.12, ends: "" });
   else if (kind === "prow") { const e = n - 0.6, t = y + h + rise; for (const k of [-1, 1]) { gykTri(K, [p + k * (w / 2 + 0.15), n, y + h], [p + k * (w / 2 + 0.15), back, y + h], [p, back, t], [k, 0, 1], lid.c!); gykTri(K, [p + k * (w / 2 + 0.15), n, y + h], [p, back, t], [p, e, t + 0.12], [k, -0.1, 1], lid.c!); gykTri(K, [p + k * (w / 2 + 0.15), n, y + h - 0.02], [p, e, t + 0.1], [p, n, y + h - 0.02], [0, -1, -0.3], c); } }
@@ -428,7 +423,7 @@ export function gykBoat(K: GykKit, p: number, n: number, y: number, len: number,
 }
 // A hoist beam out of a gable at height y from the wall at n: its brace, its tackle and what hangs from it, over the pavement.
 export function gykHoist(K: GykKit, p: number, n: number, y: number, o: { out?: number; load?: "bale" | "net" | "float" | "none"; drop?: number; c?: number } = {}) {
-  const c = o.c ?? K.dark, e = gykOut(K, y, n - (o.out ?? 1)), x = e + 0.16, d = o.drop ?? 1; gykBox(K, p - 0.1, p + 0.1, e, n, y, y + 0.22, c, "flrtu"); gykFine(K, () => {
+  const c = o.c ?? K.dark, e = houseOut(K, y, n - (o.out ?? 1)), x = e + 0.16, d = o.drop ?? 1; gykBox(K, p - 0.1, p + 0.1, e, n, y, y + 0.22, c, "flrtu"); gykFine(K, () => {
     gykBar(K, [p, n - 0.02, y - 0.6], [p, n - (n - e) * 0.62, y], 0.11, c); gykBox(K, p - 0.09, p + 0.09, x - 0.09, x + 0.09, y - 0.26, y, 0x3a4246, "fblr"); if (o.load === "none" || y - d - 0.7 < SB_LOW) return; gykBox(K, p - 0.02, p + 0.02, x - 0.02, x + 0.02, y - d, y - 0.26, GYK_ROPE, "fblr");
     if (o.load === "float") { const [a, z] = sbPt(K.F, p, -x); K.s.ico(a, y - d - 0.24, z, 0.26, K.hue); } else if (o.load === "net") gykDrum(K, p, x, 0.1, y - d - 0.65, y - d, GYK_NETS[K.Mi(77, 4)], { sides: 5, r1: 0.05 }); else gykBox(K, p - 0.28, p + 0.28, x - 0.22, x + 0.22, y - d - 0.5, y - d, 0xb09868, "fblrtu");
   });
@@ -447,7 +442,7 @@ export function gykShopWin(K: GykKit, F: SbFace, t0: number, t1: number, o: numb
 // The shop windows of the ground floor, on the front either side of the entrance and on an end on a street. They leave `gap` at the front's ends.
 export function gykShopFront(K: GykKit, o: { y1?: number; trim?: number; gap?: number; p0?: number; p1?: number; side?: boolean } = {}) {
   const y1 = o.y1 ?? SB_G + 2.75, g = o.gap ?? 0.3, a = (o.p0 ?? K.a) + g, z = (o.p1 ?? K.z) - g; for (const [t0, t1] of [[a, Math.min(z, K.q0 - 0.18)], [Math.max(a, K.q1 + 0.18), z]]) gykShopWin(K, K.F, t0, t1, -K.N, y1, o.trim);
-  if (o.side !== false) for (const e of [0, 1] as const) if (K.ends[e] === "street") gykShopWin(K, gykEnd(K, e), K.N + 0.5, Math.min(K.d - 1, K.N + 5.5), e ? K.z - K.w : -K.a, y1, o.trim);
+  if (o.side !== false) for (const e of [0, 1] as const) if (K.ends[e] === "street") gykShopWin(K, houseEnd(K, e), K.N + 0.5, Math.min(K.d - 1, K.N + 5.5), e ? K.z - K.w : -K.a, y1, o.trim);
 }
 
 // ---- bodies ------------------------------------------------------------------------------------------
@@ -457,7 +452,7 @@ export interface GykBodySpec {
 }
 // The walls of a part of the building from the ground up. Where the entrance is a porch its ground floor stands back at the door's wall, under a soffit on posts `posts` m apart (0: none). It returns the height of its top.
 export function gykBody(K: GykKit, p0: number, p1: number, o: GykBodySpec = {}): number {
-  const f = o.f ?? K.f, n0 = o.n0 ?? 0, n1 = o.n1 ?? K.d, g = Math.max(n0, K.N), c = o.c ?? K.wall, top = gykY(K, f), out = g - n0 > 0.3; gykMass(K, p0, p1, g, n1, SB_G, K.h1, c, { fr: o.low ?? ".", sd: o.sd, k: o.k, trim: o.trim });
+  const f = o.f ?? K.f, n0 = o.n0 ?? 0, n1 = o.n1 ?? K.d, g = Math.max(n0, K.N), c = o.c ?? K.wall, top = houseY(K, f), out = g - n0 > 0.3; gykMass(K, p0, p1, g, n1, SB_G, K.h1, c, { fr: o.low ?? ".", sd: o.sd, k: o.k, trim: o.trim });
   if (f > 1) gykMass(K, p0, p1, n0, n1, K.h1, top, o.c2 ?? c, { fr: o.up ?? ".", sd: o.sd, k: o.k2 ?? o.k, rows: f - 1, tile: o.tile, trim: o.trim });
   if (out) { gykSoffit(K, p0, p1, n0, g, K.h1, o.beam, o.lit ?? true); if (o.posts !== 0) for (const p of gykPosts(K, Math.max(p0, 0.05), Math.min(p1, K.w - 0.05), o.posts ?? 3)) gykPost(K, p, Math.max(n0 + 0.02, -K.room), K.sill, K.h1 - 0.24, 0.17, K.pale); }
   return top;

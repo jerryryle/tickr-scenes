@@ -18,7 +18,7 @@ export type FrDistrict = "downtown" | "commercial" | "residential" | "industrial
 // A lot's front door, recorded for the city's kerb doors (citykit.ts doorSpot): in the wall from x0
 // to x1 at depth n (the street side's z).
 export type FrDoor = (x0: number, x1: number, n: number) => void;
-export type FrPt = [number, number];
+export type FrPt = readonly [number, number];
 
 // The palette: the walls' white, the trims' gold, coral and aqua, glass, the pedestals' grey and the
 // lamps' warm light.
