@@ -7,6 +7,7 @@
 import * as THREE from "three@0.187.0";
 import { ChunkCull, chunkSight } from "../src/chunkcull.ts";
 import { makeCityChunkBuilder } from "../src/city.ts";
+import { cityDress } from "../src/citydress.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
 import { Batch } from "../src/geom.ts";
@@ -80,6 +81,7 @@ function draw(root: THREE.Object3D, cam: THREE.PerspectiveCamera, z: Float32Arra
 for (const id of CITIES) {
   const F = cityById(id);
   if (!F) throw new Error(`no city ${id}`);
+  cityDress(F.id);   // (which puts its own drawers in place: its plan here has the plain style)
   const plan = new CityPlan(F.key, STYLES[F.style as StyleId]), build = makeCityChunkBuilder(mat, plan), chunks = new Map<string, { obj: THREE.Object3D }>(), rnd = mulberry32(7);
   plan.climate = { season: "summer", weather: "clear", snowCover: false };
   const chunk = (cx: number, cz: number) => {

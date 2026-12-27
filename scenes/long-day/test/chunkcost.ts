@@ -34,6 +34,7 @@
 // and Palm Vista).
 import * as THREE from "three@0.187.0";
 import { makeCityChunkBuilder } from "../src/city.ts";
+import { cityDress } from "../src/citydress.ts";
 import { disposeTree } from "../src/chunks.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
@@ -55,6 +56,7 @@ const BUDGET = 1.3, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400, HILL_
 // field stage, one for each of the tile's samples.)
 const HILL_LOOKUPS = 10000, FIELD_LOOKUPS = 1200, GROUND_FNS = ["at", "street", "streetAt", "grade", "cuts", "face", "ring", "field", "slope"];
 
+for (const F of catalogue()) cityDress(F.id);   // (which puts each city's drawers in place: a city drawn here in a plain style has its own recipes still)
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 const pct = (a: number[], p: number) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 const rows: { id: string; mean: number; p95: number; max: number; meshes: number; ms: number; ms95: number }[] = [];
