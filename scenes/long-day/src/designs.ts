@@ -1,5 +1,5 @@
 // What the scene draws from designs, found by name: the street buildings, the hill towns' houses, the cities' dressings,
-// the goods and the roadside attractions. The designs themselves are in src_world/designs/, outside the scene, and this
+// the themed cities' builders and landmarks, the goods and the roadside attractions. The designs themselves are in src_world/designs/, outside the scene, and this
 // file is all that the scene knows of them.
 //
 // The scene gets its drawers from the designs asset (rows.ts useRows). A test, a tool or a debug build gets the
@@ -11,6 +11,8 @@ import type { CityDress } from "./citydress.ts";
 import type { Recipe } from "./contents.ts";
 import type { Rect } from "./shapes.ts";
 import type { BuildingDrawer } from "./streetbuild.ts";
+import type { ThemeId } from "./styles.ts";
+import type { ThemeBuild } from "./themebuild.ts";
 
 export type HillDrawer = (s: Batch, R: Recipe, b: Rect, rnd: Rand) => void;
 // A hill town's houses. A recipe's `design % kinds` is the kind of house, and the rest of the number its model.
@@ -30,3 +32,6 @@ export const drawHillHouse = (type: string, s: Batch, R: Recipe, b: Rect, rnd: R
 // How a cargo is built, by its id, and the attractions in road order.
 export const goodsDesign = (id: string) => (designNamed("goods") as Record<string, CargoBuild>)[id];
 export const attractionDesigns = () => designNamed("attractions") as Attraction[];
+// What a themed city draws in place of the shared pieces, and the parts of its landmark that stand still.
+export const themeDesign = (id: ThemeId) => designNamed(`${id}-build`) as ThemeBuild;
+export const landmarkDesign = <T>(name: string) => designNamed(name) as T;

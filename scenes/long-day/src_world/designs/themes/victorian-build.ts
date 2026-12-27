@@ -1,33 +1,28 @@
 // The Victorian city's builders (themebuild.ts ThemeBuild): what it draws in place of the shared
 // builders' pieces.
-import type { ThemeBuild } from "../themebuild.ts";
-import type { FurniturePiece } from "../decor.ts";
-import { cm2, plantTree } from "../citykit.ts";
-import { pick, range } from "../rng.ts";
-import { place } from "../contents.ts";
-import { vicBackYard, vicGate, vicPlanter, vicShed } from "./victorian-buildings-town.ts";
-import { constableSpot } from "../signals.ts";
-import { pavementObstacle } from "../decor.ts";
-import { PK } from "../cityprobes.ts";
-import { vicCabShelter, vicConstable, vicDustBin, vicHitchPost, vicNewsStand, vicPillarBox, vicPump, vicSignal, vicTrough } from "./victorian-street.ts";
-import { DC, climbProud } from "../decor.ts";
-import { C, CS } from "../palette.ts";
-import { shade } from "../colour.ts";
-import { CURB_H, KERB, STREET } from "../grid.ts";
-import { VIC_STREET, vicCorner, vicLot, vicMonument, vicPark, vicSquare, vicKeep, vicTower, vicWorks, vicYard } from "./victorian-buildings-town.ts";
-import { VIC_FLAGS, VIC_SETT, vicBench, vicLamp } from "./victorian-street.ts";
-import { DRAW, seedOf } from "../contents.ts";
-import type { District } from "../cityplan.ts";
-import { BAY } from "../facade.ts";
-import { doorSpot } from "../citykit.ts";
-import { AD_VIC_WALL } from "../signs.ts";
+import { VIC_FLAGS, VIC_SETT } from "../../../src/city-victorian/victorian-street.ts";
+import { cm2, doorSpot, plantTree } from "../../../src/citykit.ts";
+import type { District } from "../../../src/cityplan.ts";
+import { PK } from "../../../src/cityprobes.ts";
+import { shade } from "../../../src/colour.ts";
+import { DRAW, place, seedOf } from "../../../src/contents.ts";
+import type { FurniturePiece } from "../../../src/decor.ts";
+import { DC, climbProud, pavementObstacle } from "../../../src/decor.ts";
+import { BAY } from "../../../src/facade.ts";
+import { CURB_H, KERB, STREET } from "../../../src/grid.ts";
+import { C, CS } from "../../../src/palette.ts";
+import { pick, range } from "../../../src/rng.ts";
+import { constableSpot } from "../../../src/signals.ts";
+import { AD_VIC_WALL } from "../../../src/signs.ts";
+import type { ThemeBuild } from "../../../src/themebuild.ts";
+import { VIC_STREET, vicBackYard, vicCorner, vicGate, vicKeep, vicLot, vicMonument, vicPark, vicPlanter, vicShed, vicSquare, vicTower, vicWorks, vicYard } from "./victorian-buildings-town.ts";
+import { vicBench, vicCabShelter, vicConstable, vicDustBin, vicHitchPost, vicLamp, vicNewsStand, vicPillarBox, vicPump, vicSignal, vicTrough } from "./victorian-street.ts";
 
 // Its street furniture, a piece in each modern one's place (victorian-street.ts).
 const VIC_FURNITURE: Record<number, FurniturePiece> = {
   [PK.hydrant]: vicPump, [PK.trash]: vicDustBin, [PK.bench]: vicBench, [PK.mailbox]: vicPillarBox,
   [PK.news]: vicNewsStand, [PK.meter]: vicHitchPost, [PK.shelter]: vicCabShelter, [PK.rack]: vicTrough,
 };
-
 export const VICTORIAN_BUILD: ThemeBuild = {
   street: VIC_STREET,
   groundPaving: "setts",
@@ -62,6 +57,32 @@ export const VICTORIAN_BUILD: ThemeBuild = {
     return true;
   },
   draws: {
+    // ---- its own kinds of recipe, which the shared builders place by name ----
+    // A Victorian lot's building (vicLot), on `rect` in its face's frame, by its district (a park's
+    // pavilion where the district is "park"): victorian-buildings-town.ts.
+    vicLot: (R, _g, s, rnd) => {
+      const [x0, z0, x1, z1] = R.rect as number[], d = R.district as District;
+      const walls = d === "park" ? CS.walls.commercial : CS.walls[d as "downtown" | "commercial" | "residential" | "industrial"];
+      vicLot(s, { x0, z0, x1, z1 }, CURB_H, d, R.hs as number, walls, rnd, vicDoor(R.side as number), R.at ? seedOf({ k: "row", at: R.at }) : undefined);   // (a row's lots share their frame, their side of the block)
+    },
+    // A Victorian corner lot's building (vicCorner), its outline `pts` in its face's frame. (It shares
+    // its frame, and so its row's design, with the lots along its face.)
+    vicCorner: (R, _g, s, rnd) => {
+      const d = R.district as "downtown" | "commercial" | "residential";
+      vicCorner(s, R.pts as [number, number][], CURB_H, d, R.hs as number, CS.walls[d], rnd, vicDoor(R.side as number), R.at ? seedOf({ k: "row", at: R.at }) : undefined);
+    },
+    // A Victorian block middle's buildings and yards (tools/ruleblocks.ts buildInfill): a grand building downtown
+    // (vicTower), a warehouse or mill elsewhere (vicWorks), an industrial yard's stacks (vicYard) and
+    // a garden square in place of a car park (vicSquare).
+    vicTower: (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; vicTower(s, { x0, z0, x1, z1 }, CURB_H, R.hs as number, CS.walls.downtown, rnd); },
+    vicWorks: (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; vicWorks(s, { x0, z0, x1, z1 }, CURB_H, R.floorH as number, R.wall as number, rnd); },
+    vicYard: (R, _g, s, rnd) => { vicYard(s, R.w as number, R.d as number, CURB_H, rnd); },
+    vicSquare: (R, g, s, rnd) => { vicSquare(s, g, R.w as number, R.d as number, CURB_H, !!R.big, CS.grass, rnd); },
+    // A Victorian park's railings, walks and flower bed round its outline (tile-local): vicPark.
+    vicPark: (R, g, s, rnd) => { vicPark(s, g, R.pts as [number, number][], CURB_H, rnd); },
+    // A hill town's castle on its rock (vicKeep), at its point on the level pad that holds it.
+    vicKeep: (R, _g, s) => { vicKeep(s, R.x as number, CURB_H, R.z as number, R.r as number, R.gate as number); },
+    // ---- the shared kinds it draws its own way ----
     // (A back yard walled in brick, and a back garden's shed: victorian-buildings-town.ts.)
     garden(R, g, s, rnd) { const [A0, n0, A1, n1] = R.rect as number[]; vicBackYard(s, g, A0, n0, A1, n1, CURB_H, CS.grass, rnd); },
     shed(R, g, s, rnd) { if (R.x === undefined) vicShed(s, CURB_H, R.wall as number, rnd); else DRAW.shed(R, g, s, rnd); },
@@ -111,32 +132,6 @@ export const VICTORIAN_BUILD: ThemeBuild = {
   parapetLamp(s, x, z, hx, hz) { const l = vicLamp(s, x, z, hx, hz, CURB_H + 1.07); DC.lampSites.push(l[0], l[1], l[2]); },
   quayBench(s, axis, p, ac, out) { if (axis === 0) vicBench(s, p, ac + out * 0.82, 0, -out, CURB_H); else vicBench(s, ac + out * 0.82, p, -out, 0, CURB_H); },
 };
-
-// ---- its recipes (contents.ts DRAW), which the shared builders place by name ----
-// A Victorian lot's building (vicLot), on `rect` in its face's frame, by its district (a park's
-// pavilion where the district is "park"): victorian-buildings-town.ts.
-DRAW.vicLot = (R, _g, s, rnd) => {
-  const [x0, z0, x1, z1] = R.rect as number[], d = R.district as District;
-  const walls = d === "park" ? CS.walls.commercial : CS.walls[d as "downtown" | "commercial" | "residential" | "industrial"];
-  vicLot(s, { x0, z0, x1, z1 }, CURB_H, d, R.hs as number, walls, rnd, vicDoor(R.side as number), R.at ? seedOf({ k: "row", at: R.at }) : undefined);   // (a row's lots share their frame, their side of the block)
-};
-// A Victorian corner lot's building (vicCorner), its outline `pts` in its face's frame. (It shares
-// its frame, and so its row's design, with the lots along its face.)
-DRAW.vicCorner = (R, _g, s, rnd) => {
-  const d = R.district as "downtown" | "commercial" | "residential";
-  vicCorner(s, R.pts as [number, number][], CURB_H, d, R.hs as number, CS.walls[d], rnd, vicDoor(R.side as number), R.at ? seedOf({ k: "row", at: R.at }) : undefined);
-};
-// A Victorian block middle's buildings and yards (tools/ruleblocks.ts buildInfill): a grand building downtown
-// (vicTower), a warehouse or mill elsewhere (vicWorks), an industrial yard's stacks (vicYard) and
-// a garden square in place of a car park (vicSquare).
-DRAW.vicTower = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; vicTower(s, { x0, z0, x1, z1 }, CURB_H, R.hs as number, CS.walls.downtown, rnd); };
-DRAW.vicWorks = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; vicWorks(s, { x0, z0, x1, z1 }, CURB_H, R.floorH as number, R.wall as number, rnd); };
-DRAW.vicYard = (R, _g, s, rnd) => { vicYard(s, R.w as number, R.d as number, CURB_H, rnd); };
-DRAW.vicSquare = (R, g, s, rnd) => { vicSquare(s, g, R.w as number, R.d as number, CURB_H, !!R.big, CS.grass, rnd); };
-// A Victorian park's railings, walks and flower bed round its outline (tile-local): vicPark.
-DRAW.vicPark = (R, g, s, rnd) => { vicPark(s, g, R.pts as [number, number][], CURB_H, rnd); };
-// A hill town's castle on its rock (vicKeep), at its point on the level pad that holds it.
-DRAW.vicKeep = (R, _g, s) => { vicKeep(s, R.x as number, CURB_H, R.z as number, R.r as number, R.gate as number); };
 // (A Victorian lot's front door, from x0 to x1 at depth n in its face's frame, recorded for kerbDoors.)
 const vicDoor = (side: number) => (dx0: number, dx1: number, n: number, painted = false) => {
   const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));

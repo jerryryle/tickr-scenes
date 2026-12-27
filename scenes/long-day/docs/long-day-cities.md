@@ -91,7 +91,6 @@ src/
     whimsy-style.ts                      the whimsy style
     whimsy-theme.ts                      its per-frame work: the works' machinery, the cartoon trucks
     whimsy-city.ts                       its landmark, trades, names, freight and traffic
-    whimsy-build.ts                      its builder hooks in place of the shared builders' pieces
     whimsy-vignettes.ts                  its own street vignettes
     whimsy-buildings-town.ts             the town's buildings, trees and lamps
     whimsy-landmark-knitting-works.ts    the knitting works
@@ -135,7 +134,6 @@ src/
   city-fair/
     fair-style.ts                        the fair style
     fair-city.ts                         its landmark, trades, names, freight and traffic
-    fair-build.ts                        its builder hooks in place of the shared builders' pieces
     fair-buildings-town.ts               its buildings, lamps and trees
     fair-street.ts                       its signals and pavement furniture
     fair-landmark-fairground.ts          the fairground, its landmark
@@ -145,6 +143,10 @@ src/
     fair-theme.ts                        the atomic truck's reach, and its night
     fair-searchlights.ts                 the searchlights over the fair
 src_world/
+  designs/
+    themes/                              what the themed cities draw (building-tables.md, "Where things are")
+      whimsy-build.ts                    a theme's builder hooks in place of the shared builders' pieces
+      whimsy-buildings-town.ts           the rest of what src/city-whimsy/whimsy-buildings-town.ts draws, as data
   roads/road-r12.ts                      a road map
   art/attsigns.ts                        a painting of the 2D art: the attraction signs
   art/panel-metro-midtown.ts             Midtown's painted panel
@@ -1401,7 +1403,7 @@ Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`
    ringed by a slope no steeper than the field allows (`rgKeepHold`, `HdHold` in
    `tools/hilltown.ts`). The castle is a curtain wall with round towers, a gatehouse facing the
    Esplanade's east end, and a square keep with corner turrets and a flag
-   (`src/city-victorian/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
+   (`src_world/designs/themes/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
 7. **The castle's block** is left a crag (`HillTown.crag`): the field sets sparser trees on it
    than elsewhere, none of the rules' trees stand on its slopes, and rocks lie on its steeps
    (`tools/hilltown.ts` hdFieldTrees).

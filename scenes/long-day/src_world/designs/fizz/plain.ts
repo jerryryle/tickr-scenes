@@ -5,7 +5,7 @@
 import type { Batch } from "../../../src/geom.ts";
 import type { Rand } from "../../../src/rng.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { whFootSides, whimsyHouse, whimsyShopRow, whimsyTower, whimsyWorks } from "../../../src/city-whimsy/whimsy-buildings-town.ts";
+import { whFootSides, whimsyHouse, whimsyShopRow, whimsyTower, whimsyWorks } from "../themes/whimsy-buildings-town.ts";
 import { frontRect } from "../../../src/citykit.ts";
 import { FACADE } from "../../../src/facadetiles.ts";
 import { CURB_H } from "../../../src/grid.ts";

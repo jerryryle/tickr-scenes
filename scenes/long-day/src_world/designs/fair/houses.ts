@@ -4,7 +4,8 @@
 import type { FrPt } from "../../../src/city-fair/fair-buildings-town.ts";
 import type { FthGeo, FthLine, FthP, FtKit } from "../../../src/kit/fair.ts";
 import type { BuildingDrawer, BuildingType } from "../../../src/streetbuild.ts";
-import { FR, frCircle } from "../../../src/city-fair/fair-buildings-town.ts";
+import { FR } from "../../../src/city-fair/fair-buildings-town.ts";
+import { frCircle } from "../themes/fair-buildings-town.ts";
 import { lerpColor, shade } from "../../../src/colour.ts";
 import { ftBox, ftEnd, ftFace, ftFoot, ftGlassWall, ftGlow, FTH_CLEAR, fthAt, fthBay, fthGeo, ftHides, fthQuad, fthRod, fthSideWin, fthSpot, fthTri, fthWin, fthWings, ftRect, ftRound, ftSlab, ftStart, ftWalls } from "../../../src/kit/fair.ts";
 import { KIT_SHINE, kitFine } from "../../../src/kit/kit.ts";

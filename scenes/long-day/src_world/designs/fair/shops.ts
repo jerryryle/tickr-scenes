@@ -6,7 +6,8 @@
 import type { FrPt } from "../../../src/city-fair/fair-buildings-town.ts";
 import type { FtKit } from "../../../src/kit/fair.ts";
 import type { BuildingDrawer, BuildingType } from "../../../src/streetbuild.ts";
-import { FR, frCircle } from "../../../src/city-fair/fair-buildings-town.ts";
+import { FR } from "../../../src/city-fair/fair-buildings-town.ts";
+import { frCircle } from "../themes/fair-buildings-town.ts";
 import { lerpColor, shade } from "../../../src/colour.ts";
 import { FACADE, FACADE_PALE_GLASS } from "../../../src/facadetiles.ts";
 import { ftBox, ftEnd, ftFace, ftFlag, ftFoot, ftGlassWall, ftGlow, ftHides, ftNation, ftRect, ftRound, ftSlab, ftStart, ftUnder, ftWalls } from "../../../src/kit/fair.ts";

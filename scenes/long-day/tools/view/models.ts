@@ -39,7 +39,7 @@ import type { Recipe } from "../../src/contents.ts";
 import type { ParkCar } from "../../src/city.ts";
 import { CS, CT, setCityStyle } from "../../src/palette.ts";
 import { STYLE_FAIR } from "../../src/city-fair/fair-style.ts";
-import { FAIR_BUILD } from "../../src/city-fair/fair-build.ts";
+import { FAIR_BUILD } from "../../src_world/designs/themes/fair-build.ts";
 import { CURB_H } from "../../src/grid.ts";
 import "../../src/city.ts";
 import { num } from "./subject.ts";

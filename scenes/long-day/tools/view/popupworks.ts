@@ -12,7 +12,8 @@ import { PP, PpCards, ppCardMaterial, ppShadowMaterial } from "../../src/city-po
 import { PpBlocks } from "../../src/city-popup/popup-blocks.ts";
 import { PP_PAGE } from "../../src/city-popup/popup-buildings-town.ts";
 import { ppAtlasTexture } from "../../src/city-popup/popup-print.ts";
-import { BoxWorksFx, boxWorksDock, buildBoxWorksStatic } from "../../src/city-popup/popup-landmark-box-works.ts";
+import { BoxWorksFx } from "../../src/city-popup/popup-landmark-box-works.ts";
+import { boxWorksDock, buildBoxWorksStatic } from "../../src_world/designs/themes/popup-landmark-box-works.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { PCF } from "../../src/city-popup/popup-craft.ts";
 import { num } from "./subject.ts";

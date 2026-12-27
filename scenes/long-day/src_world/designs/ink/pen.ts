@@ -3,7 +3,8 @@
 // hatching. Each keeps part of its front blank, so that the detail reads.
 import type { PnVec } from "../../../src/kit/ink.ts";
 import type { BuildingType } from "../../../src/streetbuild.ts";
-import { skChimney, skFrame, skGableRoof, skRing, skWindow } from "../../../src/city-sketch/sketch-buildings-town.ts";
+import { skChimney, skGableRoof, skRing } from "../themes/sketch-buildings-town.ts";
+import { skFrame, skWindow } from "../../../src/city-sketch/sketch-buildings-town.ts";
 import { SK_INK, SK_PAPER } from "../../../src/city-sketch/sketch-style.ts";
 import { inkCut, inkDoor, inkLetters, inkOn, PN_OUT, PN_Z, pnArcade, pnBays, pnBody, pnBricks, pnClear, pnCross, pnGable, pnHood, pnLit, pnPane, pnRound, pnSaw, pnShaded, pnSideWindow, pnStroke, pnWide } from "../../../src/kit/ink.ts";
 

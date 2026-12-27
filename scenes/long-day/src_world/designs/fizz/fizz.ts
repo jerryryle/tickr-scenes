@@ -8,7 +8,8 @@
 import type { WhP3 } from "../../../src/city-whimsy/whimsy-buildings-town.ts";
 import type { Batch } from "../../../src/geom.ts";
 import type { Building } from "../../../src/streetbuild.ts";
-import { WH_GLOW, whCurve, whimsyKerbDoor, whTaper, whTube } from "../../../src/city-whimsy/whimsy-buildings-town.ts";
+import { WH_GLOW, whCurve, whTube } from "../../../src/city-whimsy/whimsy-buildings-town.ts";
+import { whimsyKerbDoor, whTaper } from "../themes/whimsy-buildings-town.ts";
 import { WH } from "../../../src/city-whimsy/whimsy-palette.ts";
 import { CURB_H } from "../../../src/grid.ts";
 import { fizRound, fizTrunk } from "../../../src/kit/fizz.ts";

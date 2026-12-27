@@ -1,33 +1,31 @@
 // The whimsy city's builders (themebuild.ts ThemeBuild): what it draws in place of the shared
 // builders' pieces.
-import type { ThemeBuild } from "../themebuild.ts";
-import type { FurniturePiece } from "../decor.ts";
-import { plantTree } from "../citykit.ts";
+import { WH_STREET, whimsyTree } from "../../../src/city-whimsy/whimsy-buildings-town.ts";
+import { flummoxStill } from "../../../src/city-whimsy/whimsy-landmark-flummox.ts";
+import { WH } from "../../../src/city-whimsy/whimsy-palette.ts";
+import { WH_COBBLES, WH_SCALES } from "../../../src/city-whimsy/whimsy-street.ts";
+import { cityTree, cm2, doorSpot, plantTree, whPave } from "../../../src/citykit.ts";
+import type { District } from "../../../src/cityplan.ts";
+import { PK } from "../../../src/cityprobes.ts";
+import { dot } from "../../../src/citystreets.ts";
+import { place } from "../../../src/contents.ts";
+import type { FurniturePiece } from "../../../src/decor.ts";
+import { DC, pavementObstacle } from "../../../src/decor.ts";
+import { BAY } from "../../../src/facade.ts";
+import { FACADE } from "../../../src/facadetiles.ts";
+import type { Batch } from "../../../src/geom.ts";
+import { CURB_H, KERB, STREET } from "../../../src/grid.ts";
+import { C, CS } from "../../../src/palette.ts";
+import { hash2, pick, range } from "../../../src/rng.ts";
+import type { Rect } from "../../../src/shapes.ts";
+import { frontPt, slab } from "../../../src/shapes.ts";
+import { STOP_POST, STOP_Y, stopLetters, stopPolygon } from "../../../src/signallamps.ts";
+import { STOP_PLATE } from "../../../src/signals.ts";
+import { PLATE_WHIMSY, PLATE_WHIMSY_GATE } from "../../../src/signs.ts";
+import type { ThemeBuild } from "../../../src/themebuild.ts";
+import { bunting, whimsyFountain, whimsyGarden, whimsyGate, whimsyKerbDoor, whimsyLamp, whimsyLotBuilding, whimsyPavilion, whimsyShed, whimsyTower, whimsyWorks, whimsyYard } from "./whimsy-buildings-town.ts";
+import { whimsyBarrel, whimsyBench, whimsyCandyPost, whimsyHoops, whimsyKiosk, whimsyPostPot, whimsyScarf, whimsySignal, whimsySquirter, whimsyToadstool, whimsyTwinLamp } from "./whimsy-street.ts";
 import { whimsyEmblem } from "./whimsy-trades.ts";
-import { whimsyGarden, whimsyGate, whimsyKerbDoor, whimsyPavilion, whimsyShed, whimsyWorks, whimsyYard } from "./whimsy-buildings-town.ts";
-import { STOP_PLATE } from "../signals.ts";
-import { STOP_POST, STOP_Y, stopLetters, stopPolygon } from "../signallamps.ts";
-import { whimsyBarrel, whimsyCandyPost, whimsyHoops, whimsyKiosk, whimsyPostPot, whimsySignal, whimsySquirter, whimsyToadstool } from "./whimsy-street.ts";
-import { PLATE_WHIMSY, PLATE_WHIMSY_GATE } from "../signs.ts";
-import type { Batch } from "../geom.ts";
-import { DC, pavementObstacle } from "../decor.ts";
-import { PK } from "../cityprobes.ts";
-import { CS } from "../palette.ts";
-import { C } from "../palette.ts";
-import "./whimsy-landmark-flummox.ts";   // (its recipe, `flummox`)
-import { DRAW, place } from "../contents.ts";
-import { cityTree, cm2, doorSpot, whPave } from "../citykit.ts";
-import { dot } from "../citystreets.ts";
-import { CURB_H, KERB, STREET } from "../grid.ts";
-import { WH_STREET, bunting, whimsyFountain, whimsyLamp, whimsyLotBuilding, whimsyTower, whimsyTree } from "./whimsy-buildings-town.ts";
-import { WH } from "./whimsy-palette.ts";
-import { WH_COBBLES, WH_SCALES, whimsyBench, whimsyScarf, whimsyTwinLamp } from "./whimsy-street.ts";
-import { BAY } from "../facade.ts";
-import type { District } from "../cityplan.ts";
-import { FACADE } from "../facadetiles.ts";
-import type { Rect } from "../shapes.ts";
-import { hash2, pick, range } from "../rng.ts";
-import { frontPt, slab } from "../shapes.ts";
 
 // Its centre line, a row of polka dots, pink and gold by turns, along the street's frame from a0 to
 // a1 at `ac` across.
@@ -36,19 +34,16 @@ function polkaDots(g: Batch, axis: 0 | 1, a0: number, a1: number, ac: number, M:
   for (let p = a0 + 4.5, k = 0; p < a1 - 4; p += 2.2, k++) dot(g, axis === 0 ? p : ac, M + 0.004, axis === 0 ? ac : p, 0.3, p, k % 2 ? WH.mustard : C.yellow);
   g.fineFrom(m0);
 }
-
 // A candy pole's stripes, open tubes `band` long, a and c by turns (its top is capped by what stands
 // on it).
 const candyPole = (b: Batch, x: number, z: number, y0: number, y1: number, r: number, band: number, a: number, c: number) => {
   for (let y = y0, k = 0; y < y1 - 1e-6; y += band, k++) { const h = Math.min(band, y1 - y); b.tubeSeg(x, y + h / 2, z, r, h, k % 2 ? a : c, 6); }
 };
-
 // Its street furniture, a piece in each modern one's place (whimsy-street.ts).
 const WHIMSY_FURNITURE: Record<number, FurniturePiece> = {
   [PK.hydrant]: whimsySquirter, [PK.trash]: whimsyBarrel, [PK.bench]: whimsyBench, [PK.mailbox]: whimsyPostPot,
   [PK.news]: whimsyKiosk, [PK.meter]: whimsyCandyPost, [PK.shelter]: whimsyToadstool, [PK.rack]: whimsyHoops,
 };
-
 export const WHIMSY_BUILD: ThemeBuild = {
   street: WH_STREET,
   groundPaving: "candy",
@@ -91,6 +86,45 @@ export const WHIMSY_BUILD: ThemeBuild = {
     return true;
   },
   draws: {
+    // ---- its own kinds of recipe, which the shared builders place by name ----
+    // A whimsy lot's buildings, on `rect` in its face's frame, by its district (whimsy-buildings-town.ts
+    // whimsyLotBuilding): the town clock where the recipe says `clock`, the Tippy Tower along the first
+    // side of that trade's blocks downtown, a house's tree behind it.
+    whimsyLot: (R, _g, s, rnd) => {
+      const [x0, z0, x1, z1] = R.rect as number[], side = R.side as number, district = R.district as District;
+      const tree = whimsyLotBuilding(s, { x0, z0, x1, z1 }, CURB_H, district, R.hs as number, { walls: CS.walls, roofs: CS.roofs, gables: CS.gables, maxShopFloors: CS.maxShopFloors }, rnd, (dx0, dx1, n, painted = false) => {
+        const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));
+        doorSpot(side, painted ? dx1 - (dx1 - dx0) * (Math.floor(bays / 2) + 0.5) / bays : bays > 1 ? dx0 + (dx1 - dx0) * Math.round(bays / 2) / bays : (dx0 + dx1) / 2, n);
+      }, { clock: !!R.clock, tippy: district === "downtown" && side === 0 && DC.fac === "whTippyTower" });
+      if (tree && rnd() < 0.5) cityTree(s, tree[0] + range(rnd, -2, 2), CURB_H, tree[1], range(rnd, 5, 7), 1.6, pick(rnd, CS.trees.greens), rnd);
+    },
+    // The whimsy city's garden where others park: a lawn ringed by a path, w by d, a bowl
+    // fountain in the middle of a big one (its trees are trees of their own).
+    whimsyGarden: (R, g, s) => {
+      const w = R.w as number, d = R.d as number, b: Rect = { x0: -w / 2, z0: -d / 2, x1: w / 2, z1: d / 2 };
+      whPave(g);
+      slab(g, [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]], CURB_H, CURB_H + 0.02, C.path, true);
+      g.aux.set(0, 0, -1);
+      slab(g, [[b.x0 + 1.4, b.z0 + 1.4], [b.x1 - 1.4, b.z0 + 1.4], [b.x1 - 1.4, b.z1 - 1.4], [b.x0 + 1.4, b.z1 - 1.4]], CURB_H + 0.02, CURB_H + 0.04, CS.grass);
+      if (R.fountain) whimsyFountain(s, 0, CURB_H + 0.04, 0, Math.min(w, d) / 2 - 3);
+    },
+    // A whimsy tower standing on its own (an infill's), its radius and storeys. (Its pods keep
+    // within its foot's corners, clear of the lots' towers round it.)
+    whimsyTower: (R, _g, s, rnd) => {
+      const r = R.r as number;
+      whimsyTower(s, 0, 0, r, { x: r - 0.3, zf: r - 0.3, zb: r - 0.3 }, CURB_H, { walls: CS.walls.downtown, roofs: CS.roofs, ground: FACADE.WHIMSY, upper: FACADE.WHIMSY, storeys: R.storeys as number }, rnd);
+    },
+    // The whimsy city's bunting across a street, between striped poles at (x, z) and (bx, bz).
+    bunting: (R, _g, s) => {
+      const ax = R.x as number, az = R.z as number, bx = R.bx as number, bz = R.bz as number;
+      // (One in five is the Very Long Scarf instead: whimsy-street.ts.)
+      if (hash2(Math.round(ax * 10), Math.round(az * 10), R.salt as number, 0x5ca4) < 0.2) whimsyScarf(s, ax, az, bx, bz, 0, R.salt as number);
+      else bunting(s, ax, az, bx, bz, 0, R.salt as number);
+      pavementObstacle(ax, az, 0.15, PK.lamp); pavementObstacle(bx, bz, 0.15, PK.lamp);
+    },
+    // The Flummox asleep in its meadow: what does not move of it (whimsy-landmark-flummox.ts).
+    flummox(_R, _g, s) { const n0 = s.mark(); flummoxStill(s); s.liftFrom(n0, CURB_H); },
+    // ---- the shared kinds it draws its own way ----
     // (A picket fence and a pod shed: whimsy-buildings-town.ts.)
     garden(R, g, s, rnd) {
       const [A0, n0, A1, n1] = R.rect as number[];
@@ -164,41 +198,4 @@ export const WHIMSY_BUILD: ThemeBuild = {
     place("bunting", { x: cm2(ax), z: cm2(az), bx: cm2(bx), bz: cm2(bz), salt: Math.floor(p * 7) }, c.g, c.s, rnd);
     busy[0].push([p - 0.5, p + 0.5]); busy[1].push([p - 0.5, p + 0.5]);
   },
-};
-
-// ---- its recipes (contents.ts DRAW), which the shared builders place by name ----
-// A whimsy lot's buildings, on `rect` in its face's frame, by its district (whimsy-buildings-town.ts
-// whimsyLotBuilding): the town clock where the recipe says `clock`, the Tippy Tower along the first
-// side of that trade's blocks downtown, a house's tree behind it.
-DRAW.whimsyLot = (R, _g, s, rnd) => {
-  const [x0, z0, x1, z1] = R.rect as number[], side = R.side as number, district = R.district as District;
-  const tree = whimsyLotBuilding(s, { x0, z0, x1, z1 }, CURB_H, district, R.hs as number, { walls: CS.walls, roofs: CS.roofs, gables: CS.gables, maxShopFloors: CS.maxShopFloors }, rnd, (dx0, dx1, n, painted = false) => {
-    const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));
-    doorSpot(side, painted ? dx1 - (dx1 - dx0) * (Math.floor(bays / 2) + 0.5) / bays : bays > 1 ? dx0 + (dx1 - dx0) * Math.round(bays / 2) / bays : (dx0 + dx1) / 2, n);
-  }, { clock: !!R.clock, tippy: district === "downtown" && side === 0 && DC.fac === "whTippyTower" });
-  if (tree && rnd() < 0.5) cityTree(s, tree[0] + range(rnd, -2, 2), CURB_H, tree[1], range(rnd, 5, 7), 1.6, pick(rnd, CS.trees.greens), rnd);
-};
-// The whimsy city's garden where others park: a lawn ringed by a path, w by d, a bowl
-// fountain in the middle of a big one (its trees are trees of their own).
-DRAW.whimsyGarden = (R, g, s) => {
-  const w = R.w as number, d = R.d as number, b: Rect = { x0: -w / 2, z0: -d / 2, x1: w / 2, z1: d / 2 };
-  whPave(g);
-  slab(g, [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]], CURB_H, CURB_H + 0.02, C.path, true);
-  g.aux.set(0, 0, -1);
-  slab(g, [[b.x0 + 1.4, b.z0 + 1.4], [b.x1 - 1.4, b.z0 + 1.4], [b.x1 - 1.4, b.z1 - 1.4], [b.x0 + 1.4, b.z1 - 1.4]], CURB_H + 0.02, CURB_H + 0.04, CS.grass);
-  if (R.fountain) whimsyFountain(s, 0, CURB_H + 0.04, 0, Math.min(w, d) / 2 - 3);
-};
-// A whimsy tower standing on its own (an infill's), its radius and storeys. (Its pods keep
-// within its foot's corners, clear of the lots' towers round it.)
-DRAW.whimsyTower = (R, _g, s, rnd) => {
-  const r = R.r as number;
-  whimsyTower(s, 0, 0, r, { x: r - 0.3, zf: r - 0.3, zb: r - 0.3 }, CURB_H, { walls: CS.walls.downtown, roofs: CS.roofs, ground: FACADE.WHIMSY, upper: FACADE.WHIMSY, storeys: R.storeys as number }, rnd);
-};
-// The whimsy city's bunting across a street, between striped poles at (x, z) and (bx, bz).
-DRAW.bunting = (R, _g, s) => {
-  const ax = R.x as number, az = R.z as number, bx = R.bx as number, bz = R.bz as number;
-  // (One in five is the Very Long Scarf instead: whimsy-street.ts.)
-  if (hash2(Math.round(ax * 10), Math.round(az * 10), R.salt as number, 0x5ca4) < 0.2) whimsyScarf(s, ax, az, bx, bz, 0, R.salt as number);
-  else bunting(s, ax, az, bx, bz, 0, R.salt as number);
-  pavementObstacle(ax, az, 0.15, PK.lamp); pavementObstacle(bx, bz, 0.15, PK.lamp);
 };

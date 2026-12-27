@@ -6,13 +6,14 @@
 //    from the block's middle line out towards the corner.
 // 2. Its four corners.
 // 3. The houses in its quarters' middles, taken in turn and begun again when they run out.
-import type { PpBlockRef, PpCards } from "./popup-cards.ts";
-import { kgCorner, kgHouse, kgParkLot } from "./popup-collage.ts";
-import { ptCream, ptPrintCorner, ptPrintHouse, ptPrintShop } from "./popup-printed.ts";
-import { ptFanTheatre, ptFlapShop, ptMoverCorner, ptTabShop, ptWheelShop } from "./popup-movers.ts";
-import { ptCastle, ptConcertina, ptConcertinaCorner, ptHoneycomb, ptHoneycombCorner } from "./popup-engineers.ts";
-import { ptCereal, ptEggbox, ptSlotted, ptSlotRow, ptTubeCorner, ptTubes } from "./popup-works.ts";
+import type { PpBlockRef, PpCards } from "../../../src/city-popup/popup-cards.ts";
+import { kgHouse } from "../../../src/city-popup/popup-collage.ts";
 import { PT_BROOK_BAND } from "./popup-brook.ts";
+import { kgCorner, kgParkLot } from "./popup-collage.ts";
+import { ptCastle, ptConcertina, ptConcertinaCorner, ptHoneycomb, ptHoneycombCorner } from "./popup-engineers.ts";
+import { ptFanTheatre, ptFlapShop, ptMoverCorner, ptTabShop, ptWheelShop } from "./popup-movers.ts";
+import { ptCream, ptPrintCorner, ptPrintHouse, ptPrintShop } from "./popup-printed.ts";
+import { ptCereal, ptEggbox, ptSlotRow, ptSlotted, ptTubeCorner, ptTubes } from "./popup-works.ts";
 
 // The buildings' letters and their types on the history's page.
 export const PT_LOTS: Record<string, string> = {
@@ -22,42 +23,32 @@ export const PT_LOTS: Record<string, string> = {
 export type PtCentre = "castle" | "fan" | "honeycomb" | "slots";
 // The half-width of the band each folds out within (popup-buildings-town.ts PP_BAND).
 export const PT_BAND: Record<string, number> = { castle: 7.4, fan: 5.8, honeycomb: 5.0, slots: 6.4, ...PT_BROOK_BAND };
-
 // A row building, or a house in a quarter's middle when `mech` is "spine": its lot and what it gives are
 // kgHouse's (popup-collage.ts).
 export function ptRow(kind: string, c: PpCards, B: PpBlockRef, x0: number, x1: number, F: number, depth: number, e: 1 | -1, tall: number, r: () => number, mech: "edge" | "spine" = "edge"): number[] | null {
   const lot = [c, B, x0, x1, F, depth, e, tall, r, mech] as const;
-  switch (kind) {
-    case "s": return kgHouse(...lot);
-    case "g": kgParkLot(c, B, x0, x1, F, depth, e, tall, r); return null;
-    case "c": return ptCream(...lot);
-    case "p": return ptPrintHouse(...lot);
-    case "q": return ptPrintShop(...lot);
-    case "f": return ptFlapShop(...lot);
-    case "t": return ptTabShop(...lot);
-    case "w": return ptWheelShop(...lot);
-    case "r": return ptCereal(...lot);
-    case "e": return ptEggbox(...lot);
-    case "u": return ptTubes(...lot);
-    case "n": return ptConcertina(...lot);
-    case "l": return ptSlotRow(...lot);
-  }
-  return null;
+  if (kind === "s") return kgHouse(...lot);
+  if (kind === "g") { kgParkLot(c, B, x0, x1, F, depth, e, tall, r); return null; }
+  if (kind === "c") return ptCream(...lot);
+  if (kind === "p") return ptPrintHouse(...lot);
+  if (kind === "q") return ptPrintShop(...lot);
+  if (kind === "f") return ptFlapShop(...lot);
+  if (kind === "t") return ptTabShop(...lot);
+  if (kind === "w") return ptWheelShop(...lot);
+  if (kind === "r") return ptCereal(...lot);
+  if (kind === "e") return ptEggbox(...lot);
+  if (kind === "u") return ptTubes(...lot);
+  if (kind === "n") return ptConcertina(...lot);
+  return kind === "l" ? ptSlotRow(...lot) : null;
 }
 // A corner building: its lot and what it gives (its doors on both streets) are kgCorner's; null where the
 // corner is left as lawn.
 export function ptCorner(kind: string, c: PpCards, B: PpBlockRef, cx: number, cz: number, sx: 1 | -1, sz: 1 | -1, tall: number, r: () => number): number[][] | null {
   const lot = [c, B, cx, cz, sx, sz, tall, r] as const;
-  switch (kind) {
-    case "k": return kgCorner(...lot);
-    case "K": return kgCorner(...lot, true);
-    case "p": case "q": return ptPrintCorner(kind, ...lot);
-    case "f": case "t": case "w": return ptMoverCorner(kind, ...lot);
-    case "n": return ptConcertinaCorner(...lot);
-    case "h": return ptHoneycombCorner(...lot);
-    case "u": return ptTubeCorner(...lot);
-  }
-  return null;
+  if (kind === "k" || kind === "K") return kgCorner(...lot, kind === "K");
+  if (kind === "p" || kind === "q") return ptPrintCorner(kind, ...lot);
+  if (kind === "f" || kind === "t" || kind === "w") return ptMoverCorner(kind, ...lot);
+  return kind === "n" ? ptConcertinaCorner(...lot) : kind === "h" ? ptHoneycombCorner(...lot) : kind === "u" ? ptTubeCorner(...lot) : null;
 }
 export function ptCentre(c: PpCards, B: PpBlockRef, kind: PtCentre, r: () => number) {
   if (kind === "castle") ptCastle(c, B, r); else if (kind === "fan") ptFanTheatre(c, B, r); else if (kind === "honeycomb") ptHoneycomb(c, B, r); else ptSlotted(c, B, r);

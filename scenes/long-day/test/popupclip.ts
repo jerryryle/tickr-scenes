@@ -19,8 +19,8 @@ import { mulberry32 } from "../src/rng.ts";
 import { PpCards, ppPart } from "../src/city-popup/popup-cards.ts";
 import type { PpPiece } from "../src/city-popup/popup-cards.ts";
 import { PB, PpBlocks } from "../src/city-popup/popup-blocks.ts";
-import { ppBlock } from "../src/city-popup/popup-buildings-town.ts";
-import type { PpLayout } from "../src/city-popup/popup-buildings-town.ts";
+import { ppBlock } from "../src_world/designs/themes/popup-buildings-town.ts";
+import type { PpLayout } from "../src_world/designs/themes/popup-buildings-town.ts";
 
 const proc = (globalThis as any).process;
 // A crossing deeper than DEPTH (m) fails. Distances under EPS (m) from a plane count as on it.

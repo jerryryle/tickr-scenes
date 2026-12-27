@@ -50,7 +50,7 @@ its style as `CityStyle.theme`. The plan, the facilities, the journey and the tr
 take their plain path in a city whose style has none.
 
 What a theme draws in a city in place of the shared builders' pieces is a set of builder hooks, in
-`src/city-<style>/<style>-build.ts`, typed and listed in `src/themebuild.ts`. A hook is either a
+`src_world/designs/themes/<style>-build.ts`, typed in `src/themebuild.ts`. A hook is either a
 drawer (a streetlight, a stop sign, a block's back building) or a trait the shared builder asks
 about (no cul-de-sacs, closed garage doors). The chunk builder hands the set for the city it is
 building to `setCityStyle`, and the builders read it as `CT` from `src/palette.ts`, beside the
@@ -316,7 +316,7 @@ carried as cargo; the car ferry (`ferryModel` in `src/countryworld.ts`) lofts it
 same code. The showroom's last frames line the boats up afloat and ashore, then show the ferry.
 
 The whimsy city is a fantasy town, visited like any other catalogue city. Its town is
-built in `src/city-whimsy/whimsy-buildings-town.ts` and its knitting works in `src/city-whimsy/whimsy-landmark-knitting-works.ts`.
+built in `src_world/designs/themes/whimsy-buildings-town.ts` and its knitting works in `src/city-whimsy/whimsy-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
 pavements, plazas and paths are fish-scale tiles, and the street has shepherd's-crook lamps and bunting strung with festoon bulbs, and the road in passes under a

@@ -50,7 +50,7 @@ import type { CBlock, CNode, CStreet } from "./citygraph.ts";
 import { MONO, monorailWay } from "./monorail.ts";
 import { insideCity } from "./citylimits.ts";
 import { C, CS, CT, setCityStyle } from "./palette.ts";
-import { THEME_BUILDS } from "./themebuild.ts";
+import { themeDesign } from "./designs.ts";
 import type { Rand } from "./rng.ts";
 import { FRONT_NODE, RIGHT, frontPt, inset, slab } from "./shapes.ts";
 import { shade } from "./colour.ts";
@@ -105,7 +105,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: Ta
   return r.value;
 }
 // (The palette its drawers read: palette.ts.)
-const styleOf = (plan: CityPlan) => setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
+const styleOf = (plan: CityPlan) => setCityStyle(plan.style, plan.style.theme ? themeDesign(plan.style.theme.id) : null);
 type TakeSlot = (text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null;
 // The same as a generator that pauses between one recipe and the next, each time PART_VERTS more
 // vertices have been drawn, so that a chunk's builder can spread a tile over several frames. Whoever

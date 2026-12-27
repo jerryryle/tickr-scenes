@@ -45,7 +45,7 @@ export function encode(root: ts.Expression | ts.FunctionDeclaration): Mark[] {
   function identifier(id: ts.Identifier) {
     if (id.text === "undefined") return code("UNDEFINED");
     const p = find(id.text);
-    if (!p) { if (ROW_BARRED.test(id.text)) open("a barred name", id); code("KIT"); of("kit", id.text); }
+    if (!p) { if (ROW_BARRED.test(id.text)) open("a barred name", id); if (/^pp(Lit)?Tile$/.test(id.text)) open("a printed picture, which takes its place in the atlas as the scene loads (popup-print.ts)", id); code("KIT"); of("kit", id.text); }
     else if (p[0]) { code("OUTER"); n(p[0]); n(p[1]); } else { code("LOCAL"); n(p[1]); }
   }
   const number = (v: number) => { if (v < 0 || Object.is(v, -0)) { code("MINUS"); number(-v); } else if (Number.isInteger(v) && v < 64) { code("INT"); n(v); } else { code("NUM"); of("num", v); } };

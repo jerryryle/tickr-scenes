@@ -3,7 +3,8 @@
 //   make view VIDEO=1 VIEW='flummox cam=south secs=12'
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
-import { FlummoxFx, flummoxGround } from "../../src/city-whimsy/whimsy-landmark-flummox.ts";
+import { FlummoxFx } from "../../src/city-whimsy/whimsy-landmark-flummox.ts";
+import { flummoxGround } from "../../src_world/designs/themes/whimsy-landmark-flummox.ts";
 import { num } from "./subject.ts";
 import type { Subject } from "./subject.ts";
 

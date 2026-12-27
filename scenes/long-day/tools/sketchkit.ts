@@ -8,10 +8,11 @@ import { captureCanvasClass } from "../src/canvas.ts";
 import { mulberry32 } from "../src/rng.ts";
 import { InkBatch, Sketch, skFillMaterial, sketchDrawing } from "../src/sketch.ts";
 import { SK_PAPER } from "../src/city-sketch/sketch-style.ts";
-import { skCourt, skGarden, skLot, skPark, skPen, skShed, skTower, skTree, skWorks, skYard } from "../src/city-sketch/sketch-buildings-town.ts";
+import { skCourt, skGarden, skLot, skPark, skShed, skTower, skWorks, skYard } from "../src_world/designs/themes/sketch-buildings-town.ts";
+import { skPen, skTree } from "../src/city-sketch/sketch-buildings-town.ts";
 import type { SkPen } from "../src/city-sketch/sketch-buildings-town.ts";
-import { skEmblem, skKerbDoor } from "../src/city-sketch/sketch-trades.ts";
-import { skBin, skHydrant, skLamp, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skSignal, skStopSign, skStreetBench, skStreetLines } from "../src/city-sketch/sketch-street.ts";
+import { skEmblem, skKerbDoor } from "../src_world/designs/themes/sketch-trades.ts";
+import { skBin, skHydrant, skLamp, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skSignal, skStopSign, skStreetBench, skStreetLines } from "../src_world/designs/themes/sketch-street.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 

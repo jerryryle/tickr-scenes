@@ -1,10 +1,22 @@
-// Every design, as it is written: the building types, the hill towns' houses, the cities' dressings, the goods
+// Every design, as it is written: the building types, the hill towns' houses, the cities' dressings, the
+// themed cities' builders and landmarks, the goods
 // and the roadside attractions. The history tools and the tests read
 // the types' years, sizes, materials and entrances here. A test, a tool or a debug build of the scene loads this first
 // (Makefile FIRST), and draws with the designs themselves. The scene has none of this: it draws them from the tables
 // that the packer makes of them (docs/building-tables.md).
 import { ATTRACTION_SET } from "./attractions.ts";
 import { GOODS_SET } from "./goods.ts";
+import { WHIMSY_BUILD } from "./themes/whimsy-build.ts";
+import { VICTORIAN_BUILD } from "./themes/victorian-build.ts";
+import { SKETCH_BUILD } from "./themes/sketch-build.ts";
+import { POPUP_BUILD } from "./themes/popup-build.ts";
+import { FAIR_BUILD } from "./themes/fair-build.ts";
+import { FLUMMOX_SET } from "./themes/whimsy-landmark-flummox.ts";
+import { KNITTING_WORKS_SET } from "./themes/whimsy-landmark-knitting-works.ts";
+import { STEAM_BREWERY_SET } from "./themes/victorian-landmark-steam-brewery.ts";
+import { PRINTING_WORKS_SET } from "./themes/sketch-landmark-printing-works.ts";
+import { BOX_WORKS_SET } from "./themes/popup-landmark-box-works.ts";
+import { FAIRGROUND_SET } from "./themes/fair-landmark-fairground.ts";
 import { setDesigns } from "../../src/designs.ts";
 import type { HillType } from "../../src/designs.ts";
 import type { CityDress } from "../../src/citydress.ts";
@@ -215,5 +227,10 @@ export const CITY_DRESSES: Record<string, CityDress> = {
   "port-rainier-bay": RAI_DRESS,
   "victorian-ravensgate": RVN_DRESS,
 };
-const SETS: Record<string, unknown> = { ...CITY_DRESSES, goods: GOODS_SET, attractions: ATTRACTION_SET };
+const SETS: Record<string, unknown> = { 
+  ...CITY_DRESSES,
+  "whimsy-build": WHIMSY_BUILD, "victorian-build": VICTORIAN_BUILD, "sketch-build": SKETCH_BUILD, "popup-build": POPUP_BUILD, "fair-build": FAIR_BUILD,
+  "whimsy-landmark-flummox": FLUMMOX_SET, "whimsy-landmark-knitting-works": KNITTING_WORKS_SET, "victorian-landmark-steam-brewery": STEAM_BREWERY_SET, "sketch-landmark-printing-works": PRINTING_WORKS_SET, "popup-landmark-box-works": BOX_WORKS_SET, "fair-landmark-fairground": FAIRGROUND_SET,
+  goods: GOODS_SET, attractions: ATTRACTION_SET,
+};
 setDesigns((name) => (BUILDING_TYPES[name] ?? HILL_TYPES[name])?.draw ?? SETS[name]);

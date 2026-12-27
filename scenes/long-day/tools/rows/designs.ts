@@ -1,7 +1,7 @@
 // Packs the building designs into the designs asset (docs/building-tables.md). It reads the design files,
 // src_world/designs/<style>/*.ts, as they are written. Every type of building and of hill house in their tables
 // (`export const <NAME>_TYPES`) is packed: its drawer, and whatever of the design files that uses, function or
-// constant. A constant `<NAME>_DRESS` or `<NAME>_SET` is packed whole, and has its file's name: a city's dressing is in dress/<city id>.ts. What a design imports from src/ is the scene's own code, which a table names by a number.
+// constant. A constant `<NAME>_BUILD`, `<NAME>_DRESS` or `<NAME>_SET` is packed whole, and has its file's name: a city's dressing is in dress/<city id>.ts. What a design imports from src/ is the scene's own code, which a table names by a number.
 //
 // It writes build/world/designs_<hash>, named after its contents as the world asset is, and beside it
 // designs-packed.ts, which tells the scene the asset's name and what the numbers stand for (src/rows.ts
@@ -37,7 +37,7 @@ export function packDesigns() {
       } else if (ts.isFunctionDeclaration(s) && s.name) put(s.name.text, s, s.getText().replace(/^export /, "       "), s.getStart(), true);
       else if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) {
         if (!(s.declarationList.flags & ts.NodeFlags.Const) || !ts.isIdentifier(d.name) || !d.initializer) { fault(file, d.getStart(), "a design file holds only functions and constants"); continue; }
-        const name = d.name.text; if (/_(DRESS|SET)$/.test(name)) drawers.set(path.basename(file, ".ts"), { name, file, at: d.getStart() });
+        const name = d.name.text; if (/_(BUILD|DRESS|SET)$/.test(name)) drawers.set(path.basename(file, ".ts"), { name, file, at: d.getStart() });
         if (!/_TYPES$/.test(name)) {
           // (A function written in a constant's lists is packed by itself, and the constant names it, so it is read when it is first called.)
           const at = d.getStart(); let text = d.getText();

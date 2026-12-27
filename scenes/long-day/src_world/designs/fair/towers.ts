@@ -5,7 +5,8 @@
 import type { FrPt } from "../../../src/city-fair/fair-buildings-town.ts";
 import type { FtKit } from "../../../src/kit/fair.ts";
 import type { BuildingDrawer, BuildingType } from "../../../src/streetbuild.ts";
-import { FR, frCircle, frDome, frFinial, frStarburst } from "../../../src/city-fair/fair-buildings-town.ts";
+import { FR, frStarburst } from "../../../src/city-fair/fair-buildings-town.ts";
+import { frCircle, frDome, frFinial } from "../themes/fair-buildings-town.ts";
 import { shade } from "../../../src/colour.ts";
 import { BAY } from "../../../src/facade.ts";
 import { FACADE, FACADE_KINDS, FACADE_PALE_GLASS } from "../../../src/facadetiles.ts";

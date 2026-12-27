@@ -18,18 +18,23 @@ The folder a function is in decides whether it is data or code.
 2. `src_world/designs/dress/<city id>.ts` holds a city's **dressing**: its own kinds of recipe, lamp, skyline,
    landmarks and movers ([long-day-cities.md](long-day-cities.md), "A city's own dressing"). What it needs as code
    is in `src/city-<style>/<name>-dress.ts`.
-3. `src_world/designs/goods.ts` holds the cargo's models, and `src_world/designs/attractions.ts` the roadside
+3. `src_world/designs/themes/` holds what the five **themed cities** draw: each theme's builder hooks
+   (`<theme>-build.ts`, typed in `src/themebuild.ts`), its town's buildings and street furniture, and the parts of
+   its landmark that stand still. A file here and the file of the same name in `src/city-<theme>/` are the data
+   and the code of one thing.
+4. `src_world/designs/goods.ts` holds the cargo's models, and `src_world/designs/attractions.ts` the roadside
    attractions. `src/cargomodels.ts` and `src/countryworld.ts` ask for them.
-4. `src/kit/` holds the **kit**, the drawing functions that stay in the scene as code because buildings
+5. `src/kit/` holds the **kit**, the drawing functions that stay in the scene as code because buildings
    call them often. A file named after a style is that style's kit. `kit.ts`, `house.ts`, `shop.ts`,
    `tower.ts` and `hill.ts` serve every style, and `dress.ts` serves the dressings.
-5. The rest of `src/` never imports a design. It asks `src/designs.ts` for a drawer by the name of its
+6. The rest of `src/` never imports a design. It asks `src/designs.ts` for a drawer by the name of its
    type, and for a dressing by its city's id.
 
 `src_world/designs/all.ts` lists every table of types. A table is a constant named `<NAME>_TYPES`, and
 each entry gives its drawer as `draw`. The hill towns' houses are types too, with `kinds` in place of
 the facts. A dressing is a constant named `<PREFIX>_DRESS`, and it is packed whole. The goods and the attractions
-are constants named `<NAME>_SET`, packed the same way.
+are constants named `<NAME>_SET`, a theme's hooks `<NAME>_BUILD` and its landmark `<NAME>_SET`, all packed the same
+way.
 
 A design's measurements are often formulas, since a design depends on its lot, its height and its random
 stream. A table holds a formula as rows too. The buildings are not stored as triangles.
