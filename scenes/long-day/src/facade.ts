@@ -124,7 +124,9 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       msk += textureGrad(uMask, sp, gx, gy) / NT;
       col += textureGrad(uFacade, sp, gx, gy) / NT;
     }
-    fac = vec4(sRGBTransferEOTF(col).rgb, msk.r);
+    // (The tint's share: where a pixel holds wall and window both, the wall's near-white paint is most of its
+    // brightness, so a tint by the wall's area alone left a pale dot at every window's edge on a strong colour.)
+    fac = vec4(sRGBTransferEOTF(col).rgb, min(1.0, msk.r / max(dot(col.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001)));
   }
   // What follows is in the order it is for the board's GPU (V3D), which has 64 registers for a pixel's
   // values and spills the rest to memory, a slow write and read for every pixel. The room's light,
@@ -167,6 +169,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     float lum = dot(fac.rgb, vec3(0.2126, 0.7152, 0.0722));
     fac.rgb = mix(fac.rgb, min(vec3(0.144, 0.381, 0.578) * (0.82 + 3.0 * lum), 1.0), pale * max(msk.g, step(abs(kind - 15.0), 0.5) * (1.0 - msk.r)));
     fac.rgb = mix(fac.rgb, vec3(1.0), pale * step(0.5, msk.r));
+    fac.a = mix(fac.a, msk.r, pale);   // (by area: the larger share turned the edges of its lit bands navy after dark)
   }
   vec3 tint = diffuseColor.rgb;
 #ifdef USE_COLOR
@@ -257,7 +260,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   }
 #endif`);
   };
-  mat.customProgramCacheKey = () => "facade-v19";
+  mat.customProgramCacheKey = () => "facade-v20";
   return mat;
 }
 
