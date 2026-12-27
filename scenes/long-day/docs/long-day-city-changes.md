@@ -351,14 +351,5 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 
 ## The five special cities
 
-Futura has a history, and its streets do not follow it yet. Its page's table of buildings is the list of types to draw. A map
-change below can be turned down without losing the rest of its history. The streets of Ravensgate (`tools/ravenstown.ts`),
-Inkwell (`tools/inktown.ts`), Storybrook (`tools/storybrooklots.ts`) and Fizzlebury (`tools/fizztown.ts`) follow their histories.
-
-### Futura
-
-1. **The buildings.** The white slabs, saucer towers, pylons, pedestal and butterfly houses and vaulted works of today stay as the types
-   of 1955 to 1975. The other periods are new.
-2. **The Colour Wheel.** Trim colours are spread evenly over the town today. They would deepen with distance from the fairground.
-3. **Map: a larger Circle of Nations.** Its roundabout is about 60 m across. A circus as large as Inkwell's Union Circle would give its
-   pavilions room to stand round it.
+The streets of all five follow their histories. `tools/ravenstown.ts` places Ravensgate's buildings, `tools/streetfairtown.ts` Futura's,
+`tools/inktown.ts` Inkwell's, `tools/storybrooklots.ts` Storybrook's and `tools/fizztown.ts` Fizzlebury's.

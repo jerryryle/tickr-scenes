@@ -83,13 +83,13 @@ interface HyLot { a0: number; a1: number; year: number; run: number }   // `run`
 interface HyFront { side: number; zone: HyZone; lo: number; hi: number; ends: [Flank, Flank]; depth: number; mid?: number }   // (`mid`: where a truck stopped there has its back, 25 on a square block)
 
 // What goes from a block that is not square with its old buildings. Its ground, its site and the city's own pieces stay.
-export const HY_CLEARED = ["bldg", "doorSpot", "lotBuilding", "garden", "housePath", "shed", "carPark", "planter", "tree", "conifer", "close", "closeHouse", "skLot", "skTower", "skWorks", "skCourt", "skYard"];
+export const HY_CLEARED = ["bldg", "doorSpot", "lotBuilding", "frLot", "garden", "housePath", "shed", "carPark", "planter", "tree", "conifer", "close", "closeHouse", "skLot", "skTower", "skWorks", "skCourt", "skYard"];
 // Whether recipe r goes from block B with its old buildings. On a sloped block of a hill town, whose file lists its lots, what stands off
 // the lots stays: the hill houses' paths, the trees and the car parks.
 export function hyClears(plan: CityPlan, B: CBlock, r: Recipe) {
   if (TOWNS[plan.file!.id]?.clears?.includes(r.k)) return true;
   if (!HY_CLEARED.includes(r.k)) return false;
-  const lots = plan.fileLots(B.id); if (!lots || r.k === "bldg" || r.k === "doorSpot" || r.k === "lotBuilding") return true;
+  const lots = plan.fileLots(B.id); if (!lots || r.k === "bldg" || r.k === "doorSpot" || r.k === "lotBuilding" || r.k === "frLot") return true;
   const [ox, oz, rot] = r.at ?? [Math.floor(B.cx / BLOCK) * BLOCK, Math.floor(B.cz / BLOCK) * BLOCK, 0], q = r.rect as number[] | undefined, p = (r.pts as number[][] | undefined)?.[0] ?? (q ? [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2] : [(r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0]), [x, z] = frameApply({ ox, oz, rot }, p[0], p[1]);
   return lots.some((l) => { const [a, n] = plan.graph.toFace(lotFace(l), x, z); return a > l.a0 - 0.1 && a < l.a1 + 0.1 && n > -0.1 && n < l.depth + 0.1; });
 }
@@ -142,7 +142,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     const own = T.zone?.(district, fac); if (own) return own;
     if (district === "downtown") return T.through !== undefined && cross.includes(side) && core < 0.7 ? "backstreet" : "downtown";
     if (district === "commercial") return main.includes(side) || far < 2 ? "shops" : "backstreet";
-    return fac === "apartment" || far < (T.flats ?? 2.6) || (T.flats && share[side] > 0.5) ? "flats" : "houses";
+    return fac === "apartment" || fac === "frApartments" || far < (T.flats ?? 2.6) || (T.flats && share[side] > 0.5) ? "flats" : "houses";
   };
   // Whether the mills stood round it when it was built.
   const near = plan.graph.blocks.filter((q) => q.inCity && q !== B && Math.hypot(q.cx - B.cx, q.cz - B.cz) < 1.6 * BLOCK), industry = near.filter((q) => plan.district(q.kx, q.kz) === "industrial").length, works = industry >= near.length / 2;
@@ -189,7 +189,9 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       for (const g of given) { const on: number[] = []; for (let i = 1; i < pts.length; i++) for (let u = 0; u <= 1; u += 0.04) { const [a, n] = G.toFace(g.f, ox + hyLerp(pts[i - 1][0], pts[i][0], u), oz + hyLerp(pts[i - 1][1], pts[i][1], u)); if (a > g.a0 - 1.1 && a < g.a1 + 1.1 && n > 0 && n < g.deep) on.push(a); } if (on.length) (ways.get(g.f) ?? ways.set(g.f, []).get(g.f)!).push([Math.min(...on) - 1.1, Math.max(...on) + 1.1]); }
     }
     const levelNext = (f: number, k: 0 | 1) => plan.ground.levelFace(B.faces[(B.faces.indexOf(f) + (k ? 1 : N - 1)) % N]);
-    for (const list of [main, cross]) for (const side of list) {
+    // (The fronts on a circus before all the others, where the town asks for them.)
+    const circus = T.circus ? B.sides.flatMap((_, side) => (onRing(side) ? [side] : [])) : [];
+    for (const list of [circus, ...[main, cross].map((l) => l.filter((side) => !circus.includes(side)))]) for (const side of list) {
       const f = B.sides[side], L = G.faceLen(f), home = district === "residential", want = list === main ? (home ? tract.depth : 14.6) : home ? Math.min(11.5, tract.depth) : 13;
       let depth = want; const from = built.length;
       // (No deeper than half of the block there, which the front behind shares.)
@@ -211,7 +213,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       const bare = (T.clear ?? []).flatMap(([x, z, r]): [number, number][] => { const [a, n] = toFace(f, x, z); return n > -r && n < depth + 4 + r ? [[a - r, a + r]] : []; });
       const runs: [number, number, Flank, Flank][] = (given ? given.filter((g) => g.f === f).flatMap((g) => hyLess([g.a0, g.a1], ways.get(f) ?? []).map(([a, z]): [number, number, Flank, Flank] => [a, z, a - g.a0 < 0.02 && a < lo + 1 && levelNext(f, 0) ? "street" : "gap", g.a1 - z < 0.02 && z > hi - 1 && levelNext(f, 1) ? "street" : "gap"])) : [[lo, hi, e0, e1] as [number, number, Flank, Flank]])
         .flatMap(([a0, a1, p, q]) => hyLess([a0, a1], bare).map(([a, z]): [number, number, Flank, Flank] => [a, z, a > a0 ? "gap" : p, z < a1 ? "gap" : q]));
-      for (const [lo, hi, e0, e1] of runs) if (hi - lo >= 5) {
+      for (const [lo, hi, e0, e1] of runs) if (hi - lo >= (T.sliver ?? 5)) {
         const row = buildFront({ side, zone: zoneOf(side), lo, hi, ends: [e0, e1], depth, mid: middle(side) });
         for (const b of row) {
           // (No building is so deep that it meets another front's.)
@@ -235,11 +237,12 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   function streetOf(side: number) { return G.streets[B.sides[side] >> 1]?.name ?? ""; }
   // Whether a front looks north, as those on the south side of a street do.
   function north(side: number) { return free && onFace(B.sides[side], 1, -1)[1] - onFace(B.sides[side], 1, 0)[1] < -0.8; }
+  function onRing(side: number) { return free && !!G.streets[B.sides[side] >> 1].ring; }
   function middle(side: number) { if (!free) return 25; const f = B.sides[side]; return (G.faceA0(f) + G.faceA1(f)) / 2 - 5; }
   // Trees in what the buildings leave open in the middle.
   function freeYard() {
     const xs = B.poly.map((p) => p[0]), zs = B.poly.map((p) => p[1]), [ox, oz] = [B.cx, B.cz].map((v) => Math.floor(v / BLOCK) * BLOCK), put: number[][] = [];
-    for (let i = 0; i < 90 && put.length < B.area / 420; i++) {
+    for (let i = 0; i < 90 && put.length < B.area / (T.shade ?? 420); i++) {
       const x = hyLerp(Math.min(...xs), Math.max(...xs), rnd()), z = hyLerp(Math.min(...zs), Math.max(...zs), rnd());
       if (!hyIn(B.poly, x, z) || hyEdge(B.poly, x, z) < 4 || quads.some((q) => hyIn(q, x, z) || hyEdge(q, x, z) < 2.3) || put.some((q) => Math.hypot(q[0] - x, q[1] - z) < 4.5)) continue;
       put.push([x, z]); out.push({ k: "tree", x: hyCm(x - ox), z: hyCm(z - oz), h: hyCm(hyLerp(5, 8, rnd())), r: hyCm(hyLerp(1.4, 2.1, rnd())), kind: 0, g: Math.floor(rnd() * plan.style.trees.greens.length) });
@@ -255,6 +258,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       else if (b.entry?.[0] === ENTRY.side) entrance(b, true);
     }
     deliveries.forEach((b, side) => { if (b) b.door = hyCm(b.door + (T.ways?.[`${B.kx},${B.kz},${side}`] ?? 0)); });
+    T.finish?.(B, built);
     for (const b of built) out.push(free ? { k: "bldg", at: frameOf(b.side), ...b, side: 0 } : { k: "bldg", ...b });
     for (let side = 0; side < deliveries.length; side++) {
       const b = deliveries[side];
@@ -352,7 +356,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       if (HY_ONCE.includes(type) && (stood.has(T.often?.includes(type) ? type + F.side : type) || run)) continue;
       if (type === "church" && hash2(B.kx, B.kz, plan.seed, 842) > 0.35) continue;   // (a parish has several blocks)
       const fit = (T.trades?.[fac!] ?? hyFacType(fac)) === type && Math.abs((L.a0 + L.a1) / 2 - (F.mid ?? 25)) < 9 ? 12 : 1;
-      list.push([type, weight * fit]);
+      const k = weight * fit * (T.weigh?.(type, B, F.side, stood, onRing(F.side)) ?? 1); if (k > 0) list.push([type, k]);
     }
     if (!list.length) list = [[only || (Object.keys(mix).find((t) => BUILDING_TYPES[t]) ?? Object.keys(BUILDING_TYPES)[0]), 1]];
     let r = rnd() * list.reduce((s, l) => s + l[1], 0), type = list[0][0];
