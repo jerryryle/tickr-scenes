@@ -1,0 +1,55 @@
+// Whether every building that has a design still draws what it drew at another commit. It hashes all that each one
+// draws (tools/rows/draw.ts), in every city, in summer and under snow, and compares the hashes with a file it wrote
+// before. Hashes made on two kinds of machine may differ, so the file is written on the machine that reads it.
+//
+//   node tools/rows/same.ts --write <file> [<city> ...]     write the hashes
+//   node tools/rows/same.ts <file> [<city> ...]             compare with them, and fail on any difference
+//   --rows      draw from the row tables, as the finished scene does (tools/rows/build.ts)
+//   --jobs <n>  how many cities are drawn at once (4)
+import { execFile, execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { parseArgs } from "node:util";
+import { deflateSync, inflateSync } from "node:zlib";
+
+const { values: opts, positionals } = parseArgs({ allowPositionals: true, options: { write: { type: "string" }, rows: { type: "boolean", default: false }, jobs: { type: "string", default: "4" } } });
+const baseline = opts.write ?? positionals.shift(), scene = path.join(import.meta.dirname, "../.."), root = path.join(scene, "../..");
+if (!baseline) { console.error("usage: node tools/rows/same.ts [--write] <file> [--rows] [--jobs <n>] [<city> ...]"); process.exit(2); }
+const file = path.resolve(baseline), dir = path.join(scene, "build/same", opts.rows ? "rows" : "code");
+process.chdir(scene);
+
+// ---- the drawing check, built from this tree ----
+fs.mkdirSync(dir, { recursive: true });
+const flat = path.join(dir, "scene.ts"), tool = path.join(dir, "draw.mjs");
+fs.writeFileSync(flat, execFileSync("node", [path.join(root, "scripts/flatten.ts"), "tools/rows/draw.ts", "--root", "src"], { maxBuffer: 1 << 30 }));
+if (opts.rows) execFileSync("node", ["--no-warnings", "tools/rows/build.ts", flat, flat, path.join(dir, "world")], { stdio: "inherit" });
+execFileSync(path.join(root, "node_modules/.bin/esbuild"), [flat, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${tool}`]);
+
+// ---- every city, both seasons ----
+type Drawn = [type: string, triangles: number, hash: string];
+const packed = fs.readFileSync("build/world/world-packed.ts", "utf8"), index = JSON.parse(/WORLD_INDEX.* = (\{.*\});/.exec(packed)![1]) as Record<string, object>;
+const ids = positionals.length ? positionals : Object.keys(index.contents), jobs = ids.flatMap((id) => ["summer", "snow"].map((season) => `${id} ${season}`)), now: Record<string, Drawn[]> = {};
+const work = async () => {
+  for (let job; (job = jobs.shift());) {
+    const [id, season] = job.split(" ");
+    now[job] = await new Promise((ok, no) => execFile("node", [tool, id, "hash", season], { maxBuffer: 1 << 30, env: { ...process.env, ROWS_DIR: path.join(dir, "world") } }, (e, out, err) => (e ? no(new Error(`${id}, ${season}: ${err.slice(0, 2000) || e.message}`)) : ok(JSON.parse(out)))));
+  }
+};
+await Promise.all(Array.from({ length: +opts.jobs }, work));
+const count = Object.values(now).reduce((n, l) => n + l.length, 0);
+if (!count) { console.error("no buildings were drawn"); process.exit(1); }
+
+if (opts.write) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, deflateSync(JSON.stringify(now)));
+  console.log(`${count} buildings of ${ids.length} cities written to ${baseline}`);
+} else {
+  const was = JSON.parse(inflateSync(fs.readFileSync(file)).toString()) as Record<string, Drawn[]>; let bad = 0;
+  for (const [job, list] of Object.entries(now)) {
+    if (!was[job] || was[job].length !== list.length) { console.log(`${job}: ${list.length} buildings, and the baseline has ${was[job]?.length ?? "none"}`); bad++; continue; }
+    const off = new Map<string, number>(); list.forEach((x, i) => { if (x.join() !== was[job][i].join()) off.set(x[0], (off.get(x[0]) ?? 0) + 1); });
+    for (const [type, n] of off) { console.log(`${job}: ${n} buildings of type ${type} differ`); bad += n; }
+  }
+  console.log(bad ? `FAIL: ${bad} differences in ${count} buildings` : `ok: ${count} buildings match`);
+  if (bad) process.exit(1);
+}

@@ -4,7 +4,7 @@
 //
 //   node draw.mjs <city id> hash [autumn|snow]   each building's type, its triangles and a hash of all it drew
 //   (ROWS_DIR names the folder of the designs asset, for a build that tools/rows/build.ts has finished)
-//   node draw.mjs <city id> time                 the least ms of several goes: each building, and each block's together
+//   node draw.mjs <city id> time [<n>]           the least ms of several goes: each building, and each block's together, of one block in n
 import "../../src/city.ts";
 import { seasonalStyle } from "../../src/climate.ts";
 import type { Climate } from "../../src/climate.ts";
@@ -31,7 +31,7 @@ import { unpackWorld } from "../../src/worlddata.ts";
   plan.climate = climate; DC.plan = plan; setCityStyle(style, null);
   const designed = (R: Recipe) => (R.k === "bldg" && !!R.floors) || (R.k === "hillHouse" && R.design !== undefined);
   const listed = JSON.parse(unpackWorld("contents", id)!) as CityFileContents;
-  const blocks = Object.values(listed.blocks).map((rows) => rows.map(recipeOf).filter(designed)).filter((b) => b.length), all = blocks.flat();
+  const every = mode === "time" ? +(season ?? 1) || 1 : 1, blocks = Object.values(listed.blocks).map((rows) => rows.map(recipeOf).filter(designed)).filter((b, i) => b.length && i % every === 0), all = blocks.flat();
   const clear = () => { PLACED.frames.length = PLACED.foot.length = PLACED.masses.length = DC.roofs.length = DC.tankRoofs.length = 0; WALLS.at = null; };
   const draw = (R: Recipe, ground: Batch, solid: Batch) => { const rnd = mulberry32(seedOf(R)); DRAW[R.k](R, ground, solid, rnd); return rnd(); };
 
