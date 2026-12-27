@@ -144,8 +144,8 @@ function fztNoddingpair(b: Building, _g: Batch, s: Batch) {
 const FZT_FLOOR: FztProfile = [[0, 0], [0.97, 0.03], [1, 0.95], [0, 1]];
 function fztSneezetower(b: Building, _g: Batch, s: Batch) {
   fizLot(b, s, (L) => {
-    const { m, M, floors: n } = L, r = fztClamp(L.w * 0.2, 1.9, 2.5), h = 3.1, x0 = Math.abs(L.door), far = L.w / 2 + 1.9, z = r + 0.9, pw = 1.9 + 0.7 * M(1);
-    // (The top floor stops short of the lot's reach by as much as its tip trails.)
+    const { m, M, floors: n } = L, r = fztClamp(L.w * 0.2, 1.9, 2.5), h = 3.1, x0 = Math.abs(L.door), far = L.w / 2, z = r + 0.9, pw = 1.9 + 0.7 * M(1);
+    // (The tip ends at the lot's edge, so that it stays out of the building next door.)
     const D = x0 + far - r * 2.1 - 0.3, X = (t: number) => x0 - D * Math.pow(t, pw);
     let y = 0, x = X(0);
     for (let k = 0; k < n; k++) {

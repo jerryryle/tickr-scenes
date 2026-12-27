@@ -158,10 +158,11 @@ export function rvyHouse(s: Batch, R: Recipe, b: Rect, rnd: Rand) {
   const back = fykFace(K, w, d, 0, d); rvyWay(K, back, w - up, P);
   fykFine(K, () => { for (const i of all) if (Math.abs(cols[i] - up) > 1.3 && (shape !== 1 || i < cut)) rvyWin(K, back, w - cols[i], 0.92, P + 0.7, P + 2.2, wall); });
 }
-// The foundation of a house on a slope: four walls up to its floor, and the ledge at their head that the walls over it stand in from.
+// The foundation of a house on a slope has four walls up to its floor and a ledge at their head, which the walls over it stand in from. The ledge is thinner than a pixel
+// from the street, so it is dark enough to look like the wall round it under the light from above. A paler one broke up into dashes.
 function rvyFoot(K: FykKit, P: number, c: number, k: FykSkin) {
   const { w, d, F } = K; fykSkinQ(F, 0, w, 0, 0, P, c, k); for (const e of [0, 1] as const) fykSkinQ(fykEnd(K, e), 0, d, 0, 0, P, shade(c, 0.93), k);
-  fykSkinQ(fykFace(K, w, d, 0, d), 0, w, -0.02, 0, P - 0.02, shade(c, 0.9), k); sbFlat(F, 0, w, -d, 0, P, shade(c, 1.12));
+  fykSkinQ(fykFace(K, w, d, 0, d), 0, w, -0.02, 0, P - 0.02, shade(c, 0.9), k); sbFlat(F, 0, w, -d, 0, P, shade(c, 0.62));
 }
 // The door at the end of a path, in a pale case under a lintel.
 function rvyWay(K: FykKit, G: SbFace, t: number, y: number) {
