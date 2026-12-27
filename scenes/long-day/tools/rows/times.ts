@@ -2,7 +2,7 @@
 // the mean ms of a block, as a ratio. One city is timed at a time, by turns in each build, so run nothing else.
 //
 //   node tools/rows/times.ts <folder of a build> <folder of the build to judge> [<city> ...]
-//   EVERY=<n>   time one block in n, for a quick look (1, every block)
+//   EVERY=<n>   time one block in n (4). EVERY=1 times every block, about 13 minutes for every city: for the last check of a piece of work
 //
 // A folder is one that tools/rows/same.ts makes, build/same/rows for the finished scene of a tree.
 import { execFileSync } from "node:child_process";
@@ -13,7 +13,7 @@ if (!was || !now) { console.error("usage: node tools/rows/times.ts <folder> <fol
 const { readFileSync } = await import("node:fs"), packed = readFileSync(path.join(import.meta.dirname, "../../build/world/world-packed.ts"), "utf8");
 const ids = named.length ? named : Object.keys(JSON.parse(/WORLD_INDEX.* = (\{.*\});/.exec(packed)![1]).contents);
 interface Time { buildings: number; over2ms: number; buildingWorst: number; worstType: string; blockMean: number; blockWorst: number }
-const time = (dir: string, id: string) => JSON.parse(execFileSync("node", [path.join(dir, "draw.mjs"), id, "time", process.env.EVERY ?? "1"], { env: { ...process.env, ROWS_DIR: path.join(dir, "world") } }).toString()) as Time;
+const time = (dir: string, id: string) => JSON.parse(execFileSync("node", [path.join(dir, "draw.mjs"), id, "time", process.env.EVERY ?? "4"], { env: { ...process.env, ROWS_DIR: path.join(dir, "world") } }).toString()) as Time;
 const ratios: number[] = [];
 for (const id of ids) {
   const a = time(was, id), b = time(now, id), r = b.blockMean / a.blockMean; ratios.push(r);

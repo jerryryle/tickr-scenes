@@ -37,13 +37,24 @@ import { unpackWorld } from "../../src/worlddata.ts";
 
   if (mode === "hash") {
     const { createHash } = proc.getBuiltinModule("node:crypto"), type = (R: Recipe) => String(R.type ?? R.k);
-    proc.stdout.write(JSON.stringify(all.map((R) => {
+    const hashOf = (R: Recipe) => {
       clear();
       const s = new Batch() as any, g = new Batch() as any, h = createHash("sha1"), after = draw(R, g, s);   // (`after`: the stream's next number, so it was drawn from as often)
       for (const b of [s, g]) for (const k of ["pos", "nrm", "col", "auxArr"]) h.update(new Uint8Array(b[k].slice(0, b.n * 3).buffer));
       h.update(JSON.stringify([s.n, g.n, s.fine, s.bare, s.auxUsed, after, PLACED.frames, PLACED.foot, PLACED.masses, DC.roofs, DC.tankRoofs, WALLS.at]));
       return [type(R), s.n / 3, h.digest("hex")];
-    })) + "\n");
+    };
+    const W = (globalThis as any).rowSwitches as { on: Uint8Array; called: Set<number> } | undefined;
+    if (!W) proc.stdout.write(JSON.stringify(all.map(hashOf)) + "\n");
+    else {   // (a build of tools/rows/faults.ts: the functions whose tables draw something else, by number, and how many buildings each spoils)
+      const guilty = new Map<number, number>(), unexplained: string[] = [], as = (R: Recipe, on: (i: number) => void) => { W.on.fill(0); on(0); W.called.clear(); try { return String(hashOf(R)); } catch (e) { return String(e); } };
+      for (const R of all) {
+        const code = as(R, () => {}), called = [...W.called]; if (code === as(R, () => W.on.fill(1))) continue;
+        const bad = called.filter((i) => as(R, () => { W.on[i] = 1; }) !== code);
+        for (const i of bad) guilty.set(i, (guilty.get(i) ?? 0) + 1); if (!bad.length) unexplained.push(type(R));
+      }
+      proc.stdout.write(JSON.stringify({ drawn: all.length, guilty: [...guilty], unexplained }) + "\n");
+    }
   } else {
     const goes = 6, least = (n: number, one: (i: number) => void) => { const ms = new Float64Array(n).fill(Infinity); for (let k = 0; k < goes; k++) for (let i = 0; i < n; i++) { clear(); const t = performance.now(); one(i); ms[i] = Math.min(ms[i], performance.now() - t); } return ms; };
     const each = least(all.length, (i) => draw(all[i], new Batch(), new Batch()));

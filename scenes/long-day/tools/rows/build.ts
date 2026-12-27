@@ -8,18 +8,13 @@
 // A design is a drawer: a function in a street file (src/street*.ts) that a table of building types names, or a
 // city's own drawing file calls. What only one design uses goes with it, function or constant. A function used in
 // more places than one is kit and stays in the scene, as does any design that close.ts or encode.ts has no form for.
-import * as crypto from "node:crypto";
 import * as fs from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
 import * as path from "node:path";
-import { deflateRawSync } from "node:zlib";
 import { transformSync } from "esbuild";
 import ts from "typescript";
-import { inflate } from "../../src/inflate.ts";
-import { ROW_BARRED } from "../../src/rowcodes.ts";
-import { close, Open, parseJs } from "./close.ts";
-import { encode } from "./encode.ts";
-import type { ListName, Mark } from "./encode.ts";
+import { Open } from "./close.ts";
+import type { Mark } from "./encode.ts";
+import { marksOf, pack } from "./table.ts";
 
 // Designs that draw something else once rewritten, because they change a record that a kit function still holds.
 // test/rows.ts finds them.
@@ -72,10 +67,7 @@ const marks = new Map<Item, Mark[]>(), stays = new Map<string, string>();
 const convert = (o: Item): Mark[] | null => {
   if (KEPT_AS_CODE.has(o.name)) { stays.set(o.name, "draws something else once rewritten"); return null; }
   try {
-    // (Node takes the types out and leaves the rest as it was. esbuild would rename a local that some other name of
-    // the scene matches, and a design would then differ from one build to another.)
-    const text = stripTypeScriptTypes(o.node === o.code ? o.node.getText() : `const ${o.node.getText()}`);
-    return encode((parseJs(o.isFn ? close(text) : text).statements[0] as ts.VariableStatement).declarationList.declarations[0].initializer!);
+    return marksOf(o.node === o.code ? o.node.getText() : `const ${o.node.getText()}`, o.isFn);
   } catch (e) { if (!(e instanceof Open)) { console.error(`rows: ${o.file} ${o.name}`); throw e; } stays.set(o.name, e.message); return null; }
 };
 const moved = new Set(designs);
@@ -91,34 +83,7 @@ for (let more = true; more;) { more = false; for (const o of moved) if (!o.isFn 
 // ---- the tables: one for each street file, so a city unpacks those it draws from ----
 const files = new Map<string, Item[]>();
 for (const o of marks.keys()) files.set(o.file, [...(files.get(o.file) ?? []), o]);
-const all = [...files.values()].flat(), numberOf = new Map(all.map((o, i) => [o.name, i]));
-// Each list's entries, the most used first, and each one's place.
-function ranked(lists: ListName[], from: Iterable<Mark[]>) {
-  const uses = new Map<string | number, number>();
-  for (const m of from) for (const k of m) if ("list" in k && lists.includes(k.list)) uses.set(k.of, (uses.get(k.of) ?? 0) + 1);
-  const order = [...uses].sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  return { order, at: new Map(order.map((k, i) => [k, i])) };
-}
-const fields = ranked(["field"], marks.values()), methods = ranked(["method"], marks.values()), kit = ranked(["kit"], marks.values());
-const kitNames = kit.order.filter((k) => !numberOf.has(k as string)) as string[], kitAt = new Map(kitNames.map((k, i) => [k, i]));
-for (const k of [...fields.order, ...methods.order, ...kitNames]) if (ROW_BARRED.test(k as string)) throw new Error(`rows: a table would name ${k}`);
-const tables: { at: number; packed: number; size: number; json: number; first: number }[] = [], chunks: Uint8Array[] = []; let at = 0, first = 0;
-for (const own of files.values()) {
-  const mine = own.map((o) => marks.get(o)!), num = ranked(["num"], mine), text = ranked(["text"], mine), out = ranked(["kit"], mine), code: number[] = [], starts: number[] = [];
-  const place = { num, text, kit: out, field: fields, method: methods };
-  for (const m of mine) {
-    starts.push(code.length);
-    for (const k of m) {
-      const v = "n" in k ? k.n : place[k.list].at.get(k.of)!;
-      if (v < 224) code.push(v); else { if (v - 224 >= 1 << 13) throw new Error(`rows: ${v} is past what two bytes hold`); code.push(224 + ((v - 224) >> 8), (v - 224) & 255); }
-    }
-  }
-  const outside = out.order.map((k) => { const u = numberOf.get(k as string); return u === undefined ? kitAt.get(k as string)! : -1 - (u * 2 + (all[u].isFn ? 0 : 1)); });
-  const json = Buffer.from(JSON.stringify({ num: num.order, text: text.order, kit: outside, starts })), raw = Buffer.concat([json, Uint8Array.from(code)]), packed = deflateRawSync(raw, { level: 9, memLevel: 9 });
-  if (!raw.equals(inflate(packed, raw.length))) throw new Error("rows: a table did not unpack as it was packed");
-  tables.push({ at, packed: packed.length, size: raw.length, json: json.length, first }); chunks.push(packed); at += packed.length; first += own.length;
-}
-const bytes = Buffer.concat(chunks), asset = `designs_${crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
+const all = [...files.values()].flat(), { asset, bytes, tables, fields, methods, kit, numberOf } = pack([...files.values()].map((l) => l.map((o) => ({ name: o.name, isFn: o.isFn, marks: marks.get(o)! }))));
 
 // ---- the scene that is left ----
 const cuts: [number, number, string][] = [];
@@ -132,8 +97,8 @@ const pieces: string[] = []; let kept = 0;
 for (const [a, b, t] of cuts) { pieces.push(source.slice(kept, a), t); kept = b; }
 let scene = pieces.join("") + source.slice(kept);
 const set = (name: string, v: string) => { const was = new RegExp(`^(const ${name}: .* = )(?:""|\\[\\]);$`, "m"); if (!was.test(scene)) throw new Error(`rows: the scene has no empty ${name}`); scene = scene.replace(was, (_, to) => `${to}${v};`); };
-set("ROW_ASSET", JSON.stringify(asset)); set("ROW_TABLES", JSON.stringify(tables)); set("ROW_FIELDS", JSON.stringify(fields.order)); set("ROW_METHODS", JSON.stringify(methods.order));
-set("ROW_KIT", `[${kitNames.map((k) => `() => ${k}`).join(", ")}]`);
+set("ROW_ASSET", JSON.stringify(asset)); set("ROW_TABLES", JSON.stringify(tables)); set("ROW_FIELDS", JSON.stringify(fields)); set("ROW_METHODS", JSON.stringify(methods));
+set("ROW_KIT", `[${kit.map((k) => `() => ${k}`).join(", ")}]`);
 // (What code still names, a table of types or a design that stayed. These are hoisted, as the functions they stand for were.)
 const named = all.filter((o) => o.usedBy.some((u) => !u || !marks.has(u)));
 scene += named.map((o) => `function ${o.name}(...a) { return rowDesign(${numberOf.get(o.name)})(...a); }\n`).join("");
@@ -146,4 +111,4 @@ move(path.join(assetDir, asset), bytes);
 move(to, `// @ts-nocheck\n// Built from scenes/long-day/src/ (scripts/flatten.ts, tools/rows/build.ts): edit the modules, not this file.\n${small}`);
 const drawers = [...designs], left = drawers.filter((o) => !marks.has(o)).length;
 console.error(`${path.join(assetDir, asset)}: ${drawers.length - left} of ${drawers.length} drawers and ${all.length - drawers.length + left} of their parts and constants in ${tables.length} tables, ${(bytes.length / 1e6).toFixed(2)} MB; the scene's source is ${(Buffer.byteLength(small) / 1e6).toFixed(2)} MB`);
-if (process.env.ROWS_LOG) fs.writeFileSync(process.env.ROWS_LOG, JSON.stringify({ stays: [...stays], moved: all.map((o) => o.name), fields: fields.order, methods: methods.order, kit: kitNames }, null, 1));
+if (process.env.ROWS_LOG) fs.writeFileSync(process.env.ROWS_LOG, JSON.stringify({ stays: [...stays], moved: all.map((o) => o.name), fields: fields, methods: methods, kit }, null, 1));
