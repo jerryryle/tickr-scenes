@@ -18,7 +18,7 @@ import { hash2 } from "../src/rng.ts";
 import type { Building } from "../src/streetbuild.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
-import { BUILDING_TYPES } from "../src/streetbuild.ts";
+import { BUILDING_TYPES } from "../src_world/designs/all.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
 import { fizzInk, FIZZ_DOORS } from "./fizzink.ts";
 

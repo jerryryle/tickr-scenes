@@ -1,5 +1,5 @@
 // Puget Point's dressing script (make dress CITY=port-puget-point): what it puts on the streets and blocks of
-// its stock files. tools/dress/kit.ts has what it is written with, and src/city-port/puget-point-dress.ts
+// its stock files. tools/dress/kit.ts has what it is written with, and src_world/designs/dress/port-puget-point.ts
 // draws each piece.
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";

@@ -14,7 +14,7 @@ import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, cutReaches, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
-import { THEME_BUILDS } from "./themebuild.ts";
+import { themeDesign } from "./designs.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, domeReaches, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
@@ -253,7 +253,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     fleet.aheadCity(look);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
     // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
-    const theme = journey.plan.style.theme, TB = theme ? THEME_BUILDS[theme.id] : null;
+    const theme = journey.plan.style.theme, TB = theme ? themeDesign(theme.id) : null;
     const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
     const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(look.toon || look.carriage || look.atomic ? st.map((x) => ({ ...x, toon: look.toon, carriage: look.carriage, atomic: look.atomic })) : st, look.popup));
     const ground = journey.plan.ground;
@@ -972,7 +972,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         keepMaterialWarm(engine.scene, mats.lamp); warmFalls(engine.scene); cityMovers.warm(engine.scene);
         // (The modern city ground, and the first city's own paving: another city's is readied on the
         // road before it, readyItems.)
-        const paving = journey.plan.style.theme ? THEME_BUILDS[journey.plan.style.theme.id]?.groundPaving : undefined;
+        const paving = journey.plan.style.theme ? themeDesign(journey.plan.style.theme.id).groundPaving : undefined;
         for (const m of [cityGround.modern, ...(paving ? [cityGround[paving]] : []), ...(paving === "candy" ? [roadCandy] : [])]) keepMaterialWarm(engine.scene, m);
         for (const th of THEMES) th.warm?.(parts);
         baked = true;

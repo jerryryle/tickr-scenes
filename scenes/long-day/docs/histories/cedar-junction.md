@@ -203,7 +203,7 @@ The slopes behind the streets hold 612 more houses, which have no recorded year.
 | `mastoffice` | 1986 to 2023 | It has tall timber columns, crossed frames and a roof like a wing. | It is the mill's showroom at the size of an office. |
 | `grangehall` | 1868 to 1976 | It is a hall, school, library or clinic with a belfry, a truss or a vault. | The settlers raised the first one together. |
 
-The houses on the slopes are drawn by `src/streetloghill.ts` in eight kinds of six shapes each.
+The houses on the slopes are drawn by `src_world/designs/log/hill.ts` in eight kinds of six shapes each.
 
 1. Kind 0 is a log cabin on a stone cellar.
 2. Kind 1 is a depot house with a platform for a porch.

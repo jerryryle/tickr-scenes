@@ -18,7 +18,7 @@ import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
 import { doorWindow, kerbDoorLeaves } from "../src/doors.ts";
 import { FIG_STYLE } from "../src/bodies.ts";
-import { whimsyKerbDoor } from "../src/city-whimsy/whimsy-buildings-town.ts";
+import { whimsyKerbDoor } from "../src_world/designs/themes/whimsy-buildings-town.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 

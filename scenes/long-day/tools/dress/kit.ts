@@ -16,8 +16,8 @@ import { PK } from "../../src/cityprobes.ts";
 import { FIELDS, DRAW, recipeOf, rowOf, seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { PAVEMENT } from "../../src/decor.ts";
-import { WAREHOUSE_WALLS } from "../../src/districts.ts";
-import { CITY_DRESS } from "../../src/citydress.ts";
+import { WAREHOUSE_WALLS } from "../../src_world/designs/shared/warehouse.ts";
+import { cityDress } from "../../src/citydress.ts";
 import { readConfig } from "../../src/env.ts";
 import { facilityAt, siteLayout } from "../../src/facilities.ts";
 import { Batch } from "../../src/geom.ts";
@@ -473,7 +473,7 @@ export class Dresser {
     }
     // (A city that draws its own houses and shops has its delivery doors worked out again from them, as
     // tools/clearstops.ts --doors does: the stock file's stand over doors painted on the stock walls.)
-    if (CITY_DRESS[this.id]?.building) {
+    if (cityDress(this.id)?.building) {
       const bare = new CityPlan(this.file.key, cityStyleOf(this.file), this.file.key, { ...this.file, blocks: this.file.blocks.map(({ doors: _d, ...b }) => b), contents: () => C }), at = lines.flatMap((l, i) => (/^ {4}\{ at: /.test(l) ? [i] : []));
       this.file.blocks.forEach((b, i) => { const B = bare.graph.blocks[i]; if (b.doors) lines[at[i]] = lines[at[i]].replace(/doors: \[[^\]]*\]/, `doors: ${fileItem(fileDoorsOf(bare, B.kx, B.kz) ?? [])}`); });
     }
@@ -495,6 +495,7 @@ export class Dresser {
   // pavementObstacle) that is in a crew's work area or on a kept-clear stretch.
   private blocked(contents: CityFileContents): string[] {
     const plan = new CityPlan(this.file.key, cityStyleOf(this.file), this.file.key, { ...this.file, contents: () => contents }), out: string[] = [];
+    cityDress(this.id);   // (which puts its drawers in DRAW)
     const kinds = Object.keys(DRAW).filter((k) => new RegExp(`^${this.prefix}[A-Z]`).test(k)), was = new Map(kinds.map((k) => [k, DRAW[k]]));
     for (const k of kinds) DRAW[k] = (r, g, s, rnd) => { const tag = PAVEMENT.tag; PAVEMENT.tag = r; try { was.get(k)!(r, g, s, rnd); } finally { PAVEMENT.tag = tag; } };
     try {

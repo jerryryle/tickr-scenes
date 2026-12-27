@@ -325,15 +325,18 @@ vicjunctions: | prebuild $(DEPS)
 # every build and decides itself whether the world is stale; it leaves world-packed.ts untouched
 # when it is not, so the maps' stamp is older than world-packed.ts only after a new world.
 PACKED := build/world
-# The last step of the build moves the street buildings' designs out of the scene's source into the
-# designs asset, build/world/designs_<hash> (docs/building-tables.md).
-FINISH := node --no-warnings tools/rows/build.ts
+# It packs the building designs too, src_world/designs/, into the designs asset beside the world
+# (docs/building-tables.md). The scene draws from that. The tests, the tools and make debug draw with
+# the designs as they are written, which FIRST loads (../../scripts/scene.mk).
+FIRST := src_world/designs/all.ts
+# The last step of the build takes the comments, types and spare spaces out of the scene's source.
+FINISH := node tools/finish.ts
 # The journey and its street life run without drawing anything: make headless
 # (../../scripts/scene.mk) keeps them so.
 HEADLESS := src/journey.ts src/life.ts
 prebuild: build/world/maps/stamp
 build/world/world-packed.ts: FORCE | $(DEPS)
-	@node tools/pack.ts
+	@node --no-warnings tools/pack.ts
 build/world/maps/stamp: build/world/world-packed.ts | $(DEPS)
 	@$(call node-program,tools/maps.ts,build/maps)
 	@$(call draw-maps,)

@@ -58,6 +58,9 @@ const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 const FINE_FAR = 110;   // m
 export interface Bounds3 { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 const NO_VERTS = new Float32Array(0);
+// Each of a colour's 256 levels as three.js makes it linear.
+let LINEAR: Float64Array | null = null;
+const linear = () => (LINEAR ??= Float64Array.from({ length: 256 }, (_, i) => new THREE.Color(i * 0x010101).r));
 export class Batch {
   private pos = new Float32Array(36 * 3 * 64);
   private nrm = new Float32Array(36 * 3 * 64);
@@ -85,7 +88,9 @@ export class Batch {
   // primitives share one.)
   private cHex: unknown = NaN;
   private paint(color: number) {
-    if (color !== this.cHex) { this.c.set(color); this.cHex = color; }
+    if (color === this.cHex) return;
+    if (typeof color === "number") { const h = Math.floor(color), L = linear(); this.c.r = L[h >> 16 & 255]; this.c.g = L[h >> 8 & 255]; this.c.b = L[h & 255]; } else this.c.set(color);
+    this.cHex = color;
   }
 
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
@@ -240,13 +245,14 @@ export class Batch {
     const { pos, nrm, col, auxArr } = this;
     const ax = this.aux.x, ay = this.aux.y, az = this.aux.z;
     if (ax !== 0 || ay !== 0 || az !== -1) this.auxUsed = true;
+    const [m0, m1, m2, , m4, m5, m6, , m8, m9, m10, , m12, m13, m14] = this.m.elements, [n0, n1, n2, n3, n4, n5, n6, n7, n8] = this.nm.elements, { r, g, b } = this.c, P = t.pos, N = t.nrm;
     let o = this.n * 3;
-    for (let i = 0; i < t.count * 3; i += 3, o += 3) {
-      this.v.set(t.pos[i], t.pos[i + 1], t.pos[i + 2]).applyMatrix4(this.m);
-      pos[o] = this.v.x; pos[o + 1] = this.v.y; pos[o + 2] = this.v.z;
-      this.v.set(t.nrm[i], t.nrm[i + 1], t.nrm[i + 2]).applyMatrix3(this.nm).normalize();
-      nrm[o] = this.v.x; nrm[o + 1] = this.v.y; nrm[o + 2] = this.v.z;
-      col[o] = this.c.r; col[o + 1] = this.c.g; col[o + 2] = this.c.b;
+    for (let i = 0, end = t.count * 3; i < end; i += 3, o += 3) {
+      const x1 = P[i], y1 = P[i + 1], z1 = P[i + 2], x2 = N[i], y2 = N[i + 1], z2 = N[i + 2];
+      pos[o] = m0 * x1 + m4 * y1 + m8 * z1 + m12; pos[o + 1] = m1 * x1 + m5 * y1 + m9 * z1 + m13; pos[o + 2] = m2 * x1 + m6 * y1 + m10 * z1 + m14;
+      const u = n0 * x2 + n3 * y2 + n6 * z2, v = n1 * x2 + n4 * y2 + n7 * z2, w = n2 * x2 + n5 * y2 + n8 * z2, k = 1 / (Math.sqrt(u * u + v * v + w * w) || 1);
+      nrm[o] = u * k; nrm[o + 1] = v * k; nrm[o + 2] = w * k;
+      col[o] = r; col[o + 1] = g; col[o + 2] = b;
       auxArr[o] = ax; auxArr[o + 1] = ay; auxArr[o + 2] = az;
     }
     this.n += t.count;
@@ -380,7 +386,9 @@ export class Batch {
       if (F[i] < n0) { out.push(F[i], F[i + 1]); continue; }
       for (let v = F[i]; v < F[i + 1]; v += 3) {
         const k = v * 3, ax = p[k + 3] - p[k], ay = p[k + 4] - p[k + 1], az = p[k + 5] - p[k + 2], bx = p[k + 6] - p[k], by = p[k + 7] - p[k + 1], bz = p[k + 8] - p[k + 2];
-        const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, area = Math.hypot(x, y, z), long = Math.max(Math.hypot(ax, ay, az), Math.hypot(bx, by, bz), Math.hypot(bx - ax, by - ay, bz - az));
+        const x = ay * bz - az * by, z = ax * by - ay * bx;
+        if (!(x * nx + z * nz > 0)) { if (out.length && out[out.length - 1] === v) out[out.length - 1] = v + 3; else out.push(v, v + 3); continue; }
+        const y = az * bx - ax * bz, area = Math.hypot(x, y, z), long = Math.max(Math.hypot(ax, ay, az), Math.hypot(bx, by, bz), Math.hypot(bx - ax, by - ay, bz - az));
         if (x * nx + z * nz > 0.3 * area && area >= high * long) continue;   // (`area` is twice the triangle's)
         if (out.length && out[out.length - 1] === v) out[out.length - 1] = v + 3; else out.push(v, v + 3);
       }
@@ -566,26 +574,18 @@ export class Batch {
   // Drops the arrays once a mesh has its own copy: a finished chunk's hooks can keep its batches in reach
   // for as long as it stands. The next piece written makes new ones (reserve).
   private letGo() { this.pos = this.nrm = this.col = this.auxArr = NO_VERTS; }
-  // Whether the face at i is the side of a kerb's edge strip, a painted line or a rail: upright, 2 cm high at
-  // most and over 6 m long. Where one ran past the camera it drew pale dots on the walls at eye height.
-  private sliver(i: number) {
-    const p = this.pos, ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
-    const ny = uz * vx - ux * vz, area = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx), long = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz));
-    return long > 6 && area > 0 && area <= 0.021 * long && Math.abs(ny) < 0.5 * area;
-  }
   // `under` leaves out the faces that look straight down from no higher than that: an eye above them
   // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),
-  // and then no corner of a face left out is above it. `slivers` leaves out the long sides of what lies nearly
-  // flat on the ground (sliver, below).
-  build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity, slivers = false): THREE.Mesh | null {
+  // and then no corner of a face left out is above it.
+  build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity): THREE.Mesh | null {
     let near = this.fine.length ? this.fineLast() : 0;   // (before any face is left out: the ranges are of all of them)
-    if (under !== -Infinity || slivers) {
+    if (under !== -Infinity) {
       const { pos } = this, coarse = near * 3, at = (k: number) => pos[k + 1] <= (under as (x: number, z: number) => number)(pos[k], pos[k + 2]);
       this.drop(0, (i) => {
         // (Flat and wound to face down. A wheel's lowest facets slope, and show from the side. One of no
         // area, along the edge of a ground piece, may cover a pixel where two pieces meet.)
         const y = pos[i + 1];
-        const out = slivers && this.sliver(i) || under !== -Infinity && Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
+        const out = Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
           && (typeof under === "number" ? y <= under : at(i) && at(i + 3) && at(i + 6));
         if (out && i < coarse) near -= 3;
         return out;
@@ -598,7 +598,7 @@ export class Batch {
     g.setAttribute("normal", new THREE.BufferAttribute(this.nrm.slice(0, k), 3));
     g.setAttribute("color", new THREE.BufferAttribute(this.col.slice(0, k), 3));
     if (this.auxUsed) g.setAttribute("aAux", new THREE.BufferAttribute(this.auxArr.slice(0, k), 3));
-    g.computeBoundingSphere();
+    g.boundingSphere = sphereOf(g.attributes.position.array as Float32Array);
     this.n = 0; this.auxUsed = false; this.bare = []; this.letGo();
     const mesh = new THREE.Mesh(g, material);
     if (this.fine.length) {
@@ -608,6 +608,18 @@ export class Batch {
     }
     return mesh;
   }
+}
+
+// What three.js's computeBoundingSphere finds, without a Vector3 for each vertex.
+function sphereOf(p: Float32Array): THREE.Sphere {
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, far = 0;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
+  for (let i = 0; i < p.length; i += 3) { const x = cx - p[i], y = cy - p[i + 1], z = cz - p[i + 2], d = x * x + y * y + z * z; if (d > far) far = d; }
+  return new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(far));
 }
 
 // Unit triangular prism (ridge along x, base 1 wide in z, y from -0.5 to 0.5), flat-shaded.
@@ -753,43 +765,46 @@ export function coarseAt(camera: THREE.Camera, d: number): boolean { return COAR
 // It pauses after every PACK_VERTS vertices (a chunk's build: city.ts); packGeometry packs at once.
 const WELD_BACK = 6, PACK_VERTS = 6000;
 export function* packSteps(g: THREE.BufferGeometry): Generator<void, void, void> {
-  const { position, normal, color, ...others } = g.attributes;
-  const pos = position.array, nrm = normal.array, over = color?.array.some((c: number) => c > 1), col = over ? undefined : color?.array;
-  if (over) others.color = color;
-  const n = position.count, index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n), from = new Uint32Array(n), part = (c: number) => Math.round(c * 65535);
-  const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint16Array(col ? n * 4 : 0);
-  const more = Object.entries(others).map(([name, a]) => ({ name, w: a.itemSize, src: a.array, out: new Float32Array(n * a.itemSize) }));
+  const { position, normal, color, aAux, ...others } = g.attributes;
+  const pos = position.array, nrm = normal.array, aux = aAux?.array as Float32Array | undefined, n = position.count; let col = color?.array as Float32Array | undefined;
+  if (col) for (let i = 0; i < col.length; i++) if (col[i] > 1) { others.color = color; col = undefined; break; }
+  const index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n), from = new Uint32Array(n);
+  const more = Object.entries(others).map(([name, a]) => ({ name, w: a.itemSize, src: a.array }));
   let kept = 0;
+  // (What is shared is found first, by the old vertices, and then each kept one is written once.)
   for (let v = 0, o = 0; v < n; v++, o += 3) {
     if (v && v % PACK_VERTS === 0) yield;
     const x = pos[o], y = pos[o + 1], z = pos[o + 2];
     let same = -1;
     for (let j = kept - 1, last = Math.max(0, kept - WELD_BACK); j >= last; j--) {
-      if (P[j * 3] !== x || P[j * 3 + 1] !== y || P[j * 3 + 2] !== z) continue;
       const q = from[j] * 3;
-      if (nrm[q] !== nrm[o] || nrm[q + 1] !== nrm[o + 1] || nrm[q + 2] !== nrm[o + 2]) continue;
+      if (pos[q] !== x || pos[q + 1] !== y || pos[q + 2] !== z || nrm[q] !== nrm[o] || nrm[q + 1] !== nrm[o + 1] || nrm[q + 2] !== nrm[o + 2]) continue;
       if (col && (col[q] !== col[o] || col[q + 1] !== col[o + 1] || col[q + 2] !== col[o + 2])) continue;
-      let equal = true;
-      for (const { w, src, out } of more) for (let c = 0; c < w; c++) if (out[j * w + c] !== src[v * w + c]) equal = false;
-      if (equal) { same = j; break; }
+      if (aux && (aux[q] !== aux[o] || aux[q + 1] !== aux[o + 1] || aux[q + 2] !== aux[o + 2])) continue;
+      if (more.length && !more.every(({ w, src }) => { for (let c = 0; c < w; c++) if (src[from[j] * w + c] !== src[v * w + c]) return false; return true; })) continue;
+      same = j; break;
     }
-    if (same < 0) {
-      const p = kept * 3, t = kept * 4, q = kept ? from[kept - 1] * 3 : -1;
-      P[p] = x; P[p + 1] = y; P[p + 2] = z;
-      N[t] = Math.round(nrm[o] * 127); N[t + 1] = Math.round(nrm[o + 1] * 127); N[t + 2] = Math.round(nrm[o + 2] * 127);
-      if (col) {
-        if (q >= 0 && col[q] === col[o] && col[q + 1] === col[o + 1] && col[q + 2] === col[o + 2]) { C[t] = C[t - 4]; C[t + 1] = C[t - 3]; C[t + 2] = C[t - 2]; }
-        else { C[t] = part(col[o]); C[t + 1] = part(col[o + 1]); C[t + 2] = part(col[o + 2]); }
-      }
-      for (const { w, src, out } of more) for (let c = 0; c < w; c++) out[kept * w + c] = src[v * w + c];
-      same = kept; from[kept++] = v;
-    }
+    if (same < 0) { same = kept; from[kept++] = v; }
     index[v] = same;
   }
-  g.setAttribute("position", new THREE.BufferAttribute(P.slice(0, kept * 3), 3));
-  g.setAttribute("normal", new THREE.BufferAttribute(N.slice(0, kept * 4), 4, true));
-  if (col) g.setAttribute("color", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(C.slice(0, kept * 4), 4), 3, 0, true));
-  for (const { name, w, out } of more) g.setAttribute(name, new THREE.BufferAttribute(out.slice(0, kept * w), w));
+  yield;
+  const P = new Float32Array(kept * 3), N = new Int8Array(kept * 4), C = new Uint16Array(col ? kept * 4 : 0), A = aux && new Float32Array(kept * 3);
+  let r = NaN, gr = NaN, b = NaN, R = 0, G = 0, B = 0;
+  for (let k = 0, p = 0, t = 0; k < kept; k++, p += 3, t += 4) {
+    const o = from[k] * 3;
+    P[p] = pos[o]; P[p + 1] = pos[o + 1]; P[p + 2] = pos[o + 2];
+    N[t] = Math.round(nrm[o] * 127); N[t + 1] = Math.round(nrm[o + 1] * 127); N[t + 2] = Math.round(nrm[o + 2] * 127);
+    if (col) {
+      if (col[o] !== r || col[o + 1] !== gr || col[o + 2] !== b) { r = col[o]; gr = col[o + 1]; b = col[o + 2]; R = Math.round(r * 65535); G = Math.round(gr * 65535); B = Math.round(b * 65535); }
+      C[t] = R; C[t + 1] = G; C[t + 2] = B;
+    }
+    if (A) { A[p] = aux[o]; A[p + 1] = aux[o + 1]; A[p + 2] = aux[o + 2]; }
+  }
+  g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(N, 4, true));
+  if (col) g.setAttribute("color", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(C, 4), 3, 0, true));
+  if (A) g.setAttribute("aAux", new THREE.BufferAttribute(A, 3));
+  for (const { name, w, src } of more) { const out = new Float32Array(kept * w); for (let k = 0; k < kept; k++) for (let c = 0; c < w; c++) out[k * w + c] = src[from[k] * w + c]; g.setAttribute(name, new THREE.BufferAttribute(out, w)); }
   g.setIndex(new THREE.BufferAttribute(index, 1));
 }
 export function packGeometry(g: THREE.BufferGeometry): THREE.BufferGeometry { for (const _ of packSteps(g)); return g; }

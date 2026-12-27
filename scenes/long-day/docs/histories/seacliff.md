@@ -192,7 +192,7 @@ The slopes behind the streets hold more houses, which have no recorded year.
 | `glasscliff` | 1988 to 2023 | Sea glass runs under white slabs with wave edges or a cut-out. | It is the glass house at the size of a hotel. |
 | `belfryhall` | 1790 to 1976 | It is a hall, school, library or hospital with a bell wall, a dome or a court. | The first families' church set its form. |
 
-The houses on the slopes are drawn by `src/streetwhitehill.ts` in eight kinds of six shapes each.
+The houses on the slopes are drawn by `src_world/designs/white/hill.ts` in eight kinds of six shapes each.
 
 1. Kind 0 is a stack of white cubes with a stair.
 2. Kind 1 has a blue dome on a drum over a terrace.

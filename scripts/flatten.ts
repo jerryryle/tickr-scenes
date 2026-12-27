@@ -1,6 +1,6 @@
 // Flatten a scene's ES modules into the single scene.ts that tickr runs, keeping it TypeScript.
 //
-//   node scripts/flatten.ts <entry.ts> [--root <dir>] [--define NAME=VALUE ...] [--define-file <file>] [--strip-comments] > scene.ts
+//   node scripts/flatten.ts <entry.ts> [--root <dir>] [--first <file.ts>] [--define NAME=VALUE ...] [--define-file <file>] [--strip-comments] > scene.ts
 //
 // tickr stores a scene as one source file that may import only npm packages, and every standard
 // bundler emits JavaScript. This does the one thing they don't: starting at the entry, it
@@ -12,7 +12,8 @@
 // top-level name; local imports name things as declared (no `as`, `* as` or default imports);
 // only the entry has `export default`. --define replaces the value of a top-level
 // `const NAME = ...;` (for test builds); --define-file reads one NAME=VALUE a line from a file, for
-// values a shell would mangle (JSON). --root sets the directory banners are relative to.
+// values a shell would mangle (JSON). --first names a module that runs before the entry, with what it
+// imports, as if the entry imported it first. --root sets the directory banners are relative to.
 // --strip-comments leaves the modules' comments out, and the lines that held nothing else, for a
 // scene that must fit tickr's cap on its source; the banners stay. Sources
 // a build step writes (long-day's packed world) are the Makefile's to have written first.
@@ -28,9 +29,9 @@ const fail = (msg: string): never => {
 
 const { values: opts, positionals } = parseArgs({
   allowPositionals: true,
-  options: { root: { type: "string" }, define: { type: "string", multiple: true, default: [] }, "define-file": { type: "string" }, "strip-comments": { type: "boolean", default: false } },
+  options: { root: { type: "string" }, first: { type: "string" }, define: { type: "string", multiple: true, default: [] }, "define-file": { type: "string" }, "strip-comments": { type: "boolean", default: false } },
 });
-if (positionals.length !== 1) fail("usage: node scripts/flatten.ts <entry.ts> [--root dir] [--define NAME=VALUE] [--define-file file]");
+if (positionals.length !== 1) fail("usage: node scripts/flatten.ts <entry.ts> [--root dir] [--first file.ts] [--define NAME=VALUE] [--define-file file]");
 if (opts["define-file"]) opts.define.push(...fs.readFileSync(opts["define-file"], "utf8").split("\n").filter((l) => l.trim()));
 const entry = path.resolve(positionals[0]);
 const root = path.resolve(opts.root ?? path.dirname(entry));
@@ -162,6 +163,7 @@ function declaredNames(s: ts.Statement): string[] {
   return [];
 }
 
+if (opts.first) visit(path.resolve(opts.first), "--first");
 visit(entry);
 for (let i = 0; i < typeOnly.length; i++) visit(...typeOnly[i]);
 

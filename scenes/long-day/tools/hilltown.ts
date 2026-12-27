@@ -27,6 +27,7 @@ import { CLASS_MODELS, deliverableBlocks, stopGoals } from "../src/journey.ts";
 import type { GoalClass } from "../src/journey.ts";
 import type { DriverProbes } from "../src/cityprobes.ts";
 import { cityBatches, LOT_BUILDINGS, FOOT_IN, HILL_CLEAR, HILL_SINK, hillSpan, kerbDoors, lotGround, paintedDoorX, parkedObstacles, pavementObstacles, ROW_HOUSE_W, siteSquare, STOOP_RUN } from "../src/city.ts";
+import { cityDress } from "../src/citydress.ts";
 import { FACADE } from "../src/facadetiles.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
@@ -1062,6 +1063,7 @@ export interface HillTown {
 export function runHillTool(town: HillTown) {
   const check = htProc.argv.includes("--check"), write = htProc.argv.includes("--write") && !check, t0 = Date.now(), T = town.draft(), ID = town.id;
   const out = `build/${town.tool}/draft`, tag = check ? "-check" : "";
+  cityDress(ID);   // (which puts its own drawers in place: its plan here has the plain style)
   const lift = (F: CityFile): CityFile => ({ ...F, format: 2, nodes: F.nodes.map((n) => { const { id, x, z, ...rest } = n, y = T.ys[id]; return { id, x, z, ...(y ? { y } : {}), ...rest }; }) });
   const readBack = (F: CityFile, C: CityFileContents | null) => { const P = new CityPlan(T.key, town.style, T.key, { ...F, contents: () => C }); if (!C) P.listedPlaza = T.plaza; return P; };
   let F2: CityFile, P: CityPlan, problems: string[], facts: string[], C = null as CityFileContents | null;

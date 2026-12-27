@@ -7,7 +7,7 @@ import type { Recipe } from "../src/contents.ts";
 import { sfFront, sfCm, sfHit, sfWalls, streetFronts } from "./streetfronts.ts";
 import { TOWNS } from "./streettowns.ts";
 
-const SG = { picture: 0, board: 1, awning: 2, eave: 3, tall: 4, flowers: 5, lamps: 6 };   // (metropolis-heights-dress.ts MHE_SIGN)
+const SG = { picture: 0, board: 1, awning: 2, eave: 3, tall: 4, flowers: 5, lamps: 6 };   // (src_world/designs/dress/metro-metropolis-heights.ts MHE_SIGN)
 
 export function streetSigns(F: CityFile, C: CityFileContents) {
   const T = TOWNS[F.id], { plan, houses, things, shifted, meshOf } = streetFronts(F, C), n = Object.fromEntries(Object.keys(SG).map((k) => [k, 0])) as Record<keyof typeof SG, number>;

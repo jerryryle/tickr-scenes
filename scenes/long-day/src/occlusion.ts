@@ -16,6 +16,7 @@
 import * as THREE from "three@0.187.0";
 import type { Ground } from "./ground.ts";
 
+let OCCLUSION_TRIS = new Float64Array(5 * 16384);   // (add: each triangle's box and top, kept from one call to the next)
 const HF_CELL = 2;
 const HF_TILE = 60;                // lookup tiles
 const HF_MIN_Y = 0.9;              // lower things (kerbs, sidewalks, low walls) never block a view
@@ -40,7 +41,7 @@ export class OcclusionMap {
   add(obj: THREE.Object3D, ox: number, oz: number, skip: THREE.Material[], tag = "", ground: Ground | null = null, size = 0, over: readonly Overhead[] | "all" | null = null): HeightField | null {
     obj.updateMatrixWorld(true);
     const hill = !!ground && !ground.flat;
-    const tris: number[] = [], clip: number[] = [], hang: number[] = [];   // (clip: a hill town's triangles over more than one cell, their corners; hang: the hanging ones')
+    let tris = OCCLUSION_TRIS, nt = 0; const clip: number[] = [], hang: number[] = [];   // (clip: a hill town's triangles over more than one cell, their corners; hang: the hanging ones')
     let x0 = hill ? ox : Infinity, z0 = hill ? oz : Infinity, x1 = hill ? ox + size : -Infinity, z1 = hill ? oz + size : -Infinity;
     const m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(obj.matrixWorld).invert(), v = new THREE.Vector3();
     obj.traverse((o: any) => {
@@ -74,16 +75,16 @@ export class OcclusionMap {
           }
         }
         if (hill && (Math.floor(tx1 / HF_CELL) > Math.floor(tx0 / HF_CELL) + 1 || Math.floor(tz1 / HF_CELL) > Math.floor(tz0 / HF_CELL) + 1)) for (let k = 0; k < 9; k++) clip.push(CORNER[k]);
-        else tris.push(tx0 + ox, tz0 + oz, tx1 + ox, tz1 + oz, ty1);
+        else { if (nt + 5 > tris.length) { OCCLUSION_TRIS = new Float64Array(2 * tris.length); OCCLUSION_TRIS.set(tris); tris = OCCLUSION_TRIS; } tris[nt] = tx0 + ox; tris[nt + 1] = tz0 + oz; tris[nt + 2] = tx1 + ox; tris[nt + 3] = tz1 + oz; tris[nt + 4] = ty1; nt += 5; }
         if (tx0 + ox < x0) x0 = tx0 + ox; if (tz0 + oz < z0) z0 = tz0 + oz; if (tx1 + ox > x1) x1 = tx1 + ox; if (tz1 + oz > z1) z1 = tz1 + oz;
       }
     });
-    if (!tris.length && !clip.length && !hang.length && !hill) return null;
+    if (!nt && !clip.length && !hang.length && !hill) return null;
     x0 = Math.floor(x0 / HF_CELL) * HF_CELL; z0 = Math.floor(z0 / HF_CELL) * HF_CELL;
     const nx = Math.ceil((x1 - x0) / HF_CELL) + 1, nz = Math.ceil((z1 - z0) / HF_CELL) + 1;
     if (nx * nz > 40000) return null;
     const h = new Float32Array(nx * nz);
-    for (let i = 0; i < tris.length; i += 5) {
+    for (let i = 0; i < nt; i += 5) {
       const i0 = Math.floor((tris[i] - x0) / HF_CELL), i1 = Math.floor((tris[i + 2] - x0) / HF_CELL);
       const k0 = Math.floor((tris[i + 1] - z0) / HF_CELL), k1 = Math.floor((tris[i + 3] - z0) / HF_CELL), top = tris[i + 4];
       for (let k = k0; k <= k1; k++) for (let j = i0; j <= i1; j++) { const c = k * nx + j; if (top > h[c]) h[c] = top; }

@@ -14,7 +14,7 @@
 // A second mesh holds their lights after dark. The two cost two draw calls.
 import * as THREE from "three@0.187.0";
 import { applyLampGlow } from "./atmosphere.ts";
-import { CITY_DRESS } from "./citydress.ts";
+import { cityDress } from "./citydress.ts";
 import type { CityPlan } from "./cityplan.ts";
 import { applyExactFog } from "./engine.ts";
 import { Batch, keepWarm } from "./geom.ts";
@@ -243,7 +243,7 @@ export class CityMovers {
   // How the landmarks fog in weather this foggy (0 to 1): out to their own reach, and as fog comes in
   // as near as the land does, in a city that asks for that (CityDress.marksFog).
   setFog(fog: number) {
-    const D = this.plan && CITY_DRESS[this.plan.style.city ?? ""], far = MARK_FOG / (D?.markReach ?? MARK_REACH);
+    const D = this.plan && cityDress(this.plan.style.city), far = MARK_FOG / (D?.markReach ?? MARK_REACH);
     this.markFog.solid.value = this.markFog.light.value = D?.marksFog ? far + (1 - far) * fog : far;
   }
 
@@ -251,7 +251,7 @@ export class CityMovers {
   // stands (Backdrop.setPresence), by which its landmarks rise, and the lamps of its beams with them.
   // `lamp` is the lantern of the town's lighthouse, where it has the usual one (sealife.ts).
   update(t: number, plan: CityPlan, cam: THREE.Vector3, presence: number, lamp: { x: number; y: number; z: number } | null) {
-    const D = CITY_DRESS[plan.style.city ?? ""];
+    const D = cityDress(plan.style.city);
     if (plan !== this.plan) {
       this.plan = plan; this.clear();
       this.movers = [...(D?.movers?.(plan) ?? []), ...(lamp ? lighthouseLight(lamp) : [])]; this.queue = [...this.movers]; this.marks = [...(D?.marks?.(plan) ?? [])];
@@ -293,7 +293,7 @@ export class CityMovers {
   // The middle and radius of each copy drawn this frame, seen from `cam`, and of each landmark (its
   // upper half, which shows over the roofs), with how far off it counts as seen, for tools/run/glance.ts.
   drawn(cam: THREE.Vector3, each: (k: string, x: number, y: number, z: number, r: number, far: number) => void) {
-    const D = this.plan && CITY_DRESS[this.plan.style.city ?? ""], reach = D?.markReach ?? MARK_REACH;
+    const D = this.plan && cityDress(this.plan.style.city), reach = D?.markReach ?? MARK_REACH;
     for (const m of this.markMeshes.length ? D!.marks!(this.plan!) : []) {
       const tall = this.tops.filter((t) => Math.hypot(t.x - m.at[0], t.z - m.at[1]) < 60).reduce((a, t) => Math.max(a, t.top), 20);
       each(`mark ${m.name}`, m.at[0], tall * 0.75, m.at[1], 4, reach);

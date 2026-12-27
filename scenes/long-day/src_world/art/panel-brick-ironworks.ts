@@ -1,5 +1,5 @@
 // Ironworks's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: nine painted iron signs, three
-// to a row (src/city-brick/ironworks-dress.ts iroPanel). They are seen a few tens of pixels wide, so they are flat shapes and few.
+// to a row (src_world/designs/dress/brick-ironworks.ts iroPanel). They are seen a few tens of pixels wide, so they are flat shapes and few.
 // (Plain Node: pack.ts imports this as it is.)
 import { PANEL_H, PANEL_W } from "../../src/facadetiles.ts";
 

@@ -36,7 +36,7 @@ const srPlan = new CityPlan(srFile.key, cityStyleOf(srFile), srFile.key, srFile)
 const srFront = (r: Recipe) => `${r.side}${r.at ? ` at ${r.at}` : ""}`;   // (a building's front: its side, or on a block that is not square its street's frame)
 const srTypes = new Map<string, number>(), srZones: string[] = []; let srCount = 0, srSame = 0, srPairs = 0, srRows = 0;
 const srTown = TOWNS[srFile.id], srOwn = OWN_CITIES[srFile.id]?.prefix;
-// Ironworks' shopfront (ironworks-dress.ts iroFront) over a building's own, with one of the nine painted signs: the one
+// Ironworks' shopfront (src_world/designs/dress/brick-ironworks.ts iroFront) over a building's own, with one of the nine painted signs: the one
 // whose nearest copy is furthest off, among all that hang in the city.
 const srHung = Object.values(srListed.blocks).flat().filter((r) => srOwn && (r[0] as string).startsWith(srOwn) && r[0] !== srTown.piece?.[1]).map(recipeOf).filter((r) => typeof r.p === "number" && r.p >= 0 && r.at).map((r) => [r.at![0], r.at![1], r.p as number]);
 let srFronts = 0;

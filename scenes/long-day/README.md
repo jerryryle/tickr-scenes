@@ -50,7 +50,7 @@ its style as `CityStyle.theme`. The plan, the facilities, the journey and the tr
 take their plain path in a city whose style has none.
 
 What a theme draws in a city in place of the shared builders' pieces is a set of builder hooks, in
-`src/city-<style>/<style>-build.ts`, typed and listed in `src/themebuild.ts`. A hook is either a
+`src_world/designs/themes/<style>-build.ts`, typed in `src/themebuild.ts`. A hook is either a
 drawer (a streetlight, a stop sign, a block's back building) or a trait the shared builder asks
 about (no cul-de-sacs, closed garage doors). The chunk builder hands the set for the city it is
 building to `setCityStyle`, and the builders read it as `CT` from `src/palette.ts`, beside the
@@ -61,7 +61,7 @@ importing any builder.
 A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
 which draws each block from the recipes its city's contents file lists, except the freeway's
 interchange block (`src/interchangebuild.ts`). The streets come from `src/citystreets.ts`, and the
-districts' buildings, park stands and warehouses come from `src/districts.ts`. The rules that
+districts' buildings, park stands and warehouses come from `src_world/designs/shared/`. The rules that
 drafted the contents, lot cutting among them, are in `tools/ruleblocks.ts`, which only the drafting
 tools load. A dock site comes from `src/docksite.ts`, the entrance doors from `src/doors.ts`, and
 the countryside round the town from `src/outskirts.ts`. The pieces they all share, such as trees,
@@ -316,7 +316,7 @@ carried as cargo; the car ferry (`ferryModel` in `src/countryworld.ts`) lofts it
 same code. The showroom's last frames line the boats up afloat and ashore, then show the ferry.
 
 The whimsy city is a fantasy town, visited like any other catalogue city. Its town is
-built in `src/city-whimsy/whimsy-buildings-town.ts` and its knitting works in `src/city-whimsy/whimsy-landmark-knitting-works.ts`.
+built in `src_world/designs/themes/whimsy-buildings-town.ts` and its knitting works in `src/city-whimsy/whimsy-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
 pavements, plazas and paths are fish-scale tiles, and the street has shepherd's-crook lamps and bunting strung with festoon bulbs, and the road in passes under a
@@ -406,9 +406,9 @@ as the truck pulls up.
 
 Its streets follow the town's history (`docs/histories/fizzlebury.md`). `tools/fizztown.ts` puts a building of the
 history's types on each lot, by the lot's zone and by how far it is from the Kite Meadow, and `make fizztown` runs it.
-`src/streetfizz.ts` holds the parts the new buildings share, such as the door, the windows and the bent teardrop.
-`src/streetfizzhouses.ts`, `src/streetfizzdreams.ts`, `src/streetfizztowers.ts` and `src/streetfizzworks.ts` draw the new types, and
-`src/streetfizzplain.ts` draws the plainest ones, most of them with the functions named above. No building wears a hat apart
+`src_world/designs/fizz/fizz.ts` holds the parts the new buildings share, such as the door, the windows and the bent teardrop.
+`src_world/designs/fizz/houses.ts`, `src_world/designs/fizz/dreams.ts`, `src_world/designs/fizz/towers.ts` and `src_world/designs/fizz/works.ts` draw the new types, and
+`src_world/designs/fizz/plain.ts` draws the plainest ones, most of them with the functions named above. No building wears a hat apart
 from a handful of hat houses and the top hats in the Queue. `make view VIEW="fizz types=knothouse"` shows a type.
 
 The Flummox lies asleep in the Kite Meadow (`src/city-whimsy/whimsy-landmark-flummox.ts`). A `flummox` row in the
@@ -452,8 +452,8 @@ buildings and every facility but its brewery is a kerb stop, so it has no docks,
 containers, car parks, painted lines, cars or modern signs. Its trades and streets have period
 names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
-1. Its street fronts follow its history (docs/histories/ravensgate.md). `src/streetravenold.ts`,
-   `streetravenwynd.ts`, `streetravenhomes.ts`, `streetravengrand.ts` and `streetravenworks.ts` draw
+1. Its street fronts follow its history (docs/histories/ravensgate.md). `src_world/designs/raven/old.ts`,
+   `src_world/designs/raven/wynd.ts`, `src_world/designs/raven/homes.ts`, `src_world/designs/raven/grand.ts` and `src_world/designs/raven/works.ts` draw
    them, and `tools/ravenstown.ts` says where each type stands. `victorian-buildings-town.ts` draws
    what is left between them, and the period buildings of a Victorian town without a history: terraces with bays and area railings, shop
    rows and pubs, banks, a department store and Gothic chambers downtown, chapels and merchants'
@@ -670,8 +670,8 @@ The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 s
 Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
 shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
 
-1. Its streets follow its history (`docs/histories/futura.md`). `src/streetfair.ts` is their drawing kit, and
-   `src/streetfairhouses.ts`, `src/streetfairshops.ts` and `src/streetfairtowers.ts` draw the types. `fair-wheel.ts`
+1. Its streets follow its history (`docs/histories/futura.md`). `src_world/designs/fair/fair.ts` is their drawing kit, and
+   `src_world/designs/fair/houses.ts`, `src_world/designs/fair/shops.ts` and `src_world/designs/fair/towers.ts` draw the types. `fair-wheel.ts`
    picks the accents, which deepen with distance from the fairground. `fair-buildings-town.ts` draws the buildings of
    its industry and its parks: low white banded slabs with rounded ends, round
    banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,
@@ -800,8 +800,8 @@ and `src/facadeart.ts` plays back on the first frame (docs/long-day-cities.md, "
 `src/facadetiles.ts`, four variants of each (each building gets one), at 128 px a tile, with a
 mask saying which pixels take the building's colour, which are glass lit from inside after dark,
 and how brightly. Under the tiles the atlas holds the murals that `src/facadetiles.ts` `MURALS`
-names, each painted in `src_world/art/mural-<name>.ts` at 512 by 160 px. A painted mural (`DRAW.mural`
-in `src/yards.ts`) is one wall quad that shows its painting once across its whole width, so it takes
+names, each painted in `src_world/art/mural-<name>.ts` at 512 by 160 px. A painted mural (`mural`
+in `src_world/designs/shared/yards.ts`) is one wall quad that shows its painting once across its whole width, so it takes
 the light and haze as the wall behind it does, and three gooseneck lamps over it floodlight it after
 dark (the facade shader). To look at the atlas, bundle a script that captures a
 canvas class with `captureCanvasClass` and writes `paintFacadeAtlas()`'s canvases to PNG.

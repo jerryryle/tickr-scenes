@@ -151,7 +151,7 @@ cottages.
 | `kilnlofts` | 1986 to 2023 | An old shell has a crown of glass and metal, or kilns stand up through a low front. | The council sold the shells to be kept. |
 | `clayworks` | 1874 to 1990 | A school, library or clinic has a clock or bell tower. | The yards' families paid for them in brick. |
 
-The houses on the slopes (`src/streetclayhill.ts`) are of eight kinds: a stepped-gable cottage, a tall house with a
+The houses on the slopes (`src_world/designs/clay/hill.ts`) are of eight kinds: a stepped-gable cottage, a tall house with a
 bell gable, a bottle-oven house, a villa on arches, a swept-roofed house with a bow, a long house over a vault, a
 split house of blades and a lantern house behind pierced brick. They stand on arches, buttresses and patterned bases,
 because brick is strong when it is pressed and weak when it is pulled.

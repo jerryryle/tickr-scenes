@@ -1,5 +1,5 @@
 // Seacliff's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels. It is one sheet that
-// seacliff-dress.ts sclPic cuts its pieces from by SCL_PICS, which holds each piece's place: windows
+// src_world/designs/dress/coastal-seacliff.ts sclPic cuts its pieces from by SCL_PICS, which holds each piece's place: windows
 // between blue shutters, arched windows and doors, the shops' arches with their goods, hanging signs, a
 // painted sea with boats, and the town's name.
 // (Plain Node: pack.ts imports this as it is.)

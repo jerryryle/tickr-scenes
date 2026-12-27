@@ -27,7 +27,7 @@ export const EMP_LOOK: CityLook = {
 // A grand building's `d` lists the doors on its sides as [side, u, half] three by three: a side is a wall's in facadeBox's order
 // (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it. `v` picks colours and patterns.
 export const EMP_FIELDS: Record<string, string[]> = {
-  empSign: ["w", "p"],               // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (empire-point-dress.ts empSign)
+  empSign: ["w", "p"],               // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (src_world/designs/dress/metro-empire-point.ts empSign)
   empPoster: ["y", "w", "v"],        // a picture on a side wall over a lower roof, its foot at height y in the frame of the wall
   empGrand: ["rect", "d", "v"],      // a grand building that fills a block: 0 the Sunburst, 1 the Ziggurat, 2 the Torch
   empSun: ["v"],          // the sunburst laid in a junction

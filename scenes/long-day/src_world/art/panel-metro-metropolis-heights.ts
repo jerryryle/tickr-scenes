@@ -1,5 +1,5 @@
 // Metropolis Heights's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: 24 small pictures,
-// six to a row, which the city shows one at a time (src/city-metro/metropolis-heights-dress.ts mhePic). The
+// six to a row, which the city shows one at a time (src_world/designs/dress/metro-metropolis-heights.ts mhePic). The
 // first two rows are the trades' signs, the third is what stands in its homes' windows, and the fourth is
 // the painted walls' pictures. (Plain Node: pack.ts imports this as it is.)
 import { PANEL_H, PANEL_W } from "../../src/facadetiles.ts";

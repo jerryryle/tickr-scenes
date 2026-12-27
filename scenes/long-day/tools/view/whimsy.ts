@@ -12,8 +12,9 @@ import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_TILE } from "../../src/facade
 import { FAC, isWhimsyFacility } from "../../src/facilities.ts";
 import type { FacilityId } from "../../src/facilities.ts";
 import { STYLE_WHIMSY } from "../../src/city-whimsy/whimsy-style.ts";
-import { WH_STREET, whimsyKerbDoor, whimsyLotBuilding, whimsyPavilion, whimsyWorks } from "../../src/city-whimsy/whimsy-buildings-town.ts";
-import { whimsyEmblem } from "../../src/city-whimsy/whimsy-trades.ts";
+import { WH_STREET } from "../../src/city-whimsy/whimsy-buildings-town.ts";
+import { whimsyKerbDoor, whimsyLotBuilding, whimsyPavilion, whimsyWorks } from "../../src_world/designs/themes/whimsy-buildings-town.ts";
+import { whimsyEmblem } from "../../src_world/designs/themes/whimsy-trades.ts";
 import { Figures } from "../../src/figure.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, standIdle, walkSwing } from "../../src/bodies.ts";
 import type { Body } from "../../src/bodies.ts";

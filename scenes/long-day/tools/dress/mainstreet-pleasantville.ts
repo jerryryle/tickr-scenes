@@ -14,7 +14,7 @@ D.rebuilt();
 const paints = [0x35b3ad, 0xf47fa4, 0xe8473c, 0xf5c542, 0x6fb7e8, 0xf6ecd2], walls = [0xf09ca6, 0x7fd0bb, 0x86bfe8, 0xf2cf5e];
 const busy = D.busiest(140);
 
-// The landmarks (pleasantville-dress.ts). Each takes the place of the stock trees, car parks and small
+// The landmarks (src_world/designs/dress/mainstreet-pleasantville.ts). Each takes the place of the stock trees, car parks and small
 // things that stood in its yard; the buildings and their doors stay.
 // (The trees that would hide a landmark from the road beside it.)
 const views: [number, number, number][] = [[333, 155, 27], [-84, 151, 27], [-171, 249, 25], [325, -143, 28]];
@@ -85,7 +85,7 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   }
 }
 
-// Giant things of the space age on the roofs of the works near where the truck goes. (The shops carry their own: src/streetspaceageshops.ts.)
+// Giant things of the space age on the roofs of the works near where the truck goes. (The shops carry their own: src_world/designs/spaceage/shops.ts.)
 {
   const kinds = [7, 4, 3];
   const spots = D.buildings("lotBuilding").filter((b) => b.r.use === "works" && b.w > 6 && b.d > 5 && !PLE_TALL.some(([x, z]) => Math.hypot(b.at[0] - x, b.at[1] - z) < 30)).map((b) => ({ b, x: b.at[0], z: b.at[1] }));
@@ -98,7 +98,7 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   }
   console.log(`${i} giant things on works roofs, one within 38 m for ${Math.round(share * 100)}% of the time`);
 }
-// The town's pictures (pleasantville-dress.ts PLE_ARTS), where the truck goes: a giant one beside the door of a works here and
+// The town's pictures (src_world/designs/dress/mainstreet-pleasantville.ts PLE_ARTS), where the truck goes: a giant one beside the door of a works here and
 // there. The works stand well apart, and a picture is seen again only streets away.
 const pleArts: { x: number; z: number; q: number }[] = [], pleCols = { red: 0xe0302a, turq: 0x19aaa4, yel: 0xffc832, cream: 0xfff2d8 };
 const plePicture = (x: number, z: number) => {

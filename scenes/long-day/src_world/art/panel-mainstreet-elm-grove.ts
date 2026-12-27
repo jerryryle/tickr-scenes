@@ -1,5 +1,5 @@
 // Elm Grove's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels. It is one sheet that
-// elm-grove-dress.ts elmPic cuts its pieces from: four lamp banners along the top left, then the signs.
+// src_world/designs/dress/mainstreet-elm-grove.ts elmPic cuts its pieces from: four lamp banners along the top left, then the signs.
 // (Plain Node: pack.ts imports this as it is.)
 import { panelText } from "./panelkit.ts";
 

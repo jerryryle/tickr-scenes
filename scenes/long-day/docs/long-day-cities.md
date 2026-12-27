@@ -86,12 +86,11 @@ src/
   city-metro/
     metro-style.ts                       the metro style
     midtown-look.ts                      Midtown's own colours, and its recipes' fields
-    midtown-dress.ts                     Midtown's own drawing ("A city's own dressing")
+    midtown-dress.ts                     what its drawing needs as code ("A city's own dressing")
   city-whimsy/
     whimsy-style.ts                      the whimsy style
     whimsy-theme.ts                      its per-frame work: the works' machinery, the cartoon trucks
     whimsy-city.ts                       its landmark, trades, names, freight and traffic
-    whimsy-build.ts                      its builder hooks in place of the shared builders' pieces
     whimsy-vignettes.ts                  its own street vignettes
     whimsy-buildings-town.ts             the town's buildings, trees and lamps
     whimsy-landmark-knitting-works.ts    the knitting works
@@ -135,7 +134,6 @@ src/
   city-fair/
     fair-style.ts                        the fair style
     fair-city.ts                         its landmark, trades, names, freight and traffic
-    fair-build.ts                        its builder hooks in place of the shared builders' pieces
     fair-buildings-town.ts               its buildings, lamps and trees
     fair-street.ts                       its signals and pavement furniture
     fair-landmark-fairground.ts          the fairground, its landmark
@@ -145,6 +143,10 @@ src/
     fair-theme.ts                        the atomic truck's reach, and its night
     fair-searchlights.ts                 the searchlights over the fair
 src_world/
+  designs/
+    themes/                              what the themed cities draw (building-tables.md, "Where things are")
+      whimsy-build.ts                    a theme's builder hooks in place of the shared builders' pieces
+      whimsy-buildings-town.ts           the rest of what src/city-whimsy/whimsy-buildings-town.ts draws, as data
   roads/road-r12.ts                      a road map
   art/attsigns.ts                        a painting of the 2D art: the attraction signs
   art/panel-metro-midtown.ts             Midtown's painted panel
@@ -340,7 +342,8 @@ top-level names start with the city's prefix, which `OWN_CITIES` in `src/cityloo
 | File | What it holds |
 | --- | --- |
 | `src/city-<style>/<slug>-look.ts` | It holds the colours, weather and trees laid over the style (`CityLook` in `src/styles.ts`), and the fields of the city's own recipe kinds. The journey reads it, so it draws nothing. |
-| `src/city-<style>/<slug>-dress.ts` | It holds everything that draws (`CityDress` in `src/citydress.ts`). |
+| `src/city-<style>/<slug>-dress.ts` | It holds what the dressing needs as code: its movers' poses, and what its tiles call most often. |
+| `src_world/designs/dress/<city id>.ts` | It holds everything else that draws, as one constant `<PREFIX>_DRESS` (`CityDress` in `src/citydress.ts`). It is a design, so the scene draws it from a table ([building-tables.md](building-tables.md)). |
 | `tools/dress/<city id>.ts` | It is the script that places the recipes. |
 | `src_world/art/panel-<city id>.ts` | It paints the city's cell of the facade atlas. |
 
@@ -482,14 +485,14 @@ town's sheet is judged by eye, as a place with a few strong things and calm betw
 #### Metropolis Heights
 
 Metropolis Heights is a district of brownstones under water tanks, with a Chinatown along 42nd Street
-that its signs call Lantern Street. `src/city-metro/metropolis-heights-dress.ts` draws all of it. The
+that its signs call Lantern Street. `src_world/designs/dress/metro-metropolis-heights.ts` draws all of it. The
 shops and street names on its signs are invented.
 
 1. **Pictures** are few, and each says something about its building. 24 small paintings share the city's
    cell of the facade atlas, and `MheWall.pic` puts up one at a time for two triangles. Twelve are trades'
    signs, six are what a family keeps in its front window, and six are for painted walls (`mheMural`).
 2. **Buildings** come from the history of its streets ("Streets with a history"). Lantern Street's own types are in
-   `src/streetlantern.ts`, and the workshops, the shops in old houses and the avenue flats are in `src/streetuptown.ts`.
+   `src_world/designs/lantern/shops.ts`, and the workshops, the shops in old houses and the avenue flats are in `src_world/designs/metro/uptown.ts`.
    `tools/streetsigns.ts` then hangs three things on them: signs, awnings and flower boxes (`mheSign`), water tanks on
    the roofs (`mheCask`), and large pictures on side walls that stand clear of a lower neighbour (`mheMural`). In
    Lantern Street's quarter the awnings are jade tiles with paper lanterns under them.
@@ -526,9 +529,9 @@ each one passed. The moments in town are too far apart to time a short peak, so 
 Palm Vista is a holiday resort of the 1950s: low pastel houses under swooping white roofs, palms, pools and a
 big sky. Most of its walls are plain paint, so that its landmarks stand out.
 
-1. **Buildings** come from the city's history ("Streets with a history"). `src/streetoasishouses.ts` draws its houses and
-   flats, `src/streetoasisshops.ts` its shops, motels and works, and `src/streetoasistowers.ts` its hotels and offices, from
-   the desert parts in `src/streetoasis.ts`: bent roof plates, arches, pierced blocks, stone piers and desert plants. The
+1. **Buildings** come from the city's history ("Streets with a history"). `src_world/designs/oasis/houses.ts` draws its houses and
+   flats, `src_world/designs/oasis/shops.ts` its shops, motels and works, and `src_world/designs/oasis/towers.ts` its hotels and offices, from
+   the desert parts in `src_world/designs/oasis/oasis.ts`: bent roof plates, arches, pierced blocks, stone piers and desert plants. The
    edges of many roofs shine after dark in the colour they have by day. `tools/streetpalms.ts` hangs the stars, neon words,
    posters, globe lamps, lit lines and upright signs on the fronts (`pviFront`), clear of the doors that deliveries use.
    A dock has a striped curtain on one of its shut doors. Two warehouses in five have a window into a pool on the wall
@@ -538,7 +541,7 @@ big sky. Most of its walls are plain paint, so that its landmarks stand out.
    hangs beside the stair door on each garage's roof, where a truck stops.
 3. **Recipes** are the palms that stand for all the stock trees, and a few each of pools with a deck and
    loungers, parasols, tall signs, and giant holiday things on roofs (`PVI_GIANTS` in
-   `src/city-desert/palm-vista-dress.ts`). The dressing script holds the distances that keep them apart.
+   `src_world/designs/dress/desert-palm-vista.ts`). The dressing script holds the distances that keep them apart.
    The undersides of the palms' leaves shine after dark, which makes them look lit from below.
 4. **Landmarks** (`PVI_TALL` and `PVI_TOWER` in `src/city-desert/palm-vista-look.ts`) are the Oasis
    hotel and eleven giant things on low plinths. Each stands just behind a pavement, where the truck
@@ -551,7 +554,7 @@ big sky. Most of its walls are plain paint, so that its landmarks stand out.
 #### Red Rock's dressing
 
 Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
-`src/city-desert/red-rock-dress.ts` and its places are in `tools/dress/desert-red-rock.ts`.
+`src_world/designs/dress/desert-red-rock.ts` and its places are in `tools/dress/desert-red-rock.ts`.
 
 1. **The landmarks** are the five buttes of the plan, the arch over Arch St, and 21 balanced rocks in the
    yards between the streets and just outside the edge roads. They are marks (`RRK_BUTTES`, `RRK_ARCH`,
@@ -564,10 +567,10 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
    coping, and strings of lanterns cross the busy streets. Two walls of fins, the Narrows, stand along
    Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round each butte.
-3. **The buildings** come from the city's history ("Streets with a history"). `src/streetrockhouses.ts` draws its houses and
-   flats, `src/streetrockshops.ts` its shops, galleries and stone yards, and `src/streetrocktowers.ts` its hotels, offices and halls,
-   with a few shapes from `src/streetrock.ts`. The houses on the slopes are `hillHouse` recipes, which `rkhHouse` in
-   `src/streetrockhill.ts` draws in one of eight kinds by their `design`. The dressing script gives each a kind and colours that its near
+3. **The buildings** come from the city's history ("Streets with a history"). `src_world/designs/rock/houses.ts` draws its houses and
+   flats, `src_world/designs/rock/shops.ts` its shops, galleries and stone yards, and `src_world/designs/rock/towers.ts` its hotels, offices and halls,
+   with a few shapes from `src_world/designs/rock/rock.ts`. The houses on the slopes are `hillHouse` recipes, which `rkhHouse` in
+   `src_world/designs/rock/hill.ts` draws in one of eight kinds by their `design`. The dressing script gives each a kind and colours that its near
    neighbours do not have. Works keep the stock walls, with red stone at the corners as trim.
    A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
    since a dock's chunk can be too full for trim. It paints bands of rock over the doors and a canyon
@@ -592,12 +595,12 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
 
 #### Dry Gulch's dressing
 
-Dry Gulch is a silver-mining town of timber and iron. Its drawing is in `src/city-desert/dry-gulch-dress.ts` and its places are in
+Dry Gulch is a silver-mining town of timber and iron. Its drawing is in `src_world/designs/dress/desert-dry-gulch.ts` and its places are in
 `src/city-desert/dry-gulch-look.ts`.
 
-1. **The buildings** come from the city's history ("Streets with a history"). `src/streetsilverhouses.ts` draws its houses and flats,
-   `src/streetsilvershops.ts` its shops, barns and mills, and `src/streetsilvertowers.ts` its hotels, offices and halls. The houses on the slopes
-   are `hillHouse` recipes, which `svlHouse` in `src/streetsilverhill.ts` draws in one of eight kinds by their `design`.
+1. **The buildings** come from the city's history ("Streets with a history"). `src_world/designs/silver/houses.ts` draws its houses and flats,
+   `src_world/designs/silver/shops.ts` its shops, barns and mills, and `src_world/designs/silver/towers.ts` its hotels, offices and halls. The houses on the slopes
+   are `hillHouse` recipes, which `svlHouse` in `src_world/designs/silver/hill.ts` draws in one of eight kinds by their `design`.
    `tools/dress/hillhouses.ts` gives each a kind and colours that its near neighbours do not have, here and in Red Rock.
 2. **The landmarks** (`DGU_MARKS`) are three timber headframes, two mills that step up a slope and three water towers. They are marks, so each
    is seen over the roofs. `tools/dress/desert-dry-gulch.ts` clears the trees and gardens round them and stops if one is not on open ground.
@@ -608,12 +611,12 @@ Dry Gulch is a silver-mining town of timber and iron. Its drawing is in `src/cit
 
 #### Brickport's dressing
 
-Brickport is a brickyards' town of patterned walls and gables. Its drawing is in `src/city-brick/brickport-dress.ts` and its places are in
+Brickport is a brickyards' town of patterned walls and gables. Its drawing is in `src_world/designs/dress/brick-brickport.ts` and its places are in
 `src/city-brick/brickport-look.ts`.
 
-1. **The buildings** come from the city's history ("Streets with a history"). `src/streetclayhouses.ts` draws its houses and flats,
-   `src/streetclayshops.ts` its shops, kilns and sheds, and `src/streetclaytowers.ts` its warehouses, offices and halls. The houses on the slopes
-   are `hillHouse` recipes, which `yclHouse` in `src/streetclayhill.ts` draws in one of eight kinds.
+1. **The buildings** come from the city's history ("Streets with a history"). `src_world/designs/clay/houses.ts` draws its houses and flats,
+   `src_world/designs/clay/shops.ts` its shops, kilns and sheds, and `src_world/designs/clay/towers.ts` its warehouses, offices and halls. The houses on the slopes
+   are `hillHouse` recipes, which `yclHouse` in `src_world/designs/clay/hill.ts` draws in one of eight kinds.
 2. **The landmarks** (`BKP_MARKS`) are two bottle ovens, two water towers and the brick exchange's clock. `tools/dress/brick-brickport.ts` keeps
    trees and gardens off them and stops if one is not on open ground.
 3. **What hangs on the buildings** (`bkpFront`) is placed by `tools/streetledges.ts`: tiled boards, hanging tiles with an emblem, and globe lamps by front doors.
@@ -621,11 +624,11 @@ Brickport is a brickyards' town of patterned walls and gables. Its drawing is in
 
 #### Foundry Falls' dressing
 
-Foundry Falls is a foundry city of pale walls and glass roofs, which glow after dark. Its drawing is in `src/city-brick/foundry-falls-dress.ts` and
+Foundry Falls is a foundry city of pale walls and glass roofs, which glow after dark. Its drawing is in `src_world/designs/dress/brick-foundry-falls.ts` and
 its places are in `src/city-brick/foundry-falls-look.ts`.
 
-1. **The buildings** come from the city's history ("Streets with a history"). `src/streetforgehouses.ts` draws its houses and flats,
-   `src/streetforgeshops.ts` its shops and works, and `src/streetforgetowers.ts` its offices, hotels and halls.
+1. **The buildings** come from the city's history ("Streets with a history"). `src_world/designs/forge/houses.ts` draws its houses and flats,
+   `src_world/designs/forge/shops.ts` its shops and works, and `src_world/designs/forge/towers.ts` its offices, hotels and halls.
 2. **The works' trim** is what most of the industrial streets show. A works, dock or warehouse has one of five roofs of glass and one of four kinds of
    wall, chosen by its seed, and neighbours differ. A wall with a mural and a roof with a billboard are left bare.
 3. **The landmarks** (`FFL_MARKS`) are two blast furnaces, three water towers like lanterns and two bell towers. `tools/dress/brick-foundry-falls.ts`
@@ -634,11 +637,11 @@ its places are in `src/city-brick/foundry-falls-look.ts`.
 
 #### Millbrook's dressing
 
-Millbrook is a mill town of white clapboard, grey granite and slate. Its drawing is in `src/city-brick/millbrook-dress.ts` and its places are in
+Millbrook is a mill town of white clapboard, grey granite and slate. Its drawing is in `src_world/designs/dress/brick-millbrook.ts` and its places are in
 `src/city-brick/millbrook-look.ts`.
 
-1. **The buildings** come from the city's history ("Streets with a history"). `src/streetspindlehouses.ts` draws its houses and flats,
-   `src/streetspindleshops.ts` its shops and works, and `src/streetspindletowers.ts` its mills, hotels and halls. `src/streetspindlehill.ts` draws the
+1. **The buildings** come from the city's history ("Streets with a history"). `src_world/designs/spindle/houses.ts` draws its houses and flats,
+   `src_world/designs/spindle/shops.ts` its shops and works, and `src_world/designs/spindle/towers.ts` its mills, hotels and halls. `src_world/designs/spindle/hill.ts` draws the
    houses on the slopes, in eight kinds.
 2. **The works' trim** clads the works, docks and warehouses in clapboard, granite or shingle under one of several roofs, chosen by where each stands.
    A few in the fullest blocks stay plain, since trim stops when a chunk is full (`TRIM_FULL` in `src/contents.ts`).
@@ -649,8 +652,8 @@ Millbrook is a mill town of white clapboard, grey granite and slate. Its drawing
 
 **Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
 so that a view of any corner of it has them. The buildings
-come from the city's history ("Streets with a history"): `src/streetharvesthouses.ts` draws its houses and flats,
-`src/streetharvestshops.ts` its shops and works, and `src/streetharvesttowers.ts` its offices, hotels and halls. Trim makes a barn
+come from the city's history ("Streets with a history"): `src_world/designs/harvest/houses.ts` draws its houses and flats,
+`src_world/designs/harvest/shops.ts` its shops and works, and `src_world/designs/harvest/towers.ts` its offices, hotels and halls. Trim makes a barn
 of a plain works, under one of five roofs (`golProfile`). `tools/streetledges.ts` places what hangs on the buildings (`golFront`): boards, signs with one of twelve
 emblems, and lanterns by doors. Cypresses line the avenues and fruit trees the streets. Their leaf, blossom and fruit follow the
 season, and so do the vines.
@@ -674,8 +677,8 @@ fog, and they glow at night.
 Fogcrest is a misty town of tall painted houses round a red bridge. Its ideas are the bridge and its
 skyline in the mist, the houses' bays, gables and steep hats, a carousel of whales and dark conifers.
 
-1. **Buildings** come from the city's history ("Streets with a history"). `src/streetshinglehouses.ts` draws its houses and flats,
-   `src/streetshingleshops.ts` its shops and works, and `src/streetshingletowers.ts` its offices, hotels and halls. `tools/streetledges.ts`
+1. **Buildings** come from the city's history ("Streets with a history"). `src_world/designs/shingle/houses.ts` draws its houses and flats,
+   `src_world/designs/shingle/shops.ts` its shops and works, and `src_world/designs/shingle/towers.ts` its offices, hotels and halls. `tools/streetledges.ts`
    places what hangs on them (`fogFront`): shaped boards, signs on iron brackets with one of twelve emblems, and ship's lanterns by doors.
    About half of the docks have a painting on one door that no truck uses, and two in five works and warehouses have one large painting on a
    side wall. `fogPick` chooses the paintings so that no two in one view are alike. The signs and the paintings shine after dark, and from
@@ -722,11 +725,11 @@ lanterns.
    Only the plain works, docks and warehouses take trim from the dressing, until a chunk has used nearly half its
    allowance (`wilLean`).
 7. The houses, shops, flats and hotels come from the city's history (`docs/histories/willow-creek.md`, and "Streets
-   with a history"). `src/streetwillowhouses.ts` draws its houses and flats, `src/streetwillowshops.ts` its shops and
-   works, and `src/streetwillowtowers.ts` its hotels, banks and halls, with the pieces they share in
-   `src/streetwillow.ts`. The Millrace, a quarter on both banks below the weir, has flat fronts in earth paints.
+   with a history"). `src_world/designs/willow/houses.ts` draws its houses and flats, `src_world/designs/willow/shops.ts` its shops and
+   works, and `src_world/designs/willow/towers.ts` its hotels, banks and halls, with the pieces they share in
+   `src_world/designs/willow/willow.ts`. The Millrace, a quarter on both banks below the weir, has flat fronts in earth paints.
    `tools/streetledges.ts` hangs the signs and lanterns (`wilFront`). The houses on the slopes have eight designs of
-   their own (`src/streetwillowhill.ts`). A willow that would stand before a door or in a crew's way moves along its
+   their own (`src_world/designs/willow/hill.ts`). A willow that would stand before a door or in a crew's way moves along its
    street or is left out, as Elm Grove's elms do.
 8. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
    script), so that a corner has one at most and many have none. A park's kiosk is a kerb stop on a lawn. It
@@ -742,7 +745,7 @@ lanterns.
 
 North Harbor is a container port whose boxes have spread inland. Its ideas are the working harbour,
 buildings in one bold colour like containers, warehouses with one great word or number, and a few strings
-of signal flags by the water. `src/city-port/north-harbor-dress.ts` draws all of it but the houses, shops
+of signal flags by the water. `src_world/designs/dress/port-north-harbor.ts` draws all of it but the houses, shops
 and offices.
 
 1. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
@@ -764,9 +767,9 @@ and offices.
    wires across six streets by the water (`norFlags`).
 8. **Yellow hatching** (`norHatch`) marks the six busiest crossings by the water.
 9. **The houses, shops and offices** come from the city's history (`docs/histories/north-harbor.md`, and
-   "Streets with a history"). `src/streetboxhouses.ts` draws its houses and flats, `src/streetboxshops.ts` its
-   shops and works, and `src/streetboxtowers.ts` its offices, hotels and halls, with the pieces they share in
-   `src/streetbox.ts`. The Hythe, a quarter from Market Ave to Bryant Ave, has bare brick, lime and tarred
+   "Streets with a history"). `src_world/designs/box/houses.ts` draws its houses and flats, `src_world/designs/box/shops.ts` its
+   shops and works, and `src_world/designs/box/towers.ts` its offices, hotels and halls, with the pieces they share in
+   `src_world/designs/box/box.ts`. The Hythe, a quarter from Market Ave to Bryant Ave, has bare brick, lime and tarred
    boards. `tools/streetledges.ts` hangs the signs (`norFront`): wall signs, hanging signs with one of
    twelve emblems, and caged lamps by doors.
 10. **The trim** clads the plain works, docks and warehouses in ribbed metal of one colour with one bold shape
@@ -782,8 +785,8 @@ Pleasantville is a small town in the 1950s, mad about the space age and about it
 landmarks are bright, and the painted walls of its works lie between them.
 
 1. **Buildings.** The town's houses, shops and offices are of its own types, drawn by
-   `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts` and `src/streetspaceagetowers.ts` from the kit in
-   `src/streetspaceage.ts`. All the panes of one shop are numbered inside one run of three, so that a shop has one kind
+   `src_world/designs/spaceage/houses.ts`, `src_world/designs/spaceage/shops.ts` and `src_world/designs/spaceage/towers.ts` from the kit in
+   `src_world/designs/spaceage/spaceage.ts`. All the panes of one shop are numbered inside one run of three, so that a shop has one kind
    of window (`pvkShopCell`). The Old Depot, a protected quarter of brick stores and farmhouses, lies in the
    south-west, and its covenant is in `docs/histories/pleasantville.md`.
 2. **Signs and lamps** (`pleFront`) hang on the fronts: boomerang, lozenge and cloud boards, signs on rods, and lamps by
@@ -809,7 +812,7 @@ Most signs are lettered in the solid batch with `pleWord`, because each chunk gi
 #### Ironworks
 
 Ironworks is a brick town that works hot iron, with plain streets between a few great fires. Its pieces are
-drawn in `src/city-brick/ironworks-dress.ts` and placed by `tools/dress/brick-ironworks.ts`, and five ideas
+drawn in `src_world/designs/dress/brick-ironworks.ts` and placed by `tools/dress/brick-ironworks.ts`, and five ideas
 carry it.
 
 1. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (166, 223). A great flywheel
@@ -837,10 +840,10 @@ dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light
 #### Steelton
 
 Steelton is a steel town of enamelled panels, rust and bare frames, with three construction cranes turning over its streets. Its drawing is
-in `src/city-brick/steelton-dress.ts`, and `tools/dress/brick-steelton.ts` places the cranes.
+in `src_world/designs/dress/brick-steelton.ts`, and `tools/dress/brick-steelton.ts` places the cranes.
 
-The buildings come from the city's history ("Streets with a history"). `src/streetgirderhouses.ts` draws its houses and flats,
-`src/streetgirdershops.ts` its shops and works, and `src/streetgirdertowers.ts` its offices, hotels and halls. The works, docks and
+The buildings come from the city's history ("Streets with a history"). `src_world/designs/girder/houses.ts` draws its houses and flats,
+`src_world/designs/girder/shops.ts` its shops and works, and `src_world/designs/girder/towers.ts` its offices, hotels and halls. The works, docks and
 warehouses are trimmed with outside frames, bands of enamel, rust and lit stair towers, and leave the walls in `STE_BARE` clear for billboards
 and murals. `tools/streetledges.ts` places what hangs on the buildings (`steFront`): enamel signs, steel plates on brackets with one of
 twelve emblems, and lamps by front doors.
@@ -864,7 +867,7 @@ Four rules place and move the cranes.
 #### Gray Haven
 
 Gray Haven is a fishing town of weathered grey walls, white trim and oxide red under a sea mist. Whales' ribs and boats' hulls over two of its streets are what make it its own. Its
-drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in `src/city-port/gray-haven-art.ts` and its
+drawing is in `src_world/designs/dress/port-gray-haven.ts`, its pictures are in `src/city-port/gray-haven-art.ts` and its
 placing is in `tools/dress/port-gray-haven.ts`.
 
 1. **Buildings.** The houses, shops and offices are built from the town's history ("Streets with a history"). A plain works,
@@ -900,7 +903,7 @@ A look that lists its trees' kinds has every tree's kind drawn afresh, which mov
 
 Rainier Bay is a town of cherry trees and painted houses under one white mountain, with a market hall at
 its busiest corner, a flower farm beside Market Ave and seaplanes over its avenues. Its houses,
-shops and offices are the town's own, and its [history](histories/rainier-bay.md) says why they stand as they do. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
+shops and offices are the town's own, and its [history](histories/rainier-bay.md) says why they stand as they do. Its drawing is in `src_world/designs/dress/port-rainier-bay.ts` and its placing in
 `tools/dress/port-rainier-bay.ts`.
 
 1. **The mountain** stands due south, where the avenues point. Its snow is in `BackdropKit.glow` too, which
@@ -930,7 +933,7 @@ shops and offices are the town's own, and its [history](histories/rainier-bay.md
 
 Seacliff is dressed as a whitewashed town with blue doors and domes, and its ordinary streets carry the
 look, since the truck is on the cliff road for under a twentieth of its time there. The plan of the town
-is under "Seacliff". `src/city-coastal/seacliff-dress.ts` draws the dressing. All of the town's stock trees
+is under "Seacliff". `src_world/designs/dress/coastal-seacliff.ts` draws the dressing. All of the town's stock trees
 and cars stay, but for the trees where one of its own pieces stands.
 
 1. **The houses and shops** are the town's own (`CityDress.building`). A house is a stair of white cubes
@@ -968,12 +971,12 @@ across a garden's fence.
 #### Saguaro Springs
 
 Saguaro Springs is an adobe town built round its hot springs. Its drawing is in
-`src/city-desert/saguaro-springs-dress.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
+`src_world/designs/dress/desert-saguaro-springs.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
 
 Its houses, shops, inns and offices come from the city's history ("Streets with a history").
-`src/streetearthhouses.ts` draws its houses and flats, `src/streetearthshops.ts` its shops, chapels, motels and
-workshops, and `src/streetearthtowers.ts` its bathhouses, inns and offices, from the earth parts in
-`src/streetearth.ts`: soft masses with worn edges, stepped and curved gables, beam ends, timber porches, brick
+`src_world/designs/earth/houses.ts` draws its houses and flats, `src_world/designs/earth/shops.ts` its shops, chapels, motels and
+workshops, and `src_world/designs/earth/towers.ts` its bathhouses, inns and offices, from the earth parts in
+`src_world/designs/earth/earth.ts`: soft masses with worn edges, stepped and curved gables, beam ends, timber porches, brick
 copings, deep windows, domes and bell walls. Rammed earth is drawn as uneven bands of colour that turn a corner at
 one height. `tools/streetsprings.ts` hangs painted signs, a few murals, paper lanterns, strings of chillies, swags of
 coloured lamps and bougainvillea on the buildings (`sagFront`), clear of the doors that deliveries use.
@@ -1008,11 +1011,11 @@ is drawn only after dark, and the whole skyline fades in fog.
 #### Sun Mesa
 
 Sun Mesa is a highway town whose buildings compete to be known by their shapes. Its drawing is in
-`src/city-desert/sun-mesa-dress.ts` and its places in `tools/dress/desert-sun-mesa.ts`.
+`src_world/designs/dress/desert-sun-mesa.ts` and its places in `tools/dress/desert-sun-mesa.ts`.
 
 Its houses, shops, casinos and hotels come from the city's history ("Streets with a history").
-`src/streetroadhouses.ts` draws its houses and flats, `src/streetroadshops.ts` its shops, filling stations and giant
-objects, and `src/streetroadtowers.ts` its casinos, hotels and offices, from the shapes in `src/streetroad.ts`: domes and
+`src_world/designs/road/houses.ts` draws its houses and flats, `src_world/designs/road/shops.ts` its shops, filling stations and giant
+objects, and `src_world/designs/road/towers.ts` its casinos, hotels and offices, from the shapes in `src_world/designs/road/road.ts`: domes and
 other turned shapes, metal huts, fins, banks of sun panels, shade sails and outlines cut from a thick board.
 
 `tools/streetneon.ts` hangs neon on the buildings (`smnFront`): words on boards or standing on a roof, pictures, upright
@@ -1038,9 +1041,9 @@ college's maroon and gold. Trim, streetlights and elms carry the look, and the c
    added within 12 m of a stop, where a camera at the kerb would look past its trunk. Two park trees
    in the way of the band are left out. Under snow an elm is bare, with snow on its twigs and along the pavement's two edges.
 2. The houses, shops, offices and halls come from the city's history (`docs/histories/elm-grove.md`, and
-   "Streets with a history"). `src/streetcollegehouses.ts` draws its houses and flats,
-   `src/streetcollegeshops.ts` its shops and works, and `src/streetcollegetowers.ts` its halls, hotels and
-   offices, with the pieces they share in `src/streetcollege.ts`. The Seminary Yard, a quarter about Elm Ave
+   "Streets with a history"). `src_world/designs/college/houses.ts` draws its houses and flats,
+   `src_world/designs/college/shops.ts` its shops and works, and `src_world/designs/college/towers.ts` its halls, hotels and
+   offices, with the pieces they share in `src_world/designs/college/college.ts`. The Seminary Yard, a quarter about Elm Ave
    and Walnut Ave, has walls in pale paint and boards. `tools/streetledges.ts` hangs the signs
    (`elmFront`): painted boards, hanging signs with one of twelve emblems, and Gothic lanterns by doors.
    The trim gives the plain works, docks and warehouses brick piers, stone bands and one of six roofs,
@@ -1067,7 +1070,7 @@ college's maroon and gold. Trim, streetlights and elms carry the look, and the c
 #### Midtown
 
 Midtown is a calm town of dark brick whose theatre streets blaze with white letter boards, round bulbs and
-red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, shows and signs are invented.
+red curtains. `src_world/designs/dress/metro-midtown.ts` draws all of it. The theatres, shows and signs are invented.
 
 1. **Theatres** are some of the buildings that the history of its streets put up ("Streets with a history"):
    playhouses, towers with a theatre in their base, and old houses let as walls for signs. Each has one piece on
@@ -1076,8 +1079,8 @@ red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, s
    has a pair of posters, a small stage with a player on it, a ticket booth or a chorus line on a blind
    (`MidWall.art`). The tool gives each theatre the title whose nearest copy is furthest off.
 2. **Houses, shops and towers** are the dense city's types: brownstones, tenements and apartment houses
-   (`src/streetrows.ts`), hotels, lofts and small old shops (`src/streetavenues.ts`) and the towers of each zoning law
-   (`src/streettowers.ts`).
+   (`src_world/designs/metro/houses.ts`), hotels, lofts and small old shops (`src_world/designs/metro/avenues.ts`) and the towers of each zoning law
+   (`src_world/designs/metro/towers.ts`).
 3. **Docks and garages** are the stock ones with a little trim. A dock has a curtain on one of its
    doors and a word on a band over them. A garage has two posters and a prop on its stair tower
    (`midGarage`, which is listed, since a full garage's tile holds too many triangles to take trim).
@@ -1108,10 +1111,10 @@ shine steadily, since a mesh of lamps for them would cost a draw call.
 
 Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral and gold. Its style is
 carried by the pieces that line every street, since the truck's camera stays low and sees few tall
-buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
+buildings. `src_world/designs/dress/metro-empire-point.ts` draws all of it.
 
-1. **Buildings** come from the city's history ("Streets with a history"). `src/streetdecohouses.ts` draws its houses and flats,
-   `src/streetdecoshops.ts` its shops, workshops and exhibition halls, and `src/streetdecotowers.ts` its offices, hotels and
+1. **Buildings** come from the city's history ("Streets with a history"). `src_world/designs/deco/houses.ts` draws its houses and flats,
+   `src_world/designs/deco/shops.ts` its shops, workshops and exhibition halls, and `src_world/designs/deco/towers.ts` its offices, hotels and
    towers.
 2. **Lights and signs** are hung by `tools/streetrays.ts` where a front has room for them (`empSign`): a canopy with a lit edge, an
    upright sign, a lit fan over a front door, and lit lines over shop windows and under the roof. A turning
@@ -1145,7 +1148,7 @@ between two piers for the whole wall and moves the door.
 #### Grand Central
 
 Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
-so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-central-dress.ts` draws all of it.
+so its landmarks, its roofs and its lamps stand out. `src_world/designs/dress/metro-grand-central.ts` draws all of it.
 
 1. **The station** fills a block (`gctStation`), in place of four shops and across the street from a park. It is a stone
    hall with three arched windows on every side, under a copper vault, with a clock tower 79 m high on one corner. Its tile
@@ -1155,8 +1158,8 @@ so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-centr
 3. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
    running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
    its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
-4. **Buildings** come from the city's history ("Streets with a history"). `src/streetrailrows.ts` draws its houses and flats,
-   `src/streetfreight.ts` its shops, warehouses and freight houses, and `src/streetterminal.ts` its offices, hotels and
+4. **Buildings** come from the city's history ("Streets with a history"). `src_world/designs/rail/houses.ts` draws its houses and flats,
+   `src_world/designs/rail/shops.ts` its shops, warehouses and freight houses, and `src_world/designs/rail/towers.ts` its offices, hotels and
    towers. `tools/streetclocks.ts` hangs one or two pieces on a front that has room for them (`gctSign`): a picture in a brass frame, a
    painted train, a copper canopy, a clock on a bracket, or a pair of globes. A side wall over a lower roof may have a
    poster (`gctPoster`).
@@ -1175,8 +1178,8 @@ drawn without them (`Batch.fineFrom`).
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
 the contents file like any other item. Three cities have one. Foundry Falls' arts quarter lines its
-canal's east quay with festoons, café barges and painted murals (`src/artsquarter.ts`, and
-`mural` in `src/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
+canal's east quay with festoons, café barges and painted murals (`src_world/designs/shared/artsquarter.ts`, and
+`mural` in `src_world/designs/shared/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
 to the one at x = 549. Steelton's Anvil Lane is an old brick lane on 44th St's two blocks from the
 junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
 Bayview's grand boulevard runs along Valencia Ave, from the junction at z = -651 to the one at
@@ -1188,7 +1191,7 @@ The strip has two parts of its own, among shops, casinos and hotels from the cit
    `stripArrow`, `stripAtom`, `stripMotel` and `stripDisc` in `src/strip.ts`). Each is listed under
    the street it stands on. Its mast stands 7 m from the street's centre line, and its sign
    reaches back over the pavement or forward over the road, at least 5.9 m up.
-2. **Gateways** (`stripGate` in `src/stripgate.ts`) arch over the street at each end, their feet
+2. **Gateways** (`stripGate` in `src_world/designs/shared/stripgate.ts`) arch over the street at each end, their feet
    on the pavements, with a "THE STRIP" sign hung from the arch at least 7 m up.
 
 Every mast and gateway foot stands clear of the truck docks' driveways and the junctions'
@@ -1264,12 +1267,10 @@ on the streets.
 1. **The recipe.** Each building is one `bldg` recipe, which holds its lot, type, year, storeys,
    material, colours, front door and later changes (`src/streetbuild.ts` `Building`). `model` is its
    builder's design number: two buildings of one type, size and model are the same design.
-2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
-   `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
-   `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
-   `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts`, `src/streetwillowtowers.ts`, `src/streetcherryhouses.ts`, `src/streetcherryshops.ts`, `src/streetcherrytowers.ts`, `src/streetmosshouses.ts`, `src/streetmossshops.ts`, `src/streetmosstowers.ts`, `src/streetboxhouses.ts`, `src/streetboxshops.ts`, `src/streetboxtowers.ts`, `src/streetferryhouses.ts`, `src/streetferryshops.ts`, `src/streetferrytowers.ts`, `src/streetravenold.ts`, `src/streetravenwynd.ts`, `src/streetravenhomes.ts`, `src/streetravengrand.ts` and `src/streetravenworks.ts` draw them, and each lists the years, sizes
-   and materials the type admits (`BuildingType`).
+2. **The types.** Each style's designs are in a folder of `src_world/designs/`, which lists for each type
+   the years, sizes and materials it admits (`BuildingType` in `src/streetbuild.ts`).
+   `src_world/designs/all.ts` names every table of types, and `docs/building-tables.md` says how to add one
+   and how the designs reach the scene.
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
    paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
@@ -1402,7 +1403,7 @@ Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`
    ringed by a slope no steeper than the field allows (`rgKeepHold`, `HdHold` in
    `tools/hilltown.ts`). The castle is a curtain wall with round towers, a gatehouse facing the
    Esplanade's east end, and a square keep with corner turrets and a flag
-   (`src/city-victorian/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
+   (`src_world/designs/themes/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
 7. **The castle's block** is left a crag (`HillTown.crag`): the field sets sparser trees on it
    than elsewhere, none of the rules' trees stand on its slopes, and rocks lie on its steeps
    (`tools/hilltown.ts` hdFieldTrees).
@@ -1473,7 +1474,7 @@ junctions. Its parts are these, and `tools/ferrydraft.ts` holds the numbers in i
    rows of lots and a bank, so most have one row, on their lower faces, and bank houses above it.
    A facility whose site would stand off a plateau is drawn again for one at the kerb, and a block
    with none turns commercial or residential.
-5. **The dressing** (`src/city-port/ferryport-dress.ts`) is what ships lend to walls (`fypFront`), chosen so that two
+5. **The dressing** (`src_world/designs/dress/port-ferryport.ts`) is what ships lend to walls (`fypFront`), chosen so that two
    fronts side by side differ. The eight landmarks stand where `FYP_MARKS` lists them: two striped harbour lights, one
    behind the other as seen from the sea, five signal masts and a retired ferry that is a cafe. The Pilots' Landing is a
    quarter behind the middle quays that keeps its red and tar-black walls, and its charter is in
@@ -1502,7 +1503,7 @@ spec.
    the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
    Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
    path. `tools/housepaths.ts` routes the paths, and `src/housepath.ts` draws them.
-5. **The dressing** (`src/city-mainstreet/cedar-junction-dress.ts`) is boards, log posts and railway paint. A plain works,
+5. **The dressing** (`src_world/designs/dress/mainstreet-cedar-junction.ts`) is boards, log posts and railway paint. A plain works,
    dock or warehouse wears boards and braces, with a roof and a painted railway herald chosen so that two side by
    side differ. Shops carry station boards and signs on log arms with twelve emblems, and doors have railway hand
    lanterns (`cdjFront`). The nine landmarks stand where `CDJ_MARKS` lists them: five railway water towers, a fire
@@ -1536,7 +1537,7 @@ escarpment. Its parts are these, and `tools/mapledraft.ts` holds the numbers in 
 6. **The freight** starts near the falls, so that the truck is often in sight of them. The Ryder lot
    and three farm stands (`MP_STANDS`) are by the plunge pool and the brink, and a warehouse by the
    mill pond (`MP_UP_DOCK`) sends pallets both along the hilltop and down the two roads.
-7. **The dressing** (`src/city-mainstreet/maple-falls-dress.ts`) is rubble, dark boards and steep roofs. A plain works, dock
+7. **The dressing** (`src_world/designs/dress/mainstreet-maple-falls.ts`) is rubble, dark boards and steep roofs. A plain works, dock
    or warehouse stands on a foot of rubble under one of seven roofs, chosen so that two side by side differ. Shops carry
    carved boards and lanterns with the town's emblems (`mpfFront`). The eight landmarks stand where `MPF_MARKS` lists
    them: three lookouts, three clock chalets and two old mills with a wheel. The Old Race is a quarter of mills below
@@ -1578,7 +1579,7 @@ in its spec.
    25 m radius. Low flowers fill the land between its bends. Bank houses and the hillside's trees
    keep about 30 m off it (`TP_CLEAR`), so they do not hide it from below. Its streets carry the `scenic`
    tag, which halves their cost to the route planner.
-9. **The dressing** (`src/city-coastal/twin-peaks-bay-dress.ts`) is what the ships left over. A plain works,
+9. **The dressing** (`src_world/designs/dress/coastal-twin-peaks-bay.ts`) is what the ships left over. A plain works,
    dock or warehouse wears ribbed iron in ships' paint, with a roof and a painted picture chosen so that two
    side by side differ. Shops carry tiled boards and iron-armed signs with twelve emblems, and doors have
    bulkhead lanterns (`tpkFront`). The five landmarks stand where `TPK_MARKS` lists them: two tiled clock
@@ -1698,7 +1699,7 @@ are these, and `tools/cliffdraft.ts` holds the numbers in its spec.
 6. **The freight** stands on the level land at both feet of the hill, so the truck's loads go over it. Homes
    take deliveries only on blocks that reach 50 m (`SC_HOMES`).
 7. **The parks** (`SC_PARKS`) are the headland's block beside Lighthouse Rd and the valley's middle block.
-8. **The dressing** (`src/city-coastal/seacliff-dress.ts`) is whitewash, vaults and blue trim. A plain works, dock or
+8. **The dressing** (`src_world/designs/dress/coastal-seacliff.ts`) is whitewash, vaults and blue trim. A plain works, dock or
    warehouse is washed white, with one of seven roofs and six fronts chosen so that two side by side differ. Shops carry
    tiled boards and signs on iron arms with twelve emblems, and doors have sea lanterns (`sclFront`). Its 42 bell
    towers stand where `SCL_BELLS` lists them. The Old Harbour is a quarter of brown stone below the white streets, and
@@ -1976,9 +1977,9 @@ field, the park recipe and the ring, the trucks at every kind of stop, and the c
 against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
 hill town's chunks to at most 2 times its flat twin's triangles by mean and 1.3 times by 95th
 percentile, a mean under its cap, and a limit on the ground lookups its chunks make as they are
-built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is
-2% over the mean of the dearest flat catalogue city of the town's style (`HILL_SPARE`), or 5,400
-triangles a chunk where that is higher or the style has no flat city.
+built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is the
+mean of the dearest flat catalogue city of the town's style, or 5,400 triangles a chunk where that
+is higher or the style has no flat city.
 
 `make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
 journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a
@@ -2338,8 +2339,8 @@ Three things set it apart from the other towns that follow one.
    (`seam` in `tools/inktown.ts`).
 2. **The Block Yard.** Its quarter lies along Diagonal Street in the north-west, and its walls are filled with ink and
    drawn on in paper. After dark they turn pale.
-3. **Line for colour.** Every type is drawn in paper and ink by `src/city-sketch/ink-pen.ts`, `ink-yard.ts`, `ink-comic.ts`,
-   `ink-clear.ts` and `ink-guide.ts`, with what they share in `ink-kit.ts`. `tools/inkstreet.ts` renders rows of them.
+3. **Line for colour.** Every type is drawn in paper and ink by `src_world/designs/ink/pen.ts`, `src_world/designs/ink/yard.ts`, `src_world/designs/ink/comic.ts`,
+   `src_world/designs/ink/clear.ts` and `src_world/designs/ink/guide.ts`, with what they share in `src_world/designs/ink/ink.ts`. `tools/inkstreet.ts` renders rows of them.
 
 The town has 601 junctions, 1,051 streets and 451 blocks.
 

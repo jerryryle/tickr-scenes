@@ -37,9 +37,10 @@ import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../../src/bod
 import { DRAW } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import type { ParkCar } from "../../src/city.ts";
+import { cityDress } from "../../src/citydress.ts";
 import { CS, CT, setCityStyle } from "../../src/palette.ts";
 import { STYLE_FAIR } from "../../src/city-fair/fair-style.ts";
-import { FAIR_BUILD } from "../../src/city-fair/fair-build.ts";
+import { FAIR_BUILD } from "../../src_world/designs/themes/fair-build.ts";
 import { CURB_H } from "../../src/grid.ts";
 import "../../src/city.ts";
 import { num } from "./subject.ts";
@@ -557,6 +558,7 @@ const vmFairPeople: Subject = {
 const vmYards: Subject = {
   about: "the modern city's car parks, a warehouse yard's trailers and traffic's models; cam=wide|park|lot|yard|yardlow|traffic|under (the trailers close)|parkclose",
   make(ctx) {
+    cityDress(undefined);   // (which puts the drawers that every city shares in DRAW)
     const root = new THREE.Group(), g = new Batch(), s = new Batch(), rnd = mulberry32(7);
     const at = (ox: number, oz: number, f: () => void) => { const m0 = g.mark(), m1 = s.mark(); f(); g.transformFrom(m0, { ox, oz, rot: 0 }); s.transformFrom(m1, { ox, oz, rot: 0 }); };
     const cols = [0xb22222, 0x1f4fa0, 0xe8e8e8, 0, 0x222428, 0xd4a017, 0x2e7d4f, 0, 0x8a3fa0, 0x7a7f86];

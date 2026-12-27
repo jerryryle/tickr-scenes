@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { CDJ_MARKS, CDJ_ROOM } from "../../src/city-mainstreet/cedar-junction-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { LDL_KINDS } from "../../src/streetloghill.ts";
+import { LDL_KINDS } from "../../src_world/designs/log/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns } from "./hillhouses.ts";
 

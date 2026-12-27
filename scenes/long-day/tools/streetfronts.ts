@@ -10,9 +10,9 @@ import { CURB_H } from "../src/grid.ts";
 import { hash2, mulberry32 } from "../src/rng.ts";
 import { frameApply } from "../src/placed.ts";
 import { frontPt } from "../src/shapes.ts";
-import { BUILDING_TYPES } from "../src/streetbuild.ts";
 import type { Building } from "../src/streetbuild.ts";
 import { entryFits, entryOf } from "../src/streetdoors.ts";
+import { drawDesign } from "../src/streetbuild.ts";
 import { pavementOf, workAreasOf } from "./stopareas.ts";
 
 export const sfCm = (v: number) => Math.round(v * 100) / 100;
@@ -33,7 +33,7 @@ export function streetFronts(F: CityFile, C: CityFileContents) {
     houses.push({ b, block, ox, oz, turn, face, r: { x0: ox + r.x0, z0: oz + r.z0, x1: ox + r.x1, z1: oz + r.z1 }, pos: null, aux: null, row });
   } });
   // A building's triangles in its block's frame, as the scene draws them.
-  const meshOf = (h: SfHouse) => { if (!h.pos) { const s = new Batch(); BUILDING_TYPES[h.b.type].draw(h.b, new Batch(), s, mulberry32(seedOf(h.b as unknown as Recipe))); h.pos = s.view().pos.slice(0, s.mark() * 3) as Float32Array; h.aux = s.view().aux?.slice(0, s.mark() * 3) as Float32Array ?? null; } return h.pos; };
+  const meshOf = (h: SfHouse) => { if (!h.pos) { const s = new Batch(); drawDesign(h.b, new Batch(), s, mulberry32(seedOf(h.b as unknown as Recipe))); h.pos = s.view().pos.slice(0, s.mark() * 3) as Float32Array; h.aux = s.view().aux?.slice(0, s.mark() * 3) as Float32Array ?? null; } return h.pos; };
   const { groups, fixed } = pavementOf(plan), things = [...fixed, ...[...groups].flatMap(([by, l]) => l.map((q) => ({ ...q, by })))];
   // A delivery door moves along its front from what cannot be moved off the pavement before it: a gate's foot or a signal's pole.
   // Where no truck ever stops, tools/clearstops.ts leaves the trees and lamps as they are, so a door keeps clear of those too.

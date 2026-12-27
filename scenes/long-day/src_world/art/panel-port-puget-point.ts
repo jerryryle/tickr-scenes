@@ -1,5 +1,5 @@
 // Puget Point's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: its signs and pictures,
-// four to a row in three rows (src/city-port/puget-point-dress.ts pugPic). They are the town's name, a
+// four to a row in three rows (src_world/designs/dress/port-puget-point.ts pugPic). They are the town's name, a
 // leaping salmon, a bear's face, a round saw; a cabin under the moon, a rowing boat, a mug, a lantern;
 // crossed axes, firs, a toadstool and a campfire. Each has a brown frame, so that nothing shows of its neighbours.
 // (Plain Node: pack.ts imports this as it is.)

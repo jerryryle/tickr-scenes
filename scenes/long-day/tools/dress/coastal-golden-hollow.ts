@@ -28,7 +28,7 @@ D.edit((r, { street, block }) => {
 const over = ["tree", "golCypress", "golFruit"];
 
 // The side walls of houses that face a neighbour's wall over a gap too narrow to see into, kept in the house's
-// unused `awning` (golden-hollow-dress.ts golLot): 1 for its +x side, 2 for its -x side, or 3 for both.
+// unused `awning` (src_world/designs/dress/coastal-golden-hollow.ts golLot): 1 for its +x side, 2 for its -x side, or 3 for both.
 D.edit((r, { block }) => {
   if (r.k !== "lotBuilding" || r.use !== "house" || !block) return;
   const [x0, z0, x1, z1] = r.rect as number[];

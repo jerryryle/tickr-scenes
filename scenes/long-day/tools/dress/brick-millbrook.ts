@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { MBK_MARKS, MBK_ROOM } from "../../src/city-brick/millbrook-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { SDL_KINDS } from "../../src/streetspindlehill.ts";
+import { SDL_KINDS } from "../../src_world/designs/spindle/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns } from "./hillhouses.ts";
 

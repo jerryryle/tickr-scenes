@@ -2,25 +2,16 @@
 // a block's side has them, with a pavement and a road in front.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
-import { BUILDING_TYPES } from "../../src/streetbuild.ts";
 import type { Building, Flank } from "../../src/streetbuild.ts";
-import { rkhHouse, RKH_KINDS } from "../../src/streetrockhill.ts";
-import { svlHouse, SVL_KINDS } from "../../src/streetsilverhill.ts";
-import { yclHouse, YCL_KINDS } from "../../src/streetclayhill.ts";
-import { sdlHouse, SDL_KINDS } from "../../src/streetspindlehill.ts";
-import { cblHouse, CBL_KINDS } from "../../src/streetcablehill.ts";
-import { whlHouse, WHL_KINDS } from "../../src/streetwhitehill.ts";
-import { wllHouse, WLL_KINDS } from "../../src/streetwillowhill.ts";
-import { ldlHouse, LDL_KINDS } from "../../src/streetloghill.ts";
-import { lglHouse, LGL_KINDS } from "../../src/streetalpinehill.ts";
-import { fylHouse, FYL_KINDS } from "../../src/streetferryhill.ts";
 import { entryFits, entryOf } from "../../src/streetdoors.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
 import { hash2, mulberry32 } from "../../src/rng.ts";
 import { CURB_H } from "../../src/grid.ts";
-import { rvyHouse } from "../../src/streetravenwynd.ts";
-import { RVN_INKS } from "../../src/streetraven.ts";
+import { drawHillHouse } from "../../src/designs.ts";
+import { BUILDING_TYPES, HILL_TYPES } from "../../src_world/designs/all.ts";
+import { drawDesign } from "../../src/streetbuild.ts";
+import { RVN_INKS } from "../../src_world/designs/raven/raven.ts";
 import { num } from "./subject.ts";
 import type { Subject } from "./subject.ts";
 
@@ -52,7 +43,7 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
         if (p.style === "fair") { const of = b.year < 1946 ? VT_FAIR.plaster : b.year < 1958 && mat === "metal" ? VT_FAIR.steel : VT_FAIR.wall; b.wall = of[Math.floor(h(6) * of.length)]; b.trim = VT_FAIR.wall[0]; b.accent = VT_FAIR.accent[k % 4]; b.roof = 0xc8ccd0; }
         if (p.at) b.door = a + w * Number(p.at);
         if (p.entry) { const own = T.entries ?? []; b.entry = p.entry === "auto" ? own[(i + seed) % Math.max(1, own.length)]?.e : p.entry.split(":").map(Number); const E = entryOf(b); if (E) b.door = Math.max(a + E.half + 0.5, Math.min(a + w - E.half - 0.5, b.door)); if (!entryFits(b)) { ctx.sys.log(`bldgs: ${type} has no room for entry ${b.entry}`); b.entry = undefined; } }
-        const m = s.mark(); T.draw(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
+        const m = s.mark(); drawDesign(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
         ctx.sys.log(`bldgs: ${type} model ${b.model} ${mat} ${w} m, ${b.floors} floors, ${b.year}: ${(s.mark() - m) / 3} triangles`);
         const v = s.view(); for (let q = m; q < s.mark(); q++) high = Math.max(high, v.pos[q * 3 + 1]);
         a += w;
@@ -72,15 +63,15 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
     },
   },
   hillhouses: {
-    about: "a hill town's own houses on a slope: town=rock (src/streetrockhill.ts) silver (src/streetsilverhill.ts) clay (src/streetclayhill.ts) spindle (src/streetspindlehill.ts) cable (src/streetcablehill.ts) white (src/streetwhitehill.ts) log (src/streetloghill.ts) alpine (src/streetalpinehill.ts) willow (src/streetwillowhill.ts) or ferry (src/streetferryhill.ts) kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
+    about: "a hill town's own houses on a slope: town=rock (src_world/designs/rock/hill.ts) silver (src_world/designs/silver/hill.ts) clay (src_world/designs/clay/hill.ts) spindle (src_world/designs/spindle/hill.ts) cable (src_world/designs/cable/hill.ts) white (src_world/designs/white/hill.ts) log (src_world/designs/log/hill.ts) alpine (src_world/designs/alpine/hill.ts) willow (src_world/designs/willow/hill.ts) or ferry (src_world/designs/ferry/hill.ts) kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
     make(ctx, p) {
       setCityStyle(STYLES.desert, null);
-      const s = new Batch(), g = new Batch(), [draw, KINDS] = p.town === "raven" ? [rvyHouse, 1] : p.town === "silver" ? [svlHouse, SVL_KINDS] : p.town === "clay" ? [yclHouse, YCL_KINDS] : p.town === "spindle" ? [sdlHouse, SDL_KINDS] : p.town === "cable" ? [cblHouse, CBL_KINDS] : p.town === "white" ? [whlHouse, WHL_KINDS] : p.town === "log" ? [ldlHouse, LDL_KINDS] : p.town === "alpine" ? [lglHouse, LGL_KINDS] : p.town === "willow" ? [wllHouse, WLL_KINDS] : p.town === "ferry" ? [fylHouse, FYL_KINDS] : [rkhHouse, RKH_KINDS], n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
+      const s = new Batch(), g = new Batch(), hill = `${p.town ?? "rock"}hill`, KINDS = HILL_TYPES[hill].kinds, n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
       let a = 0, high = 0; const [walls, roofs] = p.town === "ferry" ? [[0xf6f4ec, 0x3f7a94, 0xf0e2c0, 0x5f7484, 0xf0b8a0, 0xc8dcc8, 0xe8c060], [0x4f5f70, 0x9a5a44, 0x5f7f88, 0x5a6470]] : p.town === "willow" ? [[0xf3f1e8, 0xc3d4b8, 0xb4c8d8, 0xf0c8b8, 0xe8d49c, 0x9c4a3c, 0xc8b4d0], [0x7b6f60, 0x5f6f60, 0x8a5a44, 0x55605c]] : p.town === "clay" ? [[0xb8604a, 0xe0cba0, 0x7a3f42, 0xd0a870, 0xa04a34, 0xd8c8a8, 0x9a5a68], [0x8a3f30, 0x5a5f66, 0xa8583c, 0x3f5a52]]
         : p.town === "spindle" ? [[0xf0ebdc, 0xa8452f, 0xd8c890, 0x8fa8b8, 0xb8c4a0, 0x7f9a90, 0x4a5058], [0x4a5560, 0x6a6258, 0x7a5a4c, 0x3f4448]] : p.town === "cable" ? [[0xd8a030, 0x3f8f9a, 0xc8503a, 0x6fa070, 0xe8c8a0, 0x4a6f9a, 0xd87a8a], [0xa8483a, 0x6a7a80, 0x8a5a48, 0x3f4a50]] : p.town === "white" ? [[0xfffaf0, 0xe8c8a8, 0xf4e4c4, 0xb8d0dc, 0xf0dcb8, 0xf6ecd8, 0xf8f4ea], [0x1f5fae, 0x2f86c8, 0x1c8a8a, 0x3f7fae]] : p.town === "log" ? [[0xa8482f, 0xd8a848, 0x4f7a5c, 0xb8804c, 0xe8dcb8, 0x5a7a90, 0x8a5a3a], [0x6a4a38, 0x5a5048, 0x4f5f50, 0x8a4a34]] : p.town === "alpine" ? [[0x8a3a2c, 0xf0e4c8, 0x6a4a38, 0xa09a90, 0xc88a44, 0x4f6a54, 0xe8cc98], [0x5a4a40, 0x7a4a38, 0x4f5a54, 0x3f4448]] : [[0xe8d6b0, 0x6f8f86, 0xc98a4a, 0x7a5540, 0xd9c4a0, 0x4f6a72, 0xb8a78c], [0x5f8f82, 0x4a4038, 0x8a4a34, 0x6b6f70]];
       kinds.flatMap((k) => Array.from({ length: n }, (_, i) => [k, i])).forEach(([k, i], j) => {
         const h = (q: number) => hash2(j, i, seed, q), w = 8.6 + 3 * h(1), drop = p.drop ? Number(p.drop) : 0.9 + 3.2 * h(2), rect = [-w / 2, 0, w / 2, 7.9 + 0.6 * h(3)], one = new Batch();
-        draw(one, { k: "hillHouse", ...(p.town === "raven" ? { at: [j * 31, seed * 17, 0] as [number, number, number] } : {}), rect, wall: walls[Math.floor(h(4) * 7)], gable: roofs[Math.floor(h(5) * 4)], floors: 1 + Math.round(h(6)), plinth: Math.round((drop + 0.35) * 100) / 100, tile: 0, design: k + KINDS * (num(p, "v", Math.floor(h(7) * 1000))) }, { x0: rect[0], z0: 0, x1: rect[2], z1: rect[3] }, mulberry32(Math.floor(h(8) * 1e9)));
+        drawHillHouse(hill, one, { k: "hillHouse", ...(p.town === "raven" ? { at: [j * 31, seed * 17, 0] as [number, number, number] } : {}), rect, wall: walls[Math.floor(h(4) * 7)], gable: roofs[Math.floor(h(5) * 4)], floors: 1 + Math.round(h(6)), plinth: Math.round((drop + 0.35) * 100) / 100, tile: 0, design: k + KINDS * (num(p, "v", Math.floor(h(7) * 1000))) }, { x0: rect[0], z0: 0, x1: rect[2], z1: rect[3] }, mulberry32(Math.floor(h(8) * 1e9)));
         ctx.sys.log(`hillhouses: kind ${k} ${w.toFixed(1)} m, drop ${drop.toFixed(1)} m: ${one.mark() / 3} triangles`);
         const v = one.view(); for (let q = 0; q < one.mark(); q++) high = Math.max(high, v.pos[q * 3 + 1]);
         const m = one.build(ctx.mats.facade())!; m.position.set(a + w / 2, 0, 0); root.add(m);

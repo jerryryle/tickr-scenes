@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { BKP_MARKS, BKP_ROOM } from "../../src/city-brick/brickport-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { YCL_KINDS } from "../../src/streetclayhill.ts";
+import { YCL_KINDS } from "../../src_world/designs/clay/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns, thinWoods } from "./hillhouses.ts";
 

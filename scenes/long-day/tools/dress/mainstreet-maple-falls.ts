@@ -4,7 +4,7 @@ import type { Recipe } from "../../src/contents.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { MPF_MARKS, MPF_ROOM } from "../../src/city-mainstreet/maple-falls-look.ts";
 import { frameApply } from "../../src/placed.ts";
-import { LGL_KINDS } from "../../src/streetalpinehill.ts";
+import { LGL_KINDS } from "../../src_world/designs/alpine/hill.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns, thinWoods } from "./hillhouses.ts";
 

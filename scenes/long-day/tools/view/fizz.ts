@@ -3,12 +3,13 @@
 //   make view VIEW='fizz types=knothouse,hathouse n=2 cam=front; fizz types=knothouse night=1 cam=street'
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
-import { BUILDING_TYPES, drawBuilding } from "../../src/streetbuild.ts";
+import { drawBuilding } from "../../src/streetbuild.ts";
 import type { Building } from "../../src/streetbuild.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
 import { hash2, mulberry32 } from "../../src/rng.ts";
 import { CURB_H } from "../../src/grid.ts";
+import { BUILDING_TYPES } from "../../src_world/designs/all.ts";
 import { fizzInk, FIZZ_DOORS } from "../fizzink.ts";
 import { num } from "./subject.ts";
 import type { Subject } from "./subject.ts";

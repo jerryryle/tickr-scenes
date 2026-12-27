@@ -7,8 +7,8 @@ import type { Recipe } from "../src/contents.ts";
 import { CURB_H } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
 import { frontPt } from "../src/shapes.ts";
-import { avSignTop } from "../src/streetavenues.ts";
 import { entryOf } from "../src/streetdoors.ts";
+import { avSignTop } from "../src_world/designs/metro/avenues.ts";
 import { SF_ROT, sfCm, streetFronts } from "./streetfronts.ts";
 
 const SS_KINDS: Record<string, number> = { playhouse: 0, signhouse: 1, theatretower: 2 };

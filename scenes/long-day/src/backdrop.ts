@@ -14,7 +14,7 @@ import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkGlowMat, pbkFog } from "./city-popup/popup-backdrop.ts";
 import { KG } from "./city-popup/popup-palette.ts";
-import { CITY_DRESS } from "./citydress.ts";
+import { cityDress } from "./citydress.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
@@ -68,7 +68,7 @@ export class Backdrop {
       }
     };
     // (A city with a skyline of its own draws it in place of its style's: citydress.ts.)
-    const own = CITY_DRESS[style.city ?? ""]?.backdrop;
+    const own = cityDress(style.city)?.backdrop;
     if (own) {
       const glow = new Batch();
       own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, snow, glow, fog: () => { this.scene.fog = ownFog; }, glowNight: (r, g, b) => { skylineGlowNight.setRGB(r, g, b); } });

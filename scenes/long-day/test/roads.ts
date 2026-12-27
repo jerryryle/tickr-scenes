@@ -15,7 +15,7 @@ import type { RoadItems } from "../src/roadmap.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { gateEnd } from "../src/citylimits.ts";
 import { freewayGate } from "../src/freewaygeom.ts";
-import { ATTRACTIONS } from "../src/attractions.ts";
+import { ATTRACTION_SET } from "../src_world/designs/attractions.ts";
 import { attractionSigns } from "../src/attsigns.ts";
 import { AD_VIC_WALL } from "../src/signs.ts";
 import { artItem } from "../src/artplay.ts";
@@ -27,7 +27,7 @@ import { artItem } from "../src/artplay.ts";
   const STRIDE: Record<keyof RoadItems, number> = { trees: 4, rocks: 2, ponds: 2, turbines: 2, pylons: 1, farms: 2, cows: 2, poles: 1, fences: 2 };
   let pts = 0;
   const plans = new Map<string, CityPlan>();
-  if (attractionSigns().length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${attractionSigns().length} signs`);
+  if (attractionSigns().length !== ATTRACTION_SET.length) err(`${ATTRACTION_SET.length} attractions but ${attractionSigns().length} signs`);
   // (The ads in the world asset, src_world/art/ads.ts, are as many as signs.ts lays out.)
   const ads = artItem<unknown[]>("ads").length;
   if (ads !== AD_VIC_WALL[1] + 1) err(`${ads} ads in the world asset but signs.ts lays out ${AD_VIC_WALL[1] + 1}`);
@@ -54,7 +54,7 @@ import { artItem } from "../src/artplay.ts";
     const att = M.pieces.filter((p) => p.kind === "attraction");
     if (att.length !== 1) err(`${r.id}: ${att.length} attractions, not one`);
     else if (att[0].way !== 1) err(`${r.id}: its attraction faces b to a`);
-    else if (att[0].variant !== Number(r.id.slice(1)) || !ATTRACTIONS[att[0].variant]) err(`${r.id}: its attraction is ${att[0].variant}, not its own`);
+    else if (att[0].variant !== Number(r.id.slice(1)) || !ATTRACTION_SET[att[0].variant]) err(`${r.id}: its attraction is ${att[0].variant}, not its own`);
     for (const way of [1, -1]) for (const k of ["leave", "welcome"]) if (!M.pieces.some((p) => p.kind === k && p.way === way)) err(`${r.id}: no ${k} sign facing ${way > 0 ? "a to b" : "b to a"}`);
     for (const k of Object.keys(STRIDE) as (keyof RoadItems)[]) {
       const L = M.items[k], st = STRIDE[k];

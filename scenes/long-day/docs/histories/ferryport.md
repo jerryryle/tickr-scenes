@@ -187,7 +187,7 @@ The slopes behind the streets hold 231 more houses, which have no recorded year.
 | `harbourglass` | 1978 to 2023 | It is of glass and white metal, under sails and tilted decks. | It is let to firms that came for the view. |
 | `marinershall` | 1846 to 1976 | It is a hall, school, library, hospital or chapel with a cupola or a bell frame. | A levy on seamen's wages paid for them. |
 
-The houses on the slopes are drawn by `src/streetferryhill.ts` in eight kinds of six shapes each.
+The houses on the slopes are drawn by `src_world/designs/ferry/hill.ts` in eight kinds of six shapes each.
 
 1. Kind 0 is a pilot's cottage with its top rooms in the roof.
 2. Kind 1 is a slate-hung house whose storeys step out.

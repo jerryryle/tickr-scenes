@@ -27,10 +27,10 @@ import { frontPt } from "../src/shapes.ts";
 import { frontRect } from "../src/citykit.ts";
 import { lotFace } from "../src/cityfile.ts";
 import { frameApply } from "../src/placed.ts";
-import { BUILDING_TYPES } from "../src/streetbuild.ts";
 import { ENTRY, entryFits, entryOf } from "../src/streetdoors.ts";
 import { SHUTTER } from "../src/doors.ts";
 import type { Building, Flank, Material } from "../src/streetbuild.ts";
+import { BUILDING_TYPES } from "../src_world/designs/all.ts";
 import { HY_ACCENTS, HY_HOUSES, HY_MUTED, HY_ONCE, HY_PAINTS, HY_ROOFS, HY_SHOP, HY_TILE_ROOFS, HY_TRIMS, hyHeight, TOWNS } from "./streettowns.ts";
 import type { HyZone, Town } from "./streettowns.ts";
 

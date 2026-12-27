@@ -208,7 +208,7 @@ The slopes between the terraces hold 556 more houses, which have no recorded yea
 | `milllofts` | 1980 to 2023 | It is a granite shell with a crown of slate, metal or glass, or a new gabled mill. | The Loft Ordinance kept the shells. |
 | `meetinghouse` | 1816 to 1980 | It is a hall, school or clinic under a steeple, belfry, cupola or lantern. | The congregation's half of the quarrel of 1816 began the type. |
 
-The houses on the slopes are drawn by `src/streetspindlehill.ts` in eight kinds of five shapes each. They stand on
+The houses on the slopes are drawn by `src_world/designs/spindle/hill.ts` in eight kinds of five shapes each. They stand on
 tall foundations of coursed granite or fieldstone, because the ground falls away under them. Most follow a type of
 the streets.
 

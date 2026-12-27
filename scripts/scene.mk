@@ -45,6 +45,11 @@ TICKR_HOME ?= $(firstword $(wildcard $(ROOT)/.tickr-scene) \
 TICKR_BIN   = $(TICKR_HOME)/node_modules/.bin/tickr-scene
 TICKR       = PATH="$(TICKR_HOME)/node/bin:$$PATH" $(TICKR_BIN)
 FLATTEN     = node $(ROOT)/scripts/flatten.ts
+# A scene whose tests, tools and debug builds need a module that the built scene has not got names it in
+# FIRST: it runs before the entry of each of those builds (long-day's building designs, which the scene
+# reads from an asset). FINISHED=1 leaves it out, for a build that runs as the built scene does.
+FIRST ?=
+first = $(if $(FIRST),$(if $(filter 1,$(FINISHED)),,--first $(FIRST)))
 DEFINES     = $(addprefix --define ,$(DEFINE))
 OUT        := build/scene
 # frames-in-order concatenates the stills a render's png output wrote into a folder, named
@@ -61,9 +66,10 @@ node-bundle = $(BIN)/esbuild $(1) --bundle --platform=node --format=esm --log-le
   $$(grep -oE '(^|;)import[^;]*from ?"[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
   --outfile=$(2)
 # node-program builds a Node program from an entry and the modules it imports: it flattens them
-# into dir/scene.ts and bundles that into dir/<entry's name>.mjs.
+# into dir/scene.ts and bundles that into dir/<entry's name>.mjs. It loads FIRST even with FINISHED=1,
+# which is for scenes: a program the prebuild runs, such as long-day's maps, needs the designs too.
 # $(call node-program,entry.ts,dir[,flatten options])
-node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
+node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(if $(FIRST),--first $(FIRST)) $(3) > $(2)/scene.ts && \
   $(call node-bundle,$(2)/scene.ts,$(2)/$(basename $(notdir $(1))).mjs)
 
 # A scene whose build packs assets of its own names their folder in PACKED, and has its prebuild
@@ -72,9 +78,9 @@ node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts 
 PACKED ?=
 prebuild:
 # A scene whose flattened source needs a last step before tickr has it names the command in FINISH,
-# which is given the flattened file and the file to write (long-day's tools/rows/build.ts moves its
-# building designs into an asset in PACKED). The built scene always takes that step. A debug or tool
-# build takes it with FINISHED=1, when its entry can load what the step writes.
+# which is given the flattened file and the file to write (long-day's tools/finish.ts leaves out
+# comments, types and spaces). The built scene always takes that step, and a debug or tool build takes it with
+# FINISHED=1.
 FINISH ?=
 FINISHED ?=
 # $(call finish,file)
@@ -92,7 +98,7 @@ copy-assets = rm -rf $(1) && mkdir -p $(1) && \
 # scene-dir builds a tickr scene directory for the toolkit: it flattens an entry into dir/scene.ts
 # and writes the scene's scene.json and assets beside it.
 # $(call scene-dir,entry.ts,dir[,flatten options])
-scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && $(if $(filter 1,$(FINISHED)),$(call finish,$(2)/scene.ts) && )\
+scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(first) $(3) > $(2)/scene.ts && $(if $(filter 1,$(FINISHED)),$(call finish,$(2)/scene.ts) && )\
   $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
 
 .PHONY: all check test clean render scrub debug run tool modules toolkit-check scrub-if headless prebuild FORCE
@@ -203,7 +209,7 @@ scrub: | prebuild $(DEPS)
 	    secs=$$(echo "$$line" | sed -nE 's/(^|.* )scrub=([0-9]+).*/\2/p'); \
 	    printf 'RUN_SPEC=%s\n' "$$line" > $$out/defines.txt; \
 	    if [ -z "$$secs" ]; then echo "scenes/$(SCENE)/scrub.txt: no scrub= in: $$line"; echo "FAIL $(SCENE): scrub check $$cn"; \
-	    elif ! { $(FLATTEN) $(SCRUB_ENTRY) --root src --define-file $$out/defines.txt > $$out/scene.ts && \
+	    elif ! { $(FLATTEN) $(SCRUB_ENTRY) --root src $(first) --define-file $$out/defines.txt > $$out/scene.ts && \
 	             $(call scene-json,$$out) && mkdir -p $$out/assets && cp build/scrub/assets/* $$out/assets/ && \
 	             rargs=$$($(SCRUB_ARGS) "$$line"); }; then \
 	      echo "FAIL $(SCENE): scrub check $$cn, building $$line"; \

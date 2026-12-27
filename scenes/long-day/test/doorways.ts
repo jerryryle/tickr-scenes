@@ -20,9 +20,9 @@ import type { Recipe } from "../src/contents.ts";
 import { Batch } from "../src/geom.ts";
 import { mulberry32 } from "../src/rng.ts";
 import { frontPt } from "../src/shapes.ts";
-import { BUILDING_TYPES } from "../src/streetbuild.ts";
 import type { Building } from "../src/streetbuild.ts";
 import { ENTRY, entryOf } from "../src/streetdoors.ts";
+import { drawDesign } from "../src/streetbuild.ts";
 const proc = (globalThis as any).process;
 const [only, all] = [proc.argv[2] as string | undefined, proc.argv[3] === "all"];
 const HIGH = 2.05, STEP = 0.1, FROM = 0.18;   // (FROM: past the door's own leaves and frame)
@@ -36,7 +36,7 @@ const tri = new THREE.Triangle(), box = new THREE.Box3();
 function covered(city: string, block: number, r: Recipe) {
   const b = { shop: 0, done: [], ...r } as unknown as Building, E = entryOf(b); if (!E || E.kind === ENTRY.side) return;
   entrances++;
-  const s = new Batch(); BUILDING_TYPES[b.type].draw(b, new Batch(), s, mulberry32(seedOf(r)));
+  const s = new Batch(); drawDesign(b, new Batch(), s, mulberry32(seedOf(r)));
   const P = s.view().pos, N = s.mark() * 3, [ox, oz] = frontPt(b.side, 0, 0), [ax, az] = frontPt(b.side, 1, 0), [nx, nz] = frontPt(b.side, 0, 1);
   const at = (i: number) => { const x = P[i] - ox, z = P[i + 2] - oz; return [x * (ax - ox) + z * (az - oz), P[i + 1], x * (nx - ox) + z * (nz - oz)]; };   // (along the front, up, and in from the pavement)
   for (let i = 0; i < N; i += 9) {
@@ -50,7 +50,7 @@ function covered(city: string, block: number, r: Recipe) {
 for (const C of catalogue()) {
   if (only && !C.id.includes(only)) continue;
   const plan = new CityPlan(C.key, cityStyleOf(C));
-  cityBatches(plan, 0, 0, null);   // (BUILDING_TYPES is filled when a city's first chunk is drawn)
+  cityBatches(plan, 0, 0, null);   // (the plan's contents are read when a city's first chunk is drawn)
   for (const [id, rows] of plan.contents?.blocks ?? []) for (const r of rows) if (r.k === "bldg") covered(C.id, id, r);
   for (const B of plan.graph.blocks) {
     if (!B.inCity) continue;

@@ -25,13 +25,13 @@ export const NHC_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "nhc" and then a capital. `v` picks colours and pictures.
 export const NHC_FIELDS: Record<string, string[]> = {
-  nhcSign: ["w", "p"],          // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (new-harbor-city-dress.ts nhcSign)
+  nhcSign: ["w", "p"],          // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (src_world/designs/dress/metro-new-harbor-city.ts nhcSign)
   nhcMural: ["y", "w", "v"],    // a picture on a side wall over a lower roof, as nhcPic
   nhcPic: ["y", "w", "v"],      // a picture on a wall, `w` m wide, its foot at `y`
   nhcRoof: ["side"],            // the planting on a garage's parapets
   nhcArch: ["half", "v"],       // a planted arch across a street, its feet `half` either side of the middle
   nhcHalo: ["half", "v"],       // the feet of a Halo, which is a landmark (new-harbor-city-dress.ts nhcRing)
-  nhcGreat: ["v", "up"],        // the planting round a great Halo's plinth, which is `up` m taller than the others', past the end of a street; the Halo is a landmark (new-harbor-city-dress.ts nhcGreat)
+  nhcGreat: ["v", "up"],        // the planting round a great Halo's plinth, which is `up` m taller than the others', past the end of a street; the Halo is a landmark (src_world/designs/dress/metro-new-harbor-city.ts nhcGreat)
   nhcLily: ["v"],               // a water lily laid in a junction
   nhcHouse: ["v"],              // a small glasshouse in a park
   nhcCase: ["v"],               // two pictures in a glass case on a pavement

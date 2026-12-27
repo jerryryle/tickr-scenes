@@ -6,12 +6,12 @@ import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { hash2 } from "../src/rng.ts";
-import { pkDrumTop } from "../src/streetdecoshops.ts";
 import { frontPt } from "../src/shapes.ts";
+import { pkDrumTop } from "../src_world/designs/deco/shops.ts";
 import { sfCm, sfFront, sfWalls, streetFronts } from "./streetfronts.ts";
 import type { SfHouse } from "./streetfronts.ts";
 
-const RY = { canopy: 0, blade: 1, fan: 2, line: 3 };   // (empire-point-dress.ts EMP_SIGN)
+const RY = { canopy: 0, blade: 1, fan: 2, line: 3 };   // (src_world/designs/dress/metro-empire-point.ts EMP_SIGN)
 const RY_HALLS = ["skyhotel", "fairpavilion", "clubhouse", "radiohouse", "cinema", "terraceflats"];
 
 // A corner building's side along the other street, as a front of its own with no door.

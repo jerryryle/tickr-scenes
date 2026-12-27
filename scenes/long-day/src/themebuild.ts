@@ -1,14 +1,13 @@
 // A theme's builders: what a themed style (styles.ts ThemeId) draws in a city in place of the
-// shared builders' own pieces. Each theme's set lives in its folder (city-<theme>/<theme>-build.ts)
-// and is listed here. The chunk builder (city.ts cityBatches) hands the set for the city being
-// built to setCityStyle, and the builders read it as palette.ts CT, beside the city's style (CS).
+// shared builders' own pieces. Each theme's set is a design, in src_world/designs/themes/<theme>-build.ts,
+// which designs.ts themeDesign looks up. The chunk builder (city.ts cityBatches) hands the set for the
+// city being built to setCityStyle, and the builders read it as palette.ts CT, beside the city's style (CS).
 // A hook a theme leaves out, or a city with no theme, takes the shared builder's own path.
 //
 // Building is synchronous, so the hooks draw into the batches and the decor state (decor.ts DC)
 // of the chunk being built, in the frame being drawn in, as the shared builders do.
 import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
-import type { ThemeId } from "./styles.ts";
 import type { District } from "./cityplan.ts";
 import type { CityGraph, CNode, CStreet } from "./citygraph.ts";
 import type { PlateSet } from "./signs.ts";
@@ -21,11 +20,6 @@ import type { KerbDoor } from "./doors.ts";
 import type { FurniturePiece } from "./decor.ts";
 import * as THREE from "three@0.187.0";
 import type { CityMaterials } from "./city.ts";
-import { WHIMSY_BUILD } from "./city-whimsy/whimsy-build.ts";
-import { VICTORIAN_BUILD } from "./city-victorian/victorian-build.ts";
-import { SKETCH_BUILD } from "./city-sketch/sketch-build.ts";
-import { POPUP_BUILD } from "./city-popup/popup-build.ts";
-import { FAIR_BUILD } from "./city-fair/fair-build.ts";
 
 export interface ThemeBuild {
   // The street's colours, laid over palette.ts C while the city is built.
@@ -177,11 +171,3 @@ export interface StreetCtx {
   loD: [number, number] | null; hiD: [number, number] | null; loC: [number, number] | null; hiC: [number, number] | null;
   loS: number | null; hiS: number | null;
 }
-
-export const THEME_BUILDS: Record<ThemeId, ThemeBuild> = {
-  whimsy: WHIMSY_BUILD,
-  victorian: VICTORIAN_BUILD,
-  sketch: SKETCH_BUILD,
-  popup: POPUP_BUILD,
-  fair: FAIR_BUILD,
-};

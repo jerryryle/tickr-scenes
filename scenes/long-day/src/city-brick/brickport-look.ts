@@ -17,9 +17,9 @@ export const BKP_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "bkp" and then a capital.
 export const BKP_FIELDS: Record<string, string[]> = {
-  bkpFront: ["w", "p"],     // what hangs on a building of w m of front (brickport-dress.ts): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
+  bkpFront: ["w", "p"],     // what hangs on a building of w m of front (src_world/designs/dress/brick-brickport.ts): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
-// Where its landmarks stand: x, z, how each is turned, and which it is (brickport-dress.ts BKP_MARK), and the room each kind needs, in metres.
+// Where its landmarks stand: x, z, how each is turned, and which it is (src_world/designs/dress/brick-brickport.ts BKP_MARK), and the room each kind needs, in metres.
 export const BKP_MARKS: [x: number, z: number, rot: number, kind: number][] = [
   [-360, 272, 0, 0], [672, 320, 0, 0],      // bottle ovens
   [456, -248, 0, 1], [-440, -272, 0, 1],                        // water towers

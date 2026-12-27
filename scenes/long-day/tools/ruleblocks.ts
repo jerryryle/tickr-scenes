@@ -9,7 +9,8 @@ import { DOOR_SPOTS, FACE_OF, cm2, frontRect, plantTree, standBox } from "../src
 import { DC, billboardSpot } from "../src/decor.ts";
 import { FACADE, FACADE_TILE, PAINTED_DOORS } from "../src/facadetiles.ts";
 import { BLOCK, CURB_H, LOT_TOP, STREET } from "../src/grid.ts";
-import { rectOf, standKeepOut, wantsMarquee } from "../src/districts.ts";
+import { rectOf, standKeepOut } from "../src_world/designs/shared/districts.ts";
+import { wantsMarquee } from "../src/districts.ts";
 import { angleDiff, inPoly, polyDist } from "../src/citygraph.ts";
 import { RULES, inFrame, lotGround, siteSquare } from "../src/city.ts";
 import { FRONT_NODE, FWD, frontPt, inset, streetSide } from "../src/shapes.ts";

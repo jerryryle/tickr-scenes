@@ -8,34 +8,36 @@
 //   the body, with both ears, the eyes and the part of the blanket that lies on it, which breathes;
 //   the tip of the south ear, which twitches; the curl of the tail, which tightens and lets go;
 //   and what lies still on the grass (flummoxStill): paws, tail, the blanket's end, the knitting and the lanterns.
+//
+// What the scene does not need as code is a design, in src_world/designs/themes/whimsy-landmark-flummox.ts.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
-import { WH_ACCENT, WH_BODY, WH_GLOW } from "./whimsy-buildings-town.ts";
 import type { WhP3 } from "./whimsy-buildings-town.ts";
+import { WH_ACCENT, WH_BODY, WH_GLOW } from "./whimsy-buildings-town.ts";
 import { WH } from "./whimsy-palette.ts";
 import type { CityPlan } from "../cityplan.ts";
-import { DRAW } from "../contents.ts";
+import { landmarkDesign } from "../designs.ts";
+import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 
 // (The plum is lighter than WH.plum, which reads as black in the shade.)
-const FMX_PLUM = 0x8450b8, FMX_CREAM = WH.cream;
+export const FMX_PLUM = 0x8450b8, FMX_CREAM = WH.cream;
 const FMX_KNIT = [WH_BODY.butter, WH_ACCENT.teal, WH_ACCENT.tangerine];
 const fmxClamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const fmxEase = (u: number) => { const t = fmxClamp(u, 0, 1); return t * t * (3 - 2 * t); };
+export const fmxEase = (u: number) => { const t = fmxClamp(u, 0, 1); return t * t * (3 - 2 * t); };
 // fmxKeys reads column j of a list of keyed rows at t, eased between them.
-const fmxKeys = (K: readonly (readonly number[])[], t: number, j = 1) => { let i = 0; while (i + 2 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1]; return a[j] + (b[j] - a[j]) * fmxEase((t - a[0]) / (b[0] - a[0])); };
+export const fmxKeys = (K: readonly (readonly number[])[], t: number, j = 1) => { let i = 0; while (i + 2 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1]; return a[j] + (b[j] - a[j]) * fmxEase((t - a[0]) / (b[0] - a[0])); };
 // fmxCurve takes n even steps along a smooth curve through K. Its last `tip` steps close up, for a round end (fmxEnds).
-const fmxCurve = (K: readonly WhP3[], n: number, tip = 0): WhP3[] => {
+export const fmxCurve = (K: readonly WhP3[], n: number, tip = 0): WhP3[] => {
   const c = new THREE.CatmullRomCurve3(K.map((p) => new THREE.Vector3(...p)), false, "centripetal");
   return Array.from({ length: n + 1 }, (_, i): WhP3 => { const j = i - (n - tip), v = c.getPointAt(Math.min(1, j > 0 ? (n - tip + tip * Math.sin(j / tip * Math.PI / 2)) / n : i / n)); return [v.x, v.y, v.z]; });
 };
 // fmxEnds is the share of its radius that a tube has at step i of n: it is closed at the start and round over its last `tip` steps.
-const fmxEnds = (n: number, tip: number) => (i: number) => (i === 0 ? 0 : i > n - tip ? Math.cos((i - n + tip) / tip * Math.PI / 2) : 1);
+export const fmxEnds = (n: number, tip: number) => (i: number) => (i === 0 ? 0 : i > n - tip ? Math.cos((i - n + tip) / tip * Math.PI / 2) : 1);
 // fmxSheet draws a grid of points as one smooth surface into a batch, with normals from the grid. Each step between two
 // rows has one colour, which gives a stripe a clean edge. `wrap` joins the last column to the first (the grid holds it
 // once), and a row whose points all meet is a pole. The surface faces the way (next row) x (next column) points, or the
 // other way with `flip`.
-function fmxSheet(b: Batch, P: readonly (readonly WhP3[])[], col: (i: number) => number, wrap: boolean, flip = false) {
+export function fmxSheet(b: Batch, P: readonly (readonly WhP3[])[], col: (i: number) => number, wrap: boolean, flip = false) {
   const ni = P.length, nk = P[0].length, pos: number[] = [], nrm: number[] = [], cl: number[] = [];
   const A = new THREE.Vector3(), B = new THREE.Vector3(), c = new THREE.Color(), sg = flip ? -1 : 1;
   const at = (i: number, k: number) => P[i][wrap ? (k + nk) % nk : Math.max(0, Math.min(nk - 1, k))];
@@ -65,7 +67,7 @@ function fmxSheet(b: Batch, P: readonly (readonly WhP3[])[], col: (i: number) =>
 }
 // fmxTube draws a smooth tube along `pts`. At each point `rx` is half its width, which lies level at the start, and `ry` half
 // its height. It draws the steps between the points `from` and `to` alone, so that a line can be cut in two and still match.
-function fmxTube(b: Batch, pts: readonly WhP3[], rx: (i: number) => number, ry: (i: number) => number, col: (i: number) => number, seg = 12, from = 0, to = pts.length - 1) {
+export function fmxTube(b: Batch, pts: readonly WhP3[], rx: (i: number) => number, ry: (i: number) => number, col: (i: number) => number, seg = 12, from = 0, to = pts.length - 1) {
   const T = new THREE.Vector3(), U = new THREE.Vector3(), V = new THREE.Vector3(), n = pts.length;
   const P = pts.map((p, i): WhP3[] => {
     const a = pts[Math.max(0, i - 1)], c = pts[Math.min(n - 1, i + 1)];
@@ -76,77 +78,38 @@ function fmxTube(b: Batch, pts: readonly WhP3[], rx: (i: number) => number, ry: 
   });
   fmxSheet(b, P.slice(from, to + 1), (i) => col(i + from), true);
 }
-
 // How it lies in the meadow: its own frame, which all that follows is drawn in, is turned by `turn` about the meadow's middle
 // and moved by (x, z). The meadow narrows to the west and leans, and so does it.
-const FMX_LIE = { x: 3, z: 0, turn: -0.175 };
-const fmxLay = (x: number, z: number, L: { x: number; z: number; turn: number }): [number, number] => { const c = Math.cos(L.turn), s = Math.sin(L.turn); return [L.x + c * x + s * z, L.z - s * x + c * z]; };
+export const FMX_LIE = { x: 3, z: 0, turn: -0.175 };
+export const fmxLay = (x: number, z: number, L: { x: number; z: number; turn: number }): [number, number] => { const c = Math.cos(L.turn), s = Math.sin(L.turn); return [L.x + c * x + s * z, L.z - s * x + c * z]; };
 
 // ---- the body ----
 // Seen from above it is an ellipse, `a` by `b` about (x, z), and its height along x is FMX_RIDGE's [x, height]: a high rump, a
 // dip and a lower crown. `plan` and `crown` are powers that fill out its flanks and its top. The head swells `out` metres
 // from the ellipse round the angle FMX_FACE.
-const FMX_BODY = { x: -3, z: -2.4, a: 27, b: 12, plan: 0.8, crown: 0.75 };
-const FMX_RIDGE = [[-30, 13], [-15, 17], [6, 13], [19, 14.5], [30, 12.5]];
-const FMX_FACE = 0.62;   // (the plan angle its face looks along)
-const FMX_HEAD = { out: 6, wide: 0.42 };
-// fmxHide is the point of its side at plan angle `ang` and `v` from its top (0) to the grass (1), `out` metres off it.
-function fmxHide(ang: number, v: number, out = 0): WhP3 {
-  const F = FMX_BODY, th = Math.min(1, v / 0.86) * Math.PI / 2, tuck = 1 - 0.1 * fmxEase((v - 0.8) / 0.2);
-  const r = Math.sin(th) ** F.plan * tuck, off = ((ang - FMX_FACE + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  const head = Math.exp(-1 * (off / FMX_HEAD.wide) ** 2) * fmxEase(v / 0.7);
-  const rr = 1 + out / 20, x = F.x + Math.cos(ang) * (F.a * r * rr + FMX_HEAD.out * head * tuck * tuck), z = F.z + Math.sin(ang) * (F.b * r * rr + FMX_HEAD.out * head * tuck * tuck);
-  const low = 0.2, y = v < 0.86 ? low + (1 - low) * Math.cos(th) ** F.crown : low * (1 - (v - 0.86) / 0.14);
-  return [x, y * fmxKeys(FMX_RIDGE, x) + out * 0.6, z];
-}
+export const FMX_BODY = { x: -3, z: -2.4, a: 27, b: 12, plan: 0.8, crown: 0.75 };
+export const FMX_RIDGE = [[-30, 13], [-15, 17], [6, 13], [19, 14.5], [30, 12.5]];
 // fmxTop is the height of its back over (x, z), its head aside, or 0 off it.
 function fmxTop(x: number, z: number): number {
   const F = FMX_BODY, q = Math.hypot((x - F.x) / F.a, (z - F.z) / F.b); if (q >= 1) return 0;
   return (0.2 + 0.8 * (1 - q ** (2 / F.plan)) ** (F.crown / 2)) * fmxKeys(FMX_RIDGE, x);
 }
-// (The bands from its top to the grass, each a share of the way down. The wide cream one holds its eyes.)
-const FMX_BANDS = [0, 0.12, 0.22, 0.32, 0.42, 0.52, 0.76, 0.89, 1];
-function fmxBody(b: Batch) {
-  const vs: number[] = [], band: number[] = [];
-  for (let i = 0; i + 1 < FMX_BANDS.length; i++) { const n = i === 5 ? 3 : i < 5 && i ? 1 : 2; for (let k = 0; k < n; k++) { vs.push(FMX_BANDS[i] + (FMX_BANDS[i + 1] - FMX_BANDS[i]) * k / n); band.push(i); } }
-  vs.push(1);
-  // (Its plan angles, closest together round its face.)
-  const as = Array.from({ length: 36 }, (_, k) => { const u = k / 36 * Math.PI * 2; return FMX_FACE + u - 0.45 * Math.sin(u); });
-  fmxSheet(b, vs.map((v) => as.map((a) => fmxHide(a, v))), (i) => (band[i] % 2 ? FMX_CREAM : FMX_PLUM), true, true);
-  for (const s of [-1, 1]) {
-    const eye = Array.from({ length: 8 }, (_, i): WhP3 => { const t = i / 3.5 - 1; return fmxHide(FMX_FACE + s * (0.17 + 0.085 * t), 0.6 + 0.045 * (1 - t * t), 0.1); });
-    fmxTube(b, eye, (i) => (i % 7 ? 0.34 : 0), (i) => (i % 7 ? 0.34 : 0), () => WH.ink, 5);
-  }
-}
 // fmxOut is a point in the head's own frame: f metres out from its middle along its face, l to its left (the south-west), at y.
 const FMX_OUT = [Math.cos(0.72), Math.sin(0.72)];
-const fmxOut = (f: number, l: number, y: number): WhP3 => [17 + FMX_OUT[0] * f - FMX_OUT[1] * l, y, 4 + FMX_OUT[1] * f + FMX_OUT[0] * l];
-const FMX_EAR_ROUND = fmxEnds(22, 4), fmxEarW = (i: number) => (2 + fmxEase(i / 17.6)) * FMX_EAR_ROUND(i), fmxEarH = (i: number) => 1.35 * FMX_EAR_ROUND(i);
-const FMX_EAR = fmxCurve([fmxOut(-1.5, 1.5, 9.5), fmxOut(-1.2, 3.6, 12.9), fmxOut(-0.1, 6.4, 12.6), fmxOut(1.6, 8.5, 9.6), fmxOut(3.7, 10, 6.2), fmxOut(6, 10.8, 3.4), fmxOut(8.4, 11.2, 1.8), fmxOut(10.7, 11.3, 1.9)], 22, 4);   // (the south ear, whose tip begins at step FMX_EAR_CUT)
-const FMX_EAR_CUT = 17;
-const FMX_EAR2 = fmxCurve([fmxOut(-1.5, -1.5, 9.5), fmxOut(-2, -3.6, 13), fmxOut(-4.4, -6, 14), fmxOut(-7.4, -9, 13.2), fmxOut(-9, -12, 10.4), fmxOut(-9, -14.4, 6.4), fmxOut(-7.6, -16, 3), fmxOut(-4.6, -17, 1.6), fmxOut(-1.6, -17.2, 1.8)], 22, 4);
-const fmxEarCol = (i: number) => (i >= FMX_EAR_CUT ? FMX_CREAM : FMX_PLUM);
-function fmxEars(b: Batch) {
-  fmxTube(b, FMX_EAR2, fmxEarW, fmxEarH, fmxEarCol, 8);
-  fmxTube(b, FMX_EAR, fmxEarW, fmxEarH, fmxEarCol, 8, 0, FMX_EAR_CUT);
-}
-// (A moving tip begins one step inside the rest of its ear or tail, a little thinner there, and so shows no gap as it turns.)
-function fmxEarTip(b: Batch) {
-  const o = FMX_EAR_CUT - 1, lap = (i: number) => (i === o ? 0.94 : 1);
-  fmxTube(b, FMX_EAR, (i) => fmxEarW(i) * lap(i), (i) => fmxEarH(i) * lap(i), fmxEarCol, 8, o);
-}
+export const fmxOut = (f: number, l: number, y: number): WhP3 => [17 + FMX_OUT[0] * f - FMX_OUT[1] * l, y, 4 + FMX_OUT[1] * f + FMX_OUT[0] * l];
+
 // ---- the blanket ----
 // The blanket is a strip along FMX_CLOTH, from its first row on the back to its open one. The body's mesh has it as far as step
 // FMX_CLOTH_SPLIT, where it has come down to the grass, and the still mesh has the rest.
 const FMX_CLOTH = fmxCurve([[-1.5, 0, -3.4], [-10, 0, -3.4], [-20, 0, -4], [-29, 0, -5], [-37, 0, -4], [-43.1, 0, -1.4]], 26);
-const FMX_CLOTH_SPLIT = 17;
+export const FMX_CLOTH_SPLIT = 17;
 // fmxDrape is the height of the cloth over (x, z): it lies on the back and falls no steeper than cloth of its weight does.
 function fmxDrape(x: number, z: number): number {
   let h = fmxTop(x, z);
   for (let r = 1; r <= 4; r++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + r; h = Math.max(h, fmxTop(x + Math.cos(a) * r, z + Math.sin(a) * r) - 2.6 * r); }
   return Math.max(0.12, h + 0.35 + 0.45 * Math.min(1, h / 3));
 }
-function fmxClothGrid(): WhP3[][] {
+export function fmxClothGrid(): WhP3[][] {
   const n = FMX_CLOTH.length - 1;
   return FMX_CLOTH.map((p, i) => {
     const a = FMX_CLOTH[Math.max(0, i - 1)], c = FMX_CLOTH[Math.min(n, i + 1)], l = Math.hypot(c[0] - a[0], c[2] - a[2]), nx = -(c[2] - a[2]) / l, nz = (c[0] - a[0]) / l, u = i / n;
@@ -156,17 +119,18 @@ function fmxClothGrid(): WhP3[][] {
   });
 }
 const fmxKnit = (i: number) => FMX_KNIT[(i >> 1) % 3];
-function fmxCloth(b: Batch, G: readonly (readonly WhP3[])[], i0: number) {
+export function fmxCloth(b: Batch, G: readonly (readonly WhP3[])[], i0: number) {
   fmxSheet(b, G, (i) => fmxKnit(i + i0), false, true);
   // (its hem, a rolled edge along both sides)
   for (const k of [0, G[0].length - 1]) fmxTube(b, G.map((q) => q[k]), () => 0.34, () => 0.34, (i) => fmxKnit(i + i0), 4);
   if (!i0) fmxTube(b, G[0], () => 0.5, () => 0.5, () => fmxKnit(0), 6);
 }
+
 // ---- what lies still on the grass ----
-const FMX_TAIL = fmxCurve([[-25, 2.6, 2.5], [-30.5, 2.2, 5.6], [-31.4, 1.9, 10.4], [-26, 1.8, 13.8], [-14, 1.7, 14.2], [-5, 1.8, 14], [-0.6, 4, 13.8], [-1.2, 7.4, 13.6], [-4.6, 8.4, 13.4], [-6.8, 6, 13.4], [-5, 4.2, 13.4], [-3.4, 5.6, 13.4]], 44, 3);
-const FMX_TAIL_CUT = 28;
-const fmxTailR = (i: number) => (2.2 - 1.2 * i / 44) * fmxEnds(44, 3)(i), fmxTailCol = (i: number) => ((i >> 1) % 2 ? FMX_CREAM : FMX_PLUM);
-function fmxStill(b: Batch) {
+export const FMX_TAIL = fmxCurve([[-25, 2.6, 2.5], [-30.5, 2.2, 5.6], [-31.4, 1.9, 10.4], [-26, 1.8, 13.8], [-14, 1.7, 14.2], [-5, 1.8, 14], [-0.6, 4, 13.8], [-1.2, 7.4, 13.6], [-4.6, 8.4, 13.4], [-6.8, 6, 13.4], [-5, 4.2, 13.4], [-3.4, 5.6, 13.4]], 44, 3);
+export const FMX_TAIL_CUT = 28;
+export const fmxTailR = (i: number) => (2.2 - 1.2 * i / 44) * fmxEnds(44, 3)(i), fmxTailCol = (i: number) => ((i >> 1) % 2 ? FMX_CREAM : FMX_PLUM);
+export function fmxStill(b: Batch) {
   // its paws, under its chin
   for (const s of [-1, 1]) {
     const pts = fmxCurve([fmxOut(6, s * 4, 1.5), fmxOut(12, s * 3.9, 1.6), fmxOut(17, s * 3.4, 1.5)], 7, 4), E = fmxEnds(7, 4);
@@ -182,6 +146,7 @@ function fmxStill(b: Batch) {
 export function flummoxStill(b: Batch) {
   const s = new Batch(); fmxStill(s); b.stamp(s.take(), FMX_LIE.x, 0, FMX_LIE.z, FMX_LIE.turn);
 }
+
 // ---- the knitting ----
 // fmxEdge is the point u of the way across the blanket's open edge (0 at its south side), f metres on from it, at y.
 function fmxEdge(u: number, f: number, y: number): WhP3 {
@@ -200,7 +165,7 @@ function fmxLantern(b: Batch, x: number, y: number, z: number, c: number) {
   b.cyl(x, y + 1.42, z, 0.34, 0.2, WH.ink, 5);
 }
 // (Whoever has waited longest by it has set a lantern down on the grass: [x, z] of each.)
-const FMX_LANTERNS = [[35.4, 9.5], [33, 16], [34, 3], [20.5, 17.4], [7, 15.6], [-19, 17], [-34.4, 9], [25, -16], [-12, -18]];
+export const FMX_LANTERNS = [[35.4, 9.5], [33, 16], [34, 3], [20.5, 17.4], [7, 15.6], [-19, 17], [-34.4, 9], [25, -16], [-12, -18]];
 function fmxKnitting(b: Batch) {
   // one needle lies through the open row, whose loops go round it, and the other stands in it, half way through a stitch
   fmxNeedle(b, fmxEdge(1.03, 0.4, 0.7), fmxEdge(-0.3, 0.4, 0.95));
@@ -218,36 +183,31 @@ function fmxKnitting(b: Batch) {
   }
   fmxTube(b, fmxCurve([[Y[0] - 1.6, 0.5, Y[2] + 1.4], [Y[0] - 3.4, 0.2, Y[2] + 1.6], [Y[0] - 4.6, 0.2, Y[2] - 0.4], fmxEdge(0, 0.5, 0.6)], 8), () => 0.22, () => 0.22, () => WH_ACCENT.tangerine, 3);
 }
-function fmxTailTip(b: Batch) { const o = FMX_TAIL_CUT - 1, w = (i: number) => fmxTailR(i) * (i === o ? 0.94 : 1); fmxTube(b, FMX_TAIL, w, w, fmxTailCol, 8, o); }
 
 // ---- the ground it covers ----
-// (These circles, [x, z, radius] in its own frame, hold everything of it that comes lower than 3.5 m.)
-const FMX_GROUND = [[-20, -4, 12.5], [-8, -3, 13], [6, -3, 13], [17, 1, 12], [28, 12, 7.9], [15.5, 16.4, 6.4], [19, -13, 6.5], [23, -4, 9], [-22, -8, 10.5], [-10, -8, 10.5], [4, -7, 9], [-29, 7.5, 5.5], [-28, 12, 4.8], [-22, 14, 4.2], [-15, 14, 4.2], [-8, 14, 4.2], [-2.5, 13, 5.4], [-31, -5, 7], [-37.5, -3.5, 6], [-42, -1.5, 6], [-38, 4.8, 4.9]];
-// flummoxGround gives those circles and one round each lantern, for a meadow at (x, z) turned by `rot`.
-export function flummoxGround(x = 0, z = 0, rot = 0): { x: number; z: number; r: number }[] {
-  return [...FMX_GROUND, ...FMX_LANTERNS.map((p) => [...p, 0.9])].map(([px, pz, r]) => { const [mx, mz] = fmxLay(px, pz, FMX_LIE), [wx, wz] = fmxLay(mx, mz, { x, z, turn: rot }); return { x: wx, z: wz, r }; });
-}
-
 // flummoxBreath is how full of breath it is (0 to 1) at time t. It breathes in for 3.6 s, out for 4.6 s and rests for 1.8 s.
 const FMX_BREATH = 10;
 function flummoxBreath(t: number) { const u = (((t % FMX_BREATH) + FMX_BREATH) % FMX_BREATH) / FMX_BREATH; return u < 0.36 ? fmxEase(u / 0.36) : 1 - fmxEase((u - 0.36) / 0.46); }
-
+// What FlummoxFx builds its meshes from: the body with what rides on it, the tips of the ear and the tail that move with
+// the points they turn about, and what lies still.
+export interface FlummoxDesign { earAt: WhP3; tailAt: WhP3; body(b: Batch): void; earTip(b: Batch): void; tailTip(b: Batch): void; still(b: Batch): void }
 // FlummoxFx builds it (place) and poses it from the scene's time alone (update). `mat` is the moving parts' material and `lit`
 // the still ones', the facade material if their lamps are to glow. With `lit` null the still parts are left for a chunk to draw.
 // Everything repeats after 60 s: an ear's twitch comes every two breaths and the tail's curl every three.
 export class FlummoxFx {
   readonly group = new THREE.Group();
   private body: THREE.Mesh | null = null; private ear: THREE.Mesh | null = null; private tail: THREE.Mesh | null = null;
-  private ep = new THREE.Vector3(...FMX_EAR[FMX_EAR_CUT]); private tp = new THREE.Vector3(...FMX_TAIL[FMX_TAIL_CUT]);
+  private readonly ep = new THREE.Vector3();   // (where the ear hangs from)
   private ea = new THREE.Vector3();
   constructor(world: THREE.Object3D, private readonly mat: THREE.Material, private readonly lit: THREE.Material | null = mat) { world.add(this.group); }
   clear() { for (const o of [...this.group.children]) { this.group.remove(o); if (o instanceof THREE.Mesh) o.geometry.dispose(); } this.body = this.ear = this.tail = null; }
   place(x: number, z: number, rot = 0, baseY = 0) {
     this.clear(); const [px, pz] = fmxLay(FMX_LIE.x, FMX_LIE.z, { x, z, turn: rot }); this.group.position.set(px, baseY, pz); this.group.rotation.y = rot + FMX_LIE.turn;
     const piece = (make: (b: Batch) => void, mat: THREE.Material, at?: THREE.Vector3) => { const b = new Batch(); make(b); const m = b.build(mat)!; if (at) { m.geometry.translate(-at.x, -at.y, -at.z); m.position.copy(at); } this.group.add(m); return m; };
-    this.body = piece((b) => { fmxBody(b); fmxEars(b); fmxCloth(b, fmxClothGrid().slice(0, FMX_CLOTH_SPLIT + 1), 0); }, this.mat);
-    this.ear = piece(fmxEarTip, this.mat, this.ep); this.tail = piece(fmxTailTip, this.mat, this.tp);
-    if (this.lit) piece(fmxStill, this.lit);
+    const D = landmarkDesign<FlummoxDesign>("whimsy-landmark-flummox");
+    this.body = piece((b) => D.body(b), this.mat);
+    this.ear = piece((b) => D.earTip(b), this.mat, this.ep.set(...D.earAt)); this.tail = piece((b) => D.tailTip(b), this.mat, new THREE.Vector3(...D.tailAt));
+    if (this.lit) piece((b) => D.still(b), this.lit);
     this.update(0);
   }
   // Lays it down in a city whose contents have a `flummox`, at that recipe's frame. (Its still parts are the recipe's own, below.)
@@ -268,4 +228,3 @@ export class FlummoxFx {
     this.tail.rotation.z = 0.09 * Math.sin(w(3) / (FMX_BREATH * 3) * Math.PI * 2);
   }
 }
-DRAW.flummox = (_R, _g, s) => { const n0 = s.mark(); flummoxStill(s); s.liftFrom(n0, CURB_H); };

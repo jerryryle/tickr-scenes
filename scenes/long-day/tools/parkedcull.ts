@@ -12,9 +12,9 @@ const pcDirs = PC_EL.flatMap((e, k) => Array.from({ length: PC_AZ }, (_, i) => {
 
 // The points tried on a triangle, as shares of its second and third corners: a spread of them over it, and
 // a row just inside each edge, since a strip a few cm wide can show beside a part that hides the rest.
-const PC_EDGE = [0.004, 0.02], PC_ROW = 16, pcPts: [number, number][] = [];
+const PCK_EDGE = [0.004, 0.02], PC_ROW = 16, pcPts: [number, number][] = [];
 for (let a = 0; a < PC_SUB; a++) for (let b = 0; a + b < PC_SUB; b++) pcPts.push([(a + 1 / 3) / PC_SUB, (b + 1 / 3) / PC_SUB]);
-for (const e of PC_EDGE) for (let i = 0; i < PC_ROW; i++) { const t = e + (1 - 3 * e) * (i + 0.5) / PC_ROW, o = 1 - e - t; pcPts.push([e, t], [t, e], [t, o]); }
+for (const e of PCK_EDGE) for (let i = 0; i < PC_ROW; i++) { const t = e + (1 - 3 * e) * (i + 0.5) / PC_ROW, o = 1 - e - t; pcPts.push([e, t], [t, e], [t, o]); }
 
 function pcKeep(P: Float32Array): boolean[] {
   const n = P.length / 9, N: number[][] = [];

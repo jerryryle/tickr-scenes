@@ -17,8 +17,7 @@ import type { TruckModel } from "./truckspec.ts";
 import { BARE, seasonGreens, seasonGround } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
-import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
-import { ATTRACTIONS } from "./attractions.ts";
+import { attractionDesigns } from "./designs.ts";
 import { attractionSigns } from "./attsigns.ts";
 import { lerpColor, shade } from "./colour.ts";
 import type { CityMaterials, FleetBuilder, StallPose } from "./city.ts";
@@ -30,13 +29,10 @@ import type { FerryPlan, CattlePlan, HerdMember, BiomeId, RoadGeo, RoadPiece, Ro
 import { Cow, stampCow } from "./cow.ts";
 import type { Coat } from "./cow.ts";
 import { Horse, Tractor } from "./farm.ts";
-import { farmstead, hayBale } from "./farmstead.ts";
 import { fruitStand, orchardTree } from "./fruitstand.ts";
-import { gasStation } from "./gasstation.ts";
+import { coveredBridge, excavator, farmstead, gasStation, hayBale, roadRoller, roadStockpile, weighStation } from "./roadside.ts";
 import { truckStop, TS_BRANDS, TS_STALLS } from "./truckstop.ts";
-import { weighStation } from "./weighstation.ts";
 import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
-import { coveredBridge } from "./coveredbridge.ts";
 import { billboardFace, roadBillboard } from "./billboard.ts";
 import { GD_ROADSIDE, guideFace, guideSign } from "./guidesign.ts";
 import { SignNight } from "./signlight.ts";
@@ -1845,11 +1841,11 @@ export class CountryWorld {
         break;
       }
       case "attraction": {
-        // The road's own attraction draws in its own frame (attractions.ts) facing the road, and its
+        // The road's own attraction draws in its own frame (src_world/designs/attractions.ts) facing the road, and its
         // bays line the car park's far side.
         const [x, z, h] = this.L(S + 50, side * 40);
         for (let a = S + 25; a <= S + 75; a += 3.2) this.rbox(g, a, side * 28.5, 0.015, 0.12, 0.02, 5, CW.white);
-        const A = ATTRACTIONS[p.variant] ?? ATTRACTIONS[0], m0 = s.mark();
+        const all = attractionDesigns(), A = all[p.variant] ?? all[0], m0 = s.mark();
         A.draw(s);
         s.transformFrom(m0, { ox: x, oz: z, rot: side > 0 ? h : h + Math.PI });
         // Its sign: its own painting (attsigns.ts) in a frame, or its name alone when the atlas has

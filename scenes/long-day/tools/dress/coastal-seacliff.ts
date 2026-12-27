@@ -3,16 +3,17 @@
 // (The kit comes first: it loads the cities' dressings in the order the scene does.)
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
-import { SCL_CHURCH, SCL_MILLS } from "../../src/city-coastal/seacliff-dress.ts";
+import { SCL_MILLS } from "../../src/city-coastal/seacliff-dress.ts";
 import { SCL_BELLS } from "../../src/city-coastal/seacliff-look.ts";
 import { BLOCK } from "../../src/grid.ts";
-import { WHL_KINDS } from "../../src/streetwhitehill.ts";
-import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
-import { hillDesigns } from "./hillhouses.ts";
 import type { Recipe } from "../../src/contents.ts";
 import type { DockLayout } from "../../src/facilities.ts";
 import { frameApply } from "../../src/placed.ts";
 import { frontPt } from "../../src/shapes.ts";
+import { WHL_KINDS } from "../../src/kit/white.ts";
+import { SCL_CHURCH } from "../../src_world/designs/dress/coastal-seacliff.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
+import { hillDesigns } from "./hillhouses.ts";
 
 // (Its stock is the hill town tools/cliffdraft.ts drafted; DRESS_STOCK holds the flat town before it.)
 const D = await dresser("coastal-seacliff", { stock: "222baeb" }), G = D.G;
@@ -76,7 +77,7 @@ const canopy = (r: Recipe) => { const L = r.L as DockLayout, [ox, oz, rot] = r.a
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock" && !garage(r.at![0], r.at![1])) D.addToBlock(b.id, "sclDock", r.at as Place, { L: r.L, top: D.roof(b.id)?.y ?? 0, ...(canopy(r) ? { can: 1 } : {}), ...(SEAS.some(([x, z]) => Math.hypot(x - r.at![0], z - r.at![1]) < 5) ? { sea: 1 } : {}) });
 
 // ---- the parks ------------------------------------------------------------------------------------
-// The headland's church and windmills are landmarks (seacliff-dress.ts SCL_CHURCH, SCL_MILLS): their
+// The headland's church and windmills are landmarks (src_world/designs/dress/coastal-seacliff.ts SCL_CHURCH, SCL_MILLS): their
 // ground is cleared of trees. Round them, and over the valley's park, stand chapels, lavender, broom
 // and, by the sea, boats. Each piece is an outskirts recipe, which stands at the ground under it.
 // (Each piece's outline in its own frame, x0, z0, x1 and z1, and whether it is as tall as a tree's crown.)

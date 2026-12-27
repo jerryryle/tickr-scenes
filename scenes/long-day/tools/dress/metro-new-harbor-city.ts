@@ -1,6 +1,6 @@
 // New Harbor City's dressing script (make dress CITY=metro-new-harbor-city): what it puts on the streets and
 // blocks of its stock files. tools/dress/kit.ts has what it is written with, and
-// src/city-metro/new-harbor-city-dress.ts draws each piece.
+// src_world/designs/dress/metro-new-harbor-city.ts draws each piece.
 import { dresser } from "./kit.ts";
 import type { DressBlock } from "./kit.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../../src/facilities.ts";

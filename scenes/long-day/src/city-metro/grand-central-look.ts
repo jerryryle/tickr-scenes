@@ -27,7 +27,7 @@ export const GCT_LOOK: CityLook = {
 // The station's `d` lists the doors on its sides as [side, u, half] three by three: a side is a wall's in facadeBox's order
 // (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it. `v` picks colours.
 export const GCT_FIELDS: Record<string, string[]> = {
-  gctSign: ["w", "p"],               // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (grand-central-dress.ts gctSign)
+  gctSign: ["w", "p"],               // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (src_world/designs/dress/metro-grand-central.ts gctSign)
   gctPoster: ["y", "w", "v"],        // a poster on a side wall over a lower roof, its foot at height y in the frame of the wall
   gctStation: ["rect", "d"],         // the grand station that fills a block, with its front to the +z side
   gctDial: ["v"],                    // the clock face laid in a junction

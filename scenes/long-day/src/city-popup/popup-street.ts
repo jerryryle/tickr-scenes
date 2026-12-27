@@ -13,47 +13,16 @@
 //    stand round the sky, which is dark blue paper (atmosphere.ts Atmosphere.collage). In rain a grey
 //    paper cloud hung with blue drops takes the sun's place and the clouds go grey; in snow or fog
 //    the sun stays away and the clouds stay white.
+//
+// What the scene does not need as code is a design, in src_world/designs/themes/popup-street.ts.
 import * as THREE from "three@0.187.0";
-import { speck, type Batch } from "../geom.ts";
 import { makeCanvas } from "../canvas.ts";
-import { mulberry32 } from "../rng.ts";
-import { kgCut, kgDisc, kgLolly } from "./popup-collage.ts";
-import { KG } from "./popup-palette.ts";
 import type { PpCards } from "./popup-cards.ts";
 import { PP_TAB, ppFlapAngle } from "./popup-cards.ts";
-import { PCF_STICK } from "./popup-craft.ts";
+import { kgLolly } from "./popup-collage.ts";
 import type { WeatherMix } from "../climate.ts";
-
-export const KG_STREET = {
-  asphalt: 0x2b2830, sidewalk: 0xf3e7cc, curb: 0xfbf6ea, white: 0xfbf8f0, yellow: 0xffd02a, grass: 0x3fb54a, parkGrass: 0x3fb54a,
-  pavers: 0xf3e7cc, plaza: 0xf3e7cc, path: 0xf3e7cc, pole: PCF_STICK, lampHead: 0xffd02a, trunk: 0x8a5528,
-};
-
-// A street tree at (x, y, z), h tall: a lollipop, its own random stream.
-export function kgStreetTree(s: Batch, x: number, y: number, z: number, h: number, rnd: () => number) {
-  kgLolly(s, x, z, y, Math.max(4.2, Math.min(h, 6.5)), rnd);
-}
-// A signal at (px, pz) facing the traffic that comes from (-fx, -fz): a lolly stick holding a black
-// card with three paper circles, red over yellow over green, each tagged by tag(k) for the lamps'
-// material (signals.ts).
-export function kgSignal(solid: Batch, lamps: Batch, px: number, pz: number, y0: number, fx: number, fz: number, colors: number[], tag: (k: number) => void) {
-  const dx = -fx, dz = -fz, U: [number, number, number] = [dz, 0, -dx], top = y0 + 4.6;
-  kgCut(solid, [px, y0, pz], U, [0, 1, 0], [[-0.11, 0], [0.11, 0], [0.12, 3.3], [-0.1, 3.3]], 0.08, PCF_STICK);
-  kgCut(solid, [px, y0, pz], U, [0, 1, 0], [[-0.48, 3.1], [0.5, 3.12], [0.47, top - y0 + 0.05], [-0.5, top - y0]], 0.1, KG.black);
-  const rot = Math.atan2(dz, -dx);
-  for (let k = 0; k < 3; k++) {
-    tag(k);
-    lamps.cyl(px + dx * 0.07, top - 0.3 - k * 0.42, pz + dz * 0.07, 0.17, 0.06, colors[k], 10, 0, Math.PI / 2, rot);
-  }
-  lamps.aux.set(0, 0, -1);
-}
-// A stop sign at (px, pz) facing (ux, uz): a red paper octagon with a white one inside on a stick.
-export function kgStopSign(s: Batch, px: number, pz: number, ux: number, uz: number) {
-  const U: [number, number, number] = [-uz, 0, ux], oct = (rr: number, v: number) => Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 8 + k * Math.PI / 4; return [rr * Math.cos(a), v + rr * Math.sin(a)]; });
-  kgCut(s, [px, 0, pz], U, [0, 1, 0], [[-0.07, 0], [0.07, 0], [0.07, 2.0], [-0.07, 2.0]], 0.06, PCF_STICK);
-  kgCut(s, [px + ux * 0.05, 0, pz + uz * 0.05], U, [0, 1, 0], oct(0.55, 2.3), 0.05, KG.red);
-  kgCut(s, [px + ux * 0.09, 0, pz + uz * 0.09], U, [0, 1, 0], oct(0.3, 2.3), 0.04, KG.white);
-}
+import { speck } from "../geom.ts";
+import { mulberry32 } from "../rng.ts";
 
 // ---- On tabs ---------------------------------------------------------------------------------------
 // In the city the street's things stand on tabs of their own (popup-blocks.ts extras), drawn into
@@ -63,14 +32,13 @@ export function kgStopSign(s: Batch, px: number, pz: number, ux: number, uz: num
 // at a tile point, its rise `slow` times a tab's. A street tree rises KG_TREE_SLOW times slower, so
 // its two crossed cards are seen coming together.
 export const KG_TABS = { tab: null as ((x: number, z: number, slow?: number) => [PpCards, number]) | null };
-export const KG_TREE_SLOW = 2.2;
 // A card's print tags for the card material (signallamps.ts applyCardSignals): at or below PP_SIG_TAG
 // a signal lamp, PP_GLOW_TAG a street lamp's head, which glows after dark.
 export const PP_SIG_TAG = -100, PP_GLOW_TAG = -50;
-type KgV = [number, number, number];
+export type KgV = [number, number, number];
 // What is drawn next on cards c turns on a tab hinged along the foot of a card in the plane of U at
 // (x, y, z), lying down towards `flat`.
-function kgHinge(c: PpCards, x: number, y: number, z: number, U: KgV, flat: KgV) {
+export function kgHinge(c: PpCards, x: number, y: number, z: number, U: KgV, flat: KgV) {
   const axis = Math.atan2(-U[2], U[0]);
   c.flap({ x, y, z, axis, fold: ppFlapAngle(axis, [0, 1, 0], flat), kind: PP_TAB });
 }
@@ -80,44 +48,6 @@ export function kgTabTree(c: PpCards, slot: number, x: number, y: number, z: num
   kgLolly(c.b, x, z, y, Math.max(4.2, Math.min(h, 6.5)), rnd, true, (i) => kgHinge(c, x, y, z, i === 0 ? [1, 0, 0] : [0, 0, 1], i === 0 ? [0, 0, 1] : [1, 0, 0]));
   c.flap(null);
 }
-// A street light on a tab at (px, pz) over the pavement at y0: a lolly stick with a yellow paper
-// circle on top, crossed so it reads from every side, the circle tagged to glow after dark.
-export function kgTabLamp(c: PpCards, slot: number, px: number, pz: number, y0: number) {
-  const r = mulberry32(Math.round(px * 31 + pz * 17) | 0), h = 4.6;
-  c.piece({ block: { x: px, z: pz, y0, slot }, mech: ["extra", "extra"] });
-  for (const [U, flat] of [[[1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0]]] as [KgV, KgV][]) {
-    kgHinge(c, px, y0, pz, U, flat);
-    kgCut(c.b, [px, y0, pz], U, [0, 1, 0], [[-0.11, 0], [0.11, 0], [0.12, h], [-0.1, h]], 0.07, PCF_STICK);
-    c.b.aux.set(0, 0, PP_GLOW_TAG); kgCut(c.b, [px, y0, pz], U, [0, 1, 0], kgDisc(r, 0, h + 0.3, 0.55, 12), 0.09, KG.yellow, -1, true); c.b.aux.set(0, 0, -1);
-  }
-  c.flap(null);
-}
-// A signal on a tab, as kgSignal draws it, lying down away from its traffic; its three lamps are paper
-// circles, each tagged by tag(k) with its lamp's [lampTag, node tag, phase code].
-export function kgTabSignal(c: PpCards, slot: number, px: number, pz: number, y0: number, fx: number, fz: number, colors: number[], tag: (k: number) => [number, number, number]) {
-  const dx = -fx, dz = -fz, U: KgV = [dz, 0, -dx], top = y0 + 4.6, r = mulberry32(Math.round(px * 13 + pz * 7) | 0);
-  c.piece({ block: { x: px, z: pz, y0, slot }, mech: ["extra", "extra"] });
-  kgHinge(c, px, y0, pz, U, [fx, 0, fz]);
-  kgCut(c.b, [px, y0, pz], U, [0, 1, 0], [[-0.11, 0], [0.11, 0], [0.12, 3.3], [-0.1, 3.3]], 0.08, PCF_STICK);
-  kgCut(c.b, [px, y0, pz], U, [0, 1, 0], [[-0.48, 3.1], [0.5, 3.12], [0.47, top - y0 + 0.05], [-0.5, top - y0]], 0.1, KG.black);
-  for (let k = 0; k < 3; k++) {
-    const [lt, node, code] = tag(k);
-    c.b.aux.set(lt, node, PP_SIG_TAG - code);
-    kgCut(c.b, [px + dx * 0.09, y0, pz + dz * 0.09], U, [0, 1, 0], kgDisc(r, 0, top - y0 - 0.3 - k * 0.42, 0.17, 10, 0.01), 0.04, colors[k], -1, true);
-  }
-  c.b.aux.set(0, 0, -1);
-  c.flap(null);
-}
-// A stop sign on a tab, as kgStopSign draws it, lying down away from the traffic it faces.
-export function kgTabStopSign(c: PpCards, slot: number, px: number, pz: number, ux: number, uz: number, y0: number) {
-  const U: KgV = [-uz, 0, ux], oct = (rr: number, v: number) => Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 8 + k * Math.PI / 4; return [rr * Math.cos(a), v + rr * Math.sin(a)]; });
-  c.piece({ block: { x: px, z: pz, y0, slot }, mech: ["extra", "extra"] });
-  kgHinge(c, px, y0, pz, U, [-ux, 0, -uz]);
-  kgCut(c.b, [px, y0, pz], U, [0, 1, 0], [[-0.07, 0], [0.07, 0], [0.07, 2.0], [-0.07, 2.0]], 0.06, PCF_STICK);
-  kgCut(c.b, [px + ux * 0.055, y0, pz + uz * 0.055], U, [0, 1, 0], oct(0.55, 2.3), 0.05, KG.red);
-  kgCut(c.b, [px + ux * 0.09, y0, pz + uz * 0.09], U, [0, 1, 0], oct(0.3, 2.3), 0.04, KG.white);
-  c.flap(null);
-}
 
 // ---- The sky ---------------------------------------------------------------------------------------
 // Where the sky's things are drawn in the backdrop's scene (m out, and degrees): the sun KGS_SUN_AZ
@@ -125,7 +55,6 @@ export function kgTabStopSign(c: PpCards, slot: number, px: number, pz: number, 
 // horizon, their middles KGS_CLOUD_EL up.
 const KGS_D = 1800, KGS_SUN_AZ = 31, KGS_SUN_EL = 9.5, KGS_SUN_R = 3.6, KGS_CLOUDS = 12, KGS_CLOUD_EL = 6.5, KGS_DRIFT = 0.006;
 const KGS_DEG = Math.PI / 180;
-
 // The sun: a yellow paper circle with an orange crayon rim, a ring of triangle rays, two dot eyes,
 // pink cheeks and a crayon smile.
 function kgSunCanvas() {

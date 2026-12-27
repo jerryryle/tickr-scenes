@@ -7,6 +7,7 @@ import * as THREE from "three@0.187.0";
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { cityById, citiesOfStyle } from "../src/visits.ts";
+import { cityDress } from "../src/citydress.ts";
 import type { StyleId } from "../src/styles.ts";
 import { Crowd } from "../src/crowd.ts";
 import { CrowdView } from "../src/crowdview.ts";
@@ -38,7 +39,9 @@ let failed = false;
 const fail = (m: string) => { console.log("FAIL " + m); failed = true; };
 
 for (const [i, [style, hour, season, weather, snow, id]] of runs.entries()) {
-  const towns = citiesOfStyle(style), plan = new CityPlan((id ? cityById(id)! : towns[i % towns.length]).key, STYLES[style]);   // (the catalogue's cities of the style in turn, or the one named)
+  const towns = citiesOfStyle(style), town = id ? cityById(id)! : towns[i % towns.length];   // (the catalogue's cities of the style in turn, or the one named)
+  cityDress(town.id);   // (which puts its own drawers in place: its plan here has the plain style)
+  const plan = new CityPlan(town.key, STYLES[style]);
   plan.climate = { season: season as any, weather: weather as any, snowCover: snow };
   const glowAt = (h: number) => (h >= 17.5 && h < 19.5 ? 0.4 : h >= 19.5 || h < 6 ? 1 : 0);   // (the street lamps coming on at dusk, as the atmosphere has them in autumn)
   FIG_STYLE.theme = plan.style.theme?.id ?? null;   // (dressed as longday.ts dresses them)

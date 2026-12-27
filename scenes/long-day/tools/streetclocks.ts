@@ -7,11 +7,11 @@ import type { Recipe } from "../src/contents.ts";
 import { frontPt } from "../src/shapes.ts";
 import { sfCm, sfFront, sfWalls, streetFronts } from "./streetfronts.ts";
 
-const CK = { blade: 0, train: 1, canopy: 2, clock: 3, globes: 4 };   // (grand-central-dress.ts GCT_SIGN)
+const SCK = { blade: 0, train: 1, canopy: 2, clock: 3, globes: 4 };   // (src_world/designs/dress/metro-grand-central.ts GCT_SIGN)
 const CK_HOTELS = ["railhotel", "grandhotel"], CK_HALLS = ["concourse", "departmentstore"], CK_FREIGHT = ["freighthouse", "archwarehouse", "commissionhouse", "freightlofts"], CK_CLOCKS = ["cornerblock", "lineoffice", "railhotel", "terminalblock", "stationtavern", "bank", "ticketoffice", "officeblock"];
 
 export function streetClocks(F: CityFile, C: CityFileContents) {
-  const { houses, shifted, meshOf } = streetFronts(F, C), n = Object.fromEntries(Object.keys(CK).map((k) => [k, 0])) as Record<keyof typeof CK, number>;
+  const { houses, shifted, meshOf } = streetFronts(F, C), n = Object.fromEntries(Object.keys(SCK).map((k) => [k, 0])) as Record<keyof typeof SCK, number>;
   const trees: { x: number; z: number; r: number }[] = [], clocks: { x: number; z: number; own?: boolean }[] = [], trains: { x: number; z: number }[] = [], hung: { x: number; z: number; t: number }[] = [];
   for (const rows of [...Object.values(C.streets), ...Object.values(C.blocks)]) for (const row of rows) {
     if (row[0] === "tree" && Object.values(C.streets).includes(rows)) { const r = recipeOf(row), t = r.t as [number, number]; trees.push({ x: (r.at ? r.at[0] : t[0] * 60) + (r.x as number), z: (r.at ? r.at[1] : t[1] * 60) + (r.z as number), r: r.r as number }); }
@@ -24,7 +24,7 @@ export function streetClocks(F: CityFile, C: CityFileContents) {
     const { w, rot, x, z, uOf, out, wall, clear, most, E, du, half, doorTop, posts, at } = sfFront(h, meshOf, C, 0x6c7), modern = b.year > 1955;
     // (A sign keeps off the trees' crowns, and a canopy, which hangs under them, off their trunks.)
     const near = (u0: number, u1: number, o: number, r: (t: { r: number }) => number) => posts.some((u) => u > u0 - 0.6 && u < u1 + 0.6) || trees.some((t) => { const q = out(t.x, t.z), u = uOf(t.x, t.z), k = r(t); return q > -1 && q < o + k && u > u0 - k - 0.3 && u < u1 + k + 0.3; });
-    const P: number[] = [], put = (k: keyof typeof CK, a: number, e: number, y0: number, y1: number, o: number, v: number) => { P.push(CK[k], ...[a, e, y0, y1, o].map(sfCm), v); n[k]++; };
+    const P: number[] = [], put = (k: keyof typeof SCK, a: number, e: number, y0: number, y1: number, o: number, v: number) => { P.push(SCK[k], ...[a, e, y0, y1, o].map(sfCm), v); n[k]++; };
     const v = Math.floor(at(1) * 60);
     // The longest stretch of u0..u1 with no post or trunk in it, at least `least` long.
     const span = (u0: number, u1: number, least: number): [number, number] | null => {

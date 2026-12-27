@@ -18,7 +18,7 @@ import { boatAt, boatExtent, boatSize, BOAT_PAINTS } from "./boats.ts";
 import type { BoatKind } from "./boats.ts";
 import { shoreMoorings, wharfShip } from "./city.ts";
 import { BEACH_W, SEA_Y } from "./citykit.ts";
-import { CITY_DRESS } from "./citydress.ts";
+import { cityDress } from "./citydress.ts";
 import type { WharfShip } from "./citydress.ts";
 import { CityPlan } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
@@ -119,7 +119,7 @@ export class SeaLife {
     };
     const lo = (ew ? O.Z0 : O.X0) - SEA_ALONG, span = (ew ? O.Z1 - O.Z0 : O.X1 - O.X0) + 2 * SEA_ALONG;
     // The lighthouse first: the boats keep clear of its rock. (A city's marks may draw it: citydress.ts.)
-    const { t: light, out: lightOut } = CITY_DRESS[plan.style.city ?? ""]?.sea?.lighthouse?.mark ?? { t: this.lighthouse(plan, at), out: LIGHT_OUT }, LP = { x: 0, z: 0 };
+    const { t: light, out: lightOut } = cityDress(plan.style.city)?.sea?.lighthouse?.mark ?? { t: this.lighthouse(plan, at), out: LIGHT_OUT }, LP = { x: 0, z: 0 };
     yield;
     at(light, lightOut, LP);
     // (Out round it: further out the nearer its point along the coast.)
@@ -277,7 +277,7 @@ export class SeaLife {
   private lighthouse(plan: CityPlan, at: (t: number, o: number, P: { x: number; z: number }) => void): number {
     const O = plan.outline, ew = O.sea === 0 || O.sea === 2, t0 = ew ? O.Z0 : O.X0, t1 = ew ? O.Z1 : O.X1;
     // (A city may stand its own lighthouse elsewhere, at its own height and size: citydress.ts.)
-    const dress = CITY_DRESS[plan.style.city ?? ""]?.sea?.lighthouse, own = dress?.at, bands = dress?.bands ?? [0xf2f0ea, 0xc0392b];
+    const dress = cityDress(plan.style.city)?.sea?.lighthouse, own = dress?.at, bands = dress?.bands ?? [0xf2f0ea, 0xc0392b];
     let best = t0, bs = Infinity;
     // (Clear of a port's wharf, its ship and its cranes' booms reaching out over the water.)
     const W = shoreMoorings(plan).wharf, wt = W ? (ew ? W.z : W.x) : NaN;
