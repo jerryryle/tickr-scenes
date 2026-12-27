@@ -351,17 +351,9 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 
 ## The five special cities
 
-Ravensgate and Futura have histories, and their streets do not follow them yet. Each page's table of buildings is the
-list of types to draw. A map change below can be turned down without losing the rest of that city's history. The streets of
-Storybrook (`tools/storybrooklots.ts`), Fizzlebury (`tools/fizztown.ts`) and Inkwell (`tools/inktown.ts`) follow their histories.
-
-### Ravensgate
-
-1. **The buildings.** The terraces, villas, chambers, banks, stores and pubs of today stay as the types of 1845 to 1901. The timber
-   fronts, the wynds' brick houses, the Esplanade's one long front, the stucco, the model dwellings and the mansion flats are new.
-2. **Map: the Shambles' lanes.** The quarter is one block of about 110 by 300 m, east of the street Shambles. Narrow lanes would cut it
-   into small ones, with the market cross in the middle.
-3. **Map: a station.** An iron train shed would take one wharf block on Moor Lane.
+Futura has a history, and its streets do not follow it yet. Its page's table of buildings is the list of types to draw. A map
+change below can be turned down without losing the rest of its history. The streets of Ravensgate (`tools/ravenstown.ts`),
+Inkwell (`tools/inktown.ts`), Storybrook (`tools/storybrooklots.ts`) and Fizzlebury (`tools/fizztown.ts`) follow their histories.
 
 ### Futura
 

@@ -437,8 +437,10 @@ export class TestViews implements TestCamera {
       if (this.at.length > 2) { const h = this.at[2], d = this.at[3] ?? 16, far = d > 16; cam.position.set(cx + Math.cos(h) * d, y + (far ? 9 : 5), cz - Math.sin(h) * d); cam.lookAt(cx, y + (far ? 28 : 1.2), cz); }
       else { cam.position.set(cx + Math.cos(a) * 30, y + 22, cz + Math.sin(a) * 30); cam.lookAt(cx, y, cz); }
     } else if (this.view === "street") {
-      cam.position.set(cx - 1.5, 3.2, cz + 150 - this.t * 3);
-      cam.lookAt(cx - 1.5, 9, cz - 100);
+      // (Over the ground where it stands: in a hill town a camera at a fixed height is under the hill.)
+      const z = cz + 150 - this.t * 3, y = plan.ground.at(cx - 1.5, z);
+      cam.position.set(cx - 1.5, y + 3.2, z);
+      cam.lookAt(cx - 1.5, y + 9, cz - 100);
     } else {
       const a = this.t * 0.12, y = plan.ground.at(cx, cz);   // (over the ground there)
       cam.position.set(cx + Math.cos(a) * 95, y + 38, cz + Math.sin(a) * 95);

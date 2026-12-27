@@ -38,14 +38,14 @@ department stores bought up the corners. A housing trust built tall blocks with 
 Drains Order had put out of their homes. Families with more money moved to red mansion flats with white bands and tall
 gables. The town's account stops in 1901, which is the year that a visitor finds there.
 
-| Period | What it left |
-|---|---|
-| 1152 to 1645 | It left the castle, the narrow strips and the timber fronts of the Shambles. |
-| 1646 to 1690 | It left almost nothing but the empty ground itself. |
-| 1691 to 1818 | It left brick houses in the wynds and the Esplanade. |
-| 1819 to 1848 | It left stucco terraces, the first banks and the brewery. |
-| 1849 to 1874 | It left long terraces with yards, Gothic chambers and the station. |
-| 1875 to 1901 | It left stores, model dwellings and mansion flats. |
+| Period | What it left | Buildings that stand |
+|---|---|---|
+| 1152 to 1645 | It left the castle, the narrow strips and the timber fronts of the Shambles. | 135 |
+| 1646 to 1690 | It left almost nothing but the empty ground itself, and a few fronts mended or rebuilt in the Shambles. | 27 |
+| 1691 to 1818 | It left brick houses in the wynds and the Esplanade. | 807 |
+| 1819 to 1848 | It left stucco terraces, the first banks and the brewery. | 1266 |
+| 1849 to 1874 | It left long terraces with yards, Gothic chambers and the station. | 1676 |
+| 1875 to 1901 | It left stores, model dwellings and mansion flats. | 1008 |
 
 ## Why Ravensgate is zoned as it is
 
@@ -131,7 +131,7 @@ Each figure is the proposed share of older lots that the boom rebuilds. In the S
 | `bowshop` | 1780 to 1848 | Its small panes curve out over the pavement between thin columns. | Large sheets of glass could not yet be bought. |
 | `stuccoterrace` | 1819 to 1850 | It is cream stucco with a columned porch and an iron balcony. | Speculators covered cheap brick to look like stone. |
 | `backtoback` | 1819 to 1849 | It is two storeys and one room wide, with doors close together. | It was the cheapest house until the Drains Order. |
-| `bayterrace` | 1850 to 1901 | It is brick with a bay window, railings, and a chimney on every party wall. | The Drains Order gave it a yard. |
+| `yardterrace` | 1850 to 1901 | It is brick with a bay window, railings, and a chimney on every party wall. | The Drains Order gave it a yard. |
 | `villa` | 1845 to 1901 | It stands alone behind a garden wall under gables. | Merchants moved upwind of the wharves. |
 | `modeldwelling` | 1863 to 1901 | It has five storeys of yellow brick with open iron stairs and galleries. | A trust rehoused people, and the ladders set its height. |
 | `mansionflats` | 1880 to 1901 | It is red brick with white bands, stacked bays and shaped gables. | Lifts made an upper floor worth renting. |
@@ -140,11 +140,16 @@ Each figure is the proposed share of older lots that the boom rebuilds. In the S
 | `palazzobank` | 1825 to 1885 | It is heavy stone with small windows below and a deep cornice. | A bank had to look hard to rob. |
 | `coalexchange` | 1846 to 1870 | It is a columned hall under a glass and iron dome. | Merchants needed daylight to judge coal. |
 | `ironstore` | 1868 to 1901 | It has iron columns, four floors of plate glass and a dome on its corner. | Iron carried the floors, so the wall could be glass. |
-| `terracottablock` | 1884 to 1901 | It is red moulded clay with a clock tower. | Terracotta washes clean of soot. |
+| `terracottaclock` | 1884 to 1901 | It is red moulded clay with a clock tower. | Terracotta washes clean of soot. |
 | `glassarcade` | 1851 to 1890 | It is a pair of arches that open on a glazed passage of shops. | It let shoppers through a deep block in the rain. |
 | `hoistwarehouse` | 1700 to 1901 | It has a loading door on every floor under a hoist. | Barges and then wagons unloaded at its foot. |
 | `malthouse` | 1780 to 1890 | It is long and low with a pyramid roof and a turning cowl. | It supplied the brewery. |
 | `boardschool` | 1871 to 1901 | It has tall white windows, high gables and a bell. | A law sent every child to school. |
+| `trainshed` | 1852 | It is a curved roof of iron and glass over the platforms, behind a brick front with a clock. | The railway ended at Moor Lane, beside the wharves. |
+| `marketcross` | 1480 to 1690 | It is a worn stone cross on steps, with stalls and a tiled hall on oak posts. | The market settled at the foot of Castle Hill, and the fire of 1691 stopped at its cross. |
+
+The counts include the rows at the backs of the blocks. The 519 houses on the slopes are counted apart. They are drawn by `rvyHouse` in
+`src/streetravenwynd.ts` as plum brick wynd houses, with a few in brown brick, limewash or the crag's stone.
 
 ## Ravensgate's materials and colours
 
