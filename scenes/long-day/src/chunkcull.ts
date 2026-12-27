@@ -27,6 +27,7 @@ import * as THREE from "three@0.187.0";
 import { cutSpans } from "./cutaway.ts";
 import type { CutSpan } from "./cutaway.ts";
 
+let SIGHT_TRIS = new Float64Array(5 * 16384);   // (pieceSight: each triangle's box and top, kept from one call to the next)
 const CHUNK_CELL = 12;       // m
 const CHUNK_SLACK = 0.6;     // m round what a chunk holds: a flag's cloth and water move in their shaders
 const SIGHT_LINES = 1536;    // across the view, four to a pixel
@@ -48,10 +49,11 @@ export function chunkSight(root: THREE.Object3D, masses: readonly number[]): Chu
   return { pieces: root.children.map((o) => pieceSight(root, o)), masses: new Float32Array(masses) };
 }
 function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
-  const small = !!obj.userData.small, tris: number[] = [], m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
-  let X0 = Infinity, Z0 = Infinity, X1 = -Infinity, Z1 = -Infinity, low = Infinity;
+  const small = !!obj.userData.small, m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
+  let X0 = Infinity, Z0 = Infinity, X1 = -Infinity, Z1 = -Infinity, low = Infinity, nt = 0;
   const put = (x0: number, z0: number, x1: number, z1: number, top: number) => {
-    tris.push(x0, z0, x1, z1, top);
+    if (nt + 5 > SIGHT_TRIS.length) { const a = new Float64Array(2 * SIGHT_TRIS.length); a.set(SIGHT_TRIS); SIGHT_TRIS = a; }
+    const tris = SIGHT_TRIS; tris[nt] = x0; tris[nt + 1] = z0; tris[nt + 2] = x1; tris[nt + 3] = z1; tris[nt + 4] = top; nt += 5;
     if (x0 < X0) X0 = x0; if (z0 < Z0) Z0 = z0; if (x1 > X1) X1 = x1; if (z1 > Z1) Z1 = z1;
   };
   obj.traverse((o: any) => {
@@ -70,10 +72,10 @@ function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
       put(x0, z0, x1, z1, top);
     }
   });
-  if (!tris.length) return { obj, cells: new Float32Array(0), low: 0, small };
+  const tris = SIGHT_TRIS; if (!nt) return { obj, cells: new Float32Array(0), low: 0, small };
   X0 -= CHUNK_SLACK; Z0 -= CHUNK_SLACK; X1 += CHUNK_SLACK; Z1 += CHUNK_SLACK;
   const nx = Math.max(1, Math.ceil((X1 - X0) / CHUNK_CELL)), nz = Math.max(1, Math.ceil((Z1 - Z0) / CHUNK_CELL)), top = new Float32Array(nx * nz).fill(-Infinity);
-  for (let i = 0; i < tris.length; i += 5) {
+  for (let i = 0; i < nt; i += 5) {
     const i0 = Math.floor((tris[i] - CHUNK_SLACK - X0) / CHUNK_CELL), i1 = Math.min(nx - 1, Math.floor((tris[i + 2] + CHUNK_SLACK - X0) / CHUNK_CELL));
     const k0 = Math.floor((tris[i + 1] - CHUNK_SLACK - Z0) / CHUNK_CELL), k1 = Math.min(nz - 1, Math.floor((tris[i + 3] + CHUNK_SLACK - Z0) / CHUNK_CELL));
     for (let k = k0; k <= k1; k++) for (let j = i0; j <= i1; j++) if (tris[i + 4] > top[k * nx + j]) top[k * nx + j] = tris[i + 4];
