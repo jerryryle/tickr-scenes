@@ -800,7 +800,7 @@ and `src/facadeart.ts` plays back on the first frame (docs/long-day-cities.md, "
 `src/facadetiles.ts`, four variants of each (each building gets one), at 128 px a tile, with a
 mask saying which pixels take the building's colour, which are glass lit from inside after dark,
 and how brightly. Under the tiles the atlas holds the murals that `src/facadetiles.ts` `MURALS`
-names, each painted in `src_world/art/mural-<name>.ts` at 512 by 160 px. A painted mural (`DRAW.mural`
+names, each painted in `src_world/art/mural-<name>.ts` at 512 by 160 px. A painted mural (`mural`
 in `src_world/designs/shared/yards.ts`) is one wall quad that shows its painting once across its whole width, so it takes
 the light and haze as the wall behind it does, and three gooseneck lamps over it floodlight it after
 dark (the facade shader). To look at the atlas, bundle a script that captures a

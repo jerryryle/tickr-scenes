@@ -1,8 +1,8 @@
 # The designs' tables
 
-The scene draws its street buildings and its cities' dressings from data. Each design is written as TypeScript in
-`src_world/designs/`, and the packer turns it into a table of numbers in an asset beside the packed
-world. tickr saves at most 8 MB of a scene's source, and the designs as code would take Long Day past
+The scene draws most of what stands still from data: its buildings, its cities' dressings, its themed cities, its
+cargo and what lines the country roads. Each design is written as TypeScript in `src_world/designs/`, and the packer
+turns it into a table of numbers in an asset beside the packed world. tickr saves at most 8 MB of a scene's source, and the designs as code would take Long Day past
 that. `node tools/rows/size.ts` prints what each part of the source takes.
 
 Nothing in the asset is ever compiled. A table holds numbers that pick from fixed lists in the
@@ -36,9 +36,9 @@ The folder a function is in decides whether it is data or code.
 
 `src_world/designs/all.ts` lists every table of types. A table is a constant named `<NAME>_TYPES`, and
 each entry gives its drawer as `draw`. The hill towns' houses are types too, with `kinds` in place of
-the facts. A dressing is a constant named `<PREFIX>_DRESS`, and it is packed whole. The goods and the attractions
-are constants named `<NAME>_SET`, a theme's hooks `<NAME>_BUILD` and its landmark `<NAME>_SET`, all packed the same
-way.
+the facts. A dressing is a constant named `<PREFIX>_DRESS`, and it is packed whole. A theme's hooks are a constant
+named `<NAME>_BUILD`. The goods, the attractions, the shared pieces, and a theme's landmark and vehicles are constants
+named `<NAME>_SET`. Both kinds are packed whole too.
 
 A design's measurements are often formulas, since a design depends on its lot, its height and its random
 stream. A table holds a formula as rows too. The buildings are not stored as triangles.
@@ -104,4 +104,5 @@ types, functions and constants. A function that needs one of those things goes i
 
 `node tools/rows/times.ts` compares how long two builds take to draw each city, and a city should stay
 under 1.6 times what its designs took as code. `node tools/rows/same.ts` compares a hash of every building
-with those of another commit, with `--chunks` of every chunk, landmark, mover and skyline, or with `--models` of every cargo model and attraction, which shows that a change to the kit or the packer moved nothing.
+with those of another commit, with `--chunks` of every chunk, landmark, mover and skyline, or with `--models` of every cargo model, themed vehicle
+and roadside piece, which shows that a change to the kit or the packer moved nothing.
