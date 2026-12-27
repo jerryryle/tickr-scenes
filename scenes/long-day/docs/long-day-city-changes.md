@@ -351,9 +351,9 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 
 ## The five special cities
 
-Ravensgate, Futura and Inkwell have histories, and their streets do not follow them yet. Each page's table of
-buildings is the list of types to draw. A map change below can be turned down without losing the rest of that city's history.
-The streets of Storybrook (`tools/storybrooklots.ts`) and Fizzlebury (`tools/fizztown.ts`) follow their histories.
+Ravensgate and Futura have histories, and their streets do not follow them yet. Each page's table of buildings is the
+list of types to draw. A map change below can be turned down without losing the rest of that city's history. The streets of
+Storybrook (`tools/storybrooklots.ts`), Fizzlebury (`tools/fizztown.ts`) and Inkwell (`tools/inktown.ts`) follow their histories.
 
 ### Ravensgate
 
@@ -370,14 +370,3 @@ The streets of Storybrook (`tools/storybrooklots.ts`) and Fizzlebury (`tools/fiz
 2. **The Colour Wheel.** Trim colours are spread evenly over the town today. They would deepen with distance from the fairground.
 3. **Map: a larger Circle of Nations.** Its roundabout is about 60 m across. A circus as large as Inkwell's Union Circle would give its
    pavilions room to stand round it.
-
-### Inkwell
-
-1. **The buildings.** Today's terraces, cottages, shops, works and downtown blocks stay as the types of 1861 to 1892. The black houses,
-   the comic towers, the clear-line houses and the open frames are new.
-2. **Black walls.** The Block Yard needs walls filled with ink and lines drawn in paper. The drawing pass has to be tried on them by day
-   and by night before the rest of the quarter is built.
-3. **Map: the seams.** Diagonal Street, Pennsylvania Avenue and Bay Avenue would be lengthened, so that each reads as one line across
-   the town.
-4. **Map: street names.** The streets have stock names, such as 5th St and Laurel Ave. They would take names from the history, and its
-   history page would be changed to match.
