@@ -16,11 +16,17 @@
 //    at both middle lines so that no face crosses a fold. The quarters' houses and the leaning rows
 //    move differently, so a few of them brush past each other partway through a fold.
 //
-// Every building is a kindergarten collage (popup-collage.ts): a wonky box folded from construction
-// paper under a prism roof, its door and windows glued on and drawn round in crayon. A tree is a lollipop of two crossed cards; on a pavement it is an extra on a tab.
+// Most buildings are a kindergarten collage (popup-collage.ts): a wonky box folded from construction
+// paper under a prism roof, its door and windows glued on and drawn round in crayon. The town's other periods have
+// their own drawers (popup-town.ts), and a block names the building on each lot. A tree is a lollipop of two crossed cards; on a pavement it is an extra on a tab.
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";
 import { PP_REACH, PP_TAB, ppFlapAngle } from "./popup-cards.ts";
+import { PT_BAND, ptCentre, ptCorner, ptRow } from "./popup-town.ts";
+import type { PtCentre } from "./popup-town.ts";
+import { ptBrook, ptBrookBy } from "./popup-brook.ts";
+import type { PtBrook } from "./popup-brook.ts";
 import { kgCentre, kgCorner, kgHedge, kgHouse, kgLolly, kgNewBlock, kgParkLot, kgPond, KG_BAND } from "./popup-collage.ts";
+import type { KgCentre } from "./popup-collage.ts";
 
 // The table and what is printed on it, and the panel's layers: its back, then its card, then the
 // lots printed on the card, whose top (`top`) is where everything stands and the fold's hinge is.
@@ -35,10 +41,10 @@ export const PP_K = 1.25;
 // A centre piece: what stands across a block's middle lines.
 // A park takes the whole block: lollipop trees and flowers on its rows' lots, a pond in the middle, no
 // corner buildings.
-export type PpCentre = "tower" | "hall" | "vee" | "tree" | "clock" | "market" | "flats" | "church" | "theatre" | "school" | "park" | null;
+export type PpCentre = "tower" | "hall" | "vee" | "tree" | "clock" | "market" | "flats" | "church" | "theatre" | "school" | "park" | PtCentre | PtBrook | null;
 // The half-width of the band each centre piece folds out within, along the other line: the gap
 // each row leaves at the middle of its side.
-const PP_BAND: Record<string, number> = { tower: 4.5, hall: 6.8, vee: 5.2, tree: 7.5, ...KG_BAND };
+const PP_BAND: Record<string, number> = { tower: 4.5, hall: 6.8, vee: 5.2, tree: 7.5, ...KG_BAND, ...PT_BAND };
 // What a block's rows are built of: the plain prototype building, stepped-gable houses, terrace
 // houses, or a mix of the two houses lot by lot.
 export type PpRows = "plain" | "gable" | "terrace" | "mixed";
@@ -47,8 +53,10 @@ export type PpRows = "plain" | "gable" | "terrace" | "mixed";
 // gives where the building's door stands in plan, if it has one.
 export type PpRowMaker = (c: PpCards, B: PpBlockRef, x0: number, x1: number, F: number, depth: number, e: 1 | -1, tall: number, rnd: () => number) => number[] | void;
 // How a block is laid out: its rows, whether its four corners hold corner shops (with "fire", one
-// of the four is a fire station), its centre piece.
-export interface PpLayout { rows?: PpRows; corners?: boolean | "fire"; centre?: PpCentre }
+// of the four is a fire station), its centre piece. `lots` names the building on each lot, by the letters of
+// popup-town.ts PT_LOTS: its eight half rows, its corners and its quarters' middle houses. A block without it
+// is drawn at random from the crooked houses alone.
+export interface PpLayout { rows?: PpRows; corners?: boolean | "fire"; centre?: PpCentre; lots?: string }
 
 // A block on the ground from x0 to x1 and z0 to z1: its four quarters, a row of buildings along
 // each of its two long sides (z0 and z1), each facing its street, a tree in a row now and then, and
@@ -66,6 +74,9 @@ export function ppBlock(c: PpCards, x0: number, x1: number, z0: number, z1: numb
   const b = c.b, T = PP_PAGE, zlo = Math.min(z0, z1), zhi = Math.max(z0, z1), hx = (x1 - x0) / 2, half = (zhi - zlo) / 2, fronts: PpFront[] = [];
   const B: PpBlockRef = { x: (x0 + x1) / 2, z: (zlo + zhi) / 2, y0: T.top, slot: slot >= 0 ? slot : c.blocks.add(false, (x0 + x1) / 2, (zlo + zhi) / 2, hx, half) };
   kgNewBlock();
+  const [rowLots, cornerLots, middleLots] = (layout.lots ?? "").split("|"), halfRows = rowLots ? rowLots.split(",") : null;
+  const printed = !!cornerLots && /^[pq]+$/.test(cornerLots);   // (a block of the First Edition, from before crayon: its hedges are plain and low)
+  let halfRow = 0, corner = 0, middle = 0;
   // (Each quarter stops a millimetre short of the middle lines, so that every vertex lies clearly on
   // one side of either fold and turns with its own half.)
   const gq = 0.001;
@@ -94,7 +105,19 @@ export function ppBlock(c: PpCards, x0: number, x1: number, z0: number, z1: numb
     const m = c.mark(), f0 = fronts.length;
     for (const front of [zlo, zhi]) for (const e of [-1, 1]) {
       const f = Math.sign(front - B.z);
-      if (tight) { const lo = B.x + e * 1.6, hi = B.x + e * (gap - 0.2); kgHedge(c, B, Math.min(lo, hi), Math.max(lo, hi), front - f * 0.5, -f as 1 | -1, 1.1, rnd); }
+      if (tight && !ptBrookBy(centre, turned ? (f > 0 ? "e" : "w") : f > 0 ? "s" : "n")) { const lo = B.x + e * 1.6, hi = B.x + e * (gap - 0.2); kgHedge(c, B, Math.min(lo, hi), Math.max(lo, hi), front - f * 0.5, -f as 1 | -1, printed ? 0.8 : 1.1, rnd, printed); }
+      const named = halfRows?.[halfRow++] ?? null;
+      if (named !== null) {
+        // (The half row's lots, as the block names them: one takes it all, and two share it a little unevenly.)
+        const cut = named.length > 1 ? (end - gap) * (0.46 + rnd() * 0.08) : end - gap;
+        for (let i = 0; i < named.length; i++) {
+          const d0 = gap + (i ? cut : 0), d1 = i || named.length < 2 ? end : gap + cut, depth = turned ? 7.85 : 8;
+          const tall = Math.min((half - 0.5 - depth) / PP_K, (d0 + 0.25) / PP_K), lo = B.x + e * d0, hi = B.x + e * d1;
+          const door = ptRow(named[i], c, B, Math.min(lo, hi) + 0.15, Math.max(lo, hi) - 0.15, front - f * 0.5, depth, -f as 1 | -1, tall, rnd);
+          if (door) fronts.push({ x: door[0], z: door[1], nx: 0, nz: f, ...ppDoorLook(door) });
+        }
+        continue;
+      }
       for (let d = gap; d < end - 2;) {
         const kind = rows === "mixed" ? (rnd() < 0.55 ? "gable" : "terrace") : rows;
         const want = tight ? 3.6 + rnd() * 1.0 : kind === "gable" ? 4.2 + rnd() * 0.4 : kind === "terrace" ? 5 : 4 + Math.floor(rnd() * 5);
@@ -126,7 +149,8 @@ export function ppBlock(c: PpCards, x0: number, x1: number, z0: number, z1: numb
       for (const [fz, back, dir] of rowsZ) {
         const tall = Math.min(10, 1.8 * (ub - ua) + 1.5, PP_REACH - 0.6 - Math.max(ub, fz, back));
         if (tall < 3.8) continue;
-        kgHouse(c, B, Math.min(xa, xb), Math.max(xa, xb), B.z + qz * fz, Math.abs(fz - back), (dir * qz) as 1 | -1, tall, rnd, "spine");
+        const lot = [c, B, Math.min(xa, xb), Math.max(xa, xb), B.z + qz * fz, Math.abs(fz - back), (dir * qz) as 1 | -1, tall, rnd, "spine"] as const;
+        if (middleLots) ptRow(middleLots[middle++ % middleLots.length], ...lot); else kgHouse(...lot);
       }
     }
   }
@@ -135,13 +159,16 @@ export function ppBlock(c: PpCards, x0: number, x1: number, z0: number, z1: numb
   const fire = layout.corners === "fire" ? Math.floor(rnd() * 4) : -1;
   if (corners) for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const cx = B.x + sx * (hx - 0.4), cz = B.z + sz * (half - 0.5), sIn = Math.min(hx - 0.4, half - 0.5) - PP_CORNER;
-    const [dx, dz] = kgCorner(c, B, cx, cz, sx as 1 | -1, sz as 1 | -1, sIn / PP_K, rnd, fire === (sx + 1) + (sz + 1) / 2);
+    const own = cornerLots ? ptCorner(cornerLots[corner++], c, B, cx, cz, sx as 1 | -1, sz as 1 | -1, sIn / PP_K, rnd) : null;
+    if (cornerLots && !own) continue;   // (a corner left as lawn)
+    const [dx, dz] = own ?? kgCorner(c, B, cx, cz, sx as 1 | -1, sz as 1 | -1, sIn / PP_K, rnd, fire === (sx + 1) + (sz + 1) / 2);
     fronts.push({ x: dx[0], z: dx[1], nx: 0, nz: sz, ...ppDoorLook(dx) }, { x: dz[0], z: dz[1], nx: sx, nz: 0, ...ppDoorLook(dz) });
   }
   // (The prototype's centres stand in as the collage's nearest kind.)
   const kind = centre === "tower" ? "clock" : centre === "hall" ? "market" : centre === "vee" ? "church" : centre;
   if (kind === "park" || kind === "tree") kgPond(c, B, rnd);
-  else if (kind) kgCentre(c, B, kind, rnd);
+  else if (kind && kind in PT_BAND) { if (kind.startsWith("brook")) ptBrook(c, B, kind as PtBrook, half, rnd); else ptCentre(c, B, kind as PtCentre, rnd); }
+  else if (kind) kgCentre(c, B, kind as KgCentre, rnd);
   return fronts;
 }
 

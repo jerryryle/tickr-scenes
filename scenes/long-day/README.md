@@ -333,13 +333,13 @@ it draws the Victorian city's setts. In the rain the paving darkens and shines w
 round puddles stand on it, each ringed in pink, mint or butter, with a faint rainbow in the water
 and raindrops ringing it.
 
-Its buildings are bent towers of
-round or square pods in hats, propped on crutches where they lean furthest, with a town clock facing
-the plaza and the Tippy Tower on its crutches. Its shops stand in crooked rows under bell-cast roofs,
+Its plainest buildings are bent towers of
+round or square pods under onion domes, bulbs and curly chimneys, propped on crutches where they lean furthest, with a town clock facing
+the plaza. Its shops stand in crooked rows under bell-cast roofs,
 its houses are pods and crooked gables with dormers behind picket fences, its works are boarded
 sheds under striped barrel roofs with silos and yards of barrels, spools and crates, and its parks
 have carousel kiosks and toadstools. A building has two candy body colours, and the deeper accents go on its
-trims, roofs and hats, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
+trims and roofs, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
 `whimsy-buildings-town.ts`). Their walls are facade tiles (`facadePrism` in `src/facade.ts`), so
 a chunk costs about what other cities' chunks cost, and `test/chunkcost.ts` holds it to `BUDGET`
 times the dearest real style. Its trees are tufts, pancakes, droops and topiary, and its country
@@ -404,6 +404,21 @@ carries it up to the hopper. Its dock is a whimsy one (`whimsyDock`), with lante
 bays, and its dye vats, sign and stacks glow after dark. The director holds a wide shot of the works
 as the truck pulls up.
 
+Its streets follow the town's history (`docs/histories/fizzlebury.md`). `tools/fizztown.ts` puts a building of the
+history's types on each lot, by the lot's zone and by how far it is from the Kite Meadow, and `make fizztown` runs it.
+`src/streetfizz.ts` holds the parts the new buildings share, such as the door, the windows and the bent teardrop.
+`src/streetfizzhouses.ts`, `src/streetfizzdreams.ts`, `src/streetfizztowers.ts` and `src/streetfizzworks.ts` draw the new types, and
+`src/streetfizzplain.ts` draws the plainest ones, most of them with the functions named above. No building wears a hat apart
+from a handful of hat houses and the top hats in the Queue. `make view VIEW="fizz types=knothouse"` shows a type.
+
+The Flummox lies asleep in the Kite Meadow (`src/city-whimsy/whimsy-landmark-flummox.ts`). A `flummox` row in the
+meadow's contents says where. Its paws, tail and lanterns are in the block's own mesh, and `FlummoxFx` poses its
+body, one ear and the curl of its tail by scene time, six breaths a minute, so scrubbing replays it.
+`make view VIEW=flummox` shows it.
+
+From more than 110 m away the town's lamps, signals, furniture, emblems and doors are drawn without their small
+parts (`Batch.fineFrom` in `src/geom.ts`).
+
 The town has trades of its own and none of any other city's. They are the wh facilities in
 `src/facilities.ts`, such as a gumdrop mill, a hat stacker, a cloud laundry, a trufflunk grove and
 pod houses, and a whimsy city draws them by district where every other city draws the rest
@@ -437,7 +452,10 @@ buildings and every facility but its brewery is a kerb stop, so it has no docks,
 containers, car parks, painted lines, cars or modern signs. Its trades and streets have period
 names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
-1. `victorian-buildings-town.ts` draws its buildings: terraces with bays and area railings, shop
+1. Its street fronts follow its history (docs/histories/ravensgate.md). `src/streetravenold.ts`,
+   `streetravenwynd.ts`, `streetravenhomes.ts`, `streetravengrand.ts` and `streetravenworks.ts` draw
+   them, and `tools/ravenstown.ts` says where each type stands. `victorian-buildings-town.ts` draws
+   what is left between them, and the period buildings of a Victorian town without a history: terraces with bays and area railings, shop
    rows and pubs, banks, a department store and Gothic chambers downtown, chapels and merchants'
    warehouses in the block middles, walled yards with stables behind the shops, warehouses with
    hoists, mills with chimneys, back yards, railed parks and a toll lodge on every road out. A
@@ -503,8 +521,9 @@ Three things make the look (`src/sketch.ts`).
 
 The style's folder holds its parts.
 
-1. `sketch-buildings-town.ts` draws its houses, flats, shops, schools, works and downtown blocks,
-   its parks, yards and trees, with the pen they share (`skPen`).
+1. The `ink-*.ts` files draw its houses, flats, shops, schools, works and downtown blocks by the period they were
+   built in (`docs/histories/inkwell.md`). `sketch-buildings-town.ts` draws its parks, their pavilions, its yards and trees, and holds the pen
+   they all share (`skPen`).
 2. `sketch-street.ts` draws its street lines, lamps, signals, stop signs and street furniture, and
    `sketch-trades.ts` the emblems over its trades' doors.
 3. `sketch-landmark-printing-works.ts` is its landmark, the printing works on
@@ -546,6 +565,7 @@ heading, and the half ahead flips forward over the fold in the direction of trav
 (`popup-blocks.ts`). Everything on the block unfolds with it by the mechanisms of real pop-ups,
 which `popup-cards.ts` lists: row buildings lean in towards the fold, centre pieces are split at
 both middle lines and rise across the spine, and tents, arches and V-folds fold as paper does.
+Flats pleated like a concertina and towers of tissue honeycomb draw in sideways as well (`PP_SQUEEZE`).
 The half lifts slowly, falls open faster and faster and lands with a small bounce, and then the
 pieces overshoot upright and settle. Past `PB.close` the block shuts the same way. As a half lifts,
 the pieces on it lie flattened on its panel and rise with it. In the last few degrees before a half
@@ -557,6 +577,11 @@ street tree rises more slowly, so its two crossed cards are seen coming together
 are paper circles that light by the signal's phase in the card material (`applyCardSignals` in
 `src/signallamps.ts`). `test/popupclip.ts` checks that no two pieces of a block pass through each
 other at any point of its opening.
+
+Every lot has a building of a type and a period from the town's history (`docs/histories/storybrook.md`).
+`tools/storybrooklots.ts` (`make storybrooklots`) names them in the contents file by the page's zones, booms and
+protected quarter, a letter a lot (`PT_LOTS` in `popup-town.ts`), and places the centre pieces and the brook. A block
+with no names is drawn at random from the children's crooked houses.
 
 A block is packed with buildings (`ppBlock` in `popup-buildings-town.ts`). Its street fronts are
 narrow lots built on end to end, with a low hedge in the gap at the middle of each side, where
@@ -576,12 +601,15 @@ folds each vertex from its block's state, so a chunk stays one draw call.
 Its look is a kindergarten collage: loud construction paper cut a little wonky, as a six-year-old
 cuts it, glued down and drawn on in thick crayon. The style's folder holds its parts.
 
-1. `popup-collage.ts` draws every building with one kit, its functions prefixed `kg`. A house
+1. `popup-collage.ts` draws the children's buildings, and its functions, prefixed `kg`, are the kit for the others. A house
    (`kgHouse`) is a paper box on a footprint not quite square, under a prism roof a little too big
    and lopsided, the whole leaning a few degrees, with its door, windows and grass glued on. A
    corner shop is `kgCorner`, and a centre piece such as the clock, the market, the church or the
    school is `kgCentre`. `popup-buildings-town.ts` lays each block's panel and buildings out, and
-   `popup-craft.ts` gives every card its dyed cut edge and paper grain.
+   `popup-craft.ts` gives every card its dyed cut edge and paper grain. The other periods have files of their own.
+   `popup-printed.ts` draws the First Edition's printed card and the mill's cottages, `popup-movers.ts` the shops with
+   flaps, tabs and wheels and the fan theatre, `popup-works.ts` the works and the cereal-box houses,
+   `popup-engineers.ts` the castles, concertina flats and honeycomb towers, and `popup-brook.ts` the brook and its bridges.
 2. `popup-street.ts` draws its streets: a black road with yellow dashes, cream pavements,
    lollipop trees, lolly-stick lamps and signals and red paper stop signs, and no other street
    furniture. Its sky (`KgSky`) has a round paper sun with a crayon face low in a corner of the
@@ -642,7 +670,10 @@ The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 s
 Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
 shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
 
-1. `fair-buildings-town.ts` draws its buildings: low white banded slabs with rounded ends, round
+1. Its streets follow its history (`docs/histories/futura.md`). `src/streetfair.ts` is their drawing kit, and
+   `src/streetfairhouses.ts`, `src/streetfairshops.ts` and `src/streetfairtowers.ts` draw the types. `fair-wheel.ts`
+   picks the accents, which deepen with distance from the fairground. `fair-buildings-town.ts` draws the buildings of
+   its industry and its parks: low white banded slabs with rounded ends, round
    banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,
    glass-fronted shops under cantilevered roofs and works under rows of small white barrel vaults,
    in white, blue glass, gold and coral, most of them on lawns. Their walls are facade tiles, so the

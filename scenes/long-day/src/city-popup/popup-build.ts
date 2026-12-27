@@ -15,6 +15,7 @@ import { KG_STREET, KG_TABS, KG_TREE_SLOW, kgTabTree } from "./popup-street.ts";
 import { Batch } from "../geom.ts";
 import { toTile } from "../placed.ts";
 import { PP_PAGE } from "./popup-buildings-town.ts";
+import { ptBrookCell } from "./popup-brook.ts";
 import { PRD_FIELDS } from "./popup-road.ts";
 import { hash2 } from "../rng.ts";
 
@@ -24,8 +25,11 @@ import { hash2 } from "../rng.ts";
 // paper colours, the rest left as the green table. A panel stops 1.5 m short of its field's edges,
 // so green shows between fields, and each of its corners strays by up to 1.2 m, keyed to the
 // corner's place in the city so the cells of one panel meet and its outline comes out crooked.
+// The brook crosses the outskirts too, in from the north and out to the south in line with its blocks
+// (popup-brook.ts PT_BROOK_LINE).
 function ppOutskirtCell(g: Batch, x: number, z: number, wx: number, wz: number, seed: number) {
   const fx = Math.floor(wx / 48), fz = Math.floor(wz / 36);
+  ptBrookCell(g, x, z, wx, wz);
   if (hash2(fx, fz, seed, 0xf1f) > 0.75) return;
   const col = PRD_FIELDS[Math.floor(hash2(fx, fz, seed, 0xf20) * PRD_FIELDS.length)];
   const X0 = wx - 6, Z0 = wz - 6, F = [fx * 48, fz * 36, fx * 48 + 48, fz * 36 + 36];

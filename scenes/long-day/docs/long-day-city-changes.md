@@ -348,3 +348,8 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    the line would need `high` in `tools/streettowns.ts` to be given a lot's place.
 2. **The slipway.** The history begins with boats drawn up on a beach, and the quarter shows its houses and shops alone. A
    slip with a pilot boat on it would need a recipe of its own.
+
+## The five special cities
+
+The streets of all five follow their histories. `tools/ravenstown.ts` places Ravensgate's buildings, `tools/streetfairtown.ts` Futura's,
+`tools/inktown.ts` Inkwell's, `tools/storybrooklots.ts` Storybrook's and `tools/fizztown.ts` Fizzlebury's.

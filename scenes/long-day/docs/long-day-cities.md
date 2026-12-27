@@ -95,6 +95,7 @@ src/
     whimsy-vignettes.ts                  its own street vignettes
     whimsy-buildings-town.ts             the town's buildings, trees and lamps
     whimsy-landmark-knitting-works.ts    the knitting works
+    whimsy-landmark-flummox.ts           the Flummox asleep in the Kite Meadow
     whimsy-trades.ts                     the emblems over its trades' doors
     whimsy-street.ts                     its signals, street furniture, scarf, balloon and paving
   city-sketch/
@@ -1253,7 +1254,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1267,7 +1268,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts`, `src/streetwillowtowers.ts`, `src/streetcherryhouses.ts`, `src/streetcherryshops.ts`, `src/streetcherrytowers.ts`, `src/streetmosshouses.ts`, `src/streetmossshops.ts`, `src/streetmosstowers.ts`, `src/streetboxhouses.ts`, `src/streetboxshops.ts`, `src/streetboxtowers.ts`, `src/streetferryhouses.ts`, `src/streetferryshops.ts` and `src/streetferrytowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts`, `src/streetwillowtowers.ts`, `src/streetcherryhouses.ts`, `src/streetcherryshops.ts`, `src/streetcherrytowers.ts`, `src/streetmosshouses.ts`, `src/streetmossshops.ts`, `src/streetmosstowers.ts`, `src/streetboxhouses.ts`, `src/streetboxshops.ts`, `src/streetboxtowers.ts`, `src/streetferryhouses.ts`, `src/streetferryshops.ts`, `src/streetferrytowers.ts`, `src/streetravenold.ts`, `src/streetravenwynd.ts`, `src/streetravenhomes.ts`, `src/streetravengrand.ts` and `src/streetravenworks.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1278,7 +1279,7 @@ on the streets.
    `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
    palettes of brick (`kilns`). New Harbor City's old harbor has one mix of types on its shopping streets and another on its
    streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
-   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa and Red Rock few of the first builders put up two houses alike (`lone`). In Dry Gulch, as in Red Rock, each house on a slope has a kind that its near neighbours do not (`tools/dress/hillhouses.ts`). A city without an entry keeps the rules' blocks.
+   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa and Red Rock few of the first builders put up two houses alike (`lone`). In Dry Gulch, as in Red Rock, each house on a slope has a kind that its near neighbours do not (`tools/dress/hillhouses.ts`). Ravensgate lays out its own fronts (`Town.front`, `tools/ravenstown.ts`), because its rows were built three to eight houses at a time. A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, the kinds that went with the old buildings (`Town.gone`), and a piece standing on the ground that a new building now covers. Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
@@ -1405,13 +1406,22 @@ Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`
 7. **The castle's block** is left a crag (`HillTown.crag`): the field sets sparser trees on it
    than elsewhere, none of the rules' trees stand on its slopes, and rocks lie on its steeps
    (`tools/hilltown.ts` hdFieldTrees).
+8. **The Shambles** is the protected quarter, east of the street Shambles between Castle Hill and
+   Victoria Road. Four lanes cut its long block into small ones, and its south-west block is the
+   market place (`RG_SHAMBLES`). The lanes are ordinary streets tagged `scenic`, since a hill town
+   has no `lane`, and no trees stand on them.
+9. **The station** takes one wharf block between Moor Lane and Fish Street.
+
+The town's history (`docs/histories/ravensgate.md`) decides what stands on its lots.
+`tools/ravenstown.ts` holds its quarters, booms, storey limits and mixes of types, and
+`ravensdraft.ts` gives the blocks whose trade a building needs (`RG_TRADES`).
 
 Every block between two heights is a tier block, as in Millbrook, with its rows on its level faces
 at its highest and lowest heights and bank houses on the slope between. The rock between
 Undercliff and the Esplanade is one block 600 m long, which the stream builds from its centroid's
-chunk wherever it reaches near the truck (README, `CityGraph.homesOver`). The town has 174
-junctions, 298 streets and 125 blocks, 9 of them the river's. Its 29 tier blocks hold 485 lots,
-every one of its 116 land blocks is delivered to, and its steepest street climbs at 18.9%.
+chunk wherever it reaches near the truck (README, `CityGraph.homesOver`). The town has 184
+junctions, 314 streets and 131 blocks, 9 of them the river's. Its 29 tier blocks hold 476 lots,
+every one of its 122 land blocks is delivered to, and its steepest street climbs at 18.9%.
 
 ### Dry Gulch
 
@@ -1966,9 +1976,9 @@ field, the park recipe and the ring, the trucks at every kind of stop, and the c
 against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
 hill town's chunks to at most 2 times its flat twin's triangles by mean and 1.3 times by 95th
 percentile, a mean under its cap, and a limit on the ground lookups its chunks make as they are
-built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is the
-mean of the dearest flat catalogue city of the town's style, or 5,400 triangles a chunk where that
-is higher or the style has no flat city.
+built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is
+2% over the mean of the dearest flat catalogue city of the town's style (`HILL_SPARE`), or 5,400
+triangles a chunk where that is higher or the style has no flat city.
 
 `make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
 journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a
@@ -2320,6 +2330,19 @@ Inkwell was drafted from scratch onto Tumbledown Tuft's five roads (r12, r35, r5
 whose maps were then drafted again; it is the a end of every one of them. Its look is described in
 the README, under "Source".
 
+Its houses, shops, works and offices come from its history (`docs/histories/inkwell.md`, and "Streets with a history").
+Three things set it apart from the other towns that follow one.
+
+1. **The seams.** Shaft Avenue, Diagonal Street and Shepherd Avenue each cross the whole town, side by side from the
+   north-west to the south-east. Fronts on them stand 2.2 m back behind a strip of paving, except in the Block Yard
+   (`seam` in `tools/inktown.ts`).
+2. **The Block Yard.** Its quarter lies along Diagonal Street in the north-west, and its walls are filled with ink and
+   drawn on in paper. After dark they turn pale.
+3. **Line for colour.** Every type is drawn in paper and ink by `src/city-sketch/ink-pen.ts`, `ink-yard.ts`, `ink-comic.ts`,
+   `ink-clear.ts` and `ink-guide.ts`, with what they share in `ink-kit.ts`. `tools/inkstreet.ts` renders rows of them.
+
+The town has 601 junctions, 1,051 streets and 451 blocks.
+
 ## The pop-up city's trades
 
 Storybrook, the pop-up town, has its own trades and the box works, and no facility of any other
@@ -2358,7 +2381,8 @@ goods move there.
 
 Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan, so it keeps
 that town's five roads (r19, r27, r49, r64 and r87), whose maps were then drafted again, and its
-streets were given names of the period by hand.
+streets were given names of the period by hand. Its Circle of Nations was widened to 90 m by hand, for the pavilions
+that stand round it (`docs/histories/futura.md`).
 
 ## Tractor-trailers' turns
 

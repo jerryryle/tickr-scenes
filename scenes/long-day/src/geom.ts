@@ -136,6 +136,41 @@ export class Batch {
   pod(key: string, profile: readonly (readonly [number, number])[], x: number, y: number, z: number, len: number, h: number, w: number, color: number, seg = 14) {
     this.emit(batchTemplate(`lathe:${key}:${seg}`, () => latheGeometry(profile, seg)), x, y, z, color, 0, 0, -Math.PI / 2, h, len, w);
   }
+  // A smooth skin over a bending line: `r` is its half width at each of the points `pts` and `col` the colour of each
+  // length between two of them, `seg` sides round. Its ends are open. (tubeSeg's chain shows a gap at each bend; this has none.)
+  skin(pts: readonly (readonly number[])[], r: (i: number) => number, col: (i: number) => number, seg = 10) {
+    const N = pts.length;
+    if (BATCH.dry || N < 2) return;
+    this.reserve((N - 1) * seg * 6);
+    if (this.aux.x !== 0 || this.aux.y !== 0 || this.aux.z !== -1) this.auxUsed = true;
+    // (Each point's way on, and two ways across it: the first is carried along the line, so the skin does not twist.)
+    const T = new THREE.Vector3(), U = new THREE.Vector3(), V = new THREE.Vector3(), P: number[] = [], Q: number[] = [], out: number[] = [];
+    for (let i = 0; i < N; i++) {
+      const a = pts[Math.max(0, i - 1)], c = pts[Math.min(N - 1, i + 1)], p = pts[i], slope = r(Math.max(0, i - 1)) - r(Math.min(N - 1, i + 1));
+      T.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); const len = T.length() || 1; T.divideScalar(len);
+      if (i === 0) { if (Math.abs(T.z) < 0.9) U.set(0, 0, 1); else U.set(1, 0, 0); }
+      U.addScaledVector(T, -U.dot(T)).normalize(); V.crossVectors(T, U);
+      for (let k = 0; k <= seg; k++) {
+        const g = (k / seg) * Math.PI * 2, x = Math.cos(g), y = Math.sin(g), w = r(i), s = slope / len, h = Math.hypot(1, s);
+        const nx = U.x * x + V.x * y, ny = U.y * x + V.y * y, nz = U.z * x + V.z * y;
+        P.push(p[0] + nx * w, p[1] + ny * w + this.dy, p[2] + nz * w); Q.push((nx + T.x * s) / h, (ny + T.y * s) / h, (nz + T.z * s) / h);
+      }
+    }
+    for (let i = 0; i + 1 < N; i++) {
+      this.paint(col(i));
+      for (let k = 0; k < seg; k++) {
+        const a = i * (seg + 1) + k, c = a + seg + 1; out.length = 0;
+        if (r(i) > 1e-4) out.push(a, a + 1, c + 1); if (r(i + 1) > 1e-4) out.push(a, c + 1, c);
+        for (const v of out) {
+          const o = this.n * 3;
+          for (let j = 0; j < 3; j++) { this.pos[o + j] = P[v * 3 + j]; this.nrm[o + j] = Q[v * 3 + j]; }
+          this.col[o] = this.c.r; this.col[o + 1] = this.c.g; this.col[o + 2] = this.c.b;
+          this.auxArr[o] = this.aux.x; this.auxArr[o + 1] = this.aux.y; this.auxArr[o + 2] = this.aux.z;
+          this.n++;
+        }
+      }
+    }
+  }
   // Low-poly ball (tree crowns, bushes): an icosahedron of radius r, squashed by `sy`.
   ico(x: number, y: number, z: number, r: number, color: number, sy = 1, rotY = 0) {
     this.emit(batchTemplate("ico", () => new THREE.IcosahedronGeometry(1, 0)), x, y, z, color, rotY, 0, 0, r, r * sy, r);
@@ -531,18 +566,26 @@ export class Batch {
   // Drops the arrays once a mesh has its own copy: a finished chunk's hooks can keep its batches in reach
   // for as long as it stands. The next piece written makes new ones (reserve).
   private letGo() { this.pos = this.nrm = this.col = this.auxArr = NO_VERTS; }
+  // Whether the face at i is the side of a kerb's edge strip, a painted line or a rail: upright, 2 cm high at
+  // most and over 6 m long. Where one ran past the camera it drew pale dots on the walls at eye height.
+  private sliver(i: number) {
+    const p = this.pos, ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+    const ny = uz * vx - ux * vz, area = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx), long = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz));
+    return long > 6 && area > 0 && area <= 0.021 * long && Math.abs(ny) < 0.5 * area;
+  }
   // `under` leaves out the faces that look straight down from no higher than that: an eye above them
   // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),
-  // and then no corner of a face left out is above it.
-  build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity): THREE.Mesh | null {
+  // and then no corner of a face left out is above it. `slivers` leaves out the long sides of what lies nearly
+  // flat on the ground (sliver, below).
+  build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity, slivers = false): THREE.Mesh | null {
     let near = this.fine.length ? this.fineLast() : 0;   // (before any face is left out: the ranges are of all of them)
-    if (under !== -Infinity) {
+    if (under !== -Infinity || slivers) {
       const { pos } = this, coarse = near * 3, at = (k: number) => pos[k + 1] <= (under as (x: number, z: number) => number)(pos[k], pos[k + 2]);
       this.drop(0, (i) => {
         // (Flat and wound to face down. A wheel's lowest facets slope, and show from the side. One of no
         // area, along the edge of a ground piece, may cover a pixel where two pieces meet.)
         const y = pos[i + 1];
-        const out = Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
+        const out = slivers && this.sliver(i) || under !== -Infinity && Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
           && (typeof under === "number" ? y <= under : at(i) && at(i + 3) && at(i + 6));
         if (out && i < coarse) near -= 3;
         return out;

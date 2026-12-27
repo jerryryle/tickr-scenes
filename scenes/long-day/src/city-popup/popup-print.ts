@@ -125,25 +125,35 @@ export class PpPaint {
 }
 
 type PpPainter = (p: PpPaint) => void;
-const ppTiles: { name: string; paint: PpPainter }[] = [];
+const ppTiles: { name: string; paint: PpPainter }[] = [], ppLitTiles: { name: string; paint: PpPainter }[] = [];
 // Registers a tile by name and gives its number. Building files call this as they load, so the
 // numbers are fixed for a build; the atlas holds PP_ATLAS_COLS * PP_ATLAS_ROWS tiles.
 export function ppTile(name: string, paint: PpPainter): number {
-  if (ppTiles.length >= PP_ATLAS_COLS * PP_ATLAS_ROWS) throw new Error(`ppTile: the atlas is full (${name})`);
+  if (ppTiles.length + ppLitTiles.length >= PP_ATLAS_COLS * PP_ATLAS_ROWS) throw new Error(`ppTile: the atlas is full (${name})`);
   ppTiles.push({ name, paint });
   return ppTiles.length - 1;
 }
+// Registers a window's tile, whose clear parts are panes that light up after dark (popup-cards.ts
+// ppCardMaterial). These are numbered down from the atlas's last tile, so one number (ppLitFrom)
+// tells them from the rest.
+export function ppLitTile(name: string, paint: PpPainter): number {
+  if (ppTiles.length + ppLitTiles.length >= PP_ATLAS_COLS * PP_ATLAS_ROWS) throw new Error(`ppLitTile: the atlas is full (${name})`);
+  ppLitTiles.push({ name, paint });
+  return ppLitFrom();
+}
+export const ppLitFrom = () => PP_ATLAS_COLS * PP_ATLAS_ROWS - ppLitTiles.length;
 
 // Paints every registered tile into the atlas canvas.
 export function ppPaintAtlas(): CanvasImageSource {
   const W = PP_TILE * PP_ATLAS_COLS, H = PP_TILE * PP_ATLAS_ROWS, c = makeCanvas(W, H), g = c.g;
   g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
-  ppTiles.forEach((t, i) => {
+  const one = (t: { paint: PpPainter }, i: number) => {
     const x = (i % PP_ATLAS_COLS) * PP_TILE, y = Math.floor(i / PP_ATLAS_COLS) * PP_TILE;
     g.save(); g.beginPath(); g.rect(x, y, PP_TILE, PP_TILE); g.clip();
     t.paint(new PpPaint(g, x, y, mulberry32(0x9091 + i * 7919)));
     g.restore();
-  });
+  };
+  ppTiles.forEach(one); ppLitTiles.forEach((t, i) => one(t, PP_ATLAS_COLS * PP_ATLAS_ROWS - 1 - i));
   return c.canvas;
 }
 // The atlas texture for the card material, painted once.

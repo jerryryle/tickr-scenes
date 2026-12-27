@@ -89,6 +89,9 @@ function clashes(tris: Tri[]): { at: T3; area: number; keys: string }[] {
       if (s === t || s.key === t.key || (dd === 0 && s.key < t.key)) continue;
       if (Math.abs(s.d - t.d) > PLANE_EPS || s.n[0] * t.n[0] + s.n[1] * t.n[1] + s.n[2] * t.n[2] < NORMAL_DOT) continue;
       if (t.n[1] < -0.9 && -t.d < UNSEEN_Y) continue;   // (faces looking down at the ground, from below UNSEEN_Y: no camera is under them)
+      // (Far from the origin two planes at a small angle can have one distance to it and still be apart here.)
+      const off = (p: Tri, q: Tri) => Math.abs([0, 1, 2].reduce((v, i) => v + p.n[i] * (q.a[i] + q.b[i] + q.c[i]) / 3, 0) - p.d);
+      if (Math.min(off(t, s), off(s, t)) > PLANE_EPS) continue;
       const area = overlap(t, s);
       if (area > AREA_EPS) out.push({ at: [(t.a[0] + t.b[0] + t.c[0]) / 3, (t.a[1] + t.b[1] + t.c[1]) / 3, (t.a[2] + t.b[2] + t.c[2]) / 3], area, keys: `${t.key} | ${s.key}, facing ${t.n.map((v) => v.toFixed(2)).join(",")} at ${t.d.toFixed(3)}` });
     }

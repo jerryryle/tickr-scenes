@@ -1234,8 +1234,8 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
         const sign = plan.style.theme?.boards && !e.d.plain ? facilitySign(plan, e.b.kx, e.b.kz) : null, uv = sign ? takeSlot(sign.text, sign.style) : null;
         if (uv) {
           const d = FRONT_NODE[0][2], w = 3.4, y = (e.d.y ?? CURB_H) + e.d.h + 0.45;
-          fspan(solid, 0, e.d.a - w / 2 - 0.07, e.d.a + w / 2 + 0.07, y - 0.32, y + 0.32, e.d.n - 0.1, e.d.n - 0.02, 0xc9a44a);
-          signQuad(DC.quads, uv, 0, e.d.a, e.d.n - 0.11, y, w, w / 8, -RIGHT[d][0], -RIGHT[d][1]);
+          fspan(solid, 0, e.d.a - w / 2 - 0.07, e.d.a + w / 2 + 0.07, y - 0.325, y + 0.325, e.d.n - 0.107, e.d.n - 0.02, 0xc9a44a);
+          signQuad(DC.quads, uv, 0, e.d.a, e.d.n - 0.117, y, w, w / 8, -RIGHT[d][0], -RIGHT[d][1]);
         }
       });
     });
@@ -1244,7 +1244,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     const toPack: THREE.BufferGeometry[] = [];
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
-      const mesh = b.build(m, under);
+      const mesh = b.build(m, under, b === ground);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }
       if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
     }

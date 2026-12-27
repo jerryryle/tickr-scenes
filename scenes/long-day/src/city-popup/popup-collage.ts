@@ -34,32 +34,34 @@ import * as THREE from "three@0.187.0";
 import type { Batch } from "../geom.ts";
 import { BATCH } from "../geom.ts";
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";
-import { PP, PP_VOLVELLE } from "./popup-cards.ts";
+import { PP_VOLVELLE } from "./popup-cards.ts";
 import { pcfSheet, ppEdgeOf } from "./popup-craft.ts";
 import { ppPrintQuad, ppQBox, ppQPrint, ppTriCard } from "./popup-kit.ts";
-import { ppTile } from "./popup-print.ts";
+import { ppLitTile, ppTile } from "./popup-print.ts";
 import { KG } from "./popup-palette.ts";
 
 // (No green walls or roofs: they would melt into the lawn and the grass round them.)
-const KG_WALLS = [KG.red, KG.yellow, KG.blue, KG.orange, KG.purple, KG.pink, KG.sky];
-const KG_ROOFS = [KG.red, KG.blue, KG.black, KG.brown, KG.purple, KG.orange];
-const KG_DOORS = [KG.brown, KG.blue, KG.red, KG.black, KG.purple, KG.green];
-const KG_PANES = [KG.cream, KG.white, KG.sky, KG.yellow];
+export const KG_WALLS = [KG.red, KG.yellow, KG.blue, KG.orange, KG.purple, KG.pink, KG.sky];
+export const KG_ROOFS = [KG.red, KG.blue, KG.black, KG.brown, KG.purple, KG.orange];
+export const KG_DOORS = [KG.brown, KG.blue, KG.red, KG.black, KG.purple, KG.green];
+export const KG_PANES = [KG.cream, KG.white, KG.sky, KG.yellow];
 // The crayons, as CSS.
 const KGC_INK = "#2a2630", KGC_PINK = "#f47eb8", KGC_ORANGE = "#f7901e", KGC_YELLOW = "#ffd02a";
 // m: a wall card's thickness, a glued-on card's, and each glued layer's step proud of the one under it.
 export const KG_T = 0.16, KG_TG = 0.06, KG_STEP = 0.05;// m: the lowest a door the crew walk through may be.
-const KG_DOOR_H = 1.85;
+export const KG_DOOR_H = 1.85;
 
 export type KgV3 = [number, number, number];
-type KgP2 = number[];
+export type KgP2 = number[];
 let kgLast = -1;   // (the last wall colour picked in this block: ppBlock resets it, kgPick keeps neighbours apart)
 // A colour from list `a` that is none of `not`, and not the previous wall's.
-function kgPick(a: number[], r: () => number, ...not: number[]) {
+export function kgPick(a: number[], r: () => number, ...not: number[]) {
   const ok = a.filter((c) => !not.includes(c) && c !== kgLast);
   return ok[Math.floor(r() * ok.length)] ?? a[0];
 }
 export function kgNewBlock() { kgLast = -1; }
+// Notes `col` as the last wall colour, for a building drawn outside this file (popup-town.ts).
+export function kgWalled(col: number) { kgLast = col; }
 
 // ---- The cut-out ---------------------------------------------------------------------------------
 
@@ -109,7 +111,7 @@ const KG_RIM = 0.035;
 function kgOut(p: KgP2, q: KgP2): KgP2 { const du = q[0] - p[0], dv = q[1] - p[1], l = Math.hypot(du, dv) || 1; return [dv / l, -du / l]; }
 // (Polygon pts cut by the line u = uc (or v = uc, axis 1), the part where (u - uc) * side > 0, a few
 // mm short of it.)
-function kgHalf(pts: KgP2[], uc: number, side: number, axis = 0): KgP2[] {
+export function kgHalf(pts: KgP2[], uc: number, side: number, axis = 0): KgP2[] {
   const out: KgP2[] = [], g = 0.003, f = (p: KgP2) => (p[axis] - uc) * side - g;
   for (let i = 0; i < pts.length; i++) {
     const A = pts[i], Bq = pts[(i + 1) % pts.length], fa = f(A), fb = f(Bq);
@@ -131,7 +133,7 @@ export function kgCutQ(b: Batch, B: PpBlockRef, o: KgV3, U: KgV3, pts: KgP2[], t
 
 // ---- Shapes, in (u, v): a child's scissors ----------------------------------------------------------
 
-const kgJ = (r: () => number, a: number) => (r() * 2 - 1) * a;
+export const kgJ = (r: () => number, a: number) => (r() * 2 - 1) * a;
 // A wonky rectangle w x h about (cu, cv), each corner strayed up to j, turned `ang`.
 export function kgRect(r: () => number, cu: number, cv: number, w: number, h: number, j = 0.08, ang = 0): KgP2[] {
   const c = Math.cos(ang), s = Math.sin(ang);
@@ -163,12 +165,11 @@ export function kgZig(r: () => number, cu: number, v0: number, w: number, h: num
 
 // A window: a fat crayon frame and a cross of two strokes, curtains of coloured paper glued in the
 // top corners (pink, or orange).
-const KG_T_WIN = [KGC_PINK, KGC_ORANGE].map((cur, k) => ppTile(`kg window ${k}`, (p) => {
+const KG_T_WIN = [KGC_PINK, KGC_ORANGE].map((cur, k) => ppLitTile(`kg window ${k}`, (p) => {
   p.poly([[16, 16], [58, 16], [16, 74]], cur); p.poly([[112, 16], [70, 16], [112, 74]], cur);
   p.crayon([[10, 10], [118, 11], [117, 118], [11, 117], [10, 10]], KGC_INK, 15);
   p.crayon([[64, 12], [63, 116]], KGC_INK, 12); p.crayon([[12, 63], [116, 65]], KGC_INK, 12);
 }));
-PP.lit.value.set(KG_T_WIN[0], KG_T_WIN[1]);   // (their panes light up after dark: popup-cards.ts ppCardMaterial)
 // A door: a crayon outline up both sides and over the top, and a fat round yellow knob.
 export const KG_T_DOOR = ppTile("kg door", (p) => {
   p.crayon([[12, 128], [11, 10], [117, 12], [116, 128]], KGC_INK, 15);
@@ -186,7 +187,7 @@ const KG_T_CLOCK = ppTile("kg clock", (p) => {
 // kgRect gives them) in the upright plane through o along U, lifted `off` in front of it. The pane is
 // one print with no cut-out under it, and it casts no shadow, since the card it is glued on casts
 // one where it lies.
-function kgPane(b: Batch, o: KgV3, U: KgV3, q: KgP2[], off: number, tile: number, col: number) {
+export function kgPane(b: Batch, o: KgV3, U: KgV3, q: KgP2[], off: number, tile: number, col: number) {
   const W = (p: KgP2) => [o[0] + U[0] * p[0], o[1] + p[1], o[2] + U[2] * p[0]], n0 = b.mark();
   ppPrintQuad(b, W(q[0]), W(q[1]), W(q[2]), W(q[3]), tile, col, 1, 1, off);
   b.unshaded(n0);
@@ -196,7 +197,7 @@ function kgPane(b: Batch, o: KgV3, U: KgV3, q: KgP2[], off: number, tile: number
 // (Each takes the card's frame: o on the card's front face at its foot, U along it, V up; d is how far
 // proud of that face it stands.)
 export interface KgFace { o: KgV3; U: KgV3; N: KgV3 }
-const kgAt = (F: KgFace, d: number): KgV3 => [F.o[0] + F.N[0] * d, F.o[1], F.o[2] + F.N[2] * d];
+export const kgAt = (F: KgFace, d: number): KgV3 => [F.o[0] + F.N[0] * d, F.o[1], F.o[2] + F.N[2] * d];
 export const KG_UP: KgV3 = [0, 1, 0];
 // A window square w across at (cu, cv), a bit crooked, printed with its crayon frame.
 export function kgWindow(b: Batch, F: KgFace, r: () => number, cu: number, cv: number, w: number, wall: number, d = KG_STEP) {
@@ -227,7 +228,7 @@ export function kgAround(cu: number, w: number, door: [number, number] | null): 
   return ([[a, Math.min(z, d0)], [Math.max(a, d1), z]] as [number, number][]).filter(([u0, u1]) => u1 - u0 >= 0.3);
 }
 // A flower at cu, h tall: a green stalk, a ring of petal circles and a dot in the middle.
-function kgFlower(b: Batch, F: KgFace, r: () => number, cu: number, h: number, d: number) {
+export function kgFlower(b: Batch, F: KgFace, r: () => number, cu: number, h: number, d: number) {
   const o = kgAt(F, d), pr = 0.17 + r() * 0.05, petal = [KG.red, KG.pink, KG.yellow, KG.purple, KG.orange, KG.white][Math.floor(r() * 6)];
   kgCut(b, o, F.U, KG_UP, kgRect(r, cu, h / 2, 0.09, h, 0.02), 0.04, KG.green);
   kgCut(b, o, F.U, KG_UP, [[cu, h * 0.45], [cu + 0.35, h * 0.62], [cu + 0.05, h * 0.55]], 0.04, KG.green);
@@ -320,7 +321,7 @@ export function kgSlope(b: Batch, p: KgV3[], t: number, col: number) {
 // Leans what was drawn since mark n0 as a child's box leans: each point at height h over y0 moves
 // (kx, kz) h sideways and turns tw h radians about the upright line through (cx, cz). (The normals
 // keep; the lean is a few degrees.)
-function kgLean(b: Batch, n0: number, cx: number, y0: number, cz: number, kx: number, kz: number, tw: number) {
+export function kgLean(b: Batch, n0: number, cx: number, y0: number, cz: number, kx: number, kz: number, tw: number) {
   const P = b.view().pos;
   for (let o = n0 * 3; o < P.length; o += 3) {
     const h = P[o + 1] - y0, c = Math.cos(tw * h), s = Math.sin(tw * h), x = P[o] - cx, z = P[o + 2] - cz;
@@ -330,7 +331,7 @@ function kgLean(b: Batch, n0: number, cx: number, y0: number, cz: number, kx: nu
 // Squeezes what was drawn since mark n0 into its lot, x0 to x1 and z0 to z1: along each axis where it
 // reaches past, every point moves towards the lot's middle line by the one factor that brings it in.
 // (A row piece that stays in its lot open cannot meet its neighbours folded: popup-cards.ts.)
-function kgFit(b: Batch, n0: number, x0: number, x1: number, z0: number, z1: number) {
+export function kgFit(b: Batch, n0: number, x0: number, x1: number, z0: number, z1: number) {
   const P = b.view().pos;
   for (const [a, lo, hi] of [[0, Math.min(x0, x1), Math.max(x0, x1)], [2, Math.min(z0, z1), Math.max(z0, z1)]]) {
     let mn = Infinity, mx = -Infinity;
@@ -341,7 +342,7 @@ function kgFit(b: Batch, n0: number, x0: number, x1: number, z0: number, z1: num
 }
 // A wonky footprint: a box bw across and bd deep in a lot's frame, its front's middle at (cu, d0), each
 // corner strayed up to j and the whole turned `ang`, front wall first; `map` takes (u, d) to (x, z).
-function kgFoot(r: () => number, map: (u: number, d: number) => KgP2, cu: number, d0: number, bw: number, bd: number, j: number, ang: number): KgP2[] {
+export function kgFoot(r: () => number, map: (u: number, d: number) => KgP2, cu: number, d0: number, bw: number, bd: number, j: number, ang: number): KgP2[] {
   const c = Math.cos(ang), s = Math.sin(ang);
   return [[-bw / 2, 0], [bw / 2, 0], [bw / 2, bd], [-bw / 2, bd]].map(([u, d]) => {
     const x = u + kgJ(r, j), y = d - bd / 2 + kgJ(r, j);
@@ -350,7 +351,7 @@ function kgFoot(r: () => number, map: (u: number, d: number) => KgP2, cu: number
 }
 // A chimney on a slope [eave, eave, ridge, ridge]: a little box stuck on halfway up at fraction f
 // along, leaning, `ch` above the roof, and its cotton-wool puff if it fits under `top`.
-function kgChimney(b: Batch, sl: KgV3[], f: number, ch: number, top: number, roof: number, r: () => number) {
+export function kgChimney(b: Batch, sl: KgV3[], f: number, ch: number, top: number, roof: number, r: () => number) {
   const L = (p: KgV3, q2: KgV3, k: number): KgV3 => [p[0] + (q2[0] - p[0]) * k, p[1] + (q2[1] - p[1]) * k, p[2] + (q2[2] - p[2]) * k];
   const P = L(L(sl[0], sl[1], f), L(sl[3], sl[2], f), 0.5), rotY = Math.atan2(-(sl[1][2] - sl[0][2]), sl[1][0] - sl[0][0]);
   const h = ch + 0.6, lean = kgJ(r, 0.2) || 0.1, col = pcfSheet(kgPick([KG.brown, KG.red, KG.black, KG.orange, KG.yellow], r, roof), P[0], P[1], P[2]);
@@ -360,13 +361,13 @@ function kgChimney(b: Batch, sl: KgV3[], f: number, ch: number, top: number, roo
 }
 // Where the point (x, z) falls along face F, as a u on it: the door goes where the lot's door spot is
 // (popup-buildings-town.ts ppBlock's fronts), so a delivery opens it.
-const kgUOf = (F: KgFace, x: number, z: number) => (x - F.o[0]) * F.U[0] + (z - F.o[2]) * F.U[2];
+export const kgUOf = (F: KgFace, x: number, z: number) => (x - F.o[0]) * F.U[0] + (z - F.o[2]) * F.U[2];
 // Where the door drawn from mark m0 to mark m1 stands in plan once its box has leaned and been
 // squeezed into its lot: the middle of its cut-out's points, on its wall. The lot's door spot goes
 // there (popup-buildings-town.ts ppBlock), so that the delivery's door is the one glued on the wall.
 // It gives [x, z, half width, height, colour, sill], the rest from kgDoor's `d` and the sill from
 // `y`, the foot of the box it is glued on, so a delivery opens a doorway the paper door's size.
-function kgDoorPt(b: Batch, m0: number, m1: number, d: number[], y: number): KgP2 {
+export function kgDoorPt(b: Batch, m0: number, m1: number, d: number[], y: number): KgP2 {
   const P = b.view().pos;
   let x = 0, z = 0;
   for (let i = m0; i < m1; i++) { x += P[i * 3]; z += P[i * 3 + 2]; }
@@ -374,7 +375,7 @@ function kgDoorPt(b: Batch, m0: number, m1: number, d: number[], y: number): KgP
 }
 // Windows across a face L long between heights v0 and v1: n in a row, each pw across, in rows every
 // `step` up; they keep 0.3 m clear of the face's ends.
-function kgWindowRows(b: Batch, F: KgFace, r: () => number, L: number, v0: number, v1: number, pw: number, step: number, wall: number) {
+export function kgWindowRows(b: Batch, F: KgFace, r: () => number, L: number, v0: number, v1: number, pw: number, step: number, wall: number) {
   const n = Math.max(1, Math.min(3, Math.floor((L - 0.6) / (pw + 0.6))));
   for (let v = v0; v <= v1 + 0.01; v += step) for (let i = 0; i < n; i++) kgWindow(b, F, r, (i - (n - 1) / 2) * (L - 0.6) / n + kgJ(r, 0.12), v + kgJ(r, 0.08), pw, wall);
 }
@@ -538,7 +539,7 @@ export function kgCorner(c: PpCards, B: PpBlockRef, cx: number, cz: number, sx: 
 // The half-width of the band each centre piece folds out within (popup-buildings-town.ts PP_BAND).
 export const KG_BAND = { clock: 4.0, market: 6.2, church: 5.0, flats: 5.9, theatre: 5.8, school: 7.6 };
 // m: a centre piece's wall card's thickness, and how far it reaches past its face's sides and top.
-const KG_WALL_CARD = 0.07, KG_WALL_OVER = 0.24;
+export const KG_WALL_CARD = 0.07, KG_WALL_OVER = 0.24;
 export type KgCentre = keyof typeof KG_BAND;
 // A box of the stack: half-width a, from y0 to y1, its colour, and what goes on each face.
 interface KgTier { a: number; y0: number; y1: number; col: number; wins: number; roof?: "tri"; roofCol?: number; roofH?: number }
@@ -674,11 +675,12 @@ export function kgParkLot(c: PpCards, B: PpBlockRef, x0: number, x1: number, F: 
 // A low hedge along a row's front from x0 to x1, its front at z = F, standing into the block in
 // direction e, h tall, with flowers along its street face: what fills a row's gap at the middle of its
 // side, where only something this low clears the fold.
-export function kgHedge(c: PpCards, B: PpBlockRef, x0: number, x1: number, F: number, e: 1 | -1, h: number, r: () => number) {
+export function kgHedge(c: PpCards, B: PpBlockRef, x0: number, x1: number, F: number, e: 1 | -1, h: number, r: () => number, plain = false) {
   const b = c.b;
   c.piece({ block: B, mech: ["edge", "edge"] });
   const q: KgP2[] = [[x0 + kgJ(r, 0.1), F + e * 0.6], [x1 + kgJ(r, 0.1), F + e * 0.6], [x1, F + e * 1.7], [x0, F + e * 1.7]];
   const k = kgBox(b, B.y0, q, [h, h, h, h].map((v) => v + kgJ(r, 0.08)), r() < 0.5 ? KG.green : KG.grass, r, null);
+  if (plain) return;   // (with no crayon flowers on it)
   const f = k.faces.reduce((a, g) => (g.N[2] * -e > a.N[2] * -e ? g : a));
   const n = Math.max(1, Math.floor((x1 - x0) / 1.2));
   for (let i = 0; i < n; i++) kgFlower(b, f, r, (i - (n - 1) / 2) * (x1 - x0) / n + kgJ(r, 0.2), h * (0.6 + r() * 0.3), KG_STEP);

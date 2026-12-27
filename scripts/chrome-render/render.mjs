@@ -59,6 +59,8 @@ for (let k = 0; k < Math.round(total / every) && !failed; k++) {
   const at = Math.round(k * every * RATE), png = await page.evaluate(([a, b]) => window.play(a, b), [next, at]); next = at + 1;
   fs.writeFileSync(path.join(out, `t-${(k * every).toFixed(3)}.png`), Buffer.from(png.split(",")[1], "base64"));
 }
+// The last frames, up to the end: a scene may log a moment only once it is over, as make glance's does.
+if (!failed) await page.evaluate(([a, b]) => window.play(a, b), [next, Math.round(total * RATE)]);
 console.log(`step: render ${total} s in ${((Date.now() - t0) / 1000).toFixed(1)} s (headless Chromium, software GPU)`);
 await browser.close();
 process.exit(failed ? 1 : 0);

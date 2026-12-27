@@ -63,3 +63,8 @@ A lot passes through the same steps in every city.
 28. [Puget Point](histories/puget-point.md). Puget Point is a timber port that stopped cutting its forest in 1897 and has built among the firs ever since, in bare wood under roofs of moss.
 29. [North Harbor](histories/north-harbor.md). North Harbor is a flat container port built from what the port throws away, where every building has one strong colour and only the oldest quarter kept its tar and lime.
 30. [Ferryport](histories/ferryport.md). Ferryport is a ferry town on harbour hills that steps its roofs down for two leading lights, and keeps red walls for the one quarter that gave the lower light its ground.
+31. [Ravensgate](histories/ravensgate.md). Ravensgate is a castle town on a crag, whose guns kept the ground below empty until the Victorians built their downtown on it.
+32. [Futura](histories/futura.md). Futura is a World's Fair on a field of ash that nobody took down, built light enough not to sink.
+33. [Inkwell](histories/inkwell.md). Inkwell is a graphite-mining town where every building is drawn first and then built as it was drawn, mistakes included.
+34. [Storybrook](histories/storybrook.md). Storybrook is a papermakers' town that folds flat, cut out again by its schoolchildren after a flood.
+35. [Fizzlebury](histories/fizzlebury.md). Fizzlebury is a queue that turned into a town, behind an enormous striped animal asleep in the road.
