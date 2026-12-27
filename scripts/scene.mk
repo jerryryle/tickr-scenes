@@ -66,9 +66,10 @@ node-bundle = $(BIN)/esbuild $(1) --bundle --platform=node --format=esm --log-le
   $$(grep -oE '(^|;)import[^;]*from ?"[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
   --outfile=$(2)
 # node-program builds a Node program from an entry and the modules it imports: it flattens them
-# into dir/scene.ts and bundles that into dir/<entry's name>.mjs.
+# into dir/scene.ts and bundles that into dir/<entry's name>.mjs. It loads FIRST even with FINISHED=1,
+# which is for scenes: a program the prebuild runs, such as long-day's maps, needs the designs too.
 # $(call node-program,entry.ts,dir[,flatten options])
-node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(first) $(3) > $(2)/scene.ts && \
+node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(if $(FIRST),--first $(FIRST)) $(3) > $(2)/scene.ts && \
   $(call node-bundle,$(2)/scene.ts,$(2)/$(basename $(notdir $(1))).mjs)
 
 # A scene whose build packs assets of its own names their folder in PACKED, and has its prebuild
