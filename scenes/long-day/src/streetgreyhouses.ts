@@ -372,7 +372,7 @@ const gyhWharf: SbDraw = (b, _g, s, rnd) => {
 
 const gyhLoftstack: SbDraw = (b, _g, s, rnd) => {
   const K = gykStart(b, s, rnd, { open: true }), { a, z, W, d, N } = K, kind = K.Mi(0, 8), T = houseY(K, K.f), y1 = K.h1, silver = b.mat === "glass" ? 0xb4b8b2 : K.wall, dark = lerpColor(silver, 0x4a5052, 0.75), skin = "batten" as const, n = sbRound(W / 6.6, 2, 6), w = W / n, f = K.f - 1, c = (i: number) => shade(silver, [1, 0.88, 1.06, 0.94][(i + K.Mi(3, 4)) % 4]), r = [K.Mi(4, 3), K.Mi(5, 2)], up = [0, 1.5, -0.6, 0.8, 2.1, 0.3];
-  gykMass(K, a, z, N, d, SB_G, y1, dark, { fr: gykRow(W, "g", w, 2, 6).replace(/g$/, "i"), k: skin, bare: true }); if (N) gykSoffit(K, a, z, 0, N, y1, dark, true);
+  gykMass(K, a, z, N, d, SB_G, y1, dark, { fr: `${gykRow(W, "g", w, 2, 6).slice(0, -1)}i`, k: skin, bare: true }); if (N) gykSoffit(K, a, z, 0, N, y1, dark, true);
   const box = (i: number, fr: string | readonly string[], t: number, n0 = 0, n1 = d, y0 = y1) => { const p0 = a + w * i, p1 = p0 + w; gykMass(K, p0, p1, n0, n1, y0, t, c(i), { fr, rows: Math.max(1, Math.round((t - y0) / K.fh)), k: skin, bare: true, sd: ["..i.", ".h.."] }); if (n0 < -0.05) gykBox(K, p0, p1, n0, 0.06, y0 - 0.1, y0 + 0.03, shade(c(i), 0.8), "flru"); return [p0, p1] as const; }, glass = (p: number, g: number, y: number, h: number): GykPane[] => [{ a: p - g / 2, z: p + g / 2, u: y, v: y + h, k: "g" }];
   if (kind === 0) {   // steep gables in a row, no two the same height, glass from floor to peak
     for (let i = 0; i < n; i++) { const t = T + up[(i + r[0]) % 6], [p0, p1] = box(i, i % 2 ? "ii" : "g", t); gyhSilver(K, p0, p1, 0, d, t, w * 0.72, c(i), { peak: glass((p0 + p1) / 2, w * 0.36, t + 0.15, w * 0.32) }); }

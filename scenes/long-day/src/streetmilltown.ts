@@ -654,7 +654,7 @@ const mtIcehouse: MtDraw = (b, _g, s, rnd) => {
   const B = mtBody(b, s, top, P, rec, !pitched), { F, door } = B, wd = shade(b.wall, 0.8), stone = b.trim, m = W / 2, edge = mtPick(h(3), [stone, wd, shade(b.wall, 1.18)]);
   const way = mtWay(b), dh = way ? way.half + 0.4 : 1.35;
   // The wagon door goes where the people's door leaves most room.
-  const l = door - dh - 0.55, r = W - 0.55 - door - dh, left = l > r, free = Math.max(l, r), ww = Math.min(3.3, free), c = left ? kitClamp(m, 0.55 + ww / 2, door - dh - ww / 2) : kitClamp(m, door + dh + ww / 2, W - 0.55 - ww / 2), big = ww > 1.7 && way?.E.look !== SHUTTER, flat = kind === 3, rise = flat ? 0 : h(4) < 0.5 ? ww / 2 : ww * 0.22, y1 = Math.min(G - 0.55, CURB_H + 2.7 + ww * 0.42);
+  const l = door - dh - 0.55, r = W - 0.55 - door - dh, left = l > r, free = Math.max(l, r), ww = Math.min(3.3, free), c = left ? kitClamp(m, 0.55 + ww / 2, door - dh - ww / 2) : kitClamp(m, door + dh + ww / 2, W - 0.55 - ww / 2), big = ww > 1.7 && (!way || way.E.look !== SHUTTER), flat = kind === 3, rise = flat ? 0 : h(4) < 0.5 ? ww / 2 : ww * 0.22, y1 = Math.min(G - 0.55, CURB_H + 2.7 + ww * 0.42);
   mtHoled(s, F, 0, W, CURB_H, P, [...(big ? [{ t0: c - ww / 2, t1: c + ww / 2, y0: CURB_H, y1, rise }] : []), ...(way?.hole ? [way.hole] : [])], b.wall, b.mat, rec - 0.02, shade(b.wall, 0.7));
   if (big) {
     const a = c - ww / 2, z = c + ww / 2, e = -rec + 0.04, leaf = mtPick(h(5), [b.accent, 0x3a4a3a, 0x6a4a30, shade(b.accent, 0.75)]);

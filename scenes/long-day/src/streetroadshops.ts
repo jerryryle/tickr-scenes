@@ -398,7 +398,7 @@ const rdsBoomfront: SbDraw = (b, _g, s, rnd) => {
     : k === 5 ? [[a, lo + h * 0.75], [z, lo + h * 0.75]]
     : k === 6 ? rdsCurve(a, z, lo, h * 1.1, (u) => 0.5 - 0.5 * Math.cos(2 * Math.PI * u), 10)   // a bell
     : ([[0, 1], [0.34, 1], [0.34, 0.66], [0.64, 0.66], [0.64, 0.3], [1, 0.3]] as const).map(P).sort((p, q) => p[0] - q[0]);
-  if (k === 7 && flip) { for (let j = 1; j < pts.length; j++) if (Math.abs(pts[j][0] - pts[j - 1][0]) < 0.01 && pts[j][1] < pts[j - 1][1]) [pts[j], pts[j - 1]] = [pts[j - 1], pts[j]]; }
+  if (k === 7 && flip) { for (let j = 1; j < pts.length; j++) if (Math.abs(pts[j][0] - pts[j - 1][0]) < 0.01 && pts[j][1] < pts[j - 1][1]) { const p = pts[j]; pts[j] = pts[j - 1]; pts[j - 1] = p; } }
   rdsHead(F, pts, y, c, trim, 0.012, 0.3, true);
   if (k === 5) { rdsBar(F, 0, L, lo + h * 0.75, lo + h * 0.75 + 0.3, 0.45, trim, -0.29); kitFineIn(s, () => { const n = sbRound(L / 1.5, 3, 9); for (let i = 0; i <= n; i++) { const t = 0.2 + (L - 0.4) * i / n; rdsBox(F, t - 0.08, t + 0.08, lo + h * 0.45, lo + h * 0.75, 0.012, 0.36, trim); } }); }
   if (k === 1 || k === 4 || k === 0) rdsEye(F, m, k === 4 ? lo + h * 0.6 : lo + h * 0.55, 0.42, 0.012, trim);
