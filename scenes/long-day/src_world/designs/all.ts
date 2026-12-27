@@ -13,6 +13,11 @@ import { BOULEVARD_SET } from "./shared/boulevard.ts";
 import { ARTS_SET } from "./shared/artsquarter.ts";
 import { GATE_SET } from "./shared/stripgate.ts";
 import { ROADSIDE_SET } from "./shared/roadside.ts";
+import { WHIMSY_VEHICLES_SET } from "./themes/whimsy-vehicles.ts";
+import { VICTORIAN_VEHICLES_SET } from "./themes/victorian-vehicles.ts";
+import { FAIR_VEHICLES_SET } from "./themes/fair-vehicles.ts";
+import { POPUP_VEHICLES_SET } from "./themes/popup-vehicles.ts";
+import { SKETCH_VEHICLES_SET } from "./themes/sketch-vehicles.ts";
 import { WHIMSY_BUILD } from "./themes/whimsy-build.ts";
 import { VICTORIAN_BUILD } from "./themes/victorian-build.ts";
 import { SKETCH_BUILD } from "./themes/sketch-build.ts";
@@ -239,6 +244,7 @@ const SETS: Record<string, unknown> = {
   "whimsy-build": WHIMSY_BUILD, "victorian-build": VICTORIAN_BUILD, "sketch-build": SKETCH_BUILD, "popup-build": POPUP_BUILD, "fair-build": FAIR_BUILD,
   "whimsy-landmark-flummox": FLUMMOX_SET, "whimsy-landmark-knitting-works": KNITTING_WORKS_SET, "victorian-landmark-steam-brewery": STEAM_BREWERY_SET, "sketch-landmark-printing-works": PRINTING_WORKS_SET, "popup-landmark-box-works": BOX_WORKS_SET, "fair-landmark-fairground": FAIRGROUND_SET,
   goods: GOODS_SET, attractions: ATTRACTION_SET, roadside: ROADSIDE_SET, warehouse: WAREHOUSE_SET,
+  "whimsy-vehicles": WHIMSY_VEHICLES_SET, "victorian-vehicles": VICTORIAN_VEHICLES_SET, "fair-vehicles": FAIR_VEHICLES_SET, "popup-vehicles": POPUP_VEHICLES_SET, "sketch-vehicles": SKETCH_VEHICLES_SET,
   districts: DISTRICT_SET, yards: YARD_SET, boulevard: BOULEVARD_SET, artsquarter: ARTS_SET, stripgate: GATE_SET,
 };
 setDesigns((name) => (BUILDING_TYPES[name] ?? HILL_TYPES[name])?.draw ?? SETS[name]);

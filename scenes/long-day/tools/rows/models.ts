@@ -1,13 +1,20 @@
-// Hashes every cargo model (cargomodels.ts), roadside attraction and other piece that stands by the country roads
-// (src_world/designs/), and prints the hashes as JSON on
+// Hashes every cargo model (cargomodels.ts), the themed cities' vehicles (each part and a few poses), and every roadside
+// attraction and other piece that stands by the country roads (src_world/designs/). It prints the hashes as JSON on
 // one line, in the form tools/rows/draw.ts gives its buildings, which tools/rows/same.ts --models compares.
 //
 //   node models.mjs
 //   (built without src_world/designs/all.ts it draws from the tables, whose asset is in the folder ROWS_DIR, or build/world)
+import * as THREE from "three@0.187.0";
 import { PACKED_DESIGNS } from "../../build/world/designs-packed.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";
 import { attractionDesigns, hasDesigns } from "../../src/designs.ts";
 import { Batch } from "../../src/geom.ts";
+import { whimsyRigs } from "../../src/whimsyvehicles.ts";
+import { vicRigs } from "../../src/city-victorian/victorian-vehicles.ts";
+import { fairParkedCar, fairRigs } from "../../src/city-fair/fair-vehicles.ts";
+import { pcarRigs } from "../../src/city-popup/popup-vehicles.ts";
+import { skRigs } from "../../src/city-sketch/sketch-vehicles.ts";
+import type { RigState } from "../../src/whimsyvehicles.ts";
 import { useRows } from "../../src/rows.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { coveredBridge, excavator, farmstead, gasStation, hayBale, roadRoller, roadStockpile, weighStation } from "../../src/roadside.ts";
@@ -35,5 +42,11 @@ import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
     own(`hayBale ${v}`, (b) => hayBale(b, 1, 2, 0.3, v)); own(`excavator ${v}`, (b) => excavator(b, 1, 2, 0.3, v / 2));
     for (const period of [false, true]) own(`farmstead ${v} ${period}`, (b) => farmstead(b, 1, 2, 0.3, mulberry32(v), period));
   }
+  for (const { id, parts, pose, ...rest } of [...whimsyRigs(), ...vicRigs(), ...fairRigs(), ...pcarRigs(), ...skRigs()]) {
+    // (A pose at a stand, and at speeds and turns along the way.)
+    const posed = Array.from({ length: 8 }, (_, k) => { const out = parts.map(() => new THREE.Matrix4()); pose({ odo: k * 3.7, v: k * 1.3, t: k * 0.9, seed: k, k: k * 0.01 } as RigState, out); return out.map((m) => m.elements); });
+    parts.forEach((part, i) => own(`vehicle ${id} ${i}`, part, i ? null : [rest, posed]));
+  }
+  for (const h of [0.1, 0.7, 0.9]) own(`parked ${h}`, (b) => fairParkedCar(b, h, 1, 2, 3, 0.3, 0x3f7fb8));
   proc.stdout.write(JSON.stringify(out) + "\n");
 }

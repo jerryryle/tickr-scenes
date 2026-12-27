@@ -1,6 +1,7 @@
 // What the scene draws from designs, found by name: the street buildings, the hill towns' houses, the cities' dressings,
-// the themed cities' builders and landmarks, the goods and the roadside attractions. The designs themselves are in src_world/designs/, outside the scene, and this
-// file is all that the scene knows of them.
+// the themed cities' builders, landmarks and vehicles, the pieces every city shares, the goods, and what stands by the
+// country roads. The designs themselves are in src_world/designs/, outside the scene, and this file is all that the
+// scene knows of them.
 //
 // The scene gets its drawers from the designs asset (rows.ts useRows). A test, a tool or a debug build gets the
 // designs as they are written: src_world/designs/all.ts, which such a build loads first, puts them here.
@@ -35,6 +36,9 @@ export const attractionDesigns = () => designNamed("attractions") as Attraction[
 // What a themed city draws in place of the shared pieces, and the parts of its landmark that stand still.
 export const themeDesign = (id: ThemeId) => designNamed(`${id}-build`) as ThemeBuild;
 export const landmarkDesign = <T>(name: string) => designNamed(name) as T;
+// How a themed city's vehicles are built: the rigid parts of each, by its name (whimsyvehicles.ts poses them). `lite`
+// asks for the plainer parts of a parked car.
+export interface VehicleParts { parts: (lite?: boolean) => Record<string, ((b: Batch) => void)[]> }
 // What every city draws by the kind of its recipe (contents.ts DRAW), beyond what the scene's own modules draw.
 export const sharedDrawers = () => ["districts", "yards", "boulevard", "artsquarter", "stripgate"].map((n) => designNamed(n) as Record<string, Drawer>);
 // What stands by the country roads, each built in its own frame, in the variant `v` gives (roadside.ts).

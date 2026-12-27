@@ -19,9 +19,10 @@ The folder a function is in decides whether it is data or code.
    landmarks and movers ([long-day-cities.md](long-day-cities.md), "A city's own dressing"). What it needs as code
    is in `src/city-<style>/<name>-dress.ts`.
 3. `src_world/designs/themes/` holds what the five **themed cities** draw: each theme's builder hooks
-   (`<theme>-build.ts`, typed in `src/themebuild.ts`), its town's buildings and street furniture, and the parts of
-   its landmark that stand still. A file here and the file of the same name in `src/city-<theme>/` are the data
-   and the code of one thing.
+   (`<theme>-build.ts`, typed in `src/themebuild.ts`), its town's buildings and street furniture, the parts of
+   its landmark that stand still, and the rigid parts of its vehicles (`<theme>-vehicles.ts`), whose poses are code
+   because they run every frame. A file here and the file of the same name in `src/city-<theme>/` are the data
+   and the code of one thing (the whimsy's vehicles have their code in `src/whimsyvehicles.ts`).
 4. `src_world/designs/shared/` holds what every city draws by the kind of its recipe (the districts' buildings, the
    yards, a boulevard, an arts quarter and the strip's gateways), the plain warehouse, and what stands by the
    country roads (`roadside.ts` lists those).
