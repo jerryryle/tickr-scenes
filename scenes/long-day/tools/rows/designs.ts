@@ -63,7 +63,7 @@ export function packDesigns() {
           if (own) put(name, e, `const v = ${e.getText()}`, e.getStart() - 10, ts.isFunctionLike(e));
           drawers.set(type, { name, file, at: e.getStart() });
         }
-      }
+      } else if (!ts.isInterfaceDeclaration(s) && !ts.isTypeAliasDeclaration(s) && !ts.isEmptyStatement(s)) fault(file, s.getStart(), "a design file holds only imports, types, functions and constants");
     }
   }
 
@@ -103,5 +103,7 @@ export function packDesigns() {
     `export const PACKED_DESIGNS: PackedDesigns = { asset: ${JSON.stringify(asset)},`, `  tables: ${JSON.stringify(tables)},`, `  fields: ${JSON.stringify(fields)},`, `  methods: ${JSON.stringify(methods)},`,
     `  kit: [${kit.map((k) => `(): unknown => ${k}`).join(", ")}],`, `  designs: ${JSON.stringify(numbers)} };`, "",
   ].join("\n"));
+  // (For a person who reads a number in an error: rows.ts rowFault. Nothing imports it.)
+  move(path.join(assetDir, "designs-names.ts"), `// The number of each design, and where it is written.\n${[...numberOf].map(([name, n]) => { const { file, at } = items.get(name)!; return `// ${n} ${name} ${path.relative(sceneDir, file)}:${sources.get(file)!.getLineAndCharacterOfPosition(at).line + 1}\n`; }).join("")}`);
   console.error(`${path.relative(process.cwd(), outFile)} and ${asset}: ${drawers.size} designs with ${used.size - new Set([...drawers.values()].map((d) => d.name)).size} of their parts and constants in ${tables.length} tables, ${(bytes.length / 1e6).toFixed(2)} MB`);
 }

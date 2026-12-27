@@ -48,7 +48,7 @@ export function encode(root: ts.Expression | ts.FunctionDeclaration): Mark[] {
     if (!p) { if (ROW_BARRED.test(id.text)) open("a barred name", id); if (/^pp(Lit)?Tile$/.test(id.text)) open("a printed picture, which takes its place in the atlas as the scene loads (popup-print.ts)", id); code("KIT"); of("kit", id.text); }
     else if (p[0]) { code("OUTER"); n(p[0]); n(p[1]); } else { code("LOCAL"); n(p[1]); }
   }
-  const number = (v: number) => { if (v < 0 || Object.is(v, -0)) { code("MINUS"); number(-v); } else if (Number.isInteger(v) && v < 64) { code("INT"); n(v); } else { code("NUM"); of("num", v); } };
+  const number = (v: number) => { if (!Number.isFinite(v)) open("a number past what a table holds"); if (v < 0 || Object.is(v, -0)) { code("MINUS"); number(-v); } else if (Number.isInteger(v) && v < 64) { code("INT"); n(v); } else { code("NUM"); of("num", v); } };
   const list = (a: readonly ts.Expression[]) => { n(a.length); for (const e of a) { if (ts.isSpreadElement(e)) { code("SPREAD"); value(e.expression); } else value(e); } };
   const mathOf = (e: ts.Node) => (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === "Math" && !find("Math") ? e.name.text : null);
   const math = (name: string) => { const i = MATHS.indexOf(name); if (i < 0) open(`Math.${name} is not in ROW_MATH`); n(i); };
@@ -108,7 +108,7 @@ export function encode(root: ts.Expression | ts.FunctionDeclaration): Mark[] {
     const how = e.operatorToken.getText().slice(0, -1), t = bare(e.left);
     if (ts.isIdentifier(t)) { code("PUT"); place(t); if (how) { pair(how, e); identifier(t); } return value(e.right); }
     if (!isAccess(t)) return open("sets several things at once inside a formula", e);
-    if (how && acts(t)) { if (how !== "+" || !unread(e)) open("a field found by a call, changed and read", e); call("rowBump", 3); value(t.expression); key(t); return value(e.right); }
+    if (how && acts(t)) { if (how !== "+" || !unread(e) || acts(e.right)) open("a field found by a call, changed and read", e); call("rowBump", 3); value(t.expression); key(t); return value(e.right); }
     call("rowSet", 3); value(t.expression); key(t); if (how) { pair(how, e); value(t); } value(e.right);
   }
   function step(e: Step): void {
@@ -168,6 +168,7 @@ export function encode(root: ts.Expression | ts.FunctionDeclaration): Mark[] {
     rest.forEach(row);
   }
   const lets = (l: ts.VariableDeclarationList) => {
+    if (!(l.flags & ts.NodeFlags.BlockScoped)) open("a `var`: write const or let", l);
     n(l.declarations.length);
     for (const d of l.declarations) {
       if (!ts.isIdentifier(d.name)) { code("TAKE"); value(d.initializer!); pattern(d.name); continue; }
@@ -199,13 +200,16 @@ export function encode(root: ts.Expression | ts.FunctionDeclaration): Mark[] {
   }
   function each(s: ts.ForOfStatement) {
     code("EACH"); value(s.expression); const name = (s.initializer as ts.VariableDeclarationList).declarations[0].name;
-    if (!holdsPart(s.statement)) { code("NONE"); return scoped(S.frame, () => { pattern(name); row(s.statement); }); }
+    if (!holdsPart(s.statement) && !holdsPart(name)) { code("NONE"); return scoped(S.frame, () => { pattern(name); row(s.statement); }); }
     code("SCOPE"); const size = { n: 0 }, frame: FrameOf = { up: S.frame, size: 1 }; out.push(size);
     scoped(frame, () => { pattern(name); row(s.statement); }); size.n = frame.size;
   }
   function counted(s: ts.ForStatement) {
     const lead = s.initializer; if (lead && !ts.isVariableDeclarationList(lead)) return open("a loop whose count is named before it", s);
     const own = lead ? lead.declarations.map((d) => d.name) : []; if (!own.every(ts.isIdentifier)) return open("a loop whose count is taken apart", s);
+    // (A part in the loop's head would see the count as it is when the part is called, and not as it was in the part's own turn.)
+    const names = new Set(own.map((d) => d.text)), sees = (e: ts.Node): boolean => (ts.isIdentifier(e) && names.has(e.text)) || !!ts.forEachChild(e, sees), late = (e: ts.Node): boolean => (ts.isFunctionLike(e) ? sees(e) : !!ts.forEachChild(e, late));
+    for (const e of [lead, s.condition, s.incrementor]) if (e && late(e)) open("a part in a loop's head that uses the loop's count", e);
     scoped(S.frame, () => {
       code("COUNT"); if (lead) lets(lead); else n(0);
       if (s.condition) value(s.condition); else code("TRUE");

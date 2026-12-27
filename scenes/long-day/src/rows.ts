@@ -41,9 +41,16 @@ function rowTableOf(design: number): RowTable {
   return T;
 }
 // A design's drawing function: it reads the design when it is first called.
-export const rowDesign = (design: number): RowFn => (...a) => { let f = rowParts.get(design); if (!f) rowParts.set(design, f = rowTableOf(design).read(design) as RowFn); return f(...a); };
+export const rowDesign = (design: number): RowFn => (...a) => {
+  try { let f = rowParts.get(design); if (!f) rowParts.set(design, f = rowTableOf(design).read(design) as RowFn); return f(...a); } catch (e) { throw rowFault(e, design); }
+};
+// What a design throws, with the number of the innermost design it came from. build/world/designs-names.ts says which design that is.
+const rowFault = (e: unknown, design: number) => {
+  if (e instanceof Error && !e.message.startsWith("design ")) { const said = `design ${design}: `; e.message = said + e.message; e.stack = said + e.stack; }
+  return e;
+};
 function rowConstant(design: number): unknown {
-  if (!rowConstants.has(design)) rowConstants.set(design, rowTableOf(design).read(design));
+  if (!rowConstants.has(design)) try { rowConstants.set(design, rowTableOf(design).read(design)); } catch (e) { throw rowFault(e, design); }
   return rowConstants.get(design);
 }
 
@@ -64,7 +71,7 @@ const rowItem = (o: any, by: any) => {
   if (o === null || o === undefined || k in Object(o)) throw new Error("rows: no such item");
   return undefined;
 };
-const ROW_TURNS = 20000;   // the most turns of a counted loop, many times what any design makes
+const ROW_TURNS = 1e6;   // the most turns of a counted loop: the longest, New Harbor City's great halo, makes 18,252
 const ROW_PAIRS: ((a: RowValue, b: RowValue) => RowValue)[] = [
   (a, b) => (f) => a(f) + b(f), (a, b) => (f) => a(f) - b(f), (a, b) => (f) => a(f) * b(f), (a, b) => (f) => a(f) / b(f), (a, b) => (f) => a(f) % b(f), (a, b) => (f) => a(f) ** b(f),
   (a, b) => (f) => a(f) < b(f), (a, b) => (f) => a(f) > b(f), (a, b) => (f) => a(f) <= b(f), (a, b) => (f) => a(f) >= b(f),

@@ -5,14 +5,15 @@ import { deflateRawSync } from "node:zlib";
 import ts from "typescript";
 import { inflate } from "../../src/inflate.ts";
 import { ROW_BARRED } from "../../src/rowcodes.ts";
-import { encode, parseJs } from "./encode.ts";
+import { encode, open, parseJs } from "./encode.ts";
 import type { ListName, Mark } from "./encode.ts";
 
 // A function or a constant of the designs, by its declaration's text. Throws encode.ts Open where the rows have no form for it.
 // (Node takes the types out and leaves the rest as it was. esbuild would rename a local that some other name of
 // the scene matches, and a design would then differ from one build to another.)
 export function marksOf(text: string): Mark[] {
-  const s = parseJs(stripTypeScriptTypes(text)).statements[0];
+  let js = ""; try { js = stripTypeScriptTypes(text); } catch (e) { open((e as Error).message); }   // (an enum, say, which is more than a type)
+  const s = parseJs(js).statements[0];
   return encode(ts.isFunctionDeclaration(s) ? s : (s as ts.VariableStatement).declarationList.declarations[0].initializer!);
 }
 

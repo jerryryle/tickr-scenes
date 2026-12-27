@@ -1,45 +1,69 @@
-// Test: the street buildings drawn from their row tables (src/rows.ts, docs/building-tables.md) are the ones their
-// designs draw. The drawing check (tools/rows/draw.ts) is built twice, with the designs as they are written and
-// with the tables that the packer made of them, as in the scene, and every such building of every city must come out
-// the same from both, a few cities under snow too.
+// Test: what is drawn from the row tables (src/rows.ts, docs/building-tables.md) is what the designs draw. Three tools
+// are built twice, with the designs as they are written and with the tables that the packer made of them, as in the
+// scene, and all they draw must come out the same from both:
+//   1. tools/rows/draw.ts draws every street building of every city, a few cities under snow too.
+//   2. tools/rows/chunks.ts draws whole chunks and dressings, for the cities in WHOLE: the themed ones and two others.
+//   3. tools/rows/models.ts draws the goods, the themed cities' vehicles and what stands by the country roads.
 //
-// Then tables written by hand to reach the engine's compiler, or a prototype, must all be refused.
+// Then the packer must refuse the code that would do something else as rows, an error in a design must give the
+// design's number, and tables written by hand to reach the engine's compiler, or a prototype, must all be refused.
 //
-//   make run TEST=rows [ARGS="port-ferryport ..."]     (the cities named, or all of them)
+//   make run TEST=rows [ARGS="port-ferryport ..."]     (the buildings and chunks of the cities named)
 import { inflate } from "../src/inflate.ts";
 import { ROW, ROW_MATH, ROW_PAIR } from "../src/rowcodes.ts";
-import { openRows, RowTable, rowBump, rowSet } from "../src/rows.ts";
+import { openRows, RowTable, rowBump, rowDesign, rowSet } from "../src/rows.ts";
 import type { CityHead } from "../src/cityfile.ts";
 import { worldHeads } from "../src/worlddata.ts";
 
 const proc = (globalThis as any).process, load = (m: string) => proc.getBuiltinModule(m);
 const { execFile } = load("node:child_process"), fs = load("node:fs"), os = load("node:os"), zlib = load("node:zlib");
 const DIR = "build/test/rows", SNOWY = ["metro-empire-point", "metro-grand-central", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
+const WHOLE = ["whimsy-fizzlebury", "victorian-ravensgate", "fair-futura", "popup-storybrook", "sketch-inkwell", "metro-new-harbor-city", "port-puget-point"];
 let failed = false;
 const fail = (s: string) => { failed = true; console.error(s); };
 
+const run = (cmd: string, args: string[], env = {}): Promise<string> => new Promise((ok, no) => execFile(cmd, args, { maxBuffer: 1 << 30, env: { ...proc.env, ...env } }, (e: Error | null, out: string, err: string) => (e ? no(new Error(`${cmd} ${args.join(" ")}: ${err.slice(0, 2000) || e.message}`)) : ok(out))));
+
 // ---- both ways ----
 {
-  const run = (cmd: string, args: string[], env = {}): Promise<string> => new Promise((ok, no) => execFile(cmd, args, { maxBuffer: 1 << 30, env: { ...proc.env, ...env } }, (e: Error | null, out: string, err: string) => (e ? no(new Error(`${cmd} ${args.join(" ")}: ${err.slice(0, 2000) || e.message}`)) : ok(out))));
-  for (const d of ["code", "rows"]) fs.mkdirSync(`${DIR}/${d}`, { recursive: true });
-  await Promise.all([["code", "--first", "src_world/designs/all.ts"], ["rows"]].map(async ([d, ...first]) => {
-    fs.writeFileSync(`${DIR}/${d}/scene.ts`, await run("node", ["../../scripts/flatten.ts", "tools/rows/draw.ts", "--root", "src", ...first]));
-    await run("../../node_modules/.bin/esbuild", [`${DIR}/${d}/scene.ts`, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${DIR}/${d}/draw.mjs`]);
+  const TOOLS = ["draw", "chunks", "models"];
+  for (const d of ["code", "rows"]) for (const t of TOOLS) fs.mkdirSync(`${DIR}/${d}/${t}`, { recursive: true });
+  for (const t of TOOLS) await Promise.all([["code", "--first", "src_world/designs/all.ts"], ["rows"]].map(async ([d, ...first]) => {
+    const at = `${DIR}/${d}/${t}`;
+    fs.writeFileSync(`${at}/scene.ts`, await run("node", ["../../scripts/flatten.ts", `tools/rows/${t}.ts`, "--root", "src", ...first]));
+    await run("../../node_modules/.bin/esbuild", [`${at}/scene.ts`, "--bundle", "--platform=node", "--format=esm", "--log-level=error", "--alias:three@0.187.0=three", `--outfile=${at}/draw.mjs`]);
   }));
   const named: string[] = proc.argv.slice(2), ids = named.length ? named : Object.keys(worldHeads<CityHead>("cities"));
-  const jobs = [...ids.map((id) => [id, "summer"]), ...ids.filter((id) => SNOWY.includes(id)).map((id) => [id, "snow"])];
-  let drawn = 0;
+  const jobs = [["models", "none", "summer"], ...(named.length ? named : WHOLE).map((id) => ["chunks", id, "summer"]), ...ids.map((id) => ["draw", id, "summer"]), ...ids.filter((id) => SNOWY.includes(id)).map((id) => ["draw", id, "snow"])];
+  const drawn: Record<string, number> = { draw: 0, chunks: 0, models: 0 };
   const work = async () => {
     for (let job; (job = jobs.shift());) {
-      const [id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/draw.mjs`, id, "hash", season])))).map((s) => JSON.parse(s) as [string, number, string][]);
+      const [tool, id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/${tool}/draw.mjs`, id, "hash", season])))).map((s) => JSON.parse(s) as [string, number, string][]);
       const off = new Map<string, number>(); a.forEach((x, i) => { if (x[2] !== b[i]?.[2]) off.set(x[0], (off.get(x[0]) ?? 0) + 1); });
-      drawn += a.length;
-      for (const [type, n] of off) fail(`${id}, ${season}: ${n} buildings of type ${type} are drawn differently from their table`);
+      drawn[tool] += a.length;
+      if (a.length !== b.length) fail(`${tool} ${id}, ${season}: ${a.length} drawn from the code and ${b.length} from the tables`);
+      for (const [type, n] of off) fail(tool === "draw" ? `${id}, ${season}: ${n} buildings of type ${type} are drawn differently from their table` : `${id}, ${season}: ${type} is drawn differently from its table`);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length >> 1)) }, work));
-  if (!drawn) fail("no buildings were drawn");
-  console.log(`${drawn} buildings drawn both ways`);
+  for (const [t, what] of [["draw", "buildings"], ["chunks", "chunks and pieces of dressing"], ["models", "models"]]) if (!drawn[t] && !(t === "draw" && named.length)) fail(`no ${what} were drawn`);
+  console.log(`${drawn.draw} buildings, ${drawn.chunks} chunks and pieces of dressing, and ${drawn.models} models drawn both ways`);
+}
+
+// ---- what the packer refuses: code that would do something else as rows ----
+{
+  const REFUSED = {
+    "a var": "function f() { for (let i = 0; i < 3; i++) { var a = i; } return a; }",
+    "a part in a loop's head that uses its count": "function f() { const o = []; for (let i = 0, g = () => i; i < 3; i++) o.push(g()); return o; }",
+    "a field found by a call and changed by another": "function f(a, b) { a().x += b(); }",
+    "a number past what a table holds": "const v = 1e999",
+    "an enum": "function f() { enum E { A } return E.A; }",
+  };
+  const plain = "function f(l) { let n = 0; for (const [a, b = () => a] of l) for (let i = 0; i < a; i++) n += b(); return n; }";
+  const said = JSON.parse(await run("node", ["--no-warnings", "--input-type=module", "-e", `import { marksOf } from "./tools/rows/table.ts"; import { Open } from "./tools/rows/encode.ts";
+    console.log(JSON.stringify(${JSON.stringify([...Object.values(REFUSED), plain])}.map((t) => { try { marksOf(t); return "packed"; } catch (e) { return e instanceof Open ? "refused" : String(e); } })))`])) as string[];
+  Object.keys(REFUSED).forEach((name, i) => { if (said[i] !== "refused") fail(`the packer does not refuse ${name}: ${said[i]}`); });
+  if (said.at(-1) !== "packed") fail(`the packer refuses a plain design: ${said.at(-1)}`);
 }
 
 // ---- tables that mean harm ----
@@ -86,6 +110,13 @@ const fail = (s: string) => { failed = true; console.error(s); };
   };
   const refused = (name: string, go: () => unknown) => { let got: unknown; try { got = go(); } catch { return; } fail(`not refused: ${name} gave ${typeof got === "function" ? "a function" : JSON.stringify(got)}`); };
   if (open(call([ROW.PART, 2, 3, ROW.NONE, ROW.NONE, ROW.RETURN, ROW.PAIR, ROW.LOCAL, 1, ROW.LOCAL, 2], int(3), int(4))) !== 7) fail("a plain table does not add 3 and 4");
+  // (A part that reads a field of nothing, called as a design is.)
+  {
+    const json = new TextEncoder().encode(JSON.stringify({ num: [], text: [], kit: [], starts: [0] })), raw = Uint8Array.from([...json, ROW.PART, 0, 1, ROW.RETURN, ROW.FIELD, 0, ROW.UNDEFINED]), bytes = new Uint8Array(zlib.deflateRawSync(raw));
+    openRows({ asset: "", tables: [{ at: 0, packed: bytes.length, size: raw.length, json: json.length, first: 0 }], designs: {}, ...names }, bytes);
+    let said = "nothing"; try { rowDesign(0)(); } catch (e) { said = (e as Error).message; }
+    if (!said.startsWith("design 0: ")) fail(`an error in a design does not give its number: ${said}`);
+  }
   // Counts to 9: goes on at 1, leaves the inner loop at 2 and returns from inside it at 3, having added up what is left.
   {
     const name = (i: number) => [ROW.LOCAL, i], is = (n: number) => [ROW.PAIR + ROW_PAIR.indexOf("==="), ...name(1), ...int(n)], when = (n: number, ...row: number[]) => [ROW.IF, ...is(n), ...row];

@@ -85,9 +85,10 @@ codes is kept to what many designs use.
 ## Writing a design
 
 A design is written as ordinary code, in the part of the language the rows have codes for. That leaves
-out text patterns (`/x/`), `new`, classes, `switch`, `try` and a chain that goes on after `?.`.
-`tools/rows/encode.ts` gives the reason for each thing it refuses. A design file holds only imports,
-types, functions and constants. A function that needs one of those things goes in the kit.
+out text patterns (`/x/`), `new`, classes, enums, `var`, `switch`, `try`, `do` and a chain that goes on after `?.`.
+The packer stops the build at each thing it has no row for, with the file, the line and the reason
+(`tools/rows/encode.ts`). A design file holds only imports, types, functions and constants, and any other
+statement at its top level stops the build too. A function that needs one of those things goes in the kit.
 
 1. Put the drawers of a new city's buildings in `src_world/designs/<style>/`, with a table of types, and
    add the table to `all.ts`. Two types cannot share a name.
@@ -99,8 +100,11 @@ types, functions and constants. A function that needs one of those things goes i
 4. Write a new city's dressing in `src_world/designs/dress/<city id>.ts` and add it to `all.ts`. A mover's pose runs
    every frame, so it is code. So is a helper that the city's tiles call four times or more each on average.
    Both go in `src/city-<style>/<name>-dress.ts`.
-5. Draw every street building of the city both ways with `make run TEST=rows ARGS=<city id>`, which names
-   any type that differs.
+5. Draw the city's street buildings, chunks and dressing both ways with `make run TEST=rows ARGS=<city id>`,
+   which names whatever differs.
+
+An error from a table begins with `design <number>`. `build/world/designs-names.ts` lists the numbers, with the
+name, file and line of each design. The packer writes it beside the asset, and the numbers are those of that build.
 
 `node tools/rows/times.ts` compares how long two builds take to draw each city, and a city should stay
 under 1.6 times what its designs took as code. `node tools/rows/same.ts` compares a hash of every building
