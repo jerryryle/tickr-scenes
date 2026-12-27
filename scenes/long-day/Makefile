@@ -127,7 +127,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets storybrooklots redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets storybrooklots redoor restyle clearstops tractorturns housepaths vicjunctions maps fizztown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -287,6 +287,11 @@ streets: | prebuild $(DEPS)
 storybrooklots: | prebuild $(DEPS)
 	@$(call node-program,tools/storybrooklots.ts,build/storybrooklots)
 	@node build/storybrooklots/storybrooklots.mjs
+
+# Fizzlebury's buildings put on its lots by its history (tools/fizztown.ts).
+fizztown: | prebuild $(DEPS)
+	@$(call node-program,tools/fizztown.ts,build/fizztown)
+	@node build/fizztown/fizztown.mjs
 
 # A new city of another style drafted on a catalogue city's street plan (tools/restyle.ts).
 restyle: | prebuild $(DEPS)

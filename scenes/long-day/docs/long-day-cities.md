@@ -95,6 +95,7 @@ src/
     whimsy-vignettes.ts                  its own street vignettes
     whimsy-buildings-town.ts             the town's buildings, trees and lamps
     whimsy-landmark-knitting-works.ts    the knitting works
+    whimsy-landmark-flummox.ts           the Flummox asleep in the Kite Meadow
     whimsy-trades.ts                     the emblems over its trades' doors
     whimsy-street.ts                     its signals, street furniture, scarf, balloon and paving
   city-sketch/

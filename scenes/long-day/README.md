@@ -333,13 +333,13 @@ it draws the Victorian city's setts. In the rain the paving darkens and shines w
 round puddles stand on it, each ringed in pink, mint or butter, with a faint rainbow in the water
 and raindrops ringing it.
 
-Its buildings are bent towers of
-round or square pods in hats, propped on crutches where they lean furthest, with a town clock facing
-the plaza and the Tippy Tower on its crutches. Its shops stand in crooked rows under bell-cast roofs,
+Its plainest buildings are bent towers of
+round or square pods under onion domes, bulbs and curly chimneys, propped on crutches where they lean furthest, with a town clock facing
+the plaza. Its shops stand in crooked rows under bell-cast roofs,
 its houses are pods and crooked gables with dormers behind picket fences, its works are boarded
 sheds under striped barrel roofs with silos and yards of barrels, spools and crates, and its parks
 have carousel kiosks and toadstools. A building has two candy body colours, and the deeper accents go on its
-trims, roofs and hats, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
+trims and roofs, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
 `whimsy-buildings-town.ts`). Their walls are facade tiles (`facadePrism` in `src/facade.ts`), so
 a chunk costs about what other cities' chunks cost, and `test/chunkcost.ts` holds it to `BUDGET`
 times the dearest real style. Its trees are tufts, pancakes, droops and topiary, and its country
@@ -403,6 +403,21 @@ which the gantry's claw picks a tuft, drops it down a chute, and the next bucket
 carries it up to the hopper. Its dock is a whimsy one (`whimsyDock`), with lanterns between the
 bays, and its dye vats, sign and stacks glow after dark. The director holds a wide shot of the works
 as the truck pulls up.
+
+Its streets follow the town's history (`docs/histories/fizzlebury.md`). `tools/fizztown.ts` puts a building of the
+history's types on each lot, by the lot's zone and by how far it is from the Kite Meadow, and `make fizztown` runs it.
+`src/streetfizz.ts` holds the parts the new buildings share, such as the door, the windows and the bent teardrop.
+`src/streetfizzhouses.ts`, `src/streetfizzdreams.ts`, `src/streetfizztowers.ts` and `src/streetfizzworks.ts` draw the new types, and
+`src/streetfizzplain.ts` draws the plainest ones, most of them with the functions named above. No building wears a hat apart
+from a handful of hat houses and the top hats in the Queue. `make view VIEW="fizz types=knothouse"` shows a type.
+
+The Flummox lies asleep in the Kite Meadow (`src/city-whimsy/whimsy-landmark-flummox.ts`). A `flummox` row in the
+meadow's contents says where. Its paws, tail and lanterns are in the block's own mesh, and `FlummoxFx` poses its
+body, one ear and the curl of its tail by scene time, six breaths a minute, so scrubbing replays it.
+`make view VIEW=flummox` shows it.
+
+From more than 110 m away the town's lamps, signals, furniture, emblems and doors are drawn without their small
+parts (`Batch.fineFrom` in `src/geom.ts`).
 
 The town has trades of its own and none of any other city's. They are the wh facilities in
 `src/facilities.ts`, such as a gumdrop mill, a hat stacker, a cloud laundry, a trufflunk grove and
