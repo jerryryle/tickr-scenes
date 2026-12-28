@@ -1743,8 +1743,10 @@ gives the model in full, and its parts are these.
    is flat across its width.
 3. A lot's open area is level at its **door base**, which is its face's height: every lot fronts
    a level face, and every door stands level with the pavement in front of it. On a sloped block
-   the ground under the lot's building lies at most `BURY_MAX` over its base, and along its walls at most
-   `WALL_GAP` under it (`tools/hilltown.ts`).
+   the ground along the walls of the lot's building lies at most `BURY_MAX` over its base and at most
+   `WALL_GAP` under it (`tools/hilltown.ts`). A building with a history may be buried deeper: its front
+   by `FRONT_BURY`, and each other wall by `STOREY_BURY` for each of its storeys (`test/hilltowns.ts`).
+   Where it has a footing, `WALL_GAP` is measured from the footing's foot.
 4. In a block whose junctions share one height the ground is the **block base**, that height.
    Every other land block is **sloped** (`Ground.sloped`), and its ground is the height field's:
    a grid of heights 2 m apart, each cell cut from (X, Z) to (X + 2, Z + 2) into two flat

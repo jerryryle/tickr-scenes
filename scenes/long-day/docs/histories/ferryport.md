@@ -39,9 +39,9 @@ under roofs like sails. The ferry still runs, and commuters fill it.
 |---|---|
 | 1842 to 1855 | 49 buildings. |
 | 1856 to 1887 | 839 buildings. |
-| 1888 to 1927 | 599 buildings. |
-| 1928 to 1983 | 653 buildings. |
-| 1984 on | 718 buildings. |
+| 1888 to 1927 | 600 buildings. |
+| 1928 to 1983 | 664 buildings. |
+| 1984 on | 736 buildings. |
 
 ## Why Ferryport is zoned as it is
 
