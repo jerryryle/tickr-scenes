@@ -10,8 +10,9 @@
 //    its footing's (city.ts footingOf), and BURY_MAX over its base. GAPS lists the towns known to break this, each with the most buildings it may have so.
 //    The pavement at the front door of every building there is within DOOR_OFF of the base.
 // 5. The rest of each lot is level with its pavement within LOT_SLACK, which nobody sees under grass.
+//    No drawn triangle of the height field in a sloped block is steeper than CLIFF_STEEP.
 // 6. Every hill house stands on a foundation that fits its ground within 1 cm, and clear of every lot, tree
-//    and other house.
+//    and other house. The steps of a stepped one (its `stoop`) reach its door within 1 cm.
 // 7. No house path runs through a building. CROSSED lists the known ones as GAPS does.
 // 8. The bed under every waterfall and creek lies 0.7 m or more under its water, and its banks over it.
 // 9. The land round the town meets its edge, and in a town on the sea the ground within SHORE m of the shore
@@ -23,8 +24,8 @@ import { inPoly, polyDist, TILE } from "../src/citygraph.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { lotFace } from "../src/cityfile.ts";
-import { FLAT, maxRise, RING_CELL, roadChains, VERT_RADIUS } from "../src/ground.ts";
-import { footingOf, cityBatches, HILL_CLEAR, HILL_SINK, hillSpan, recipeLift } from "../src/city.ts";
+import { CLIFF_STEEP, FLAT, maxRise, RING_CELL, roadChains, VERT_RADIUS } from "../src/ground.ts";
+import { footingOf, cityBatches, HILL_CLEAR, HILL_SINK, hillSpan, paintedDoorX, recipeLift, STOOP_RUN } from "../src/city.ts";
 import { cityDress } from "../src/citydress.ts";
 import { deliverableBlocks } from "../src/journey.ts";
 import { SEA_REACH } from "../src/outline.ts";
@@ -112,12 +113,26 @@ function checkTown(P: CityPlan, id: string): { fails: string[]; facts: string } 
         }
       }
     }
+    if (gr.sloped(B.id)) {
+      // (Its cells with a corner in the block, but those wholly under one building.)
+      const X = (i: number) => g.x0 + i * g.cell, Z = (j: number) => g.z0 + j * g.cell, xs = B.poly.map((p) => p[0]), zs = B.poly.map((p) => p[1]), under = feet.map((f) => f.q);
+      for (let j = Math.floor((Math.min(...zs) - g.z0) / g.cell); j <= (Math.max(...zs) - g.z0) / g.cell; j++) for (let i = Math.floor((Math.min(...xs) - g.x0) / g.cell); i <= (Math.max(...xs) - g.x0) / g.cell; i++) {
+        const y00 = gr.field(X(i), Z(j)), y10 = gr.field(X(i + 1), Z(j)), y11 = gr.field(X(i + 1), Z(j + 1)), y01 = gr.field(X(i), Z(j + 1)), rise = Math.max(Math.hypot(y10 - y00, y11 - y10), Math.hypot(y11 - y01, y01 - y00)) / g.cell;
+        if (rise <= CLIFF_STEEP + 0.01) continue;
+        const c: Pt[] = [[X(i), Z(j)], [X(i + 1), Z(j)], [X(i + 1), Z(j + 1)], [X(i), Z(j + 1)]];
+        if (c.some(([x, z]) => inPoly(B.poly, x, z)) && !under.some((q) => c.every(([x, z]) => inPoly(q, x, z)))) fail("the land too steep", `${rise.toFixed(2)} in 1 at ${X(i)}, ${Z(j)}`);
+      }
+    }
     // 6.
     const homes = rows.filter((r) => r.k === "hillHouse").map((r) => ({ r, q: quadOf(r, r.rect as number[]) })), trees = rows.filter((r) => r.k === "tree" || r.k === "conifer").map(spotOf);
     homes.forEach(({ r, q }, i) => {
       houses++;
       const where = `${r.at![0]}, ${r.at![1]}`, [y0, y1] = hillSpan(gr, { ox: r.at![0], oz: r.at![1], rot: r.at![2] }, r.rect as number[]);
       if (Math.abs((r.plinth as number) - (y1 - y0 + HILL_SINK + HILL_CLEAR)) > 0.01) fail("a hill house off its foundation", `${r.plinth} m, its ground needs ${(y1 - y0 + HILL_SINK + HILL_CLEAR).toFixed(2)}, at ${where}`);
+      if (typeof r.stoop === "number") {
+        const R = r.rect as number[], [x, z] = frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, paintedDoorX(R[0], R[2]), R[1] - STOOP_RUN), need = Math.max(0, y1 + HILL_CLEAR - gr.at(x, z));
+        if (Math.abs(r.stoop - need) > 0.011) fail("a stepped house's steps off its door", `${r.stoop} m, its door needs ${need.toFixed(2)}, at ${where}`);
+      }
       if (!q.every(([x, z]) => inPoly(B.poly, x, z))) fail("a hill house out of its block", where);
       if (lots.some((l) => overlap(l.q, q))) fail("a hill house on a lot", where);
       if (homes.some((o, j) => j < i && overlap(o.q, q))) fail("two hill houses overlap", where);
@@ -188,6 +203,7 @@ for (const head of catalogue()) {
   console.log(`${F.id}: ${facts} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   for (const f of fails) console.log(`  ${f}`);
 }
+for (const id of htIds) if (!catalogue().some((c) => c.id === id && fileOf(c).format === 2)) { console.error(`no hill town ${id}`); htProc.exit(2); }
 if (!htTowns) { console.error("no hill town checked"); htProc.exit(2); }
 if (htBad) { console.error(`FAIL (${htBad})`); htProc.exit(1); }
 console.log("PASS");

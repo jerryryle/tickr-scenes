@@ -103,6 +103,7 @@ function countLookups(plan: CityPlan) {
 
 let failed = false;
 const fail = (what: string) => { console.log(`FAIL: ${what}`); failed = true; };
+for (const id of argv) if (!catalogue().some((c) => c.id === id)) { console.error(`no city ${id}`); proc.exit(2); }
 for (const head of catalogue().filter((c) => !argv.length || argv.includes(c.id))) {
   const F = fileOf(head), planOf = () => new CityPlan(F.key, cityStyleOf(F), F.key, F);
   cityDress(F.id);   // (which puts the city's drawers in place)

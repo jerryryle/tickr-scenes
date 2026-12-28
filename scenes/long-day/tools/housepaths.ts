@@ -1,13 +1,13 @@
 // This tool gives a catalogue city's houses their paths to the pavement (housePath recipes, drawn by
 // src/housepath.ts): it writes them afresh into the city's contents file and changes nothing else
-// there but the trees and hill houses named below.
+// there but the trees named below.
 // A lot's house has a straight path across its front garden. A hill house has the cheapest line from
 // either of its doors (src/city.ts DRAW.hillHouse) to a pavement of its block, clear of every house,
 // lot, rock, tree and other path: a climb costs more than level ground, so the line winds where the
 // hill is steep. It may end at another hill house's path instead, which the two then share. The
 // houses nearest a pavement are routed first. A house with no clear line may fell the trees on it,
-// and one behind a closed row of lots passes between their buildings. A hill house no path reaches
-// is left out of the town.
+// and one behind a closed row of lots passes between their buildings. A hill house no new path reaches
+// keeps the one it has from its door, if any, and is reported.
 //   make housepaths [ARGS="<city id> ..."]
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
@@ -36,7 +36,7 @@ const hpDoor = (w: number) => { const n = Math.max(1, Math.round(w / BAY)); retu
 const hpAt = (r: Recipe): HpPt => { const a = r.at ?? [0, 0, 0]; return frameApply({ ox: a[0], oz: a[1], rot: a[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0) as HpPt; };
 const isTree = (r: Recipe) => r.k === "tree" || r.k === "conifer";
 
-function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; paths: number; felled: number; bare: string[] } {
+function housePaths(P: CityPlan, B: CBlock, rows: Recipe[], had: Recipe[]): { rows: Recipe[]; paths: number; felled: number; bare: string[] } {
   const G = P.graph, gr = P.ground, H = HOUSE_PATH, out: Recipe[] = [], lines: HpPt[][] = [], shared: HpPt[] = [], fell = new Set<Recipe>(), bare: string[] = [];
   const onLine = (p: HpPt, L: HpPt[], d: number) => L.some((b, i) => i > 0 && pathSegDist(p[0], p[1], L[i - 1][0], L[i - 1][1], b[0], b[1]) < d);
   const set = (L: HpPt[]) => {
@@ -121,9 +121,13 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; p
       // (Joined anywhere past its first metres, by its neighbour's door.)
       let s = 0;
       for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d)); for (let j = 1; j <= n; j++) if (s + d * j / n > 3) shared.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); s += d; }
-    } else { bare.push(`${h.at[0]}, ${h.at[1]}`); fell.add(h.r); }
+    } else {
+      const old = had.find((r) => h.doors.some(([d]) => Math.hypot(r.at![0] - d[0], r.at![1] - d[1]) < 0.05));
+      if (old) { out.push(old); lines.push((old.pts as HpPt[]).map(([x, z]) => [old.at![0] + x, old.at![1] + z])); }
+      bare.push(`${h.at[0]}, ${h.at[1]}${old ? "" : " with none"}`);
+    }
   }
-  return { rows: [...rows.filter((r) => !fell.has(r)), ...out], paths: out.length, felled: fell.size - bare.length, bare };
+  return { rows: [...rows.filter((r) => !fell.has(r)), ...out], paths: out.length, felled: fell.size, bare };
 }
 // A line with its corners rounded.
 function hpRound(L: HpPt[]): HpPt[] {
@@ -151,11 +155,12 @@ else {
   F.blocks.forEach((L, i) => {
     const rows = listed.blocks[i];
     if (!rows) return;
-    const H = housePaths(P, P.graph.blockAt(L.at[0], L.at[1])!, rows.map((r) => recipeOf(r as RecipeRow)).filter((r) => r.k !== "housePath"));
+    const all = rows.map((r) => recipeOf(r as RecipeRow)), isPath = (r: Recipe) => r.k === "housePath";
+    const H = housePaths(P, P.graph.blockAt(L.at[0], L.at[1])!, all.filter((r) => !isPath(r)), all.filter(isPath));
     paths += H.paths; felled += H.felled; bare.push(...H.bare);
     if (H.paths) blocks[i] = H.rows.map(rowOf);
   });
   const text = contentsFileText(F, { ...listed, blocks }), file = contentsPath(F), fs = hpProc.getBuiltinModule("node:fs");
   if (paths && text !== fs.readFileSync(file, "utf8")) fs.writeFileSync(file, text);
-  console.log(`${F.id}: ${paths} paths; ${felled} trees cleared; ${bare.length} hill houses no path reaches left out${bare.length ? ` (${bare.slice(0, 6).join("; ")})` : ""}`);
+  console.log(`${F.id}: ${paths} paths; ${felled} trees cleared; ${bare.length} hill houses no new path reaches, which keep the one they have${bare.length ? ` (${bare.slice(0, 6).join("; ")})` : ""}`);
 }

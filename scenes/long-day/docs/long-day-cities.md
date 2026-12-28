@@ -1892,7 +1892,9 @@ its own. Commit fd0ed747 is the last that has those tools.
    can move on the land as it is. Moving a street, or changing a junction's height, also needs new field samples round it.
 3. **A house on a slope** needs a foundation that fits its ground (`hillSpan` in `src/city.ts`), and the test gives
    the height it needs.
-4. **The finishing tools** run after an edit as they do for any other city ("Authoring", steps 4, 5 and 7).
+4. **The finishing tools** run after an edit, each with `ARGS="<city id>"`. `make clearstops DOORS=1` and `make clearstops`
+   run in turn until neither changes anything, and `make tractorturns` and `make housepaths` follow. `make relot` and
+   `make redoor` are not among them: they replace a history's buildings with the rules' own.
    Ravensgate's junction controls come from `make vicjunctions ARGS=victorian-ravensgate`.
 
 ### Tests
@@ -2199,7 +2201,7 @@ city's tractor turns or its contents' doors. Replacing a city means drafting a n
 7. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
    the houses' doors to the pavement into each city's contents file, as its header describes. Run it
    last, after a city is drafted or relotted, again and again until it
-   changes nothing. It leaves out a hill house that no path reaches.
+   changes nothing. It lists each hill house that no new path reaches, and leaves it the path it had.
 
 ## The whimsy city's trades
 
