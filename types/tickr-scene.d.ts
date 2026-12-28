@@ -1,4 +1,4 @@
-// The tickr scene API, as the workspace's scene_api_types returns it (toolkit 1.3.13).
+// The tickr scene API, as the workspace's scene_api_types returns it (toolkit 1.4.3).
 // Refresh this file when the toolkit's release changes.
 
 declare global {
@@ -24,6 +24,8 @@ declare global {
     gl(attributes?: WebGLContextAttributes): WebGL2RenderingContext;
     /** Open an audience that phones in the room join by QR code, on a board only. `media` lists the asset names a page may load by relative URL. Resolves with the audience already open; wire its listeners right after the `await`. Rejects in the preview, while another audience is opening or open, when the cloud refuses, or when a listed name is missing. */
     openAudience(options?: { media?: string[] }): Promise<SceneAudience>;
+    /** Request a frame rate and how many extra frames to draw ahead, and get back what was granted. `fps` is granted as the highest rate at or below it that divides the display's rate evenly: 60, 30, 20, 15, 12 and so on at 60 Hz. `queue` is 0 to 2; a queue keeps motion even when some frames take long to draw, and each queued frame adds one frame of delay before the panel, so leave it at 0 in a game or any scene that reacts to people. Call it from the factory, `setup()` or `render()`, any number of times; a member left out keeps its value. A scene that never calls it runs at up to 60 fps with no queue. A board on an older release does not have it, so write `sys.requestPacing?.({ fps: 30, queue: 1 })`, which is undefined there. Throws a TypeError for a rate that is not a number above 0 or a queue that is not a number. */
+    requestPacing(request: { fps?: number; queue?: number }): { readonly fps: number; readonly queue: number };
   }
 
   /** The code a `StorageError` carries. */
@@ -137,8 +139,9 @@ declare global {
 
   /** Per-frame timing passed to render(). */
   interface Frame {
-    /** Seconds since the scene started — use for animation. A scrub in the preview can move it
-     *  to any time, earlier or later. */
+    /** Seconds from the scene's first frame to the moment this frame is due on the display. Animate
+     *  from it and the motion is even, however long each frame takes to draw. A scrub in the
+     *  preview can move it to any time, earlier or later. */
     readonly t: number;
     /** Seconds since the previous frame: negative after a scrub back, large after a jump ahead. */
     readonly dt: number;
