@@ -1,4 +1,4 @@
-// Hashes every chunk of a city, buildings, dressing and all, and the rest of what its dressing gives (citydress.ts): its
+// Hashes every chunk of a city, buildings, dressing and all, what stands at its blocks' stops, and the rest of what its dressing gives (citydress.ts): its
 // skyline, landmarks, movers, smoke and ship. It prints the hashes as JSON on one line, in the form
 // tools/rows/draw.ts gives its buildings, which tools/rows/same.ts --chunks compares.
 //
@@ -11,7 +11,7 @@ import { lerpColor } from "../../src/colour.ts";
 import { Batch } from "../../src/geom.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { LAMP_SITES } from "../../src/atmosphere.ts";
-import { makeCityChunkBuilder } from "../../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "../../src/city.ts";
 import { seasonalStyle } from "../../src/climate.ts";
 import type { Climate } from "../../src/climate.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "../../src/citylimits.ts";
@@ -47,6 +47,11 @@ import { cityById } from "../../src/visits.ts";
     h.update(JSON.stringify([LAMP_SITES.get(g) ?? [], stalls]));
     out.push([`chunk ${cx},${cz}`, points, h.digest("hex")]);
     g.userData.onDispose?.(); g.traverse((o: any) => o.geometry?.dispose?.());
+  }
+  // (What the trucks read of each block: its pavement's obstacles, its parked cars and its facility's doors.)
+  for (const b of plan.graph.blocks) if (b.inCity) {
+    const all = [pavementObstacles(plan, b.kx, b.kz), parkedObstacles(plan, b.kx, b.kz), kerbDoors(plan, b.kx, b.kz)];
+    out.push([`stops ${b.kx},${b.kz}`, all.flat().length, createHash("sha1").update(JSON.stringify(all)).digest("hex")]);
   }
   const D = cityDress(id), own = (name: string, batches: Batch[], rest: unknown = null) => {
     const h = createHash("sha1"); for (const b of batches as any[]) for (const k of ["pos", "nrm", "col", "auxArr"]) h.update(new Uint8Array(b[k].slice(0, b.n * 3).buffer));

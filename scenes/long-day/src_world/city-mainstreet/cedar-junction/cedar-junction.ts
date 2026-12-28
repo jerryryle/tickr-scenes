@@ -1,5 +1,5 @@
-// Cedar Junction, a main-street hill town (docs/long-day-cities.md). Written by tools/cedardraft.ts from its spec, which
-// overwrites it (make cedardraft WRITE=1): change the spec there.
+// Cedar Junction, a main-street hill town (docs/long-day-cities.md). Edited by hand;
+// test/hilltowns.ts checks it.
 import type { CityFile } from "../../../src/cityfile.ts";
 
 export const CITY_MAINSTREET_CEDAR_JUNCTION: CityFile = {

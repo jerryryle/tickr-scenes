@@ -55,4 +55,4 @@ frame still follows real time, so two renders of one moment may differ where a d
    draw the same frames without them. Check such dots with the toolkit or on a board before changing the scene.
 4. Only `render` with one `render <N> png <S> to frames/` step is supported. There is no `check`, `build`,
    thumbnail, scrub or upload, and `sys.storage`, `sys.cache` and audiences reject.
-5. Other scenes than Long Day, `make replay`, `make tool`, `make crest` and `make shot VIDEO=1` were not tried.
+5. Other scenes than Long Day, `make replay` and `make shot VIDEO=1` were not tried.

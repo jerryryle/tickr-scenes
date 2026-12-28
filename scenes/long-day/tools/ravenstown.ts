@@ -19,7 +19,7 @@ import type { Town } from "./streettowns.ts";
 
 const rvtCm = (v: number) => Math.round(v * 100) / 100, rvtClamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 type Quarter = "shambles" | "esplanade" | "downtown" | "wharf" | "shops" | "flats" | "houses" | "villas" | "backs";
-// The Shambles, whose land the spec's lanes cut up (tools/ravensdraft.ts RG_SHAMBLES), and its market place.
+// The Shambles, whose land four lanes cut up, and its market place.
 const RVT_SHAMBLES = { x0: -594.32, x1: -475, z0: -291, z1: 10 }, RVT_CROSS = { x: -564, z: -201 };
 // Downtown is the Clear Ground's eight blocks, and the river's north bank ends at its quay.
 const RVT_DOWNTOWN = { x0: -229.64, x1: 240, z0: 10, z1: 250 }, RVT_BANK = -530, RVT_SOUTH = -470;

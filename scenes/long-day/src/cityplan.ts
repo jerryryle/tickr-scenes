@@ -170,7 +170,7 @@ export class CityPlan {
   // most central block downtown or in the shops whose facility is at the kerb (no site laid out on
   // it), in a city without a Main Street town square. Its block id, or -1. A city that lists its
   // contents has its plaza where they put one, and `listedPlaza` gives it for a city drawn by the
-  // rules in its place (tools/relot.ts), so a change of facilities never moves it.
+  // rules in its place (tools/restyle.ts), so a change of facilities never moves it.
   private plazaId: number | undefined;
   listedPlaza: number | undefined;
   get plaza(): number {

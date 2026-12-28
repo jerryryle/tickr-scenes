@@ -221,8 +221,7 @@ export function kerbStopBack(model: TruckModel, carriage = false) {
 // The goals of a stop that is not at a dock, by the kind of stop: a pickup or drop ("kerb", or
 // "yard" at a yard stand, where the truck stops YARD_PULL further on so its bed clears the
 // container: crew.ts stackPlan), or a swap to the spare truck `spare`. `truck` is the truck that
-// drives there. The journey, the drafting tool (tools/hilldraft.ts) and test/hills.ts all choose them
-// here.
+// drives there. The journey and test/hills.ts both choose them here.
 //
 // A park's stand is on one side of its block: the truck stops there. A garage: along the side its
 // ramp is on, to where the way in turns off (straight through the node before, to be in the kerb
@@ -240,7 +239,7 @@ export function kerbStopBack(model: TruckModel, carriage = false) {
 // flat), and the footprint stays on that street or its junctions' plates: from the ramp room or the
 // tail to the nose, and for a swap from the old truck's back to the spare's nose. The cascade then
 // runs on those faces alone, so every fallback is level too. Sites stand on level plateaus
-// (tools/hilldraft.ts refuses a site that does not), so their fixed goals need no test here.
+// (test/hilltowns.ts fails a site that does not), so their fixed goals need no test here.
 export type StopGoalKind = "kerb" | "yard" | "swap";
 export type GoalClass = "doored" | "holds" | "all" | "fixed";
 export interface StopGoals { goals: Goal[]; wider: Goal[] | null; cls: GoalClass | null }

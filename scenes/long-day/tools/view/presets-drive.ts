@@ -7,7 +7,7 @@ const PD_ROADS = 89;
 // Four drives with a covered bridge, each a world road and whether it is driven from its b end.
 const PD_BRIDGES: [string, boolean][] = [["r73", true], ["r27", false], ["r23", false], ["r68", false]];
 // The subjects shown once, with no default views, when their shot names no camera (spec.ts).
-export const SINGLE_DRIVE: string[] = ["drive", "attsign"];
+export const SINGLE_DRIVE: string[] = ["drive", "attsign", "crest"];
 export const PRESETS_DRIVE: Record<string, string[]> = {
   // Every road's roadside attraction from the near edge of its car park, from across the road as
   // a driver comes up to it, and its sign close.

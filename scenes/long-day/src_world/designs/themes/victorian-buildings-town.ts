@@ -1071,8 +1071,7 @@ export function vicMonument(s: Batch, x: number, y: number, z: number, R: number
 }
 
 // ---- the keep ---------------------------------------------------------------------------------
-// vicKeep draws a hill town's castle on its rock (tools/ravensdraft.ts holds the level pad it
-// stands on) at (x, y, z): a twelve-sided curtain wall R across with battlements, round towers at
+// vicKeep draws a hill town's castle on its rock (the height field is level under it) at (x, y, z): a twelve-sided curtain wall R across with battlements, round towers at
 // every other corner, a gatehouse of two taller towers facing `gate` (radians from +x towards +z),
 // and inside it a square keep set back from the gate, with corner turrets and the town's flag.
 export const VIC_KEEP = { stone: 0x9c958a, wallH: 6.5, wallT: 1.4, towerR: 1.6, towerH: 8.6, gateH: 10.5, keep: 10, keepH: 20, back: 2 };

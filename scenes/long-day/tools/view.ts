@@ -1,6 +1,6 @@
 // The viewer: one test scene that builds any of Long Day's things by name and films it, in place of
 // a test scene for each. Its shot list (VIEW) and its presets are tools/view/spec.ts's; its
-// subjects are each area's module's (tools/view/drive.ts, models.ts, victorian.ts, whimsy.ts, popup.ts, popupworks.ts).
+// subjects are each area's module's (tools/view/drive.ts, models.ts, victorian.ts and the rest of tools/view/).
 // Render it with
 //   make view VIEW='pylon; drive piece=bridge az=-128 d=14 | the abutment' [SEASON=winter/snow] [VIDEO=1]
 //     -> build/view/view.png (each shot a still, labelled) or build/view/view.mp4
@@ -33,12 +33,18 @@ import { SUBJECTS_FALLS } from "./view/falls.ts";
 import { SUBJECTS_STREET } from "./view/street.ts";
 import { SUBJECTS_FIZZ } from "./view/fizz.ts";
 import { SUBJECTS_FLUMMOX } from "./view/flummox.ts";
+import { SUBJECTS_CREST } from "./view/crest.ts";
+import { SUBJECTS_GOODS } from "./view/goods.ts";
+import { SUBJECTS_POPUPCAST } from "./view/popupcast.ts";
+import { SUBJECTS_SKETCH } from "./view/sketch.ts";
+import { SK, Sketch, sketchDrawing } from "../src/sketch.ts";
+import { SK_PAPER } from "../src/city-sketch/sketch-style.ts";
 
 const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
 const VIEW_SEASON: string = "";   // "season/weather", such as "winter/snow" (make view SEASON=): the drives' cities in it
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
-const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_FLUMMOX };
+const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_FLUMMOX, ...SUBJECTS_CREST, ...SUBJECTS_GOODS, ...SUBJECTS_POPUPCAST, ...SUBJECTS_SKETCH };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
@@ -46,7 +52,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   const shots = viewShots(VIEW_SPEC), built = new Map<string, Built>(), starts: number[] = [];
   { let t = 0; for (const s of shots) { starts.push(t); t += VIEW_VIDEO ? s.secs : 1; } }
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight;
-  let ctx: ViewCtx, ground: THREE.Mesh, shown: Built | null = null, logged = -1;
+  let ctx: ViewCtx, ground: THREE.Mesh, shown: Built | null = null, logged = -1, sketch: Sketch | null = null;
   // The cities' facade material and its atlas, made when a subject asks: the atlas is painted on
   // the first frame, when the board's canvas class is known (canvas.ts).
   let facade: THREE.MeshLambertMaterial | null = null, atlas: { colour: CanvasImageSource; mask: CanvasImageSource } | null = null, wantAtlas = false;
@@ -102,10 +108,11 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       sun.position.set(40, 60, 50); sun.color.setHex(0xffffff); hemi.color.setHex(0xcfe6ff);
       ground.visible = b.ground !== false;
       scene.fog = b.fog && !dark ? new THREE.Fog(b.sky ?? VW_SKY, b.fog[0], b.fog[1]) : null;
+      SK.tone.value = b.ink ? 1 : 0;
       b.frame?.(t, s);
       signAtlas.bake(Infinity); plateAtlas.bake(Infinity);   // (again: a sign the frame just built shows once its lettering is drawn)
       if (b.draw?.(c2d, s, t)) return;
-      cam.fov = num(p, "fov", 40);
+      cam.fov = num(p, "fov", 40); cam.far = 2000;
       if (p.cam !== undefined && b.views) {
         // One of its named views, in its root's frame.
         const w = b.views[p.cam];
@@ -127,6 +134,13 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         }
       }
       cam.updateProjectionMatrix();
+      if (b.ink) {
+        cam.far = 400; cam.updateProjectionMatrix();   // (the pass draws the horizon from the depth's range)
+        sketch ??= new Sketch(sys.width, sys.height); sketch.weight = 1; sketch.night = SK.glow.value = num(p, "night", 0); sketchDrawing(t);
+        r.setRenderTarget(sketch.target); r.setClearColor(SK_PAPER, 1); r.clear(); r.render(scene, cam); sketch.finish(r, cam);
+        c2d.drawImage(r.domElement as any, 0, 0);
+        return;
+      }
       r.setClearColor(dark ? VW_NIGHT_SKY : b.sky ?? VW_SKY);
       if (b.backdrop && !dark) {
         // (The backdrop first, then the stage over it, the depth cleared between.)

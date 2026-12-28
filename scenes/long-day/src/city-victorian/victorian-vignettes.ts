@@ -213,7 +213,8 @@ export const VIC_VIG: Record<VicVK, Kind> = {
       if (a === null) return false;
       v.a = a; v.n = 3.9;
       for (let i = 0; i < 6; i++) cast(r, v.c);
-      for (let i = 0; i < 6; i++) v.c.push((r() - 0.5) * 2.4, 1.2 + r() * 0.9, r() * 6);
+      // (Two rows of three, the back row seen between the front one's heads: placed freely, they stood in each other.)
+      for (let i = 0; i < 6; i++) v.c.push((i % 3 - 1) * 0.85 + (i < 3 ? -0.2 : 0.2) + (r() - 0.5) * 0.2, (i < 3 ? 1.2 : 1.9) + r() * 0.2, r() * 6);
       return true;
     },
     draw(v, F, t) {

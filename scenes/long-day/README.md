@@ -218,20 +218,15 @@ and houses on stone foundation storeys on the slope between. Ravensgate is a cra
 with a level esplanade along the crest at 30 m, Undercliff at 8 m under the rock face, rows
 stepping down the south flank, a castle on a level pad on the rock among boulders, and downtown on
 the level foot. A hill town's city file
-(format 2) gives each junction a height and carries the land's height field, which its drafting
-tool bakes. Its streets ease between their junctions, and the countryside round it rises into
-hills. Every stop stands on level ground. `CityPlan.ground` (`src/ground.ts`) answers the ground's
-height anywhere in a city, and in every other city it is flat. Each hill town is drawn whole from
-a spec by its own drafting tool, such as `tools/hilldraft.ts` for Millbrook and
-`tools/ravensdraft.ts` for Ravensgate, on machinery they share in `tools/hilltown.ts`. docs/long-day-cities.md, "Hill towns",
-describes the towns, the height model, how heights reach the drawing and the vehicles, the drafting
-tools and the tests:
+(format 2) gives each junction a height and carries the land's height field. Its streets ease between
+their junctions, and the countryside round it rises into hills. Every stop stands on level ground.
+`CityPlan.ground` (`src/ground.ts`) answers the ground's height anywhere in a city, and in every other
+city it is flat. docs/long-day-cities.md, "Hill towns", describes the towns, the height model, how
+heights reach the drawing and the vehicles, how a hill town is edited, and the tests:
 
 ```bash
-make hilldraft           # draw Millbrook from its spec into build/hilldraft/draft/, with its report
-make hilldraft WRITE=1   # the same over its files in src_world/ (then docs "Authoring", step 7)
-make ravensdraft         # draw Ravensgate from its spec into build/ravensdraft/draft/, with its report
-make ravensdraft WRITE=1 # the same over its files in src_world/
+make run TEST=hilltowns                          # check every hill town's files
+make run TEST=hilltowns ARGS="port-ferryport"    # check one
 ```
 
 Every road is paved by the ground's shader. A modern city's roads, lots and freeway ramps are
@@ -341,8 +336,7 @@ sheds under striped barrel roofs with silos and yards of barrels, spools and cra
 have carousel kiosks and toadstools. A building has two candy body colours, and the deeper accents go on its
 trims and roofs, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
 `whimsy-buildings-town.ts`). Their walls are facade tiles (`facadePrism` in `src/facade.ts`), so
-a chunk costs about what other cities' chunks cost, and `test/chunkcost.ts` holds it to `BUDGET`
-times the dearest real style. Its trees are tufts, pancakes, droops and topiary, and its country
+a chunk costs about what other cities' chunks cost. Its trees are tufts, pancakes, droops and topiary, and its country
 rolls away in striped hills.
 
 Its light is its own across the day. `Atmosphere.update` in `src/atmosphere.ts` blends in a
@@ -443,7 +437,6 @@ drop, and `make view VIEW=wonders` shows the models.
 
 ```bash
 make shot RUN='visit=city=whimsy-fizzlebury view=works at=120'
-make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
 The Victorian city is Ravensgate, a gaslit town of about 1850 to 1900 (`victorian` in
@@ -478,7 +471,7 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
 Ravensgate's junctions are controlled as a town of about 1870's were. A few of the most central
 downtown crossroads keep a semaphore column for each approach, after the one-off signal at Westminster
-in 1868. As a hill town (`tools/ravensdraft.ts`) its downtown lies on the level foot under the crag,
+in 1868. As Ravensgate is a hill town, its downtown lies on the level foot under the crag,
 and two of its crossroads keep semaphores. The other busy junctions have a police constable on point duty in the middle: those at a
 gate, those with downtown on a corner, and crossroads on a street that runs out of town with shops
 on two corners. He works the same signal phases the columns do and is posed by the same lamp tags,
@@ -550,7 +543,7 @@ already reads as paper and ink (`SK_TRUCK_SWAP`). To look at it:
 
 ```bash
 make shot RUN='visit=city=sketch-inkwell view=street at=300'
-make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
+make view VIEW=sketchkit             # its buildings and street pieces; also sketchmovers, sketchtrucks, inkstreet
 ```
 
 The pop-up city is Storybrook, a town in a child's pop-up book (`popup` in `src/styles.ts`,
@@ -662,13 +655,12 @@ to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 ```bash
 make shot RUN='visit=city=popup-storybrook view=street'
 make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
-make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
+make view VIEW=popuptrucks           # every truck as card; also popupmovers, popuppeople, popupgoods
 ```
 
 The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 showed it (`fair` in
 `src/styles.ts`, `src/city-fair/`, its city file in `src_world/city-fair/futura/`). It took
-Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
-shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
+Higgle-on-the-Wobble's place on that town's five roads. The style's folder holds its parts.
 
 1. Its streets follow its history (`docs/histories/futura.md`). `src_world/designs/fair/fair.ts` is their drawing kit, and
    `src_world/designs/fair/houses.ts`, `src_world/designs/fair/shops.ts` and `src_world/designs/fair/towers.ts` draw the types. `fair-wheel.ts`
@@ -723,8 +715,7 @@ trucks are atomic when it stands on the half of the road nearer Futura (`halfOf`
 ```bash
 make shot RUN='visit=city=fair-futura,hour=12,snow=no view=street'
 make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); also fairpeople
-make tool TOOL=fairgoods SECS=11     # the town's goods
-make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
+make view VIEW=fairgoods             # the town's goods
 ```
 
 

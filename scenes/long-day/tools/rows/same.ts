@@ -2,10 +2,11 @@
 // draws (tools/rows/draw.ts), in every city, in summer and under snow, and compares the hashes with a file it wrote
 // before. Hashes made on two kinds of machine may differ, so the file is written on the machine that reads it.
 //
-//   node tools/rows/same.ts --write <file> [<city> ...]     write the hashes
-//   node tools/rows/same.ts <file> [<city> ...]             compare with them, and fail on any difference
+//   make same ARGS="--write <file> [<city> ...]"     write the hashes
+//   make same ARGS="<file> [<city> ...]"             compare with them, and fail on any difference
 //   --chunks    compare whole chunks (tools/rows/chunks.ts), which hold the cities' dressing too, in a file of their own
 //   --models    compare the cargo models and the roadside attractions (tools/rows/models.ts), which belong to no city
+//   --journeys  compare 20 minutes of three journeys (tools/rows/journeys.ts), seeds 0, 2 and 7
 //   --rows      draw from the row tables, as the scene does (src/rows.ts), and not with the designs as they are written
 //   --jobs <n>  how many cities are drawn at once (4)
 import { execFile, execFileSync } from "node:child_process";
@@ -14,10 +15,10 @@ import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { deflateSync, inflateSync } from "node:zlib";
 
-const { values: opts, positionals } = parseArgs({ allowPositionals: true, options: { write: { type: "string" }, rows: { type: "boolean", default: false }, chunks: { type: "boolean", default: false }, models: { type: "boolean", default: false }, jobs: { type: "string", default: "4" } } });
+const { values: opts, positionals } = parseArgs({ allowPositionals: true, options: { write: { type: "string" }, rows: { type: "boolean", default: false }, chunks: { type: "boolean", default: false }, models: { type: "boolean", default: false }, journeys: { type: "boolean", default: false }, jobs: { type: "string", default: "4" } } });
 const baseline = opts.write ?? positionals.shift(), scene = path.join(import.meta.dirname, "../.."), root = path.join(scene, "../..");
-if (!baseline) { console.error("usage: node tools/rows/same.ts [--write] <file> [--chunks | --models] [--rows] [--jobs <n>] [<city> ...]"); process.exit(2); }
-const what = opts.models ? "models" : opts.chunks ? "chunks" : "buildings", file = path.resolve(baseline), dir = path.join(scene, "build/same", (opts.rows ? "rows" : "code") + (what === "buildings" ? "" : `-${what}`));
+if (!baseline) { console.error("usage: make same ARGS='[--write] <file> [--chunks | --models | --journeys] [--rows] [--jobs <n>] [<city> ...]'"); process.exit(2); }
+const what = opts.journeys ? "journeys" : opts.models ? "models" : opts.chunks ? "chunks" : "buildings", file = path.resolve(baseline), dir = path.join(scene, "build/same", (opts.rows ? "rows" : "code") + (what === "buildings" ? "" : `-${what}`));
 process.chdir(scene);
 execFileSync("node", ["--no-warnings", "tools/pack.ts"], { stdio: "inherit" });
 
@@ -36,7 +37,7 @@ execFileSync(path.join(root, "node_modules/.bin/esbuild"), [flat, "--bundle", "-
 // ---- every city, both seasons ----
 type Drawn = [type: string, triangles: number, hash: string];
 const packed = fs.readFileSync("build/world/world-packed.ts", "utf8"), index = JSON.parse(/WORLD_INDEX.* = (\{.*\});/.exec(packed)![1]) as Record<string, object>;
-const ids = opts.models ? ["none"] : positionals.length ? positionals : Object.keys(index.contents), jobs = ids.flatMap((id) => (opts.models ? ["summer"] : ["summer", "snow"]).map((season) => `${id} ${season}`)), now: Record<string, Drawn[]> = {};
+const ids = opts.journeys ? ["0", "2", "7"] : opts.models ? ["none"] : positionals.length ? positionals : Object.keys(index.contents), jobs = ids.flatMap((id) => (opts.models || opts.journeys ? ["summer"] : ["summer", "snow"]).map((season) => `${id} ${season}`)), now: Record<string, Drawn[]> = {};
 const work = async () => {
   for (let job; (job = jobs.shift());) {
     const [id, season] = job.split(" ");
@@ -50,7 +51,7 @@ if (!count) { console.error("nothing was drawn"); process.exit(1); }
 if (opts.write) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, deflateSync(JSON.stringify(now)));
-  console.log(`${count} ${what}${opts.models ? "" : ` of ${ids.length} cities`} written to ${baseline}`);
+  console.log(`${count} ${what}${opts.models || opts.journeys ? "" : ` of ${ids.length} cities`} written to ${baseline}`);
 } else {
   const was = JSON.parse(inflateSync(fs.readFileSync(file)).toString()) as Record<string, Drawn[]>; let bad = 0;
   for (const [job, list] of Object.entries(now)) {

@@ -1,7 +1,7 @@
 // This file draws the fair town's buildings (styles.ts, `fair`) into the city's batches like any
 // other city's. city.ts places each as a recipe (frLot, frTower, frWorks; fair-build.ts lists them)
 // and calls these to draw them, and fair-build.ts also takes its lamps, trees and plaza piece from
-// here. The look follows concept B in tools/atomicmood.ts: white banded slabs with rounded ends,
+// here. The look is white banded slabs with rounded ends,
 // round banded towers under saucer crowns, houses on pedestals, shops under cantilevered roofs and
 // works under barrel vaults, in white, pale aqua, gold and coral.
 // Walls are facade tiles (facade.ts), so the ribbon windows are paint and light after dark as every

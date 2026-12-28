@@ -1,5 +1,5 @@
-// Willow Creek, a Main Street hill town round a winding creek (docs/long-day-cities.md). Written by tools/willowdraft.ts
-// from its spec, which overwrites it (make willowdraft WRITE=1): change the spec there.
+// Willow Creek, a Main Street hill town round a winding creek (docs/long-day-cities.md). Edited by hand;
+// test/hilltowns.ts checks it.
 import type { CityFile } from "../../../src/cityfile.ts";
 
 export const CITY_MAINSTREET_WILLOW_CREEK: CityFile = {

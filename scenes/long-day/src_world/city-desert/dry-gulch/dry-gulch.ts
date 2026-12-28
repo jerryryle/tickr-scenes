@@ -1,5 +1,5 @@
-// Dry Gulch, a desert hill town (docs/long-day-cities.md). Written by tools/gulchdraft.ts from its spec, which
-// overwrites it (make gulchdraft WRITE=1): change the spec there.
+// Dry Gulch, a desert hill town (docs/long-day-cities.md). Edited by hand;
+// test/hilltowns.ts checks it.
 import type { CityFile } from "../../../src/cityfile.ts";
 
 export const CITY_DESERT_DRY_GULCH: CityFile = {

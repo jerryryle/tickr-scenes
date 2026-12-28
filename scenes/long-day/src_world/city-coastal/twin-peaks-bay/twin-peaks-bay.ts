@@ -1,5 +1,5 @@
-// Twin Peaks Bay, a coastal hill town (docs/long-day-cities.md). Written by tools/baydraft.ts from its spec, which
-// overwrites it (make baydraft WRITE=1): change the spec there.
+// Twin Peaks Bay, a coastal hill town (docs/long-day-cities.md). Edited by hand;
+// test/hilltowns.ts checks it.
 import type { CityFile } from "../../../src/cityfile.ts";
 
 export const CITY_COASTAL_TWIN_PEAKS_BAY: CityFile = {

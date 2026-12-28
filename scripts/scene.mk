@@ -21,9 +21,6 @@
 #                              a build with constants overridden, in build/debug/
 #   make run TEST=journey ARGS=30 [DEFINE=...]
 #                              run one test with arguments, showing its output
-#   make tool TOOL=whimsy [SECS=14 DEFINE=...]
-#                              render a test scene from tools/<tool>.ts (one frame a second) to
-#                              build/tool/<tool>/, every frame tiled into <tool>.png
 #   make headless              check that the scene's HEADLESS modules reach no rendering code
 #
 # A modular scene's entry is src/main.ts; scripts/flatten.ts follows its imports into one
@@ -79,7 +76,7 @@ PACKED ?=
 prebuild:
 # A scene whose flattened source needs a last step before tickr has it names the command in FINISH,
 # which is given the flattened file and the file to write (long-day's tools/finish.ts leaves out
-# comments, types and spaces). The built scene always takes that step, and a debug or tool build takes it with
+# comments, types and spaces). The built scene always takes that step, and a debug build or a test scene's takes it with
 # FINISHED=1.
 FINISH ?=
 FINISHED ?=
@@ -101,7 +98,7 @@ copy-assets = rm -rf $(1) && mkdir -p $(1) && \
 scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(first) $(3) > $(2)/scene.ts && $(if $(filter 1,$(FINISHED)),$(call finish,$(2)/scene.ts) && )\
   $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
 
-.PHONY: all check test clean render scrub debug run tool modules toolkit-check scrub-if headless prebuild FORCE
+.PHONY: all check test clean render scrub debug run modules toolkit-check scrub-if headless prebuild FORCE
 .DELETE_ON_ERROR:
 
 all: $(OUT)/scene.ts
@@ -236,15 +233,5 @@ run: | prebuild $(DEPS)
 	@$(call node-program,test/$(TEST).ts,build/test/$(TEST),$(DEFINES))
 	@node build/test/$(TEST)/$(TEST).mjs $(ARGS)
 
-# One test scene from tools/, rendered a frame a second for SECS seconds, its frames tiled 2
-# across at 2x into one PNG (needs ffmpeg).
-SECS     ?= 12
-TOOL_OUT  = build/tool/$(TOOL)
-tool: | prebuild $(DEPS)
-	@test -f "tools/$(TOOL).ts" || { echo "usage: make tool TOOL=<tool> [SECS=... DEFINE=...]" >&2; exit 2; }
-	@$(need-toolkit)
-	@$(call scene-dir,tools/$(TOOL).ts,$(TOOL_OUT),$(DEFINES))
-	@$(TICKR) render $(TOOL_OUT) --steps "render $(SECS) png 1 to frames/" --out tool | grep '^step: render'
-	@$(call frames-in-order,$(TOOL_OUT)/dist/tool/frames) | ffmpeg -loglevel error -y -f image2pipe -i - -frames:v 1 \
-	  -vf "scale=iw*2:ih*2:flags=neighbor,tile=2x$$(( ($(SECS) + 1) / 2 ))" $(TOOL_OUT)/$(TOOL).png
-	@echo "$(SCENE) $(TOOL) -> scenes/$(SCENE)/$(TOOL_OUT)/$(TOOL).png"
+# How many seconds a scene's own render targets film (long-day's stage and shot).
+SECS ?= 12

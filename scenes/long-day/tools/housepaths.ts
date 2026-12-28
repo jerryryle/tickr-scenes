@@ -1,42 +1,42 @@
 // This tool gives a catalogue city's houses their paths to the pavement (housePath recipes, drawn by
 // src/housepath.ts): it writes them afresh into the city's contents file and changes nothing else
-// there but the trees and hill houses named below.
+// there but the trees named below.
 // A lot's house has a straight path across its front garden. A hill house has the cheapest line from
 // either of its doors (src/city.ts DRAW.hillHouse) to a pavement of its block, clear of every house,
 // lot, rock, tree and other path: a climb costs more than level ground, so the line winds where the
 // hill is steep. It may end at another hill house's path instead, which the two then share. The
 // houses nearest a pavement are routed first. A house with no clear line may fell the trees on it,
-// and one behind a closed row of lots passes between their buildings. A hill house no path reaches
-// is left out of the town.
+// and one behind a closed row of lots passes between their buildings, at the row's end if need be. A hill house no new path reaches
+// keeps the one it has from its door, if any, and is reported.
 //   make housepaths [ARGS="<city id> ..."]
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
 import { inPoly, polyDist } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import { lotFace } from "../src/cityfile.ts";
-import { LOT_BUILDINGS } from "../src/city.ts";
 import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe, RecipeRow } from "../src/contents.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
+import { buildingQuad } from "./hilltown.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
 import { BAY } from "../src/facade.ts";
 import { PATH_HALF, pathSegDist } from "../src/housepath.ts";
 import { frameApply } from "../src/placed.ts";
 
 type HpPt = [number, number];
-// The router's grid (m), how far round a house it looks, the gap a path keeps beside it, the straight
+// The router's grid (m), how far round a house it looks, and how far when that finds nothing, the gap a path keeps beside it, the straight
 // run out of a door and into a pavement, how far off the uphill door it starts (clear of the stone
 // course round the house, DRAW.hillHouse), and what a metre costs on a slope (1 + climb * grade^2).
-const HOUSE_PATH = { cell: 0.75, reach: 45, gap: 0.4, stub: 1.2, course: 0.13, climb: 14, round: 1.6 };
+const HOUSE_PATH = { cell: 0.75, reach: 45, far: 130, gap: 0.4, stub: 1.2, course: 0.13, climb: 14, round: 1.6 };
 const hpCm = (v: number) => Math.round(v * 100) / 100;
 // The middle of a wall's door, along the wall from its first corner: facadeBox puts it in this bay.
 const hpDoor = (w: number) => { const n = Math.max(1, Math.round(w / BAY)); return w * (Math.floor(n / 2) + 0.5) / n; };
 const hpAt = (r: Recipe): HpPt => { const a = r.at ?? [0, 0, 0]; return frameApply({ ox: a[0], oz: a[1], rot: a[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0) as HpPt; };
 const isTree = (r: Recipe) => r.k === "tree" || r.k === "conifer";
 
-function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; paths: number; felled: number; bare: string[] } {
+function housePaths(P: CityPlan, B: CBlock, rows: Recipe[], had: Recipe[]): { rows: Recipe[]; paths: number; felled: number; bare: string[] } {
   const G = P.graph, gr = P.ground, H = HOUSE_PATH, out: Recipe[] = [], lines: HpPt[][] = [], shared: HpPt[] = [], fell = new Set<Recipe>(), bare: string[] = [];
   const onLine = (p: HpPt, L: HpPt[], d: number) => L.some((b, i) => i > 0 && pathSegDist(p[0], p[1], L[i - 1][0], L[i - 1][1], b[0], b[1]) < d);
   const set = (L: HpPt[]) => {
@@ -62,14 +62,14 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; p
   const near = PATH_HALF + H.gap, solid: HpPt[][] = [...houses.map((h) => h.q), ...stepped.map((r) => { const [x0, z0, x1, z1] = r.rect as number[]; return ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as HpPt[]).map(([x, z]) => frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, x, z) as HpPt); })], tight = [...solid];
   for (const l of P.fileLots(B.id) ?? []) { const f = lotFace(l); solid.push(([[l.a0, 0], [l.a1, 0], [l.a1, l.depth], [l.a0, l.depth]] as HpPt[]).map(([a, n]) => { const p = G.facePt(f, a, n); return [p.x, p.z] as HpPt; })); }
   // (Behind a row of lots with no gap between them: a way between their buildings.)
-  for (const r of rows) if (LOT_BUILDINGS.has(r.k) && r.at && r.rect) { const fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] }, [x0, z0, x1, z1] = r.rect as number[]; tight.push(([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as HpPt[]).map(([x, z]) => frameApply(fr, x, z) as HpPt)); }
+  for (const r of rows) { const q = buildingQuad(r); if (q) tight.push(q); }
   const trees = rows.filter(isTree).map((r) => [...hpAt(r), near + 0.2]), round = rows.filter((r) => r.k === "rock" || r.k === "vicKeep" || r.k === "waterTower").map((r) => [...hpAt(r), near + ((r.r as number | undefined) ?? 5)]);
   // Where a path may end: on each face's pavement back, every 1.5 m.
   const ends: { p: HpPt; q: HpPt }[] = [];
   for (const f of B.faces) for (let a = G.faceA0(f) + 2; a <= G.faceA1(f) - 2; a += 1.5) { const p = G.facePt(f, a, 0), x = p.x, z = p.z, q = G.facePt(f, a, H.stub); ends.push({ p: [x, z], q: [q.x, q.z] }); }
-  const route = (h: typeof houses[number], axes: boolean, walls = solid): HpPt[] | null => {
-    const [cx, cz] = [h.at[0], h.at[1]], N = Math.ceil(H.reach / H.cell), W = 2 * N + 1, seen = new Int8Array(W * W), far = (q: HpPt[]) => Math.hypot(q[0][0] - cx, q[0][1] - cz) > H.reach + 40;
-    const S = walls.filter((q) => !far(q)), R = [...round, ...(axes ? [] : trees)].filter((t) => Math.hypot(t[0] - cx, t[1] - cz) < H.reach + 8), L = lines.filter((q) => !far(q));
+  const route = (h: typeof houses[number], axes: boolean, walls = solid, look = H.reach): HpPt[] | null => {
+    const [cx, cz] = [h.at[0], h.at[1]], N = Math.ceil(look / H.cell), W = 2 * N + 1, seen = new Int8Array(W * W), far = (q: HpPt[]) => Math.hypot(q[0][0] - cx, q[0][1] - cz) > look + 40;
+    const S = walls.filter((q) => !far(q)), R = [...round, ...(axes ? [] : trees)].filter((t) => Math.hypot(t[0] - cx, t[1] - cz) < look + 8), L = lines.filter((q) => !far(q));
     const clear = (x: number, z: number) => inPoly(B.poly, x, z) && !S.some((q) => inPoly(q, x, z) || polyDist(q, x, z) < near) && !R.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2]) && !L.some((q) => onLine([x, z], q, 2 * PATH_HALF + 0.2));
     const pt = (k: number): HpPt => [cx + (k % W - N) * H.cell, cz + (Math.floor(k / W) - N) * H.cell], open = (k: number) => { if (!seen[k]) { const [x, z] = pt(k); seen[k] = clear(x, z) && polyDist(B.poly, x, z) > 0.8 ? 1 : 2; } return seen[k] === 1; };
     const ys = new Float64Array(W * W).fill(NaN), y = (k: number) => { if (Number.isNaN(ys[k])) ys[k] = gr.at(...pt(k)); return ys[k]; };
@@ -115,15 +115,19 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; p
   };
   const reach = (h: typeof houses[number]) => Math.min(...ends.map((e) => Math.min(...h.doors.map((d) => Math.hypot(e.p[0] - d[0][0], e.p[1] - d[0][1])))));
   for (const h of houses.map((h) => ({ h, d: reach(h) })).sort((a, b) => a.d - b.d).map((e) => e.h)) {
-    const L = route(h, false) ?? route(h, true) ?? route(h, true, tight);
+    const L = route(h, false) ?? route(h, true) ?? route(h, true, tight) ?? route(h, true, tight, H.far);
     if (L) {
       set(L);
       // (Joined anywhere past its first metres, by its neighbour's door.)
       let s = 0;
       for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d)); for (let j = 1; j <= n; j++) if (s + d * j / n > 3) shared.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); s += d; }
-    } else { bare.push(`${h.at[0]}, ${h.at[1]}`); fell.add(h.r); }
+    } else {
+      const old = had.find((r) => h.doors.some(([d]) => Math.hypot(r.at![0] - d[0], r.at![1] - d[1]) < 0.05));
+      if (old) { out.push(old); lines.push((old.pts as HpPt[]).map(([x, z]) => [old.at![0] + x, old.at![1] + z])); }
+      bare.push(`${h.at[0]}, ${h.at[1]}${old ? "" : " with none"}`);
+    }
   }
-  return { rows: [...rows.filter((r) => !fell.has(r)), ...out], paths: out.length, felled: fell.size - bare.length, bare };
+  return { rows: [...rows.filter((r) => !fell.has(r)), ...out], paths: out.length, felled: fell.size, bare };
 }
 // A line with its corners rounded.
 function hpRound(L: HpPt[]): HpPt[] {
@@ -151,11 +155,12 @@ else {
   F.blocks.forEach((L, i) => {
     const rows = listed.blocks[i];
     if (!rows) return;
-    const H = housePaths(P, P.graph.blockAt(L.at[0], L.at[1])!, rows.map((r) => recipeOf(r as RecipeRow)).filter((r) => r.k !== "housePath"));
+    const all = rows.map((r) => recipeOf(r as RecipeRow)), isPath = (r: Recipe) => r.k === "housePath";
+    const H = housePaths(P, P.graph.blockAt(L.at[0], L.at[1])!, all.filter((r) => !isPath(r)), all.filter(isPath));
     paths += H.paths; felled += H.felled; bare.push(...H.bare);
     if (H.paths) blocks[i] = H.rows.map(rowOf);
   });
   const text = contentsFileText(F, { ...listed, blocks }), file = contentsPath(F), fs = hpProc.getBuiltinModule("node:fs");
   if (paths && text !== fs.readFileSync(file, "utf8")) fs.writeFileSync(file, text);
-  console.log(`${F.id}: ${paths} paths; ${felled} trees cleared; ${bare.length} hill houses no path reaches left out${bare.length ? ` (${bare.slice(0, 6).join("; ")})` : ""}`);
+  console.log(`${F.id}: ${paths} paths; ${felled} trees cleared; ${bare.length} hill houses no new path reaches, which keep the one they have${bare.length ? ` (${bare.slice(0, 6).join("; ")})` : ""}`);
 }

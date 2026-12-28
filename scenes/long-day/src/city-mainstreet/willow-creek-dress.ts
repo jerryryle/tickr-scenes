@@ -15,7 +15,7 @@ export type WilP = [number, number, number];
 export const wilNum = (r: Recipe) => r as unknown as Record<string, number>;   // (a recipe whose fields are all numbers)
 
 // ---- the creek ------------------------------------------------------------------------------------
-// The ten reaches as tools/willowdraft.ts WC_REACHES has them: their two ends, and their water as [m
+// The creek's ten reaches, as the town's `falls` recipes draw them: their two ends, and their water as [m
 // from the first end, its height, its width]. The script and the movers find their places by it.
 export interface WilReach { a: [number, number]; b: [number, number]; water: WilP[] }
 const WIL_ENDS: [number, number][] = [[-50, -600], [-80, -500], [-105, -400], [-85, -300], [-35, -200], [20, -100], [50, 0], [25, 100], [-25, 200], [-70, 290], [-65, 380]];

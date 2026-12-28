@@ -21,7 +21,7 @@ import { hash2, mulberry32 } from "../../src/rng.ts";
 import { newJourney } from "../../src/simrun.ts";
 import type { RunSetup } from "../../src/simrun.ts";
 
-export const GLANCE_HOLD = 0.25;   // s of the render to a moment
+export const GLANCE_HOLD = 0.3;   // s of the render to a moment: a whole number of frames, at 30 a second
 const GLANCE_EDGE = 20, EDGE_BLOCKS = 6, EDGE_TAIL = 10;   // the moments at the edge, how many blocks out of the town they reach, and for how many s after the truck is back inside
 const GLANCE_VIEW = 150, GLANCE_FILL = 0.6;   // m: past this a chunk is lost in the haze; and as above
 

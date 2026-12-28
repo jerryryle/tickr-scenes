@@ -3,7 +3,7 @@
 // signalled intersections red, an elevated line's streets purple, a cable car's red and an organic town's freeway orange. Writes one PPM per city to the directory given, named after the
 // city's id (ffmpeg turns them into PNGs: see the Makefile's `citymap` target).
 // Args: outDir [city ids], every catalogue city (world.ts) when none is named. An argument ending
-// in .json is a city file read from there instead (tools/hilldraft.ts writes one), drawn to
+// in .json is a city file read from there instead (a draft's), drawn to
 // <city id>-<its folder>.png.
 import { CityPlan } from "../src/cityplan.ts";
 import { cityStyleOf } from "../src/citylooks.ts";

@@ -318,8 +318,7 @@ export class GeneratedPlan extends CityPlan {
 
 // All-way stops: in every town, most junctions of three or more streets that lie wholly among
 // houses and parks have stop signs instead of lights (not one at a gate, nor on a roundabout,
-// nor where an elevated line, cable car or freeway runs). tools/hilldraft.ts gives its town them
-// too.
+// nor where an elevated line, cable car or freeway runs).
 export function stopSigns(plan: CityPlan, G: CityGraph) {
   const gateNodes = new Set(G.gates.flatMap((g) => (g ? [g.node] : [])));
   for (const N of G.nodes) {

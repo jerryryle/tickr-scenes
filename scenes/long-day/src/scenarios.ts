@@ -38,7 +38,7 @@ const seacliffMattresses: VisitSpec = {
   ] }],
 };
 
-// Millbrook, the hill town (ground.ts, tools/hilldraft.ts), on a clear summer morning. Its level
+// Millbrook, the hill town (ground.ts), on a clear summer morning. Its level
 // terraces, First to Fourth Terrace at 7, 14, 22 and 30 m, ring a summit plaza at 38 m, joined by
 // climbing streets of up to 19.4%. Its docks, garages, stands and the Ryder lot by g0 stand on the
 // level foot at 0, and a second Ryder lot stands on the shelf at 7 m. Each scenario sets its hour

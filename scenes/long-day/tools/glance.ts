@@ -9,15 +9,17 @@
 // and the sheet ends with the heaviest of all the moments.
 // The counts and the choice of moments are tools/run/glance.ts's.
 // Args: <city id> <N> <out dir> <the built test scene> <baseline dir> [save]
+import { FRAME_CALLS, FRAME_SHORT_SECS, FRAME_SHORT_TRIS, FRAME_TRIS } from "./framelimits.ts";
+
 const glProc = (globalThis as any).process, glFs = glProc.getBuiltinModule("node:fs"), glSh = glProc.getBuiltinModule("node:child_process"), glPath = glProc.getBuiltinModule("node:path");
 const [glCity, glN, glOut, glScene, glBase, glSave] = glProc.argv.slice(2) as string[];
 const GL_FONT = "/System/Library/Fonts/Supplemental/Arial.ttf";
 const GL_HOURS: [string, number][] = [["day", 12], ["dusk", 19.6], ["night", 22]], GL_RUNS = 6, GL_JOBS = 3, GL_PER = 3;   // (GL_PER moments are counted for each one shown)
-const GL_HOLD = 0.25, GL_EDGE = 20;   // (tools/run/glance.ts GLANCE_HOLD and GLANCE_EDGE)
-// The most triangles and draw calls a frame may hold in town, and at the edge: with the truck outside the
+const GL_HOLD = 0.3, GL_EDGE = 20;   // (tools/run/glance.ts GLANCE_HOLD and GLANCE_EDGE)
+// The most triangles and draw calls a frame may hold in town are tools/framelimits.ts's. These are the edge's: with the truck outside the
 // town's limits or in its arrival or departure shot, where a whole side of the town is in view. GL_EDGE_SECS is the
-// longest the triangles may stay over the town's limit at the edge. In town a peak of GL_SHORT_SECS may reach GL_SHORT_TRIS.
-const GL_TRIS = 250_000, GL_CALLS = 200, GL_EDGE_TRIS = 350_000, GL_EDGE_CALLS = 260, GL_EDGE_SECS = 20, GL_SHORT_TRIS = 300_000, GL_SHORT_SECS = 5, GL_GAP = 15;   // (GL_GAP: the most seconds between two moments of one stretch)
+// longest the triangles may stay over the town's limit at the edge.
+const GL_EDGE_TRIS = 350_000, GL_EDGE_CALLS = 260, GL_EDGE_SECS = 20, GL_GAP = 15;   // (GL_GAP: the most seconds between two moments of one stretch)
 // The pixels of a 384 x 128 frame from which a thing reads: a piece in the streets, and a landmark or
 // a beam, which stands alone against the sky.
 const GL_PX = 200, GL_PX_FAR = 60;
@@ -56,7 +58,7 @@ function glStretch(l: Glance[]): number {
   let best = 0, from = 0, last = -Infinity;
   for (const g of l) {
     const on = g.t - last <= GL_GAP;
-    if (g.tris <= GL_TRIS || !(g.edge || on)) { last = -Infinity; continue; }
+    if (g.tris <= FRAME_TRIS || !(g.edge || on)) { last = -Infinity; continue; }
     if (!on) from = g.t;
     g.edge = true; last = g.t; best = Math.max(best, last - from);
   }
@@ -98,16 +100,16 @@ async function glMain() {
     const rise = pairs.length ? Math.max(...pairs.map((m) => m[3] - was.get(`${m[0]}/${m[1]}`)!)) : S.calls - B.calls;
     console.log(`against its baseline: ${d(S.tris, B.tris)} triangles at the peak, ${d(S.meanTris, B.meanTris)} on average, ${d(S.calls, B.calls)} calls at the peak; ${pairs.length ? `at most ${d(rise, 0)} calls in any one of the ${pairs.length} moments both hold` : "the visits differ, so no moments are paired"}`);
   } else console.log(`no baseline in ${base}`);
-  for (const [where, l, tris, calls] of [["in town", every.filter((g) => !g.edge), GL_SHORT_TRIS, GL_CALLS], ["at the town's edge", every.filter((g) => g.edge), GL_EDGE_TRIS, GL_EDGE_CALLS]] as [string, Glance[], number, number][]) {
+  for (const [where, l, tris, calls] of [["in town", every.filter((g) => !g.edge), FRAME_SHORT_TRIS, FRAME_CALLS], ["at the town's edge", every.filter((g) => g.edge), GL_EDGE_TRIS, GL_EDGE_CALLS]] as [string, Glance[], number, number][]) {
     const t = glMax(l.map((g) => g.tris)), c = glMax(l.map((g) => g.calls));
     console.log(`${where}: at most ${t} triangles and ${c} draw calls`);
     if (t > tris) console.log(`OVER BUDGET ${where}: ${t} triangles, over ${tris}`);
     if (c > calls) console.log(`OVER BUDGET ${where}: ${c} draw calls, over ${calls}`);
   }
-  const short = every.filter((g) => !g.edge && g.tris > GL_TRIS && g.tris <= GL_SHORT_TRIS);
-  if (short.length) console.log(`in town ${short.length} moments are over ${GL_TRIS} triangles, which may last ${GL_SHORT_SECS} s at most. The moments are too far apart to time it: ${short.map((g) => `${g.part} seed ${g.seed} at ${g.t} s`).join(", ")}`);
-  if (secs) console.log(`over ${GL_TRIS} triangles at the town's edge for about ${secs} s in a row`);
-  if (secs > GL_EDGE_SECS) console.log(`OVER BUDGET: about ${secs} s in a row over ${GL_TRIS} triangles, over ${GL_EDGE_SECS}`);
+  const short = every.filter((g) => !g.edge && g.tris > FRAME_TRIS && g.tris <= FRAME_SHORT_TRIS);
+  if (short.length) console.log(`in town ${short.length} moments are over ${FRAME_TRIS} triangles, which may last ${FRAME_SHORT_SECS} s at most. The moments are too far apart to time it: ${short.map((g) => `${g.part} seed ${g.seed} at ${g.t} s`).join(", ")}`);
+  if (secs) console.log(`over ${FRAME_TRIS} triangles at the town's edge for about ${secs} s in a row`);
+  if (secs > GL_EDGE_SECS) console.log(`OVER BUDGET: about ${secs} s in a row over ${FRAME_TRIS} triangles, over ${GL_EDGE_SECS}`);
   console.log(`sheet -> scenes/long-day/${glOut}/sheet.png`);
 }
 glMain().catch((e) => { console.error(`glance: ${e.message}`); glProc.exit(1); });

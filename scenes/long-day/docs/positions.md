@@ -43,7 +43,7 @@ On a square grid block the centre is close to `(kx * 60 + 39, kz * 60 + 39)`. St
 `k: [-11, -12]` has its label at `[-621, -681]`, for example. Warped and organic blocks match this
 only roughly, so use the centroid whenever the plan is to hand.
 
-The door test and `make redoor` look at blocks whose `kx + kz` is even and skip the rest. That
+The door test looks at blocks whose `kx + kz` is even and skips the rest. That
 filter samples every other block to save time. Odd keys are real blocks, not streets.
 
 ### Node keys and junction names
@@ -65,7 +65,7 @@ Two other integers also number blocks, and neither is a block key.
 
 Do not assume the two agree. A block line's `at` is a world-metre label point inside the block,
 and `graph.blockAt(x, z)` finds the block that holds a world point. That pair turns a file index
-into a block (`tools/redoor.ts` does it to print each block's key).
+into a block.
 
 ### Tiles
 
@@ -133,7 +133,6 @@ frames' `rot`. Panel slots are keyed by the world middle of the block in decimet
 
 | Output | Frame |
 | --- | --- |
-| `make redoor` | File index i, then the block key in brackets |
 | `test/doors.ts` | Block key, side index, door `a` in metres |
 | `make clearstops` | Street id and furniture position (metres along, minus 9) |
 | A city file's block line | `at` in world metres, `k` the block key |

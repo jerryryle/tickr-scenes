@@ -415,8 +415,8 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
 // (x0, z0, x1, z1), its front door between two of its bays on side `side` of its block: a `tower`
 // (downtown: its ground floor's tile, its tower's tile and floors), a `shop` (its floors, its
 // upper floors' tile, an awning's colour), a park's `pavilion`, a `house` (set back behind its
-// front garden), a `row` of houses side by side along the pavement (a lot of Twin Peaks Bay's:
-// tools/baydraft.ts), or industrial `works` (its one tall floor's height). Its wall's colour; the
+// front garden), a `row` of houses side by side along the pavement (a lot of Twin Peaks Bay's),
+// or industrial `works` (its one tall floor's height). Its wall's colour; the
 // roof's cap and clutter from its own draws.
 // Its detail follows its style as the grid's buildings do, drawn from its own seed so the city
 // files name none of it: a house is the style's kind (CityStyle houses), gabled with perhaps a
@@ -882,6 +882,8 @@ function* buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBloc
       if (sloped && (r.k === "ground" || (open && HILLSIDE_KINDS.has(r.k)))) continue;
       DOOR_SPOTS.map = inSite(r) ? map : null;
       try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
+      const foot = sloped ? footingOf(plan, blk, r) : null;
+      if (foot) drawRecipe(foot, ground, solid, (fr, fn) => inFrame({ ...fr, oy: recipeLift(plan, blk, r) }, [ground, solid, DC.lamps], fn));
       if (due()) yield;
     }
     DC.cx = dcx; DC.cz = dcz;
@@ -902,7 +904,7 @@ function* buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBloc
 // a sloping one (its corners more than 2 cm apart in height) in a darker green (slopeGreen), and one
 // steeper than FIELD_STEEP in the style's rock colour (CityStyle.rock, CW.rock when unset). A
 // cell's corners off the block lie under its pavement, which the field holds at the pavement's datum
-// there (tools/hilldraft.ts), so the grass meets every pavement 3 cm under its top and needs no
+// there, so the grass meets every pavement 3 cm under its top and needs no
 // clipping to the block.
 export const FOOT_IN = 0.1;
 // A new ground batch holding tile (cx, cz)'s height field (none in a flat city or a probe's build).
@@ -1024,9 +1026,9 @@ function slopeGreen(c: number): number {
 // foundation's foot, HILL_SINK under the lowest ground under it (hillSpan); a thing that stands at
 // one point (a tree, a planter, a car park, a yard's containers, a rock, a hill town's keep) at the ground under that point, a
 // tree on a sloped block's field let down TREE_SINK times its triangle's slope so its trunk meets
-// the grass on its downhill side; a garden at the ground under its middle (tools/hilldraft.ts keeps
-// one on a sloped block only on a lot's level pad); anything else, a site and the block's own
-// ground included, at the block's base. A site's block is a plateau (tools/hilldraft.ts refuses one
+// the grass on its downhill side; a garden at the ground under its middle (on a sloped block, one
+// stands only on a lot's level pad); anything else, a site and the block's own
+// ground included, at the block's base. A site's block is a plateau (test/hilltowns.ts fails one
 // that is not), so its base is the plateau's height.
 const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower", "viewTower", "vicKeep", "rock", "flowers"]);
 export const TREE_SINK = 0.3;
@@ -1036,7 +1038,7 @@ export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   if (r.k === "falls") return 0;   // (Its heights are absolute: falls.ts.)
   if (r.k === "housePath") return 0;   // (It reads the ground along its line itself: housepath.ts.)
   const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
-  // (A history's building stands on its lot's pad, which is level with the pavement: streetbuild.ts. Its doorSpot draws nothing.)
+  // (A history's building stands on its lot's pad, which is level with the pavement: streetbuild.ts. Off the lots, a footing fills what the ground leaves open under it: footingOf. Its doorSpot draws nothing.)
   if (r.k === "doorSpot") return 0;
   if (r.k === "bldg") return P(...frontPt(r.side as number, ((r.a0 as number) + (r.a1 as number)) / 2, 0.5));
   const rect = r.rect as number[] | undefined;
@@ -1053,9 +1055,9 @@ export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   if (r.k === "garden" && rect) return P((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2);
   return gr.blockBase(blk.id);
 }
-// A hill house (tools/hilldraft.ts hdBankHouses) stands on a slope on a foundation storey of stone: its floor
+// A hill house stands on a slope on a foundation storey of stone: its floor
 // HILL_CLEAR above the highest ground under its footprint, and the foundation from HILL_SINK below
-// the lowest ground up to the floor, `plinth` m (both found by hillSpan when it is drafted). On its
+// the lowest ground up to the floor, `plinth` m (both as hillSpan finds them: test/hilltowns.ts). On its
 // downhill front the foundation is a walk-out storey with windows and a door, where it stands a
 // storey high; elsewhere it is plain stone that the slope buries. The house's own door is on its
 // uphill back, at the ground there.
@@ -1083,7 +1085,42 @@ export function hillSpan(gr: Ground, fr: Frame2, rect: number[]): [number, numbe
   }
   return [lo, hi];
 }
-// A house of a stepped row (tools/hilltown.ts hdStepRows) is a hill house with a `stoop`: it fronts a
+// The footing of a building with a history on a slope: plain stone under each of its walls that the ground
+// falls away from by more than FOOTING_MIN. Null where none does. A wall is [x0, z0, x1, z1, d0, d1], its ends
+// in the recipe's frame and how deep it reaches under the building's base at each, HILL_SINK or more into the
+// ground all along. Where the ground meets the base at one end the wall is a single triangle.
+// `top` is the building's outline.
+export const FOOTING_MIN = 0.05;   // m
+const FOOTING_IN = 0.02;           // m
+const FOOTING_STEP = 0.5;          // m between the places the ground is read at
+export function footingOf(plan: CityPlan, blk: CBlock, r: Recipe): Recipe | null {
+  if (r.k !== "bldg" || !r.at) return null;
+  const [ox, oz, rot] = r.at, base = recipeLift(plan, blk, r), side = r.side as number, a0 = r.a0 as number, a1 = r.a1 as number, n0 = r.n0 as number, n1 = n0 + (r.d as number);
+  const c = [frontPt(side, a0, n0), frontPt(side, a1, n0), frontPt(side, a1, n1), frontPt(side, a0, n1)], walls: number[][] = [];
+  for (let e = 0; e < 4; e++) {
+    const [px, pz] = c[e], [qx, qz] = c[(e + 1) % 4], n = Math.max(1, Math.ceil(Math.hypot(qx - px, qz - pz) / FOOTING_STEP));
+    const gap = Array.from({ length: n + 1 }, (_, i) => { const [x, z] = frameApply({ ox, oz, rot }, px + (qx - px) * i / n, pz + (qz - pz) * i / n); return base - plan.ground.at(x, z); });
+    const most = Math.max(...gap); if (most <= FOOTING_MIN) continue;
+    const slope = (g: number[]) => Math.max(...g.map((v, i) => (i && v > 0 ? v * n / i : 0))) + HILL_SINK;
+    walls.push([px, pz, qx, qz, ...(gap[0] <= 0 ? [0, slope(gap)] : gap[n] <= 0 ? [slope([...gap].reverse()), 0] : [most + HILL_SINK, most + HILL_SINK])]);
+  }
+  return walls.length ? { k: "footing", at: r.at, walls, top: c } : null;
+}
+DRAW.footing = (R, _g, s) => {
+  // (Walls stand on the lawn's level, CURB_H over the base, so it reaches up to there. Its top, just under the lawn's,
+  // shows where a design's walls stand in from its outline.)
+  // (It stands FOOTING_IN inside the outline, off the plane of what the building draws there.)
+  const y = CURB_H, T = R.top as number[][], mx = (T[0][0] + T[2][0]) / 2, mz = (T[0][1] + T[2][1]) / 2, X = (x: number) => x - Math.sign(x - mx) * FOOTING_IN, Z = (z: number) => z - Math.sign(z - mz) * FOOTING_IN;
+  const [a, b, c, d] = T.map(([x, z]) => [X(x), CURB_H - 0.04, Z(z)] as [number, number, number]);
+  s.tri(...a, ...b, ...c, HILL_STONE, undefined, true); s.tri(...a, ...c, ...d, HILL_STONE, undefined, true);
+  for (const [p0, q0, p1, q1, d0, d1] of R.walls as number[][]) {
+    const x0 = X(p0), z0 = Z(q0), x1 = X(p1), z1 = Z(q1);
+    const face = [z1 - z0, 0, x0 - x1] as const;   // (outwards: a building's corners, on any side, run one way round)
+    if (d1) s.tri(x0, y, z0, x1, y, z1, x1, y - d1, z1, HILL_STONE, face, true);
+    if (d0) s.tri(x0, y, z0, x1, y - d1, z1, x0, y - d0, z0, HILL_STONE, face, true);
+  }
+};
+// A house of a stepped row is a hill house with a `stoop`: it fronts a
 // climbing street, its foundation is painted as its wall is, and steps climb the `stoop` metres
 // from the ground at its front door to its floor, within STOOP_RUN of its front.
 export const STOOP_RUN = 1.4;

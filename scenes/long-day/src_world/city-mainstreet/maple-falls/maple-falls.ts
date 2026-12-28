@@ -1,5 +1,5 @@
-// Maple Falls, a main-street hill town on a waterfall (docs/long-day-cities.md). Written by tools/mapledraft.ts from its
-// spec, which overwrites it (make mapledraft WRITE=1): change the spec there.
+// Maple Falls, a main-street hill town on a waterfall (docs/long-day-cities.md). Edited by hand;
+// test/hilltowns.ts checks it.
 import type { CityFile } from "../../../src/cityfile.ts";
 
 export const CITY_MAINSTREET_MAPLE_FALLS: CityFile = {
