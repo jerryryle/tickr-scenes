@@ -10,8 +10,7 @@
 // that way (negative: to the right), in metres. Coordinates are world metres.
 //
 // A format-2 file is a hill town (src/ground.ts): each node may carry its height `y` above the
-// datum, and the file its land's height field (CityFileField). tools/hilldraft.ts writes
-// Millbrook's heights and bakes its field. A format-1 file is flat, and the
+// datum, and the file its land's height field (CityFileField). A format-1 file is flat, and the
 // loader reads no field from it (a test's flat twin of a hill town keeps the hill's). A format-2
 // file has no freeway, and no tagged street but a cable car's (no elevated line or monorail), which
 // the loader checks. It may have a sea, as Ferryport does.
@@ -118,7 +117,7 @@ export interface CityFileDoor { side: number; a: number; n: number; frame: numbe
 // to its second, from `a0` to `a1` metres along that face's frontage (from the node it starts at:
 // the first node for the right side, the second for the left) and `depth` metres in. Its building
 // may give its floors and its walls' colour; the rest is its district's, as on any lot. A `back` lot
-// is a hill town's lower row (tools/hilldraft.ts): its block's facility has no door on its face and no
+// is a hill town's lower row: its block's facility has no door on its face and no
 // stop is made at it (journey.ts stopGoals, tools/doorprobe.ts).
 export interface CityFileLot { street: number; side: "l" | "r"; a0: number; a1: number; depth: number; floors?: number; wall?: number; back?: true }
 // The face a lot fronts (citygraph.ts: a street's right face is 2 street, its left 2 street + 1).

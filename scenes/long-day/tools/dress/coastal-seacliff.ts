@@ -15,7 +15,7 @@ import { SCL_CHURCH } from "../../src_world/designs/dress/coastal-seacliff.ts";
 import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { hillDesigns } from "./hillhouses.ts";
 
-// (Its stock is the hill town tools/cliffdraft.ts drafted; DRESS_STOCK holds the flat town before it.)
+// (Its stock is the hill town as it was first drawn; DRESS_STOCK holds the flat town before it.)
 const D = await dresser("coastal-seacliff", { stock: "222baeb" }), G = D.G;
 // The buildings of the streets' history go up first. make streets ARGS=coastal-seacliff comes after this: it puts up the same ones and hangs their signs.
 for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];

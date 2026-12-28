@@ -1,8 +1,8 @@
 // Test: a hill town's heights (src/ground.ts) and the stops it keeps (journey.ts stopGoals), with
-// Millbrook as the hill town checked (the others are their drafting tools' to check):
+// Millbrook as the hill town checked (test/hilltowns.ts checks the files of them all):
 //
 // 1. Every format-1 catalogue city's plan holds FLAT.
-// 2. Millbrook's junction heights are whole metres from 0 to HILL_PEAK (tools/hilldraft.ts), and
+// 2. Millbrook's junction heights are whole metres from 0 to HILL_PEAK (tools/hilltown.ts), and
 //    its rim, gate and outside streets are at 0.
 // 3. Every street's grade is within the limit, and every roundabout and site plateau is level.
 // 4. Millbrook's deliverable blocks, tractor-trailer blocks and every goal class equal flat
@@ -35,8 +35,7 @@
 //    ground within each lamp's 8 m pool lies under its head and over its head less the lamp's 10 m
 //    reach (atmosphere.ts setLampReach); behind every sidewalk's and junction corner's back beside
 //    a sloped block, every metre and 5 cm in, the ground drawn lies from the pavement's datum plus
-//    FIELD_TOP less 2 cm up to the pavement's top, so the field closes the pavement's side. (A climbing part's triangles against level are reported; the whole city's cost
-//    against its flat twin is test/chunkcost.ts's budget.)
+//    FIELD_TOP less 2 cm up to the pavement's top, so the field closes the pavement's side. (A climbing part's triangles against level are reported.)
 // 9. Every path of 300 routes across the town has its height (Path.yAt) the ground under it within
 //    1 mm and climbs at most the grade limit between samples; the truck's height in a Millbrook
 //    journey, until it has spent 400 frames on a grade, is the ground under its rear axle within 1 cm; and over 60 s of traffic
@@ -111,14 +110,13 @@ import { hitched } from "../src/styles.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { cityById } from "../src/visits.ts";
-import { BURY_MAX } from "../tools/hilltown.ts";
 import { easeOf, FIELD_STEEP, FIELD_TOP, FLAT, maxRise, VERT_RADIUS } from "../src/ground.ts";
 import type { Ground } from "../src/ground.ts";
 import { CLASS_MODELS, DOCK_R, levelBack, stopGoals, TRAILER_TRAIL } from "../src/journey.ts";
 import { dockBayFor, facilityAt, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
 import { truckExtents } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
-import { cityProbes, fieldStops, HILL_GRADE, HILL_PEAK, isPlateau, lotMap, stopTable } from "../tools/hilltown.ts";
+import { buildingQuad, BURY_MAX, cityProbes, fieldStops, HILL_GRADE, HILL_PEAK, isPlateau, lotMap, stopTable } from "../tools/hilltown.ts";
 import * as THREE from "three@0.187.0";
 import { cityBatches, fieldGround, HILL_CLEAR, recipeLift, TREE_SINK } from "../src/city.ts";
 import { buildOutskirts, nearStreet } from "../src/outskirts.ts";
@@ -130,7 +128,7 @@ import { drain } from "../src/slices.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "../src/citylimits.ts";
 import { LAND_SEAM } from "../src/country.ts";
 import { Batch } from "../src/geom.ts";
-import type { GroundLot } from "../tools/hillbank.ts";
+import type { GroundLot } from "../tools/hilltown.ts";
 import { frameApply } from "../src/placed.ts";
 import { DC } from "../src/decor.ts";
 import { inPoly, polyDist, sidewalkCorner, TILE } from "../src/citygraph.ts";
@@ -185,7 +183,7 @@ function trailerContacts(truck: Truck, gr: Ground, each: (mid: boolean, x: numbe
   }
 }
 type TruckStats = Record<"frames" | "worstRoot" | "axlePts" | "worstAxle" | "worstMid" | "worstPin" | "worstLift" | "onGrade" | "dwells" | "others" | "worstOther" | "saves" | "fxN", number>;
-// Block b's lots (tools/hilldraft.ts lotMap's) with their bases: the pavement's height at its
+// Block b's lots (tools/hilltown.ts lotMap's) with their bases: the pavement's height at its
 // facility's door on the lot, or at the middle of its frontage where the lot has no door.
 type BasedLot = GroundLot & { y: number };
 function basedLots(P: CityPlan, GL: Map<number, GroundLot[]>, b: number): BasedLot[] {
@@ -501,10 +499,8 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     if (!gr.sloped(B.id)) continue;
     const fs: Foot[] = [];
     for (const r of P.contents?.blocks.get(B.id) ?? []) {
-      const rect = r.rect as number[] | undefined;
-      if (r.k !== "lotBuilding" || typeof r.side !== "number" || r.side < 0 || !rect || !r.at) continue;
-      const fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] };
-      fs.push({ r, base: recipeLift(P, B, r), q: [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]].map(([x, z]) => frameApply(fr, x, z) as [number, number]) });
+      const q = buildingQuad(r);
+      if (q) fs.push({ r, base: recipeLift(P, B, r), q });
     }
     feet.set(B.id, fs);
     houses.set(B.id, (P.contents?.blocks.get(B.id) ?? []).filter((r) => r.k === "hillHouse" && r.rect && r.at).map((r) => {

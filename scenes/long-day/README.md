@@ -218,20 +218,15 @@ and houses on stone foundation storeys on the slope between. Ravensgate is a cra
 with a level esplanade along the crest at 30 m, Undercliff at 8 m under the rock face, rows
 stepping down the south flank, a castle on a level pad on the rock among boulders, and downtown on
 the level foot. A hill town's city file
-(format 2) gives each junction a height and carries the land's height field, which its drafting
-tool bakes. Its streets ease between their junctions, and the countryside round it rises into
-hills. Every stop stands on level ground. `CityPlan.ground` (`src/ground.ts`) answers the ground's
-height anywhere in a city, and in every other city it is flat. Each hill town is drawn whole from
-a spec by its own drafting tool, such as `tools/hilldraft.ts` for Millbrook and
-`tools/ravensdraft.ts` for Ravensgate, on machinery they share in `tools/hilltown.ts`. docs/long-day-cities.md, "Hill towns",
-describes the towns, the height model, how heights reach the drawing and the vehicles, the drafting
-tools and the tests:
+(format 2) gives each junction a height and carries the land's height field. Its streets ease between
+their junctions, and the countryside round it rises into hills. Every stop stands on level ground.
+`CityPlan.ground` (`src/ground.ts`) answers the ground's height anywhere in a city, and in every other
+city it is flat. docs/long-day-cities.md, "Hill towns", describes the towns, the height model, how
+heights reach the drawing and the vehicles, how a hill town is edited, and the tests:
 
 ```bash
-make hilldraft           # draw Millbrook from its spec into build/hilldraft/draft/, with its report
-make hilldraft WRITE=1   # the same over its files in src_world/ (then docs "Authoring", step 7)
-make ravensdraft         # draw Ravensgate from its spec into build/ravensdraft/draft/, with its report
-make ravensdraft WRITE=1 # the same over its files in src_world/
+make run TEST=hilltowns                          # check every hill town's files
+make run TEST=hilltowns ARGS="port-ferryport"    # check one
 ```
 
 Every road is paved by the ground's shader. A modern city's roads, lots and freeway ramps are
@@ -341,8 +336,7 @@ sheds under striped barrel roofs with silos and yards of barrels, spools and cra
 have carousel kiosks and toadstools. A building has two candy body colours, and the deeper accents go on its
 trims and roofs, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
 `whimsy-buildings-town.ts`). Their walls are facade tiles (`facadePrism` in `src/facade.ts`), so
-a chunk costs about what other cities' chunks cost, and `test/chunkcost.ts` holds it to `BUDGET`
-times the dearest real style. Its trees are tufts, pancakes, droops and topiary, and its country
+a chunk costs about what other cities' chunks cost. Its trees are tufts, pancakes, droops and topiary, and its country
 rolls away in striped hills.
 
 Its light is its own across the day. `Atmosphere.update` in `src/atmosphere.ts` blends in a
@@ -478,7 +472,7 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
 Ravensgate's junctions are controlled as a town of about 1870's were. A few of the most central
 downtown crossroads keep a semaphore column for each approach, after the one-off signal at Westminster
-in 1868. As a hill town (`tools/ravensdraft.ts`) its downtown lies on the level foot under the crag,
+in 1868. As Ravensgate is a hill town, its downtown lies on the level foot under the crag,
 and two of its crossroads keep semaphores. The other busy junctions have a police constable on point duty in the middle: those at a
 gate, those with downtown on a corner, and crossroads on a street that runs out of town with shops
 on two corners. He works the same signal phases the columns do and is posed by the same lamp tags,

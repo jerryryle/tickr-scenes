@@ -1,7 +1,7 @@
 // The ground of a hill town (a format-2 city file, cityfile.ts): one height object per plan,
 // CityPlan.ground, which answers the height of the datum anywhere in the city's land. Every other
-// city is flat and holds FLAT. Each hill town's drafting tool (docs/long-day-cities.md, "The drafting
-// tools") draws it with its junctions' heights and bakes its height field.
+// city is flat and holds FLAT. A hill town's file gives its junctions' heights and its height field
+// (docs/long-day-cities.md, "Hill towns").
 //
 // The datum is the height that is 0 in a flat city: the road's surface on a street or junction, a
 // lot's door base on its pad, the block base elsewhere in a block. Everything the code puts at a
@@ -24,7 +24,7 @@
 //    gives.
 // 3. A block whose junctions share one height is level at it (its base).
 // 4. A sloped block, a land block whose junctions differ in height or whose file marks it `field`, is
-//    the height field's (FieldGrid, HillGround.field): a grid of heights the drafting tool bakes, which holds every lot's open area and the
+//    the height field's (FieldGrid, HillGround.field): a grid of heights, which holds every lot's open area and the
 //    land behind every pavement's back level with them and runs free between. It is flat across
 //    each triangle of its grid, cut as city.ts fieldGround draws it.
 // 5. Outside the town it is the countryside ring's (HillGround.ring): hills that rise from the
@@ -72,10 +72,9 @@ export const FLAT: Ground = {
 // The countryside ring's grid (m), a tenth of a tile, so neighbouring chunks share their edges.
 export const RING_CELL = 6;
 // The steepest the land of a sloped block may be between neighbouring field samples (rise over
-// run): tools/hilldraft.ts limits every triangle of the field to it.
+// run), but for its rock faces.
 export const FIELD_STEEP = 1 / 1.5;
-// A rock face, which a town's drafting tool lets the field climb inside the zones it names
-// (tools/hilltown.ts HillTown.cliff), may climb as steeply as 2.5 in 1. The camera's confine
+// A rock face of the field may climb as steeply as 2.5 in 1. The camera's confine
 // (longday.ts) and the director's raisedAt take the ground as no steeper than 1:1, so near a face
 // they lift the camera early or drop the shot. The scene draws a triangle steeper than FIELD_STEEP
 // as bare rock (city.ts fieldGround).
@@ -122,11 +121,9 @@ export function roadChains(G: CityGraph): number[][] {
 }
 const CHORD = 0.02;             // how far a drape's straight piece may miss a vertical curve, at most (m: cuts)
 
-// What a hill town's ground is made from beside its graph: the junctions' heights when not the
-// graph's own (the drafting tool tries heights out on a flat plan's graph), the city's seed (the
-// shapes of its ring's hills) and its height field, decoded.
+// What a hill town's ground is made from beside its graph: the city's seed (the shapes of its
+// ring's hills) and its height field, decoded.
 export interface GroundData {
-  heights?: ArrayLike<number>;
   seed?: number;
   field?: FieldGrid;
   coast?: GroundCoast | null;
@@ -191,7 +188,7 @@ export function* decodeField(F: CityFileField): Steps<FieldGrid> {
 // rim the ground is the rim's height too, so the ring's cells that cross the rim meet the town's
 // edge. A town whose rim is all at 0 has no edge, and its ring is its hills alone. A town keeps its
 // rim at 0 within CORR_HOLD + RING_SLOP of each gate's and river mouth's axis, so the corridors
-// below stay at 0 (tools/hilltown.ts check F5).
+// below stay at 0.
 // The ring's hills: out from the rim, the box round the backs of the
 // town's outermost pavements, the ground is 0 for RING_IN, rises to a crest A(θ) high and falls back
 // to 0 at RING_OUT, which is LAND_SEAM in country.ts, where the country road's land begins (that
@@ -203,7 +200,7 @@ export function* decodeField(F: CityFileField): Steps<FieldGrid> {
 // Off a town on the sea the ring, its hills and its edge alike, is held at 0 within COAST_HOLD of
 // the sea (outline.ts coastIn), where outskirts.ts draws the coast's flat cells down to the water,
 // and rises to its full height by COAST_FULL inland. The town keeps its own ground at 0 that near
-// the sea too (tools/hilltown.ts check F5).
+// the sea too (test/hilltowns.ts check 9).
 const COAST_HOLD = 25, COAST_FULL = 150;
 const RING_SLOP = RING_CELL * Math.SQRT2;
 const RING_IN = 25, RING_OUT = (RING - 1) * BLOCK, RING_LO = 6, RING_HI = 16, CORR_HOLD = 25, CORR_FULL = 90;
@@ -251,7 +248,7 @@ export class HillGround implements Ground {
     const N = G.nodes.length, S = G.streets.length, F = D.field ?? null;
     this.grid = F; this.coast = D.coast ?? null;
     this.fx0 = F?.x0 ?? 0; this.fz0 = F?.z0 ?? 0; this.fc = F?.cell ?? 1; this.fn = F ? F.n : -1; this.fh = F?.h ?? new Uint16Array(0);
-    this.ny = Float64Array.from({ length: N }, (_, i) => D.heights ? D.heights[i] : G.nodes[i].y);
+    this.ny = Float64Array.from({ length: N }, (_, i) => G.nodes[i].y);
     this.y0 = new Float64Array(S); this.y1 = new Float64Array(S); this.m0 = new Float64Array(S);
     this.E = new Float64Array(S); this.c = new Float64Array(S); this.g = new Float64Array(S);
     this.sx = new Float64Array(S); this.sz = new Float64Array(S); this.sc = new Float64Array(S); this.ss = new Float64Array(S);
@@ -290,7 +287,7 @@ export class HillGround implements Ground {
     }
     // Each block's base, and whether it is sloped: a land block whose junctions differ in height, or
     // that its file marks (CBlock.field), answered by the field where the field's grid holds the whole
-    // block (tools/hilldraft.ts refuses a block outside it, its check F6).
+    // block (test/hilltowns.ts check 2 fails a sloped block outside it).
     this.base = new Float64Array(G.blocks.length); this.sl = new Uint8Array(G.blocks.length);
     const gx1 = this.fx0 + this.fn * this.fc, gz1 = this.fz0 + this.fn * this.fc;
     for (const B of G.blocks) {

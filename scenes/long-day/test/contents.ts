@@ -1,6 +1,6 @@
 // A city's contents (docs/long-day-cities.md, "City contents"): a city drawn from its listed recipes
 // is the city its rules draw. Each city named (by default the first flat city of each style that
-// has one: a hill town's contents are its drafting tool's, tools/hilltown.ts) is built chunk by
+// has one: the rules never drew a hill town's) is built chunk by
 // chunk by its rules with the recipes recorded (contents.ts CONTENTS), then again from a file that
 // lists those recipes and nothing else, through the same rows a contents file holds; every chunk
 // must draw the same triangles, to the centimetre and in colour. (Each chunk is kept as a digest

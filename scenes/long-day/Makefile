@@ -52,51 +52,6 @@
 #   make vicjunctions [ARGS="<city id> ..."]
 #                              decide which of a Victorian city's junctions keep semaphores, have
 #                              a constable or are all-way stops, into its file (tools/vicjunctions.ts)
-#   make hilldraft [WRITE=1] [ARGS="--check"]
-#                              draw Millbrook, a hill town, from tools/hilldraft.ts's spec into
-#                              build/hilldraft/draft/, or with WRITE=1 over its files in src_world/;
-#                              it writes its report to build/hilldraft/hilldraft-brick-millbrook.txt.
-#                              It runs only the drafting tool: after WRITE=1, run make redoor, make clearstops
-#                              with and without DOORS=1, and make tractorturns. --check runs its
-#                              refusal checks on the catalogue's Millbrook instead.
-#   make ravensdraft [WRITE=1] [ARGS="--check"]
-#                              the same for Ravensgate, the Victorian hill town, from
-#                              tools/ravensdraft.ts, into build/ravensdraft/; after WRITE=1, run make
-#                              vicjunctions first, then the same tools as for Millbrook.
-#   make gulchdraft [WRITE=1] [ARGS="--check"]
-#                              the same for Dry Gulch, the desert hill town, from tools/gulchdraft.ts,
-#                              into build/gulchdraft/; after WRITE=1, run the same tools as for Millbrook.
-#   make ferrydraft [WRITE=1] [ARGS="--check"]
-#                              the same for Ferryport, the port hill town, from tools/ferrydraft.ts,
-#                              into build/ferrydraft/; after WRITE=1, run the same tools as for Millbrook.
-#   make cedardraft [WRITE=1] [ARGS="--check"]
-#                              the same for Cedar Junction, the main-street hill town, from
-#                              tools/cedardraft.ts, into build/cedardraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
-#   make mapledraft [WRITE=1] [ARGS="--check"]
-#                              the same for Maple Falls, the main-street town on a waterfall, from
-#                              tools/mapledraft.ts, into build/mapledraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
-#   make baydraft [WRITE=1] [ARGS="--check"]
-#                              the same for Twin Peaks Bay, the coastal town on two peaks, from
-#                              tools/baydraft.ts, into build/baydraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
-#   make brickdraft [WRITE=1] [ARGS="--check"]
-#                              the same for Brickport, the brick town in a river gorge, from
-#                              tools/brickdraft.ts, into build/brickdraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
-#   make rockdraft [WRITE=1] [ARGS="--check"]
-#                              the same for Red Rock, the desert town among red buttes, from
-#                              tools/rockdraft.ts, into build/rockdraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
-#   make willowdraft [WRITE=1] [ARGS="--check"]
-#                              the same for Willow Creek, the main-street town round a creek, from
-#                              tools/willowdraft.ts, into build/willowdraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
-#   make cliffdraft [WRITE=1] [ARGS="--check"]
-#                              the same for Seacliff, the coastal town on sea cliffs, from
-#                              tools/cliffdraft.ts, into build/cliffdraft/; after WRITE=1, run the same
-#                              tools as for Millbrook.
 #   make dress CITY=<city id>  write a city's files from its stock files and its dressing script,
 #                              tools/dress/<city id>.ts, repainted from its look (tools/dress/kit.ts);
 #                              then clearstops and tractorturns for that city
@@ -127,7 +82,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets storybrooklots redoor restyle clearstops tractorturns housepaths vicjunctions maps fizztown
+.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft flatsame draftworld draftroads relot streets storybrooklots redoor restyle clearstops tractorturns housepaths vicjunctions maps fizztown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -142,63 +97,6 @@ draft: | prebuild $(DEPS)
 	@test -n "$(ARGS)" || { echo "usage: make draft ARGS='<style> [candidates]'" >&2; exit 2; }
 	@$(call node-program,tools/draftcities.ts,build/draft-$(firstword $(ARGS)),$(DEFINES))
 	@node build/draft-$(firstword $(ARGS))/draftcities.mjs $(ARGS)
-
-# Millbrook drawn from its spec (tools/hilldraft.ts), into build/hilldraft/draft/ or with WRITE=1 into
-# src_world/.
-hilldraft: | prebuild $(DEPS)
-	@$(call node-program,tools/hilldraft.ts,build/hilldraft)
-	@node build/hilldraft/hilldraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Ravensgate drawn from its spec (tools/ravensdraft.ts), into build/ravensdraft/draft/ or with WRITE=1
-# into src_world/.
-ravensdraft: | prebuild $(DEPS)
-	@$(call node-program,tools/ravensdraft.ts,build/ravensdraft)
-	@node build/ravensdraft/ravensdraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Dry Gulch drawn from its spec (tools/gulchdraft.ts), into build/gulchdraft/draft/ or with WRITE=1
-# over its files in src_world/.
-gulchdraft: | prebuild $(DEPS)
-	@$(call node-program,tools/gulchdraft.ts,build/gulchdraft)
-	@node build/gulchdraft/gulchdraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Ferryport drawn from its spec (tools/ferrydraft.ts), into build/ferrydraft/draft/ or with WRITE=1
-# over its files in src_world/, as hilldraft does for Millbrook.
-ferrydraft: | prebuild $(DEPS)
-	@$(call node-program,tools/ferrydraft.ts,build/ferrydraft)
-	@node build/ferrydraft/ferrydraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Cedar Junction drawn from its spec (tools/cedardraft.ts), into build/cedardraft/draft/ or with
-# WRITE=1 over its files in src_world/.
-cedardraft: | prebuild $(DEPS)
-	@$(call node-program,tools/cedardraft.ts,build/cedardraft)
-	@node build/cedardraft/cedardraft.mjs $(if $(WRITE),--write) $(ARGS)
-
-mapledraft: | prebuild $(DEPS)
-	@$(call node-program,tools/mapledraft.ts,build/mapledraft)
-	@node build/mapledraft/mapledraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Twin Peaks Bay drawn from its spec (tools/baydraft.ts), into build/baydraft/draft/ or with
-# WRITE=1 over its files in src_world/, as hilldraft does for Millbrook.
-baydraft: | prebuild $(DEPS)
-	@$(call node-program,tools/baydraft.ts,build/baydraft)
-	@node build/baydraft/baydraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Brickport drawn from its spec (tools/brickdraft.ts), into build/brickdraft/draft/ or with WRITE=1
-# over its files in src_world/, as hilldraft does for Millbrook.
-brickdraft: | prebuild $(DEPS)
-	@$(call node-program,tools/brickdraft.ts,build/brickdraft)
-	@node build/brickdraft/brickdraft.mjs $(if $(WRITE),--write) $(ARGS)
-
-# Willow Creek drawn from its spec (tools/willowdraft.ts), into build/willowdraft/draft/ or with WRITE=1
-# over its files in src_world/, as hilldraft does for Millbrook.
-willowdraft: | prebuild $(DEPS)
-	@$(call node-program,tools/willowdraft.ts,build/willowdraft)
-	@node build/willowdraft/willowdraft.mjs $(if $(WRITE),--write) $(ARGS)
-# Seacliff drawn from its spec (tools/cliffdraft.ts), into build/cliffdraft/draft/ or with WRITE=1
-# over its files in src_world/, as hilldraft does for Millbrook.
-cliffdraft: | prebuild $(DEPS)
-	@$(call node-program,tools/cliffdraft.ts,build/cliffdraft)
-	@node build/cliffdraft/cliffdraft.mjs $(if $(WRITE),--write) $(ARGS)
-
-# Red Rock drawn from its spec (tools/rockdraft.ts), into build/rockdraft/draft/ or with WRITE=1 over
-# its files in src_world/, as hilldraft does for Millbrook.
-rockdraft: | prebuild $(DEPS)
-	@$(call node-program,tools/rockdraft.ts,build/rockdraft)
-	@node build/rockdraft/rockdraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # A city's own dressing (tools/dress/<city id>.ts), over its stock files.
 dress: | prebuild $(DEPS)

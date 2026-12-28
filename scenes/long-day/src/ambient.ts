@@ -115,7 +115,7 @@ export class Ambient {
     }
     if (!active) return;
     // (Over a hill town both fly higher by its highest ground, a junction or the height field, so
-    // they clear its crown's roofs: tools/hilldraft.ts HILL_PEAK and its check F8.)
+    // they clear its crown's roofs: test/hilltowns.ts check 10.)
     const lift = plan.ground.peak;
     // (And over a city's own tall landmarks it climbs to pass above them: citymovers.ts.)
     const bx = blimp.px + (blimp.x - blimp.px) * alpha;

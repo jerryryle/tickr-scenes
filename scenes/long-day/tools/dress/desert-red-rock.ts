@@ -16,7 +16,7 @@ import type { DressBlock, Place } from "./kit.ts";
 import { dresser } from "./kit.ts";
 import { hillDesigns, hillMiddle } from "./hillhouses.ts";
 
-// (Its street plan is newer than the other cities' stock files: tools/rockdraft.ts.)
+// (Its street plan is newer than the other cities' stock files.)
 const D = await dresser("desert-red-rock", { stock: "42cfab1" });
 
 // The houses, shops and offices are those of the streets' history, put up here so that what stands on the streets is placed among them. make streets
@@ -65,7 +65,7 @@ for (const [bx, bz] of rrkdButtes) {
 }
 
 // ---- the Narrows ---------------------------------------------------------------------------------
-// Two walls of rock flank Canyon Road at its crest (tools/rockdraft.ts RR_NARROWS keeps the land).
+// Two walls of rock flank Canyon Road at its crest (the lots leave the land clear).
 for (const [z, rot] of [[-185, Math.PI], [-135, 0]] as const) for (const x of [-27, 5, 37]) rrkdLand("rrkNarrows", [x, z, rot], { len: 30, h: 16 });
 D.cap = 11_000;
 

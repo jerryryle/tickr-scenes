@@ -64,7 +64,7 @@ function rrkScree(b: Batch, seed: number, n: number, r0: number, r1: number) {
 }
 
 // ---- the landmarks ------------------------------------------------------------------------------
-// The five buttes, each on the level middle of its block (tools/rockdraft.ts RR_BUTTES). None is over
+// The five buttes, each on the level middle of its block. None is over
 // 44 m, so the blimp clears them, and no foot reaches 70 m from its middle, where the houses start.
 const RRK_FOOT: [number, number][] = [[-3, 62], [3, 54], [7, 47]];
 interface RrkButte { name: string; x: number; z: number; parts: Omit<RrkStack, "x" | "y" | "z">[]; at?: [number, number][] }

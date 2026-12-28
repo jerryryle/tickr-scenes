@@ -44,7 +44,7 @@ Three alternatives lost.
 
 1. Curating known-good seeds kept the generator in the scene, and any change to the generator
    moved every curated city.
-2. Baking each city's meshes is far too large. `test/chunkcost.ts` measures a city chunk at 4,900
+2. Baking each city's meshes is far too large. A city chunk was measured at 4,900
    to 7,900 triangles on average, so a city of 576 chunks holds 3 to 4.5 million triangles, which
    at an estimated 50 to 100 bytes a triangle is 150 to 450 MB per city before compression. Baked
    meshes would also freeze the season, weather and dressing that change from visit to visit.
@@ -217,7 +217,7 @@ The file holds these parts.
    facility's front doors, at most one a side. A hand-shaped block may list its own `lots`. In a hill
    town, `field: true` gives a block whose junctions share one height the height field's ground in place
    of a level one, as a creek's banks need.
-5. A format-2 file's **field** is the height field the drafting tool bakes for its sloped blocks: a
+5. A format-2 file's **field** is the height field of its sloped blocks: a
    grid of heights 2 m apart, packed as letters (`CityFileField` in `src/cityfile.ts`).
 6. The town's **sea**, if it has one, gives its side and its shore's depth every 5 m, and its
    **freeway**, if it has one, gives the gate it runs out along, whether the truck comes in on it,
@@ -521,7 +521,7 @@ moment of all.
 The limits at the edge are higher than in town. A moment is at the edge while the truck is outside the
 town or in its arrival or departure shot, and a stretch of moments over the town's triangle limit that
 begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
-limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
+limits in town are in `tools/framelimits.ts` and the edge's are `GL_EDGE_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
 each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
 
 #### Palm Vista
@@ -1319,16 +1319,15 @@ sloped blocks take theirs from the file's baked height field. Millbrook (`brick-
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
 Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`), Twin Peaks
 Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`), Red Rock (`desert-red-rock`), Willow
-Creek (`mainstreet-willow-creek`) and Seacliff (`coastal-seacliff`) are the hill towns, and each is drawn
-whole by its own drafting tool, as "The drafting tools" describes. Every
+Creek (`mainstreet-willow-creek`) and Seacliff (`coastal-seacliff`) are the hill towns.
+"Editing a hill town" says how one is changed. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
 
 ### Millbrook
 
 Millbrook is a terraced hill: level contour streets stepped up a hill to a summit plaza, with
-climbing streets between them. Its parts are these, and `tools/hilldraft.ts` holds the numbers in
-its spec.
+climbing streets between them. Its parts are these.
 
 1. **Rings** are the level contour streets round the summit. The top one, Crown St at 38 m, is a
    box of four straight streets round the plaza, about 97 m on a side. Each ring below it is a
@@ -1337,12 +1336,10 @@ its spec.
    Every side of a ring is parallel to the same side of the rings above and below it.
    The summit stands south-east of the town's middle, so the rings lie closer on the steep
    south-east flank than on the gentle north-west one. The band from Crown St to Fourth Terrace
-   is 72 to 84 m deep, just deep enough for its two rows spaced by the bank rule (`bankMin` in
-   `tools/hillbank.ts`). Below it the bands are
-   about 67 to 72 m apart on the steep flank and 85 to 110 m on the gentle one (`hdBand` in the
-   tool), and on the two sides facing west-north-west and north-north-west they are staggered by
+   is 72 to 84 m deep, just deep enough for its two rows and the bank between them. Below it the bands are
+   about 67 to 72 m apart on the steep flank and 85 to 110 m on the gentle one, and on the two sides facing west-north-west and north-north-west they are staggered by
    10 m, wide and narrow in turn. The stagger can be no larger: a connector meets a ring at no
-   less than 60° (refusal check 2), which holds neighbouring sides of a band within about 1.15 of
+   less than 60°, which holds neighbouring sides of a band within about 1.15 of
    each other, and the step from the steep flank to the gentle one already takes most of that.
 2. **Connectors** are the streets that climb from one ring to the next. One leaves every bend of
    every ring, and a long side is split by more, square to it. The steepest, Alder Rise and Beech
@@ -1355,13 +1352,11 @@ its spec.
    stand on the slope between the rows, 2.5 m or more apart, each facing downhill on a stone
    foundation storey: its floor just over the highest ground under it, and the foundation down to
    the slope, a walk-out storey with windows and a door on its downhill front where it is a storey
-   high. The house's own door is on its uphill back, at the ground there (`hdBankHouses` and
-   `HD_HOUSE` in the tool, `DRAW.hillHouse` in src/city.ts). Refusal check F9 holds every
-   foundation to its ground. The land between the rows is the height field: level within 2.83 m of
-   each lot's open area and each pavement's back (`FIELD_HOLD`), and free between them, seeded with
-   relief, at no more than 1:1.5 (`FIELD_STEEP`). The tool adds trees on its free land in clumps,
-   more in hollows, 3 m or more from the lots and 5 m from pavement backs (`HD_TREE` in the tool).
-   The trees the rules drafted on tier land keep their places. Every tree stands 1.5 m or more from
+   high. The house's own door is on its uphill back, at the ground there (`DRAW.hillHouse` in
+   `src/city.ts`). `test/hilltowns.ts` holds every foundation to its ground. The land between the rows is the height field: level within 2.83 m of
+   each lot's open area and each pavement's back, and free between them, seeded with
+   relief, at no more than 1:1.5 (`FIELD_STEEP`). Trees stand on its free land in clumps,
+   more in hollows, 3 m or more from the lots and 5 m from pavement backs. Every tree stands 1.5 m or more from
    every bank house. A block whose upper faces are too short for a row keeps its lower row as its
    front. Every tier block has rows. Over the shelf the block above it (-4,2) is too shallow for
    them, and its rows stand on its flanks beside the shelf. The town has no retaining wall.
@@ -1376,14 +1371,14 @@ The rim, the gate streets and the land outside them stay at 0, and the 13 gates 
 places and directions they had before the town was redrawn, so every road map meets Millbrook as it
 met the flat town. The town has no river, no sea and no park block. No junction may stand above
 `HILL_PEAK` (70 m). The blimp and the balloon fly higher over a hill town by its highest ground,
-its highest junction or field sample (`Ground.peak`, read in `src/ambient.ts`), and the drafting tool refuses a town whose tallest roof comes within 10 m of
+its highest junction or field sample (`Ground.peak`, read in `src/ambient.ts`), and `test/hilltowns.ts` fails a town whose tallest roof comes within 10 m of
 the blimp's underside.
 
 ### Ravensgate
 
 Ravensgate is a crag over its river: a rock rising south of the river to a level esplanade along
 its crest, with a castle on the rock at its east end and a flank stepping down to the south.
-Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`RG`, `RG_COLS`).
+Its parts are these.
 
 1. **The north bank** is level at 0, the river's quays and the wharves beyond them. The steam
    brewery, the town's only site, stands on a wharf block.
@@ -1397,25 +1392,21 @@ Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`
    bridges.
 5. **The south flank** steps down from the crest in level rows at 22, 14 and 7 m to Victoria Road
    at the foot, and the foot is level at 0 out to the rim. Downtown is the foot's blocks between
-   Victoria Road and Queen Street (`RG_DOWNTOWN`), with the town's grand buildings, and two of its
+   Victoria Road and Queen Street, with the town's grand buildings, and two of its
    crossroads keep semaphores (`tools/vicjunctions.ts`).
 6. **The keep** stands on a level round of land on the rock at 36 m, held level by the field and
-   ringed by a slope no steeper than the field allows (`rgKeepHold`, `HdHold` in
-   `tools/hilltown.ts`). The castle is a curtain wall with round towers, a gatehouse facing the
+   ringed by a slope no steeper than the field allows. The castle is a curtain wall with round towers, a gatehouse facing the
    Esplanade's east end, and a square keep with corner turrets and a flag
-   (`src_world/designs/themes/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
-7. **The castle's block** is left a crag (`HillTown.crag`): the field sets sparser trees on it
-   than elsewhere, none of the rules' trees stand on its slopes, and rocks lie on its steeps
-   (`tools/hilltown.ts` hdFieldTrees).
+   (`src_world/designs/themes/victorian-buildings-town.ts` vicKeep).
+7. **The castle's block** is left a crag: it has sparser trees than elsewhere, and rocks lie on its steeps.
 8. **The Shambles** is the protected quarter, east of the street Shambles between Castle Hill and
    Victoria Road. Four lanes cut its long block into small ones, and its south-west block is the
-   market place (`RG_SHAMBLES`). The lanes are ordinary streets tagged `scenic`, since a hill town
+   market place. The lanes are ordinary streets tagged `scenic`, since a hill town
    has no `lane`, and no trees stand on them.
 9. **The station** takes one wharf block between Moor Lane and Fish Street.
 
 The town's history (`docs/histories/ravensgate.md`) decides what stands on its lots.
-`tools/ravenstown.ts` holds its quarters, booms, storey limits and mixes of types, and
-`ravensdraft.ts` gives the blocks whose trade a building needs (`RG_TRADES`).
+`tools/ravenstown.ts` holds its quarters, booms, storey limits and mixes of types.
 
 Every block between two heights is a tier block, as in Millbrook, with its rows on its level faces
 at its highest and lowest heights and bank houses on the slope between. The rock between
@@ -1427,19 +1418,17 @@ every one of its 122 land blocks is delivered to, and its steepest street climbs
 ### Dry Gulch
 
 Dry Gulch is a mesa over a desert town: a flat-topped rock 70 m high east of the town's middle,
-its sides a red rock face, and round it a foot of level rows climbing to 18 m. Its parts are these,
-and `tools/gulchdraft.ts` holds the numbers in its spec (`MESA`, `DG_ROWS`, `DG_COLS`).
+its sides a red rock face, and round it a foot of level rows climbing to 18 m. Its parts are these.
 
 1. **The top** is a level grid of 12 blocks at 70 m. Downtown is its middle and the rest is shops,
    with a grocery for the tractor-trailer's pallets.
 2. **The rock face** is one tier block with no lots between the ring street at the mesa's foot and
    the top. The field holds the top level 25 m out past its edge streets and falls from there as
-   steeply as 2.4 in 1 (`dgHold`), inside the zone where the town lets it climb past `FIELD_STEEP`
-   (`HillTown.cliff`, `CLIFF_STEEP` in `src/ground.ts`). The scene draws a triangle steeper than
+   steeply as 2.4 in 1, past `FIELD_STEEP` and under `CLIFF_STEEP` (`src/ground.ts`). The scene draws a triangle steeper than
    `FIELD_STEEP` as bare rock in the style's `rock` colour, red for the desert. The block is a
    crag with no field trees, and rocks lie on its slopes gentler than `FIELD_STEEP`.
 3. **The Mesa Road** is the one way up. It leaves the ring street's west side, climbs a ledge along
-   the west face, turns along the north face and comes out on the top (`DG_RAMP`).
+   the west face, turns along the north face and comes out on the top.
 4. **The foot** is level rows at 0 to 18 m, with climbing streets between them, as tier blocks
    with rows on their level faces and bank houses on the slopes. Three of them hold groceries at
    the kerb. The south strip is level at 0 and holds the Ryder lot, six docks, two container yards
@@ -1455,8 +1444,7 @@ its steepest street climbs at 18.8%.
 ### Ferryport
 
 Ferryport is a port on rolling hills: today's street grid, gates and blocks, with heights at its
-junctions. Its parts are these, and `tools/ferrydraft.ts` holds the numbers in its spec
-(`FP_HILLS`, `FP_STEP`).
+junctions. Its parts are these.
 
 1. **The hills** are Lookout Hill and Chapel Hill, 48 m high and 300 m apart on the town's north
    side with a saddle between them, and Gull Hill and Signal Hill, two 24 m knolls west and east
@@ -1466,7 +1454,7 @@ junctions. Its parts are these, and `tools/ferrydraft.ts` holds the numbers in i
 2. **The steps** are 6 m, the most a 60 m street climbs at `HILL_GRADE` once its vertical curves
    are taken (`maxRise` in `src/ground.ts`), and each street is level or climbs one step.
 3. **The held ground** is at 0: the gates, every junction within a block of the rim, and the land
-   within a block past `HD_SHORE` of the shore. The rim is held a block deep because the town's
+   within a block past 100 m of the shore. The rim is held a block deep because the town's
    outline is ragged, and where it leaves a gap in the outer row the ring meets the edge only at 0.
    The held ground bounds the hills: the town is 18 to 19 blocks deep from the north rim to the
    shore, so its middle can climb 8 steps.
@@ -1474,7 +1462,11 @@ junctions. Its parts are these, and `tools/ferrydraft.ts` holds the numbers in i
    rows of lots and a bank, so most have one row, on their lower faces, and bank houses above it.
    A facility whose site would stand off a plateau is drawn again for one at the kerb, and a block
    with none turns commercial or residential.
-5. **The dressing** (`src_world/designs/dress/port-ferryport.ts`) is what ships lend to walls (`fypFront`), chosen so that two
+5. **The footings** are plain stone under the downhill ends of the history's buildings, many of
+   which stand off the lots on climbing streets. `footingOf` in `src/city.ts` draws one wherever
+   the ground falls more than `FOOTING_MIN` below a building's base. Each front door is where the
+   pavement meets the floor, within 0.3 m, and `test/hilltowns.ts` checks it.
+6. **The dressing** (`src_world/designs/dress/port-ferryport.ts`) is what ships lend to walls (`fypFront`), chosen so that two
    fronts side by side differ. The eight landmarks stand where `FYP_MARKS` lists them: two striped harbour lights, one
    behind the other as seen from the sea, five signal masts and a retired ferry that is a cafe. The Pilots' Landing is a
    quarter behind the middle quays that keeps its red and tar-black walls, and its charter is in
@@ -1487,26 +1479,24 @@ its steepest street climbs at 21.9%.
 ### Cedar Junction
 
 Cedar Junction is a main-street town on two hills, joined by winding roads that turn back on
-themselves as they climb. Its parts are these, and `tools/cedardraft.ts` holds the numbers in its
-spec.
+themselves as they climb. Its parts are these.
 
-1. **The foot** is a band of blocks along the west, south and east edges (`CD_WEST`, `CD_SOUTH`,
-   `CD_EAST`). Its streets wander up to `CD_WARP` off their grid, and it holds the docks, yards and
+1. **The foot** is a band of blocks along the west, south and east edges. Its streets wander up to 30 m off their grid, and it holds the docks, yards and
    big-box stores. The rows nearest the north rim, the south row and the land along the north rim
    are at 0.
-2. **The level grids** (`CD_GRIDS`) are seven small street grids, each at one height. The village
+2. **The level grids** are seven small street grids, each at one height. The village
    stands on Cedar Hill at 60 m and the crown on Lookout Hill at 53 m. The saddle lies between the
    hills at 24 m, and the other four stand on their flanks.
-3. **The winding roads** (`CD_ROADS`) are 17 roads between the grids and the foot, each a line of
-   corners rounded into arcs of `HR_BEND.min` m or more, which a tractor-trailer takes.
+3. **The winding roads** are 17 roads between the grids and the foot, each a line of
+   corners rounded into arcs of 23 m or more, which a tractor-trailer takes.
 4. **The hillsides** are the sloped blocks between the roads. Trees and bank houses stand on them,
-   the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
+   the houses along the roads' pavements. Their banks may be as steep as 1:1.
    Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
    path. `tools/housepaths.ts` routes the paths, and `src/housepath.ts` draws them.
 5. **The dressing** (`src_world/designs/dress/mainstreet-cedar-junction.ts`) is boards, log posts and railway paint. A plain works,
    dock or warehouse wears boards and braces, with a roof and a painted railway herald chosen so that two side by
    side differ. Shops carry station boards and signs on log arms with twelve emblems, and doors have railway hand
-   lanterns (`cdjFront`). The nine landmarks stand where `CDJ_MARKS` lists them: five railway water towers, a fire
+   lanterns. The nine landmarks stand where `CDJ_MARKS` lists them: five railway water towers, a fire
    lookout on each hill, and two old engines under shelters. The Old Junction is a quarter in the railways' colours
    in the saddle and on the shelf west of the village, and its charter is in `docs/histories/cedar-junction.md`.
 
@@ -1516,17 +1506,17 @@ delivered to.
 ### Maple Falls
 
 Maple Falls is an upper town and a lower town with a river falling 70 m between them over a rock
-escarpment. Its parts are these, and `tools/mapledraft.ts` holds the numbers in its spec.
+escarpment. Its parts are these.
 
 1. **The upper town** climbs from the north gates by Main Hill, whose bowed cross streets stand at
    14, 28, 42 and 56 m, to a mill pond at 70 m. The courthouse stands on an island in the pond,
    which three bridges cross. West of the pond the land dips to a saddle at 57 m and climbs to a
    crown at 68 m with the water tower, and east of it a shelf stands at 48 m.
-2. **The escarpment** (`MP_FACE`, `MP_STRATA`) is one block between Cliff Street at the top and
+2. **The escarpment** is one block between Cliff Street at the top and
    Falls Street at the foot. Its rock climbs as steeply as 2.5 in 1 in the town's cliff zone, over
-   a scree with trees on it. Two rows of shops stand at its foot (`MP_FOOT`) and leave the view of
+   a scree with trees on it. Two rows of shops stand at its foot and leave the view of
    the falls open between them.
-3. **The falls** (`MP_FALLS`) drop 28, 12 and 29 m down to a plunge pool. Cliff Street bridges the
+3. **The falls** drop 28, 12 and 29 m down to a plunge pool. Cliff Street bridges the
    river at their brink and Falls Street bridges the pool. "Raised rivers and waterfalls" describes
    the recipe.
 4. **The two ways up the rock** are winding roads: Switchback Road turns back on itself up the west
@@ -1535,8 +1525,8 @@ escarpment. Its parts are these, and `tools/mapledraft.ts` holds the numbers in 
    south rim. Its Main Street runs straight at the falls. A hill on the west stands at 26 m and a
    knoll on the east at 32 m.
 6. **The freight** starts near the falls, so that the truck is often in sight of them. The Ryder lot
-   and three farm stands (`MP_STANDS`) are by the plunge pool and the brink, and a warehouse by the
-   mill pond (`MP_UP_DOCK`) sends pallets both along the hilltop and down the two roads.
+   and three farm stands are by the plunge pool and the brink, and a warehouse by the
+   mill pond sends pallets both along the hilltop and down the two roads.
 7. **The dressing** (`src_world/designs/dress/mainstreet-maple-falls.ts`) is rubble, dark boards and steep roofs. A plain works, dock
    or warehouse stands on a foot of rubble under one of seven roofs, chosen so that two side by side differ. Shops carry
    carved boards and lanterns with the town's emblems (`mpfFront`). The eight landmarks stand where `MPF_MARKS` lists
@@ -1551,8 +1541,7 @@ climbs at 24.9%.
 ### Twin Peaks Bay
 
 Twin Peaks Bay is a coastal town on two steep peaks that stand side by side over the sea, its streets
-lined with touching houses in tile, tin and ships' paint. Its parts are these, and `tools/baydraft.ts` holds the numbers
-in its spec.
+lined with touching houses in tile, tin and ships' paint. Its parts are these.
 
 1. **The peaks** are West Peak at 70 m and East Peak at 65 m, each with one level block as its
    crown, and a saddle at 34 m between them. Their contours are square to the street grid, so on a
@@ -1560,24 +1549,23 @@ in its spec.
    white view tower (`viewTower` in `src/decor.ts`) fills West Peak's crown, and low offices stand on
    East Peak's.
 2. **The row houses** stand in two kinds. On a level street each lot holds a row of two or three
-   (`lotBuilding`'s use `row`). Up a climbing street runs a stepped row (`hdStepRows` in
-   `tools/hilltown.ts`), each house a step above the one below it, on its own foundation, with steps
-   from the pavement to its door. Runs of `HD_STEP.run` houses have gaps between them for the paths
+   (`lotBuilding`'s use `row`). Up a climbing street runs a stepped row, each house a step above the one below it, on its own foundation, with steps
+   from the pavement to its door. Runs of 6 houses have gaps between them for the paths
    of the bank houses behind.
 3. **The northern bench** is level at 17 m between two knolls at 31 m. It holds the Ryder lot and
    four warehouses.
 4. **The waterfront** is level at 0 along the shore. It holds the docks, and downtown starts there
-   and climbs the lowest slope. Its towers (`TP_FLOORS`) are tallest on the level, and lower beside
+   and climbs the lowest slope. Its towers are tallest on the level, and lower beside
    Saddle St, which looks down between them to the bay.
-5. **The shopping streets** (`TP_SHOPS`) are Ivy St across the saddle's south side and two blocks of
+5. **The shopping streets** are Ivy St across the saddle's south side and two blocks of
    Marina Ave. Shops also stand in about half of the saddle's blocks.
-6. **The parks** (`TP_PARKS`) are West Peak's crown and three other level blocks. Each has a pavilion
+6. **The parks** are West Peak's crown and three other level blocks. Each has a pavilion
    on every street, where the truck delivers.
-7. **The cable lines** (`TP_CABLES`) run straight down Powder St, Saddle St and Signal St, each from
+7. **The cable lines** run straight down Powder St, Saddle St and Signal St, each from
    the bench to the shore. A cable car turns round on the level street at each end.
-8. **Serpentine St** (`TP_WIND`) is a winding road down the bay side of West Peak, with six bends of
+8. **Serpentine St** is a winding road down the bay side of West Peak, with six bends of
    25 m radius. Low flowers fill the land between its bends. Bank houses and the hillside's trees
-   keep about 30 m off it (`TP_CLEAR`), so they do not hide it from below. Its streets carry the `scenic`
+   keep about 30 m off it, so they do not hide it from below. Its streets carry the `scenic`
    tag, which halves their cost to the route planner.
 9. **The dressing** (`src_world/designs/dress/coastal-twin-peaks-bay.ts`) is what the ships left over. A plain works,
    dock or warehouse wears ribbed iron in ships' paint, with a roof and a painted picture chosen so that two
@@ -1595,19 +1583,19 @@ tractor-trailer, and its steepest street climbs at 24.9%.
 ### Brickport
 
 Brickport is a brick town in a river gorge, with a neighbourhood on the hill at each side of the river.
-Its parts are these, and `tools/brickdraft.ts` holds the numbers in its spec.
+Its parts are these.
 
-1. **The river** (`BP_RIVER`) falls 36 m from a mill pond to a basin at 0. Six cross streets bridge it,
+1. **The river** falls 36 m from a mill pond to a basin at 0. Six cross streets bridge it,
    and it drops 12 m over a weir between the first and second, the third and fourth, and the fifth and
-   sixth. The three weirs (`BP_FALL`) are stepped in one, two and three drops. "Raised rivers and
+   sixth. The three weirs are stepped in one, two and three drops. "Raised rivers and
    waterfalls" describes the recipe. River St and Mill St run down the two banks.
 2. **The north slope** climbs from the north gates to the mill pond by level cross streets at 12, 24
    and 36 m.
 3. **The neighbourhoods** are small street grids. The West Bluff stands at 60 m, with its southern
-   street at 50 m, and the East Heights at 46 m. Each has a park and a warehouse (`BP_UP_DOCKS`).
-4. **The winding roads** (`BP_ROADS`) are 20 roads. Nineteen climb to the neighbourhoods and the two small
+   street at 50 m, and the East Heights at 46 m. Each has a park and a warehouse.
+4. **The winding roads** are 20 roads. Nineteen climb to the neighbourhoods and the two small
    hills, and Woodland Road crosses the woods north of the West Bluff. Trees and bank houses stand on the
-   slopes between them, with more trees on the four slopes that face the river (`BP_WOODS`).
+   slopes between them, with more trees on the four slopes that face the river.
 5. **The lower town** lies level round the basin and holds most of the docks, the yards and the big-box
    stores. Kiln Hill stands at 28 m in its east and Brickyard Hill at 16 m in its west.
 6. **The scenic streets** (`bpScenic`) are the winding roads, the bank streets from the mill pond to the
@@ -1621,30 +1609,28 @@ water, its three weirs and four hillsides with no lots. The steepest street clim
 ### Red Rock
 
 Red Rock is a low desert town laid out round five sites for red buttes, with streets that climb to
-each butte and stop square at its foot. Its parts are these, and `tools/rockdraft.ts` holds the numbers
-in its spec.
+each butte and stop square at its foot. Its parts are these.
 
-1. **The lattice** is fourteen rows and fourteen columns (`RR_Z`, `RR_X`), whose junctions a seeded
-   warp moves up to `RR_WARP.m` off the grid. The outer two lines on every side are at 0, and the rim's
-   junctions stand where the gates need them (`RR_RIM`).
-2. **The buttes** (`RR_BUTTES`) are the Anvil and Kettle Rock, ringed by streets at 30 m, and Loaf Rock,
+1. **The lattice** is fourteen rows and fourteen columns, whose junctions a seeded
+   warp moves up to 13 m off the grid. The outer two lines on every side are at 0, and the rim's
+   junctions stand where the gates need them.
+2. **The buttes** are the Anvil and Kettle Rock, ringed by streets at 30 m, and Loaf Rock,
    the Candles and Old Thumb, ringed at 15 m. Each stands in one level block, made by leaving out a
    junction and its four streets. Eight streets ring the block and four end at it. Shops line the ring,
-   with a gap of `RR_GAP` opposite each street that ends there, and everything else keeps `RR_FOOT` off
+   with a gap of 30 m opposite each street that ends there, and everything else keeps 70 m off
    the block's middle. The plan holds the land for the rock, and the dressing draws it ("Red Rock's
    dressing").
 3. **The terraces** fall 15 m for each lattice step out from a ring. Canyon Road crests at 30 m between
-   Arch St and Window St (`RR_CREST`), where two strips along it are kept clear for rock walls
-   (`RR_NARROWS`). Eighteen climbing streets are left out, which makes longer blocks.
-4. **The arch's feet** (`RR_ARCH_FEET`) are two strips beside Arch St at z 240, kept clear for a rock
+   Arch St and Window St, where two strips along it are kept clear for rock walls. Eighteen climbing streets are left out, which makes longer blocks.
+4. **The arch's feet** are two strips beside Arch St at z 240, kept clear for a rock
    arch over the street.
 5. **The freight** stands on the level land along the rims, dealt to the town's four corners so that
    its loads cross the town. The north-west has room for three sites and the south for nineteen.
-6. **The cuts** (`rrDress`) hold the town's triangles down. It keeps 37% of the trees the rules draft,
-   `RR_PARKS` car parks a block with one or two cars in each. Red earth with
+6. **The cuts** hold the town's triangles down. It has 37% of the trees the rules draft, and at most
+   4 car parks a block with one or two cars in each. Red earth with
    boulders and a tree takes the place of every other car park, and a butte's block is bare red earth.
 
-The six streets that lead between the rocks and under the arch (`RR_SCENIC`) carry the `scenic` tag.
+The six streets that lead between the rocks and under the arch carry the `scenic` tag.
 Red Rock had a freeway until it became a hill town, so its gate `g0` is an ordinary gate and road r5
 arrives by an ordinary road.
 
@@ -1654,23 +1640,20 @@ and its steepest street climbs at 21.5%.
 
 ### Willow Creek
 
-Willow Creek is a low town wrapped round a creek that winds through its middle. Its parts are these, and
-`tools/willowdraft.ts` holds the numbers in its spec.
+Willow Creek is a low town wrapped round a creek that winds through its middle. Its parts are these.
 
-1. **The streets** are a bent grid of 15 rows (`WC_ROWS`) and 15 columns (`WC_COLS`), with 11 streets
-   left out to merge pairs of blocks (`WC_OUT`). The rows stand on three level terraces at 6, 3 and 0 m,
+1. **The streets** are a bent grid of 15 rows and 15 columns, with 11 streets
+   left out to merge pairs of blocks. The rows stand on three level terraces at 6, 3 and 0 m,
    and the town's sides slope down to the rim.
 2. **The creek** runs down the strip of ten blocks between West Bank Road and East Bank Road, from Pond St
-   to Boathouse St, and ends in Willow Lake. It is ten straight reaches that meet under ten bridges
-   (`WC_REACHES`), drawn as creeks, as "Raised rivers and waterfalls" describes. Each block carries the
+   to Boathouse St, and ends in Willow Lake. It is ten straight reaches that meet under ten bridges, drawn as creeks, as "Raised rivers and waterfalls" describes. Each block carries the
    `field` mark, so its banks are the height field's, and has no lots and takes no deliveries.
 3. **The drops** are the riffles between Riffle St and Stepping St, three of 0.9 m, and the mill weir
-   between Weir St and Miller St, one of 2.5 m. The land beside the weir is held level for a mill
-   (`WC_MILL`).
+   between Weir St and Miller St, one of 2.5 m. The land beside the weir is held level for a mill.
    Each riffle is a recipe of its own (`wcPieces`), since a `falls` recipe draws the water between its
    drops white.
-4. **Downtown** (`WC_DOWNTOWN`) lies on both sides of the creek's middle, and shops line the bank roads
-   elsewhere. The freight sites (`WC_SITES`) and the parks (`WC_PARKS`) stand on plateaus near the creek.
+4. **Downtown** lies on both sides of the creek's middle, and shops line the bank roads
+   elsewhere. The freight sites and the parks stand on plateaus near the creek.
 5. **The scenic streets** (`wcScenic`) are the two bank roads and the ten bridges, which carry the
    `scenic` tag.
 
@@ -1680,10 +1663,9 @@ The steepest street climbs at 8.0%.
 
 ### Seacliff
 
-Seacliff is a coastal town on a headland, with its shore road along the top of the sea cliffs. Its parts
-are these, and `tools/cliffdraft.ts` holds the numbers in its spec.
+Seacliff is a coastal town on a headland, with its shore road along the top of the sea cliffs. Its parts are these.
 
-1. **The heights** are five contours (`SC_STEP`). The town climbs from level land in the north and the
+1. **The heights** are five contours. The town climbs from level land in the north and the
    south to the headland at 62 m, and from the valley in its middle to the headland in the west and a hill
    at 50 m in the east. The streets are a grid, and a junction stands at the lower of its column's and its
    row's heights, so every block keeps a level face.
@@ -1692,13 +1674,13 @@ are these, and `tools/cliffdraft.ts` holds the numbers in its spec.
    Lighthouse Rd, which is level along the headland's top. The corniches and Lighthouse Rd carry the
    `scenic` tag.
 3. **The sea cliffs** stand below the corniches and Lighthouse Rd. "Sea cliffs" describes them.
-4. **The cable line** (`SC_CABLE`) runs the whole length of Market Ave, over the hill. A cable car turns
+4. **The cable line** runs the whole length of Market Ave, over the hill. A cable car turns
    round on the level street at each end.
-5. **The shopping streets** (`SC_SHOPS`) are Valley Ave, Market Ave and parts of Beacon St and Net St. A block
-   holds at most 16 shops and 6 car parks (`SC_COURT`), and lawns with trees fill the rest of it.
+5. **The shopping streets** are Valley Ave, Market Ave and parts of Beacon St and Net St. A block
+   holds at most 16 shops and 6 car parks, and lawns with trees fill the rest of it.
 6. **The freight** stands on the level land at both feet of the hill, so the truck's loads go over it. Homes
-   take deliveries only on blocks that reach 50 m (`SC_HOMES`).
-7. **The parks** (`SC_PARKS`) are the headland's block beside Lighthouse Rd and the valley's middle block.
+   take deliveries only on blocks that reach 50 m.
+7. **The parks** are the headland's block beside Lighthouse Rd and the valley's middle block.
 8. **The dressing** (`src_world/designs/dress/coastal-seacliff.ts`) is whitewash, vaults and blue trim. A plain works, dock or
    warehouse is washed white, with one of seven roofs and six fronts chosen so that two side by side differ. Shops carry
    tiled boards and signs on iron arms with twelve emblems, and doors have sea lanterns (`sclFront`). Its 42 bell
@@ -1724,9 +1706,8 @@ a cliff (`src/seacliff.ts`). Seacliff is the one town with such a road.
    the gulls over the shore fly above the road (`src/sealife.ts`, `src/crowd.ts`).
 5. The camera's floor over the sea beside the cliff is the road's height, and it falls to the sea's between 14
    and 50 m out (`cliffFloor`).
-6. The drafting tool holds the field beyond the shore road at the road's own height, because nothing draws
-   it there and samples at the sea's height would bound the slope behind the road (`HillTown.bluff` in
-   `tools/hilltown.ts`).
+6. The field beyond the shore road stands at the road's own height, because nothing draws
+   it there and samples at the sea's height would bound the slope behind the road.
 
 ### Winding roads
 
@@ -1760,8 +1741,8 @@ gives the model in full, and its parts are these.
    is flat across its width.
 3. A lot's open area is level at its **door base**, which is its face's height: every lot fronts
    a level face, and every door stands level with the pavement in front of it. On a sloped block
-   the ground under the lot's building lies between its base less `FOUND_MAX` and its base plus
-   `BURY_MAX` (`tools/hilldraft.ts`).
+   the ground under the lot's building lies at most `BURY_MAX` over its base, and along its walls at most
+   `WALL_GAP` under it (`tools/hilltown.ts`).
 4. In a block whose junctions share one height the ground is the **block base**, that height.
    Every other land block is **sloped** (`Ground.sloped`), and its ground is the height field's:
    a grid of heights 2 m apart, each cell cut from (X, Z) to (X + 2, Z + 2) into two flat
@@ -1775,8 +1756,8 @@ gives the model in full, and its parts are these.
    higher of that slope and its hills (`HillGround.ring`).
 7. Off a hill town on the sea, the ring is held at 0 within `COAST_HOLD` of the sea and rises to
    its full height by `COAST_FULL` inland (`src/ground.ts`, from `coastIn` in `src/outline.ts`).
-   The town keeps its own ground at 0 within `HD_SHORE` of the shore line, which refusal check F5
-   holds every junction and field sample to, except above sea cliffs.
+   The town keeps its own ground at 0 within 100 m of the shore line, except above sea cliffs
+   (`test/hilltowns.ts`).
 
 A hill town may have cable car streets. It has no freeway, elevated line or monorail, and
 `src/cityfile.ts` refuses a format-2 file that has one. A cable car's streets are straight, because a
@@ -1845,7 +1826,7 @@ A **waterfall** is one recipe, `falls`, in the contents of the sloped block it r
    lip (negative above it), the surface's height above the town's datum, and the water's width. The
    heights are absolute, so the recipe is never lifted. A piece steeper than about
    30 degrees is white falling water, and a level one is river, foaming below a fall.
-3. The drafting tool holds the height field at least 0.7 m below the surface. Level water is drawn
+3. The height field lies at least 0.7 m below the surface (`test/hilltowns.ts`). Level water is drawn
    out to its bank, up to 8 m past its width on each side.
 4. `rocks`, optional, is `[x, z, r, ...]`: outcrops of radius `r` in the recipe's frame that split the
    falling water. Without it each drop of `FL_SPLIT` or more gets one to three. `[]` means none.
@@ -1876,8 +1857,7 @@ Its banks keep the block's grass, its water fogs as the streets do, and the town
 no clearer than one without a waterfall. It has only the rocks, lights and boulders its recipe lists, and
 its water is not lit by those lights. A level reach is one mesh, with a row of vertices every
 `FL_CREEK_ROW` metres. `at` is the middle of the reach, whose tile draws the whole of it. Its block is
-sloped, or marked `field` in the city file. `hdSloped` in `tools/hilltown.ts` counts a marked block as
-sloped, so the drafting tool bakes its channel as it does a waterfall's. A bank steeper than
+sloped, or marked `field` in the city file. The field holds its channel as it does a waterfall's. A bank steeper than
 `FIELD_STEEP` is drawn as rock.
 
 `make view VIEW=waterfall` shows one on stand-in rock by day, at dusk, at night and in snow
@@ -1901,85 +1881,35 @@ on the short faces their lots front. A site other than the kerb (a dock, garage,
 stands on a **plateau**: its block's junctions and the far ends of the streets leaving them share
 one height.
 
-### The drafting tools
+### Editing a hill town
 
-Each hill town has its own drafting tool, which holds the town's spec, draws its layout and sorts
-its blocks. The tools share the rest, the lots, field, bank houses, trees and checks below, in
-`tools/hilltown.ts`, whose `runHillTool` runs a town through them. `make ravensdraft` runs
-`tools/ravensdraft.ts` for Ravensgate as `make hilldraft` runs Millbrook's, with its report in
-`build/ravensdraft/`. Ravensgate's tool adds the keep's pad as land the field holds level, and
-measures a climbing street's blend only beside its own length, since the rock's block is not
-convex. `make ferrydraft` runs `tools/ferrydraft.ts` for Ferryport, with its report in
-`build/ferrydraft/`. Its tool gives the junctions their heights from its hills on today's flat
-file. The shared checks hold a town on the sea at 0 near its shore (F5). `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
-`build/gulchdraft/`. Its tool adds the mesa's top as held land and the rock face's zone, places
-the big-box stores and groceries a tractor-trailer serves, and refuses a draft without one at the
-kerb. `make cedardraft` runs `tools/cedardraft.ts` for Cedar Junction, with its report in
-`build/cedardraft/` and the plan's outline in `build/cedardraft/plan.svg`. Its tool rounds each
-winding road's corners into arcs, sets lamps along the bends and stands the water tower on the
-crown. `make mapledraft` runs `tools/mapledraft.ts` for Maple Falls, with its report in
-`build/mapledraft/` and the plan's outline in `build/mapledraft/plan.svg`. Its tool also holds the
-falls' bed, banks and rock face in the field and checks them against the water. `make baydraft` runs
-`tools/baydraft.ts` for Twin Peaks Bay, with its report in `build/baydraft/` and the plan's outline in
-`build/baydraft/plan.svg`. Its tool tags the cable lines' streets, and refuses a line that bends, has a
-gap or ends on a street that climbs. `make brickdraft` runs `tools/brickdraft.ts` for Brickport, with
-its report in `build/brickdraft/` and the plan's outline in `build/brickdraft/plan.svg`. Its tool holds
-each weir's bed and banks in the field and checks them against the water. `make willowdraft` runs
-`tools/willowdraft.ts` for Willow Creek, with its report in `build/willowdraft/` and the plan's outline in
-`build/willowdraft/plan.svg`. Its tool does the same for each reach of the creek, at any heading. `make cliffdraft` runs
-`tools/cliffdraft.ts` for Seacliff, with its report in `build/cliffdraft/` and the plan's outline in
-`build/cliffdraft/plan.svg`. Its tool tags and checks the cable line as Twin Peaks Bay's does, and refuses a
-shore with a gap along the cliffs or a block over `SC_COURT`. 
-`make rockdraft` runs
-`tools/rockdraft.ts` for Red Rock, with its report in `build/rockdraft/` and the plan's outline in
-`build/rockdraft/plan.svg`. Its tool keeps lots, houses and trees off the land the rocks stand on, thins
-the trees and car parks, and refuses a file where either has come back.
-Cedar Junction's, Maple Falls', Twin Peaks Bay's, Brickport's and Seacliff's tools share the winding
-roads through `tools/hillroads.ts`, and Red Rock's and Willow Creek's take their lots and checks from
-there. The rest of this section describes
-Millbrook's tool, and the others differ only where
-this paragraph says.
+A hill town's files are edited by hand, as every city's are. Each was first drawn from a spec by a tool of
+its own. Commit fd0ed747 is the last that has those tools.
 
-`make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
-the town's city file and contents file. Without `WRITE=1` it writes them to `build/hilldraft/draft/`,
-with a JSON copy of the city file that `make citymap` can draw; with `WRITE=1` it overwrites
-Millbrook's files in `src_world/city-brick/millbrook/`. Its report goes to
-`build/hilldraft/hilldraft-brick-millbrook.txt`. It is the one tool that redraws a catalogue city
-whole from a spec, as "Authoring" says.
-
-The tool draws the town flat first, as a format-1 twin with the 13 gates copied from the current
-file. On the twin it picks each block's district and facility, shapes the tier blocks' lots, and
-drafts the contents and doors with the same rules as every other city (`tools/ruleblocks.ts`). It
-then clears the tier land outside the lots' open areas, bakes the height field (`hdField`), sets
-bank houses and trees on its free land, writes the file as format 2 with each junction's height
-and the field, reads it back and checks it. The
-checks are `cityProblems` (`tools/cityfiles.ts`), which every catalogue city passes, and the
-tool's own refusal checks, numbered at `problems` in the tool. Those cover the town's heights,
-grades and plateaus, its tier blocks' lots and its plaza, every block's stops for every truck
-class, its sites, its roofs under the blimp, the field (F1 to F8), the bank houses (F9) and the
-file's read-back. On any problem the tool
-prints the report and writes nothing. `make hilldraft ARGS=--check` runs the same checks on the
-catalogue's Millbrook.
-
-After `WRITE=1` the town goes through the rest of its style's pipeline, as "Authoring" step 7
-gives it.
+1. **The checks.** `make run TEST=hilltowns [ARGS="<city id>"]` checks the files of every hill town in about
+   20 seconds, and `make check` runs it. The comment at the top of `test/hilltowns.ts` lists what it checks.
+2. **The land.** The height field is packed numbers, and no tool bakes it again. A building, house or tree
+   can move on the land as it is. Moving a street, or changing a junction's height, also needs new field samples round it.
+3. **A house on a slope** needs a foundation that fits its ground (`hillSpan` in `src/city.ts`), and the test gives
+   the height it needs.
+4. **The finishing tools** run after an edit as they do for any other city ("Authoring", steps 4, 5 and 7).
+   Ravensgate's junction controls come from `make vicjunctions ARGS=victorian-ravensgate`.
 
 ### Tests
 
 `test/hills.ts` checks Millbrook against its flat twin, the same city file without heights.
-Ravensgate's stops and ground are checked by its drafting tool's refusal checks, and the cost of
-every hill town's chunks by `test/chunkcost.ts`. `test/cablehills.ts` checks Twin Peaks Bay's and
+`test/hilltowns.ts` checks the files of every hill town, and `test/chunkcost.ts` the cost of
+their chunks. `test/cablehills.ts` checks Twin Peaks Bay's and
 Seacliff's cable lines, their rails and the cars that run on them.
 The comment at the top of `test/hills.ts` lists its checks: the heights, grades and plateaus, the stops and their footprints,
 the ground lookup's cost, the streets and junctions, street life, lots and doors, the height
 field, the park recipe and the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>
 [truck]"` it plays one whole Millbrook visit of that journey seed instead, with the trucks checked
-against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
-hill town's chunks to at most 2 times its flat twin's triangles by mean and 1.3 times by 95th
-percentile, a mean under its cap, and a limit on the ground lookups its chunks make as they are
-built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is the
-mean of the dearest flat catalogue city of the town's style, or 5,400 triangles a chunk where that
-is higher or the style has no flat city.
+against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds every
+city, flat or hilly, to what a board can draw: no view over its streets may hold more triangles or draw
+calls than a frame's limits in `tools/framelimits.ts`. Storybrook's blocks are counted folded, as they lie
+until the truck is near. It also limits the ground lookups a hill town's chunks make as
+they are built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`).
 
 `make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
 journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a
@@ -2236,12 +2166,6 @@ A city, the world graph and a road map are each drafted once by a tool and owned
 on: no tool redraws a file that exists. Later tools only fill in their own fields, such as a
 city's tractor turns or its contents' doors. Replacing a city means drafting a new one.
 
-The hill towns are the exception. Each has a drafting tool of its own, which "The drafting tools"
-names. The tool draws the town from a spec it holds, and with `WRITE=1` it overwrites the town's city
-file and contents file (step 7). A town's heights, its tier blocks' lots and its refusal checks all follow
-from that spec, so the town is changed by changing the spec and drafting it again. A hand edit to
-a hill town's files is lost at the next `WRITE=1`.
-
 1. `make draft ARGS="<style> [candidates]"` runs `tools/draftcities.ts`. It
    generates candidate cities of one style with the old generator (`tools/generatedplan.ts`,
    `tools/citygen.ts`, `tools/outlinegen.ts`, `tools/freewaygen.ts`), keeps those
@@ -2272,22 +2196,9 @@ a hill town's files is lost at the next `WRITE=1`.
    facilities, doors and contents are drawn afresh by the new style's rules. Then put its id in the
    old one's place in `src/world.ts` and `src/world-roads.ts`, draft those roads' maps again
    (step 3), redraft the doors and furniture as step 5 says, and run step 4.
-7. `make hilldraft WRITE=1` runs `tools/hilldraft.ts`, which draws Millbrook afresh from its spec,
-   as "Hill towns" describes, and each other hill town's own draft target does the same for it. For
-   Ravensgate `make vicjunctions ARGS=victorian-ravensgate` then writes its junctions' controls.
-   These then run in turn, with the town's id, again and again until none changes anything.
-   1. `make redoor ARGS=<id>` (`tools/redoor.ts`) redraws each block whose kerb facility lacks a
-      front door.
-   2. `make clearstops ARGS=<id> DOORS=1`, then the same without `DOORS=1`, redraft the doors and
-      furniture as step 5 says.
-   3. `make tractorturns ARGS=<id>` writes the tractor bans (step 4).
-   4. `make housepaths ARGS=<id>` writes the houses' paths (step 8).
-
-   `make hilldraft ARGS=--check`, or the same for the town's own draft target, then runs the tool's
-   refusal checks on the result.
-8. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
+7. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
    the houses' doors to the pavement into each city's contents file, as its header describes. Run it
-   last, after a city is drafted or relotted or a hill town is drawn afresh, again and again until it
+   last, after a city is drafted or relotted, again and again until it
    changes nothing. It leaves out a hill house that no path reaches.
 
 ## The whimsy city's trades
@@ -2313,7 +2224,7 @@ the truck and traffic get from every node to every other, and every site's kerb 
 reads back as written with its contents, and has an id matching its style and name.
 `test/contents.ts` checks that a city drawn from its listed recipes is the city the rules draw,
 chunk by chunk and triangle for triangle (to 2 cm), for a flat city of each style that has one.
-A hill town's contents are its drafting tool's, so the Victorian style, whose only city is
+The rules never drew a hill town's contents, so the Victorian style, whose only city is
 Ravensgate, goes unchecked there. `test/roads.ts`
 checks every road map, and `test/world.ts` the world graph and the planner.
 

@@ -14,12 +14,12 @@ import type { CityFileContents } from "../src/cityfile.ts";
 import { inPoly, polyDist } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import { lotFace } from "../src/cityfile.ts";
-import { LOT_BUILDINGS } from "../src/city.ts";
 import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe, RecipeRow } from "../src/contents.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
+import { buildingQuad } from "./hilltown.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
 import { BAY } from "../src/facade.ts";
 import { PATH_HALF, pathSegDist } from "../src/housepath.ts";
@@ -62,7 +62,7 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; p
   const near = PATH_HALF + H.gap, solid: HpPt[][] = [...houses.map((h) => h.q), ...stepped.map((r) => { const [x0, z0, x1, z1] = r.rect as number[]; return ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as HpPt[]).map(([x, z]) => frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, x, z) as HpPt); })], tight = [...solid];
   for (const l of P.fileLots(B.id) ?? []) { const f = lotFace(l); solid.push(([[l.a0, 0], [l.a1, 0], [l.a1, l.depth], [l.a0, l.depth]] as HpPt[]).map(([a, n]) => { const p = G.facePt(f, a, n); return [p.x, p.z] as HpPt; })); }
   // (Behind a row of lots with no gap between them: a way between their buildings.)
-  for (const r of rows) if (LOT_BUILDINGS.has(r.k) && r.at && r.rect) { const fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] }, [x0, z0, x1, z1] = r.rect as number[]; tight.push(([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as HpPt[]).map(([x, z]) => frameApply(fr, x, z) as HpPt)); }
+  for (const r of rows) { const q = buildingQuad(r); if (q) tight.push(q); }
   const trees = rows.filter(isTree).map((r) => [...hpAt(r), near + 0.2]), round = rows.filter((r) => r.k === "rock" || r.k === "vicKeep" || r.k === "waterTower").map((r) => [...hpAt(r), near + ((r.r as number | undefined) ?? 5)]);
   // Where a path may end: on each face's pavement back, every 1.5 m.
   const ends: { p: HpPt; q: HpPt }[] = [];

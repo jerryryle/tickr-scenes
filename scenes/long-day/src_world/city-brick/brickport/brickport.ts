@@ -1,5 +1,5 @@
-// Brickport, a brick hill town in a river gorge (docs/long-day-cities.md). Written by tools/brickdraft.ts from its
-// spec, which overwrites it (make brickdraft WRITE=1): change the spec there.
+// Brickport, a brick hill town in a river gorge (docs/long-day-cities.md). Edited by hand;
+// test/hilltowns.ts checks it.
 import type { CityFile } from "../../../src/cityfile.ts";
 
 export const CITY_BRICK_BRICKPORT: CityFile = {

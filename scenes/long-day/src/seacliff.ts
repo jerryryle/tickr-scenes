@@ -1,4 +1,4 @@
-// The sea cliffs of a hill town whose shore road climbs (Seacliff: tools/cliffdraft.ts). Where the road
+// The sea cliffs of a hill town whose shore road climbs (Seacliff). Where the road
 // along the shore (CityPlan.shore) stands CLIFF_LOW m or more over the sea's datum, the land ends at the
 // pavement's back in a rock face down to the water, with rocks at its foot and a white wall along its top.
 // A beach that runs up to a cliff narrows to the cliff's foot over CLIFF_TAPER m.
