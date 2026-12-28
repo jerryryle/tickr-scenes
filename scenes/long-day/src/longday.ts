@@ -167,7 +167,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const skyTmp = new THREE.Color(), skyTmp2 = new THREE.Color();
   const headSpots = new HeadSpots();   // (the headlight slots' candidates, reused every frame)
   let baked = false, cityShown = -1, tabletKey = "";
-  let drawnAt = NaN;   // the scene time of the last frame drawn (render)
   let lastMode: Mode | "" = "";
   const focus = new THREE.Vector3(), aheadDir = { x: 0, z: 0 };
   const pose: Pose = { x: 0, z: 0, h: 0, k: 0 };
@@ -558,7 +557,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // snapshot every 10 s of journey (with the journey's own keyframes) lets a scrub back land
   // exactly where playing forward would have; a board never scrubs, so it keeps none.
   const TICK_HZ = 30, SNAP_TICKS = 10 * TICK_HZ;
-  const FRAME_GAP = 1 / 30 - 0.004;   // s (two of the harness's calls, which can come a few ms early)
   const PREVIEW = o.snapshots;
   let presK = -1, presCity = -1;   // the last tick, and the city the presentation is in
   let lastRoad: RoadPick | null = null;
@@ -780,6 +778,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
   return {
     async setup() {
+      // A steady 30 frames a second, since a busy street's frame takes longer than one of the display's
+      // 60 Hz refreshes. (A board on software before 1.4.2 lacks the call and plays at up to 60.)
+      sys.requestPacing?.({ fps: 30, queue: 1 });
       engine = new Engine(sys);
       engine.backdrop = backdrop;
       ATLAS_UPLOAD.renderer = engine.renderer;   // (the sign and plate atlases upload just what they draw)
@@ -960,14 +961,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
-      let { t } = frame;
-      // The board shows a steady 30 frames a second: a call less than FRAME_GAP after the last frame
-      // drawn returns with that frame still on the canvas. A busy street's frame takes longer than
-      // one of the wall's 60 Hz refreshes, and drawn on every call, some would show for one refresh
-      // and some for two. (The preview draws every call, since a scrub can move by less.)
-      if (!PREVIEW && t >= drawnAt && t - drawnAt < FRAME_GAP) return;
-      const dt = t - drawnAt;   // (NaN on the first frame)
-      drawnAt = t;
+      let { t, dt } = frame;
       if (T?.frameTime) t = T.frameTime(t);   // (a scrub run's timeline)
       if (!baked) {
         captureCanvasClass(ctx);
@@ -978,6 +972,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         // (What only comes into view later, sent and compiled now, at the start: geom.ts keepWarm.)
         kit.warm(engine.renderer, engine.scene);
         signAtlas.warm(engine.renderer, engine.scene); plateAtlas.warm(engine.renderer, engine.scene); marquee.warm(engine.renderer, engine.scene);
+        // (The plain ground material too, half a second to compile on a board: a town's own ground is drawn
+        // in cityGround's, so the first to need it may be the blimp or the road, well into the run.)
+        keepMaterialWarm(engine.scene, engine.mats.ground);
         keepMaterialWarm(engine.scene, mats.lamp); warmFalls(engine.scene); cityMovers.warm(engine.scene);
         // (The modern city ground, and the first city's own paving: another city's is readied on the
         // road before it, readyItems.)

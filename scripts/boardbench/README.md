@@ -8,10 +8,13 @@ The five files are these.
 
 1. `host.ts` runs on the board with the release's own Node. It stands in for the board's player:
    it spawns the release's harness (`/opt/tickr/current/app/apps/scene-runtime/harness.ts`) with
-   `--require-gpu` at 60 frames a second, sends it a scene and its assets, prints the scene's log
-   lines, and once a second prints the frames that arrived and the chip's temperature, clocks and
-   throttle flags. `--snap 30,60` writes the frame at each of those seconds as raw RGBA, and
-   `--cpuprof <dir>` writes a V8 CPU profile of the harness.
+   `--require-gpu`, sends it a scene and its assets, and asks it for frames on the release's own
+   schedule (`player/frameSchedule.ts`, in board software 1.4.2 and later) against a 60 Hz display
+   it imitates. It prints the scene's log lines, and once a second the frames that arrived, the new
+   pictures shown, how many of those were late, and the chip's temperature, clocks and throttle
+   flags. `--shown <file>` writes which picture was on the display at every refresh, `--snap 30,60`
+   writes the frame at each of those seconds as raw RGBA, and `--cpuprof <dir>` writes a V8 CPU
+   profile of the harness.
 2. `bench.ts` is a scene that runs a list of synthetic cases (`CASES` in its env, JSON) and logs one
    `BENCH {...}` line per case. Each case draws through a common 3D pipeline: a 4x multisampled
    half-float target, a pass onto the canvas, and `drawImage(gl.canvas)`. The case kinds are
