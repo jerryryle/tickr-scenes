@@ -14,7 +14,7 @@
 #   make distclean             also remove node_modules/
 #   make list                  list the scenes
 #
-# A scene's other targets (render, debug, run, tool and any of its own) run in its folder, as
+# A scene's other targets (render, debug, run and any of its own) run in its folder, as
 # `make -C scenes/<scene> <target>`; scripts/scene.mk and the scene's Makefile list them.
 
 ROOT := $(CURDIR)

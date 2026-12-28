@@ -4,7 +4,13 @@
 
 // The subjects shown once, with no default views, when their shot names no camera (spec.ts).
 export const SINGLE_POPUP: string[] = ["popupstreet", "popupmech", "popupworks"];
+const PP_TRUCKS = ["box16", "box26", "reefer", "tractor", "flatbed"];
 export const PRESETS_POPUP: Record<string, string[]> = {
+  // Every truck as card, its people and crew, its traffic, and its goods (tools/view/popupcast.ts, tools/view/goods.ts).
+  popuptrucks: PP_TRUCKS.flatMap((m) => [`popuptruck model=${m} cam=front | ${m}, front`, `popuptruck model=${m} cam=rear | ${m}, rear`, `popuptruck model=${m} open=1 cam=back | ${m}, its back open`]),
+  popuppeople: ["side", "quarter", "edge", "crew", "crewquarter"].map((c, i) => `popupfolk cam=${c} t=${i} | people, ${c}`),
+  popupmovers: ["popupcars cam=all | all of them", ...Array.from({ length: 7 }, (_, i) => `popupcars only=${i} cam=all t=${i + 1} | vehicle ${i}`), "popupcars cam=above t=8 | the bus from above", "popupcars cam=far t=9 | the far side"],
+  popupgoods: Array.from({ length: 6 }, (_, i) => `goods town=popup row=${i} | goods${i ? `, row ${i}` : ""}`),
   // The box works (tools/view/popupworks.ts): the truck comes down the dock's street and backs in,
   // seen wide and at the dock; the box line close; the hall folding along its other line.
   popupbox: [

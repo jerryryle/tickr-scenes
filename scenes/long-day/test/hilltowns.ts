@@ -7,13 +7,15 @@
 //    field's, and every lot fronts a level face.
 // 3. Every block with a stop for every truck in the flat twin has one on the hill.
 // 4. Along the walls of every building on a sloped block, the ground lies at most WALL_GAP under its base, or
-//    its footing's (city.ts footingOf), and BURY_MAX over its base. GAPS lists the towns known to break this, each with the most buildings it may have so.
-//    The pavement at the front door of every building there is within DOOR_OFF of the base.
+//    its footing's (city.ts footingOf), and BURY_MAX over its base. A building with a history may have the hill
+//    behind it: its front may be FRONT_BURY deep, where the street climbs past it, and its other walls
+//    STOREY_BURY for each of its storeys, which leaves its roof clear (a yard's fence counts as one).
+//    The pavement at the front door of every building there is within DOOR_OFF of the base, and every delivery door is a building's own.
 // 5. The rest of each lot is level with its pavement within LOT_SLACK, which nobody sees under grass.
 //    No drawn triangle of the height field in a sloped block is steeper than CLIFF_STEEP.
 // 6. Every hill house stands on a foundation that fits its ground within 1 cm, and clear of every lot, tree
 //    and other house. The steps of a stepped one (its `stoop`) reach its door within 1 cm.
-// 7. No house path runs through a building. CROSSED lists the known ones as GAPS does.
+// 7. No house path runs through a building.
 // 8. The bed under every waterfall and creek lies 0.7 m or more under its water, and its banks over it.
 // 9. The land round the town meets its edge, and in a town on the sea the ground within SHORE m of the shore
 //    is at 0, but above sea cliffs (src/seacliff.ts).
@@ -38,9 +40,7 @@ import type { Building } from "../src/streetbuild.ts";
 import { buildingQuad, BURY_MAX, fieldStops, HILL_GRADE, HILL_PEAK, isPlateau, WALL_GAP } from "../tools/hilltown.ts";
 
 type Pt = [number, number];
-// (Ferryport's history built along its climbing streets, off the lots its file lists: tools/streethistory.ts. The
-// ground buries the uphill ends of these too deep.)
-const GAPS: Record<string, number> = { "port-ferryport": 395 }, CROSSED: Record<string, number> = { "victorian-ravensgate": 7 };
+const FRONT_BURY = 1.55, STOREY_BURY = 2.6;
 const LOT_SLACK = 0.07, DOOR_OFF = 0.3, SHORE = 100, BLIMP_UNDER = 57.4, BLIMP_ROOM = 10;
 const quadOf = (r: Recipe, [x0, z0, x1, z1]: number[]) => ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as Pt[]).map(([x, z]) => frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, x, z) as Pt);
 const spotOf = (r: Recipe) => frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0) as Pt;
@@ -81,10 +81,15 @@ function checkTown(P: CityPlan, id: string): { fails: string[]; facts: string } 
   const key = (k: number[]) => k.join(","), hill = new Set(deliverableBlocks(P).keys.map(key));
   for (const k of deliverableBlocks(P, FLAT).keys) if (!hill.has(key(k))) fail("a block no truck can stop at", key(k));
 
-  let walls = 0, doors = 0, lotPts = 0, houses = 0, paths = 0, water = 0, gaps = 0, crossed = 0, worstGap = 0;
+  let walls = 0, doors = 0, lotPts = 0, houses = 0, paths = 0, water = 0, gaps = 0, worstGap = 0;
   for (const B of G.blocks) {
     const rows = rowsOf(B.id), feet = rows.flatMap((r) => { const q = buildingQuad(r); return q ? [{ r, q }] : []; });
     const lots = (P.fileLots(B.id) ?? []).map((l) => ({ l, q: ([[l.a0, 0], [l.a1, 0], [l.a1, l.depth], [l.a0, l.depth]] as Pt[]).map(([a, n]) => { const p = G.facePt(lotFace(l), a, n); return [p.x, p.z] as Pt; }) }));
+    // (A delivery door listed on a building's front is that building's own.)
+    for (const r of rows) if (r.k === "doorSpot") {
+      const on = rows.filter((b) => b.k === "bldg" && b.side === r.side && String(b.at) === String(r.at));
+      if (on.length && !on.some((b) => Math.abs((b.door as number) - (r.a as number)) < 0.011)) fail("a delivery door off its building's", `side ${r.side} at ${r.a} of block ${B.kx},${B.kz}`);
+    }
     if (gr.sloped(B.id)) {
       // 4.
       for (const { r, q } of feet) {
@@ -92,14 +97,16 @@ function checkTown(P: CityPlan, id: string): { fails: string[]; facts: string } 
         // (How deep its footing reaches at a point of its walls.)
         const foot = ((footingOf(P, B, r)?.walls ?? []) as number[][]).map(([x0, z0, x1, z1, d0, d1]) => ({ p: frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, x0, z0), q: frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, x1, z1), d0, d1 }));
         const deep = (x: number, z: number) => Math.max(0, ...foot.map(({ p, q, d0, d1 }) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / l; return Math.abs((x - p[0]) * (q[1] - p[1]) - (z - p[1]) * (q[0] - p[0])) / l < 0.01 && u > -0.01 && u < l + 0.01 ? d0 + (d1 - d0) * u / l : 0; }));
-        let lo = 0, hi = 0;
-        for (let e = 0; e < 4; e++) { const a = q[e], b = q[(e + 1) % 4]; for (const t of fieldStops(g, a[0], a[1], b[0], b[1])) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, v = gr.field(x, z) - base; lo = Math.min(lo, v < 0 ? Math.min(0, v + deep(x, z)) : 0); hi = Math.max(hi, v); } }
+        let lo = 0, hi = 0, over = 0;   // (`over`: how far past what its wall may be buried)
+        const own = r.k === "bldg" ? [r.a0, r.a1].map((a) => frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, ...(frontPt(r.side as number, a as number, r.n0 as number) as Pt))) : [];
+        const isFront = (a: Pt, b: Pt) => own.every(([x, z]) => Math.min(Math.hypot(x - a[0], z - a[1]), Math.hypot(x - b[0], z - b[1])) < 0.01);
+        for (let e = 0; e < 4; e++) { const a = q[e], b = q[(e + 1) % 4], most = r.k !== "bldg" ? BURY_MAX : isFront(a, b) ? FRONT_BURY : STOREY_BURY * Math.max(1, r.floors as number); for (const t of fieldStops(g, a[0], a[1], b[0], b[1])) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, v = gr.field(x, z) - base; lo = Math.min(lo, v < 0 ? Math.min(0, v + deep(x, z)) : 0); hi = Math.max(hi, v); over = Math.max(over, v - most); } }
         if (r.k === "bldg") {
           const b = r as unknown as Building, [x, z] = frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, ...(frontPt(b.side, b.door, 0) as Pt)), v = gr.at(x, z) - base;
           if (b.floors) { doors++; if (Math.abs(v) > DOOR_OFF + 1e-6) fail("a door off the pavement", `the pavement is ${v.toFixed(2)} m from its floor at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
         }
         walls += 4; worstGap = Math.max(worstGap, -lo);
-        if (-lo > WALL_GAP + 1e-6 || hi > BURY_MAX + 0.005) { gaps++; if (!(id in GAPS)) fail("a building off its ground", `the ground runs ${lo.toFixed(2)} to ${hi.toFixed(2)} m about its base at ${q[0].map((v) => v.toFixed(0)).join(", ")}`); }
+        if (-lo > WALL_GAP + 1e-6 || over > 0.005) { gaps++; fail("a building off its ground", `the ground runs ${lo.toFixed(2)} to ${hi.toFixed(2)} m about its base at ${q[0].map((v) => v.toFixed(0)).join(", ")}`); }
       }
       // 5.
       for (const { l } of lots) {
@@ -143,7 +150,7 @@ function checkTown(P: CityPlan, id: string): { fails: string[]; facts: string } 
       paths++;
       const L = (r.pts as Pt[]).map(([x, z]) => [r.at![0] + x, r.at![1] + z] as Pt), inner = rows.flatMap((b) => { const q = buildingQuad(b, 0.3); return q ? [q] : []; });
       if (L.some((b, i) => { if (!i) return false; const a = L[i - 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25)); for (let k = 0; k <= n; k++) if (inner.some((q) => inPoly(q, a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n))) return true; return false; })) {
-        crossed++; if (!(id in CROSSED)) fail("a path through a building", `from ${r.at![0]}, ${r.at![1]}`);
+        fail("a path through a building", `from ${r.at![0]}, ${r.at![1]}`);
       }
     }
     // 8.
@@ -165,8 +172,6 @@ function checkTown(P: CityPlan, id: string): { fails: string[]; facts: string } 
       if (over <= 0) fail("a bank under water", `${over.toFixed(2)} m at ${r.at!.slice(0, 2)}`);
     }
   }
-  if (gaps > (GAPS[id] ?? 0)) fail("buildings off their ground", `${gaps}, at most ${GAPS[id] ?? 0}`);
-  if (crossed > (CROSSED[id] ?? 0)) fail("paths through buildings", `${crossed}, at most ${CROSSED[id] ?? 0}`);
 
   // 9. (A climbing street's curve sags under the flat land outside by up to `sag`.)
   const cliff = seaCliff(P), high = (x: number, z: number) => !!cliff && cliff.panels.some((c) => Math.hypot(c.a.x - x, c.a.z - z) < SHORE + 10), sag = RING_CELL ** 2 / (8 * VERT_RADIUS);
@@ -188,7 +193,7 @@ function checkTown(P: CityPlan, id: string): { fails: string[]; facts: string } 
   if (!(top <= cap)) fail("something in the blimp's way", `${top.toFixed(1)} m high, at most ${cap.toFixed(1)}`);
 
   for (const [k, n] of counts) if (n > 3) fails.push(`${k}: ${n} in all`);
-  return { fails, facts: `${walls / 4} buildings on slopes, ${gaps} off their ground (the widest gap ${worstGap.toFixed(2)} m); ${doors} front doors; ${lotPts} points of open lot; ${houses} hill houses; ${paths} paths, ${crossed} through a building; ${water} waters; top ${top.toFixed(0)} of ${cap.toFixed(0)} m` };
+  return { fails, facts: `${walls / 4} buildings on slopes, ${gaps} off their ground (the widest gap ${worstGap.toFixed(2)} m); ${doors} front doors; ${lotPts} points of open lot; ${houses} hill houses; ${paths} paths; ${water} waters; top ${top.toFixed(0)} of ${cap.toFixed(0)} m` };
 }
 
 const htProc = (globalThis as any).process, htIds: string[] = htProc.argv.slice(2);

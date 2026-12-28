@@ -26,6 +26,7 @@ export interface View { eye: [number, number, number]; at: [number, number, numb
 export interface Built {
   root: THREE.Object3D;                    // added to the stage; shown while its shot is
   focus: THREE.Vector3; size: number;      // what the camera frames: its middle and its radius
+  ink?: boolean;                           // drawn through the sketch city's pass (src/sketch.ts), at the night its shot gives
   ground?: boolean;                        // whether it stands on the stage's ground (true unless false)
   sky?: number;                            // the clear colour by day
   fog?: [number, number];                  // fog by day, its near and far

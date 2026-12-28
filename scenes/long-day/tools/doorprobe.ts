@@ -29,8 +29,6 @@ export function doorsOf(plan: CityPlan, bx: number, bz: number): (KerbDoor | nul
 
 const WORKED = new Map<string, (KerbDoor | null)[]>();
 let workedPlan: CityPlan | null = null;
-// (Tools that work out one city's doors again under other contents: tools/redoor.ts.)
-export function forgetWorkedDoors() { WORKED.clear(); }
 // (Tests: when `out` is set, workedDoors adds a line for each painted door it leaves showing beside
 // a real one. Only blocks worked out while it is set: the doors are cached.)
 export const DOOR_CLASHES: { out: string[] | null } = { out: null };

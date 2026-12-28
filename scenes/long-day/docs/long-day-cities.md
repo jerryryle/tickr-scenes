@@ -1299,7 +1299,7 @@ on the streets.
    (`sideDoorSpot` in `src/citykit.ts`), unless a front door there is nearer the truck.
 6. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every
    block that `streetBlock` (`tools/streethistory.ts`) accepts, over any edits made by hand. The next item says which those are. Then refit the doors and the
-   tractors' turns as after `make relot` ("Authoring"). `make view VIEW='bldgs types=marina n=5'`
+   tractors' turns ("Authoring", steps 4 and 5). `make view VIEW='bldgs types=marina n=5'`
    shows a row of one type (`tools/view/street.ts`).
 7. **Blocks that are not square.** A square block is built when it has no site and is not the plaza. A block of
    another shape is built too, round its site if it has one other than an interchange. (New Harbor City's sides are all straight, and the tool has not been run on curved ones.) Each of its buildings carries a frame of its
@@ -1465,7 +1465,9 @@ junctions. Its parts are these.
 5. **The footings** are plain stone under the downhill ends of the history's buildings, many of
    which stand off the lots on climbing streets. `footingOf` in `src/city.ts` draws one wherever
    the ground falls more than `FOOTING_MIN` below a building's base. Each front door is where the
-   pavement meets the floor, within 0.3 m, and `test/hilltowns.ts` checks it.
+   pavement meets the floor, within 0.3 m, and `test/hilltowns.ts` checks it. A front too wide for its
+   street's climb stands as two buildings, each with its floor at its own middle, so that the street buries
+   no front by more than the test's `FRONT_BURY`. The hill may stand higher behind a building, below its roof.
 6. **The dressing** (`src_world/designs/dress/port-ferryport.ts`) is what ships lend to walls (`fypFront`), chosen so that two
    fronts side by side differ. The eight landmarks stand where `FYP_MARKS` lists them: two striped harbour lights, one
    behind the other as seen from the sea, five signal masts and a retired ferry that is a cafe. The Pilots' Landing is a
@@ -1893,8 +1895,7 @@ its own. Commit fd0ed747 is the last that has those tools.
 3. **A house on a slope** needs a foundation that fits its ground (`hillSpan` in `src/city.ts`), and the test gives
    the height it needs.
 4. **The finishing tools** run after an edit, each with `ARGS="<city id>"`. `make clearstops DOORS=1` and `make clearstops`
-   run in turn until neither changes anything, and `make tractorturns` and `make housepaths` follow. `make relot` and
-   `make redoor` are not among them: they replace a history's buildings with the rules' own.
+   run in turn until neither changes anything, and `make tractorturns` and `make housepaths` follow.
    Ravensgate's junction controls come from `make vicjunctions ARGS=victorian-ravensgate`.
 
 ### Tests
@@ -1913,9 +1914,9 @@ calls than a frame's limits in `tools/framelimits.ts`. Storybrook's blocks are c
 until the truck is near. It also limits the ground lookups a hill town's chunks make as
 they are built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`).
 
-`make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
-journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a
-change leaves every format-1 city as it was. It is a tool, because its baseline is a local file
+`make same ARGS="--write <file>"` hashes what every city's buildings come to, and `make same ARGS=<file>`
+compares another commit with that file (`tools/rows/same.ts`), to show that a change leaves the cities as they were. With `--chunks` it
+compares whole chunks and what stands at the stops, and with `--journeys` 20 minutes of three journeys. It is a tool, because its baseline is a local file
 that `make check` could not rely on.
 
 ## How the scene carries the cities
@@ -2182,16 +2183,9 @@ city's tractor turns or its contents' doors. Replacing a city means drafting a n
 4. `make tractorturns [ARGS="<city id> ..."]` runs `tools/tractorturns.ts`, which
    writes each city's `noTractor` lists afresh and changes nothing else in its file. Run it after a
    hand edit that moves a junction, a signal pole, a stop sign or a piece of street furniture.
-5. `make relot ARGS="<city id>"` runs `tools/relot.ts`, which writes the city's
-   lotted blocks' contents afresh from today's rules after a change to how blocks are lotted. A
-   lotted block is a shopping, downtown or residential block with its facility at the kerb, other
-   than the plaza; every other recipe keeps what the file has, and a hand edit to a lotted
-   block's recipes is lost. Every lotted block's detail is
-   drawn afresh, since a rule's recipe takes its frame from the city file's rounded layout. Then
-   redraft the doors and furniture (`make clearstops ... DOORS=1`, then `make clearstops`, in turn
-   until neither changes anything) and run step 4. With `SITES=1` it relots instead only the
-   blocks, of any district, whose listed site (a dock, stand, garage or rental lot) the rules no
-   longer place, and leaves every other block's recipes as they are.
+5. `make clearstops ARGS="<city id>" DOORS=1` redrafts the facilities' doors from their buildings, and
+   `make clearstops ARGS="<city id>"` clears the pavement at the stops and doors (`tools/clearstops.ts`).
+   Run them in turn after a change to a city's buildings until neither changes anything, and then step 4.
 6. `make restyle ARGS="<city id> <style> <name>"` runs `tools/restyle.ts`, which drafts a city of
    another style on a catalogue city's street plan. The new city keeps the old one's nodes,
    streets, gates, blocks, districts, parks and plaza, so it fits the old one's roads, and its
@@ -2200,7 +2194,7 @@ city's tractor turns or its contents' doors. Replacing a city means drafting a n
    (step 3), redraft the doors and furniture as step 5 says, and run step 4.
 7. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
    the houses' doors to the pavement into each city's contents file, as its header describes. Run it
-   last, after a city is drafted or relotted, again and again until it
+   last, after a city is drafted or its buildings change, again and again until it
    changes nothing. It lists each hill house that no new path reaches, and leaves it the path it had.
 
 ## The whimsy city's trades
@@ -2212,8 +2206,8 @@ city's. The trades are the facilities in `src/facilities.ts` whose ids start wit
 
 The four towns were given their trades in one pass when the trades were made. Each block but the
 works took the trade a whimsy city with no file would draw for it, by its district and its key.
-The blocks that had held a modern dock, stand, garage or rental lot were relotted
-(`make relot ... SITES=1`), their doors redrafted and their stops cleared as step 5 of "Authoring"
+The blocks that had held a modern dock, stand, garage or rental lot were lotted
+afresh, their doors redrafted and their stops cleared as step 5 of "Authoring"
 says. A town's plaza stays on the block its contents put it on (`CityPlan.plaza`), so a change of
 facilities never moves it.
 
@@ -2253,7 +2247,7 @@ Three things set it apart from the other towns that follow one.
 2. **The Block Yard.** Its quarter lies along Diagonal Street in the north-west, and its walls are filled with ink and
    drawn on in paper. After dark they turn pale.
 3. **Line for colour.** Every type is drawn in paper and ink by `src_world/designs/ink/pen.ts`, `src_world/designs/ink/yard.ts`, `src_world/designs/ink/comic.ts`,
-   `src_world/designs/ink/clear.ts` and `src_world/designs/ink/guide.ts`, with what they share in `src_world/designs/ink/ink.ts`. `tools/inkstreet.ts` renders rows of them.
+   `src_world/designs/ink/clear.ts` and `src_world/designs/ink/guide.ts`, with what they share in `src_world/designs/ink/ink.ts`. `make view VIEW=inkstreet` renders rows of them (`tools/view/sketch.ts`).
 
 The town has 601 junctions, 1,051 streets and 451 blocks.
 

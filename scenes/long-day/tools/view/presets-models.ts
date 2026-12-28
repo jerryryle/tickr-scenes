@@ -13,7 +13,7 @@ const PM_HORN: [string, number][] = [["jam", 0.02], ["jam", 0.12], ["jam", 0.3],
 const PM_STANDS: [number, number][] = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 1], [2, 6], [3, 4], [3, 7], [3, 8]];
 
 // The subjects shown once, with no default views, when their shot names no camera (spec.ts).
-export const SINGLE_MODELS: string[] = ["herdwalk", "carriageclip", "carriagefleet"];
+export const SINGLE_MODELS: string[] = ["goods", "herdwalk", "carriageclip", "carriagefleet"];
 export const PRESETS_MODELS: Record<string, string[]> = {
   // Each car on the lot from its front quarter, then each from its rear quarter, the whole lot, the
   // parking garage, each boat afloat, the cargo boats ashore, and the car ferry.
@@ -95,6 +95,8 @@ export const PRESETS_MODELS: Record<string, string[]> = {
   "carriages-fleet": ["carriagefleet secs=10 t=1 | rental lot carriages"],
   // Each truck model as a cartoon at none, half and all of it broadside, then the whole cartoon close.
   toons: PM_TRUCKS.flatMap((m) => ["side", "quarter"].map((c) => `truckrow model=${m} morph=toon cam=${c} | ${m} cartoon, ${c}`)),
+  // The fair town's goods: the first rows as the game sees them, then each row close (tools/view/goods.ts).
+  fairgoods: Array.from({ length: 6 }, (_, i) => `goods town=fair row=${i} | goods${i ? `, row ${i}` : ""}`),
   // The horn blast on a tractor and a box truck in a street: through a blast from the jam shot,
   // then from a front quarter, the side, low and a rear quarter.
   horn: ["tractor", "box26"].flatMap((m) => PM_HORN.map(([c, b]) => `truck model=${m} street=1 honk=${b} cam=${c} | ${m} horn, ${c} at ${b} s`)),

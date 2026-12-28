@@ -54,12 +54,11 @@ cd scenes/long-day
 make render                                   # build, then render with tickr-scene
 make debug DEFINE="STREAM_RADIUS=4"           # -> build/debug/
 make run TEST=journey ARGS=30                 # one test, with arguments and its output
-make tool TOOL=whimsy SECS=14                 # render a test scene from tools/
 make stage                                    # Long Day's own targets: see its Makefile
 ```
 
 `DEFINE` overrides the value of a top-level `const NAME = ...;` in the build, for debugging; it
-works with `debug`, `run` and `tool`. `ARGS` is split by the shell, so quote JSON for it:
+works with `debug`, `run` and a scene's own render targets. `ARGS` is split by the shell, so quote JSON for it:
 `ARGS="70 '{\"seed\":2}'"`.
 
 A scene's Makefile runs in the scene's folder, and so does every program it starts, so a scene's
@@ -77,7 +76,6 @@ Each scene builds into its own `scenes/<scene>/build/`, which is git-ignored and
 | `build/scene/load.mjs` | the Node bundle `make check` loads |
 | `build/debug/` | `make debug` |
 | `build/test/<test>/` | a test: its `scene.ts`, the `<test>.mjs` bundle, and `output.txt` and its exit code (`status`) from `make check` |
-| `build/tool/<tool>/` | `make tool`: its build, render and tiled `<tool>.png` |
 | `build/toolkit-check.txt` | what `tickr-scene check` said in `make check` |
 | `build/scrub/<n>/` | scrub case n: its build, the render's `log.txt`, and `result.txt` |
 

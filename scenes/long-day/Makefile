@@ -4,10 +4,13 @@
 #   make stage [STAGE="reefer frozen drop door=0.2" VIEW=quarter FROM=0 SECS=12 SPEED=1]
 #                              one stop staged on its own, its crew filmed from a fixed camera, to
 #                              build/stage/stage.mp4 in seconds (tools/stage.ts)
-#   make crest [CREST_SECS=14] [CREST_HILL=1]
-#                              film a truck driving over a country road's hill from the side, to
-#                              build/crest/crest.mp4 (tools/crest.ts); with CREST_HILL=1, a
-#                              tractor-trailer up Alder Rise, Millbrook's steepest street, instead
+#   make view VIEW='<shots>' [VIDEO=1 SEASON=winter/snow VIEW_OUT=build/view]
+#                              any of Long Day's things on its own, by name: a labelled still of each
+#                              shot in build/view/view.png, or with VIDEO=1 a clip, build/view/view.mp4
+#                              (tools/view.ts, tools/view/spec.ts)
+#   make buildings CITY=<city id> [TYPES=<type>,... EACH=5 LOOK=std]
+#                              a city's own buildings, each alone from three sides, on labelled sheets
+#                              in build/buildings/<city id>/ (tools/buildings.ts)
 #   make shot RUN='scenario=mattress-drop view=crewQ' [SECS=12 VIDEO=1 SHOT_OUT=build/shot]
 #                              a test render of a run spec (tools/run.ts, tools/run/spec.ts): a
 #                              frame a second tiled into build/shot/shot.png, or with VIDEO=1 a
@@ -29,15 +32,8 @@
 #                              (tools/draftcities.ts)
 #   make draftroads [ARGS="<road id> ..."]
 #                              draft the roads' maps into src/roads/ (tools/draftroads.ts)
-#   make relot ARGS="<city id> ..." [SITES=1]
-#                              write a catalogue city's lotted blocks' contents afresh from the rules
-#                              into its contents file (tools/relot.ts); with SITES=1, only the blocks
-#                              whose listed site the rules no longer place; then clearstops and tractorturns
 #   make storybrooklots        name the building on each of Storybrook's lots from its history, into its
 #                              contents file (tools/storybrooklots.ts); then clearstops and tractorturns
-#   make redoor ARGS="<city id> ..." [DRY=1]
-#                              redraw the blocks whose kerb facility lacks a front door, under other
-#                              seeds, until each has one (tools/redoor.ts); then clearstops and tractorturns
 #   make clearstops [ARGS="<city id> ..."] [DOORS=1]
 #                              move the pavements' furniture, trees and lamps out of every kerb
 #                              stop's work area and from before the buildings' doors in the
@@ -62,10 +58,10 @@
 #                              city's baseline (tools/glance.ts); BASELINE=1 saves the peaks as its baseline
 #   make parkedcull            work out which triangles of a parked car can be seen, after a car's model
 #                              changes, into src/parkedcull.ts (tools/parkedcull.ts)
-#   make flatsame [ARGS="[--write] <file>"]
-#                              hash every format-1 city's chunks, kerb doors and three journeys and
-#                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
-#                              with --write, write the baseline instead (tools/flatsame.ts)
+#   make same ARGS="[--write] <file> [--chunks | --models | --journeys] [<city id> ...]"
+#                              hash what every city's buildings, or its chunks, or the models or three
+#                              journeys come to, and compare with a file written at another commit; with
+#                              --write, write the file (tools/rows/same.ts)
 #   make draftworld [ARGS="<seed>"]
 #                              draft the world graph's roads into src/world-roads.ts
 #                              (tools/draftworld.ts)
@@ -82,7 +78,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings clearsigns dress glance parkedcull view stage crest shot replay capture citymap draft flatsame draftworld draftroads relot streets storybrooklots redoor restyle clearstops tractorturns housepaths vicjunctions maps fizztown
+.PHONY: buildings clearsigns dress glance parkedcull view stage shot replay capture citymap draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -128,10 +124,9 @@ camstats: | prebuild $(DEPS)
 	@$(call node-program,tools/run/camstats.ts,build/camstats)
 	@node build/camstats/camstats.mjs $(ARGS)
 
-# The format-1 comparison (tools/flatsame.ts), run with its arguments.
-flatsame: | prebuild $(DEPS)
-	@$(call node-program,tools/flatsame.ts,build/flatsame)
-	@node build/flatsame/flatsame.mjs $(ARGS)
+# The comparison with another commit (tools/rows/same.ts), run with its arguments.
+same: | prebuild $(DEPS)
+	@node --no-warnings tools/rows/same.ts $(ARGS)
 
 # The world graph's drafting tool (tools/draftworld.ts).
 draftworld: | prebuild $(DEPS)
@@ -160,19 +155,6 @@ clearstops: | prebuild $(DEPS)
 clearsigns: | prebuild $(DEPS)
 	@$(call node-program,tools/clearsigns.ts,build/clearsigns)
 	@$(call each-id,build/clearsigns/clearsigns.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DRY),--dry))
-
-# A catalogue city's blocks whose kerb facility lacks a front door, redrawn by the rules under
-# other seeds until each has one (tools/redoor.ts), each city named in ARGS in a process of its own.
-redoor: | prebuild $(DEPS)
-	@$(call node-program,tools/redoor.ts,build/redoor)
-	@$(call each-id,build/redoor/redoor.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DRY),--dry))
-
-# A catalogue city's lotted blocks relotted from the rules (tools/relot.ts), each city named in
-# ARGS in a process of its own, TEST_JOBS at a time.
-relot: | prebuild $(DEPS)
-	@test -n "$(ARGS)" || { echo "usage: make relot ARGS='<city id> ...'" >&2; exit 2; }
-	@$(call node-program,tools/relot.ts,build/relot)
-	@printf '%s\n' $(ARGS) | xargs -P $(TEST_JOBS) -I{} node build/relot/relot.mjs {} $(if $(SITES),--sites)
 
 # A catalogue city's street fronts built from their history (tools/streets.ts), each city named in
 # ARGS in a process of its own, TEST_JOBS at a time.
@@ -269,7 +251,6 @@ clip = $(call frames-in-order,$(1)) | ffmpeg -loglevel error -y -f image2pipe -f
 # 10 frames a second, build/stage/stage.mp4. The quick way to see a chore.
 #   make stage STAGE="reefer frozen drop" VIEW=quarter FROM=20 SECS=40 SPEED=1
 STAGE ?= box26 boxes drop
-VIEW  ?= quarter
 FROM  ?= 0
 # Long Day's viewer (tools/view.ts): any of its things built by name and filmed, the shots listed
 # in VIEW (tools/view/spec.ts), each a still labelled in build/view/view.png, or with VIDEO=1 a
@@ -312,21 +293,10 @@ buildings: | prebuild $(DEPS)
 SPEED ?= 1
 stage: | prebuild $(DEPS)
 	@$(need-toolkit)
-	@$(call scene-dir,tools/stage.ts,build/stage,--define 'STAGE_SPEC=$(STAGE)' --define STAGE_VIEW=$(VIEW) --define STAGE_FROM=$(FROM) --define STAGE_SPEED=$(SPEED) $(DEFINES))
+	@$(call scene-dir,tools/stage.ts,build/stage,--define 'STAGE_SPEC=$(STAGE)' --define STAGE_VIEW=$(or $(VIEW),quarter) --define STAGE_FROM=$(FROM) --define STAGE_SPEED=$(SPEED) $(DEFINES))
 	@$(TICKR) render build/stage --steps "timeout none; render $(SECS) png 0.1 to frames/" --out stage | grep '^step: render'
 	@$(call clip,build/stage/dist/stage/frames,build/stage/stage.mp4)
 	@echo "stage $(STAGE) -> scenes/long-day/build/stage/stage.mp4"
-
-# This target films a truck driving over a country road's hill on its own (tools/crest.ts), side
-# on, at 10 frames a second, to build/crest/crest.mp4. It shows how the truck's pitch follows
-# the road. CREST_HILL=1 films a tractor-trailer up Alder Rise, Millbrook's steepest street, instead.
-CREST_SECS ?= 14
-crest: | prebuild $(DEPS)
-	@$(need-toolkit)
-	@$(call scene-dir,tools/crest.ts,build/crest,$(if $(CREST_HILL),--define CREST_HILL=$(CREST_HILL)) $(DEFINES))
-	@$(TICKR) render build/crest --steps "timeout none; render $(CREST_SECS) png 0.1 to frames/" --out crest | grep '^step: render'
-	@$(call clip,build/crest/dist/crest/frames,build/crest/crest.mp4)
-	@echo "crest -> scenes/long-day/build/crest/crest.mp4"
 
 # A test render of a run spec (tools/run.ts): a frame a second for SECS seconds tiled 4 across into
 # build/shot/shot.png, or with VIDEO=1 a clip at 10 frames a second, build/shot/shot.mp4. The

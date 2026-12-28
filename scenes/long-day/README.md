@@ -437,7 +437,6 @@ drop, and `make view VIEW=wonders` shows the models.
 
 ```bash
 make shot RUN='visit=city=whimsy-fizzlebury view=works at=120'
-make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
 The Victorian city is Ravensgate, a gaslit town of about 1850 to 1900 (`victorian` in
@@ -544,7 +543,7 @@ already reads as paper and ink (`SK_TRUCK_SWAP`). To look at it:
 
 ```bash
 make shot RUN='visit=city=sketch-inkwell view=street at=300'
-make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
+make view VIEW=sketchkit             # its buildings and street pieces; also sketchmovers, sketchtrucks, inkstreet
 ```
 
 The pop-up city is Storybrook, a town in a child's pop-up book (`popup` in `src/styles.ts`,
@@ -656,13 +655,12 @@ to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 ```bash
 make shot RUN='visit=city=popup-storybrook view=street'
 make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
-make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
+make view VIEW=popuptrucks           # every truck as card; also popupmovers, popuppeople, popupgoods
 ```
 
 The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 showed it (`fair` in
 `src/styles.ts`, `src/city-fair/`, its city file in `src_world/city-fair/futura/`). It took
-Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
-shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
+Higgle-on-the-Wobble's place on that town's five roads. The style's folder holds its parts.
 
 1. Its streets follow its history (`docs/histories/futura.md`). `src_world/designs/fair/fair.ts` is their drawing kit, and
    `src_world/designs/fair/houses.ts`, `src_world/designs/fair/shops.ts` and `src_world/designs/fair/towers.ts` draw the types. `fair-wheel.ts`
@@ -717,8 +715,7 @@ trucks are atomic when it stands on the half of the road nearer Futura (`halfOf`
 ```bash
 make shot RUN='visit=city=fair-futura,hour=12,snow=no view=street'
 make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); also fairpeople
-make tool TOOL=fairgoods SECS=11     # the town's goods
-make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
+make view VIEW=fairgoods             # the town's goods
 ```
 
 

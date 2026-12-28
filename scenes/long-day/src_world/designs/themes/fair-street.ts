@@ -1,6 +1,6 @@
 // The fair town's street pieces: its traffic signal (ThemeBuild.signal) and its pavement furniture, a
 // piece in each modern piece's place (decor.ts streetFurniture). They are white fibreglass and
-// chrome in the town's trim colours, after concept B in tools/atomicmood.ts.
+// chrome in the town's trim colours.
 import { FR } from "../../../src/city-fair/fair-buildings-town.ts";
 import { frLocal } from "../../../src/city-fair/fair-street.ts";
 import { PK } from "../../../src/cityprobes.ts";

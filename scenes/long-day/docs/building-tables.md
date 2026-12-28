@@ -107,6 +107,6 @@ An error from a table begins with `design <number>`. `build/world/designs-names.
 name, file and line of each design. The packer writes it beside the asset, and the numbers are those of that build.
 
 `node tools/rows/times.ts` compares how long two builds take to draw each city, and a city should stay
-under 1.6 times what its designs took as code. `node tools/rows/same.ts` compares a hash of every building
+under 1.6 times what its designs took as code. `make same` (`tools/rows/same.ts`) compares a hash of every building
 with those of another commit, with `--chunks` of every chunk, landmark, mover and skyline, or with `--models` of every cargo model, themed vehicle
 and roadside piece, which shows that a change to the kit or the packer moved nothing.

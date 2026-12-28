@@ -6,7 +6,7 @@
 // lot, rock, tree and other path: a climb costs more than level ground, so the line winds where the
 // hill is steep. It may end at another hill house's path instead, which the two then share. The
 // houses nearest a pavement are routed first. A house with no clear line may fell the trees on it,
-// and one behind a closed row of lots passes between their buildings. A hill house no new path reaches
+// and one behind a closed row of lots passes between their buildings, at the row's end if need be. A hill house no new path reaches
 // keeps the one it has from its door, if any, and is reported.
 //   make housepaths [ARGS="<city id> ..."]
 import { CityPlan, fileOf } from "../src/cityplan.ts";
@@ -26,10 +26,10 @@ import { PATH_HALF, pathSegDist } from "../src/housepath.ts";
 import { frameApply } from "../src/placed.ts";
 
 type HpPt = [number, number];
-// The router's grid (m), how far round a house it looks, the gap a path keeps beside it, the straight
+// The router's grid (m), how far round a house it looks, and how far when that finds nothing, the gap a path keeps beside it, the straight
 // run out of a door and into a pavement, how far off the uphill door it starts (clear of the stone
 // course round the house, DRAW.hillHouse), and what a metre costs on a slope (1 + climb * grade^2).
-const HOUSE_PATH = { cell: 0.75, reach: 45, gap: 0.4, stub: 1.2, course: 0.13, climb: 14, round: 1.6 };
+const HOUSE_PATH = { cell: 0.75, reach: 45, far: 130, gap: 0.4, stub: 1.2, course: 0.13, climb: 14, round: 1.6 };
 const hpCm = (v: number) => Math.round(v * 100) / 100;
 // The middle of a wall's door, along the wall from its first corner: facadeBox puts it in this bay.
 const hpDoor = (w: number) => { const n = Math.max(1, Math.round(w / BAY)); return w * (Math.floor(n / 2) + 0.5) / n; };
@@ -67,9 +67,9 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[], had: Recipe[]): { ro
   // Where a path may end: on each face's pavement back, every 1.5 m.
   const ends: { p: HpPt; q: HpPt }[] = [];
   for (const f of B.faces) for (let a = G.faceA0(f) + 2; a <= G.faceA1(f) - 2; a += 1.5) { const p = G.facePt(f, a, 0), x = p.x, z = p.z, q = G.facePt(f, a, H.stub); ends.push({ p: [x, z], q: [q.x, q.z] }); }
-  const route = (h: typeof houses[number], axes: boolean, walls = solid): HpPt[] | null => {
-    const [cx, cz] = [h.at[0], h.at[1]], N = Math.ceil(H.reach / H.cell), W = 2 * N + 1, seen = new Int8Array(W * W), far = (q: HpPt[]) => Math.hypot(q[0][0] - cx, q[0][1] - cz) > H.reach + 40;
-    const S = walls.filter((q) => !far(q)), R = [...round, ...(axes ? [] : trees)].filter((t) => Math.hypot(t[0] - cx, t[1] - cz) < H.reach + 8), L = lines.filter((q) => !far(q));
+  const route = (h: typeof houses[number], axes: boolean, walls = solid, look = H.reach): HpPt[] | null => {
+    const [cx, cz] = [h.at[0], h.at[1]], N = Math.ceil(look / H.cell), W = 2 * N + 1, seen = new Int8Array(W * W), far = (q: HpPt[]) => Math.hypot(q[0][0] - cx, q[0][1] - cz) > look + 40;
+    const S = walls.filter((q) => !far(q)), R = [...round, ...(axes ? [] : trees)].filter((t) => Math.hypot(t[0] - cx, t[1] - cz) < look + 8), L = lines.filter((q) => !far(q));
     const clear = (x: number, z: number) => inPoly(B.poly, x, z) && !S.some((q) => inPoly(q, x, z) || polyDist(q, x, z) < near) && !R.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2]) && !L.some((q) => onLine([x, z], q, 2 * PATH_HALF + 0.2));
     const pt = (k: number): HpPt => [cx + (k % W - N) * H.cell, cz + (Math.floor(k / W) - N) * H.cell], open = (k: number) => { if (!seen[k]) { const [x, z] = pt(k); seen[k] = clear(x, z) && polyDist(B.poly, x, z) > 0.8 ? 1 : 2; } return seen[k] === 1; };
     const ys = new Float64Array(W * W).fill(NaN), y = (k: number) => { if (Number.isNaN(ys[k])) ys[k] = gr.at(...pt(k)); return ys[k]; };
@@ -115,7 +115,7 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[], had: Recipe[]): { ro
   };
   const reach = (h: typeof houses[number]) => Math.min(...ends.map((e) => Math.min(...h.doors.map((d) => Math.hypot(e.p[0] - d[0][0], e.p[1] - d[0][1])))));
   for (const h of houses.map((h) => ({ h, d: reach(h) })).sort((a, b) => a.d - b.d).map((e) => e.h)) {
-    const L = route(h, false) ?? route(h, true) ?? route(h, true, tight);
+    const L = route(h, false) ?? route(h, true) ?? route(h, true, tight) ?? route(h, true, tight, H.far);
     if (L) {
       set(L);
       // (Joined anywhere past its first metres, by its neighbour's door.)
