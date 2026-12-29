@@ -26,7 +26,7 @@ export function scifiAirAt(e: number, cloud: number): ScifiAir {
 // The mist: x is its strength (0: none), it is full at the height y over the land and gone at z, and near things stay clear out to w m. It lies in
 // banks that drift, thinner between them, so that the old town's roofs show through. The banks keep their places in the journey's coordinates
 // (PO_BANKS: the world's offset from those, and how far the banks have drifted).
-const PO_MIST = { value: new THREE.Vector4(0, -12, 27, 20) }, PO_MIST_COLOUR = { value: new THREE.Color() }, PO_MIST_GLOW = { value: new THREE.Color(PO_LOOK.glow).multiplyScalar(0.5) }, PO_BANKS = { value: new THREE.Vector3() };
+const PO_MIST = { value: new THREE.Vector4(0, -12, 27, 20) }, PO_MIST_COLOUR = { value: new THREE.Color() }, PO_MIST_GLOW = { value: new THREE.Color(PO_LOOK.glow).multiplyScalar(0.36) }, PO_BANKS = { value: new THREE.Vector3() };
 const PA_DRIFT = 0.035, PA_WAVE = Math.PI * 2 / 0.01;   // the banks' pace (radians a second), and a length in m that all their waves go into a whole number of times
 export function setScifiMist(strength: number, near: number, colour: THREE.Color, offset: readonly number[], t: number) {
   PO_MIST.value.x = strength; PO_MIST.value.w = near; PO_MIST_COLOUR.value.copy(colour);
@@ -70,7 +70,9 @@ export function applyScifiShade(mat: THREE.Material) {
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uShade; uniform float uShadeK, uScifiShip" + (sh.fragmentShader.includes("uniform float uScifiNight") ? ";" : ", uScifiNight;"))
       .replace("#include <opaque_fragment>", `if (uScifiShip > 0.0) { vec3 sunlit = reflectedLight.directDiffuse; float dim = 1.0 - smoothstep(0.0, 0.35, max(sunlit.r, max(sunlit.g, sunlit.b)));
     float below = 0.5 - 0.5 * dot(normalize(vNormal), viewMatrix[1].xyz);
-    outgoingLight += uScifiShip * ((uShade * 1.5 + diffuseColor.rgb * uShadeK) * dim + diffuseColor.rgb * ${scpGlsl(PO_LOOK.glow)} * (0.42 * uScifiNight * below)); }\n#include <opaque_fragment>`);
+    outgoingLight += uScifiShip * ((uShade * 1.5 + diffuseColor.rgb * uShadeK) * dim + diffuseColor.rgb * ${scpGlsl(PO_LOOK.lamp)} * (0.42 * uScifiNight * below));
+    // (After dark the town's light is strongly coloured, and a ship keeps most of its own white and red in it.)
+    float lit = dot(outgoingLight, vec3(0.33)) / max(dot(diffuseColor.rgb, vec3(0.33)), 0.04); outgoingLight = mix(outgoingLight, diffuseColor.rgb * min(lit * 1.3, 1.0), 0.8 * uScifiShip * uScifiNight); }\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => prevKey() + "|scifishade-v2";
 }
