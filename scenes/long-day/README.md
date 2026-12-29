@@ -701,7 +701,7 @@ Higgle-on-the-Wobble's place on that town's five roads. The style's folder holds
    teardrop and the fair's open sightseeing tram, the only one with people aboard. Ryder trucks
    drive among them.
 5. `fair-figures.ts` dresses its people in early-1960s clothes: suits and narrow ties, swing skirts
-   and shifts, bouffants and hats.
+   and shifts, bouffants and hats. A skirt is one flared shape (`Figures.flare` in `src/figure.ts`), and boxes over the lap of someone sitting.
 6. `Atmosphere.fairLight` in `src/atmosphere.ts` gives it a bright, high-key day under a clear blue
    sky, and with `fair-searchlights.ts` it makes its night: a deep blue sky with four searchlights
    sweeping it from the fairground's roof, and the fairground's rings, dome and saucer lit in their
