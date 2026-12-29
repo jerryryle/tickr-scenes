@@ -65,6 +65,13 @@
 #   make draftworld [ARGS="<seed>"]
 #                              draft the world graph's roads into src/world-roads.ts
 #                              (tools/draftworld.ts)
+#   make cityseeds [SEEDS=3]   a Markdown table of seeds that start in each city, for each season, with
+#                              the weather each brings, shown and written to
+#                              build/cityseeds/cityseeds.md (tools/cityseeds.ts)
+#                              (a build that changes the scene writes one to build/world/maps/cityseeds.md)
+#   make citytriangles [ARGS="<city id> ..."]
+#                              a Markdown table of the triangles in each city, shown and written to
+#                              build/citytriangles/citytriangles.md (tools/citytriangles.ts); no build runs it
 #   make maps [ARGS="<city id> ..."]
 #                              write each catalogue city's layered SVG map into
 #                              build/world/maps/ again (tools/maps.ts), TEST_JOBS at a time; a build
@@ -78,7 +85,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
+.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -213,7 +220,8 @@ vicjunctions: | prebuild $(DEPS)
 # The packer (tools/pack.ts) packs every city and road in src_world/ into build/world/, and the
 # maps of them are drawn into build/world/maps/ whenever it writes a new world. The packer runs on
 # every build and decides itself whether the world is stale; it leaves world-packed.ts untouched
-# when it is not, so the maps' stamp is older than world-packed.ts only after a new world.
+# when it is not, so the maps' stamp is older than world-packed.ts only after a new world. With
+# --stats it writes the world's statistics too, to build/world/maps/worldstats.md (tools/worldstats.ts).
 PACKED := build/world
 # It packs the building designs too, src_world/designs/, into the designs asset beside the world
 # (docs/building-tables.md). The scene draws from that. The tests, the tools and make debug draw with
@@ -226,7 +234,7 @@ FINISH := node tools/finish.ts
 HEADLESS := src/journey.ts src/life.ts
 prebuild: build/world/maps/stamp
 build/world/world-packed.ts: FORCE | $(DEPS)
-	@node --no-warnings tools/pack.ts
+	@node --no-warnings tools/pack.ts --stats
 build/world/maps/stamp: build/world/world-packed.ts | $(DEPS)
 	@$(call node-program,tools/maps.ts,build/maps)
 	@$(call draw-maps,)
@@ -386,3 +394,29 @@ citymap: | prebuild $(DEPS)
 	@node build/citymap/citymap.mjs build/citymap $(CITIES)
 	@for f in build/citymap/*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
 	@echo "long-day city maps -> scenes/long-day/build/citymap/"
+
+# Seeds that start in each catalogue city, as a Markdown table (tools/cityseeds.ts).
+# $(call city-seeds,out.md)
+SEEDS ?= 3
+city-seeds = $(call node-program,tools/cityseeds.ts,build/cityseeds) && node build/cityseeds/cityseeds.mjs $(SEEDS) > $(1)
+cityseeds: | prebuild $(DEPS)
+	@$(call city-seeds,build/cityseeds/cityseeds.md)
+	@cat build/cityseeds/cityseeds.md
+
+# The triangles in each catalogue city (tools/citytriangles.ts), each city in a process of its own,
+# TEST_JOBS at a time; ARGS names the cities, all of them by default. It draws every chunk of a city, so
+# it runs only when asked for.
+citytriangles: | prebuild $(DEPS)
+	@$(call node-program,tools/citytriangles.ts,build/citytriangles)
+	@$(call each-id,build/citytriangles/citytriangles.mjs,$(ARGS),-P $(TEST_JOBS)) > build/citytriangles/counts.txt
+	@node build/citytriangles/citytriangles.mjs --table build/citytriangles/counts.txt > build/citytriangles/citytriangles.md
+	@cat build/citytriangles/citytriangles.md
+
+# A build writes the table of seeds beside the maps too, after a scene.ts that changed: it is replaced only
+# when its content changes, and it names the world asset by a hash of the cities. (The table goes in
+# maps/ because a file directly in PACKED would be packed as an asset.)
+CITY_SEEDS := build/world/maps/cityseeds.md
+all: $(CITY_SEEDS)
+$(CITY_SEEDS): $(OUT)/scene.ts tools/cityseeds.ts | prebuild $(DEPS)
+	@$(call city-seeds,$@)
+	@echo "long-day city seeds -> scenes/long-day/$@"

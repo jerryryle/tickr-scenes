@@ -128,6 +128,19 @@ It writes labelled sheets to `build/buildings/<city>/`, or to the folder `BUILDI
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
 replays from its spec alone (docs/long-day-cities.md, "Visits").
 
+`make cityseeds` lists journey seeds that start in each city, as a Markdown table to paste elsewhere
+(`tools/cityseeds.ts`). The seed decides the first city and the board's date decides its season, so
+a seed starts in the same city all year. Each season has a column because the weather a seed brings
+changes with the season, and the table names it beside each seed:
+
+```bash
+make cityseeds           # three seeds a season -> build/cityseeds/cityseeds.md
+make cityseeds SEEDS=5
+```
+
+`make` also writes the table of seeds to `build/world/maps/cityseeds.md`, beside the maps, whenever the built
+scene changes.
+
 A board's run is reproduced from the one line the scene logs as it starts: its seed, the journey
 time it starts at, the board's local clock then with its UTC offset and time zone, and any setting
 off its default. The street life follows the clock's local hour, so the same seed started at
@@ -160,7 +173,11 @@ beside it (`src/contents.ts`; docs/long-day-cities.md, "City contents"). The sce
 and road packed in one binary asset and unpacks one only while it uses it: `tools/pack.ts` packs
 them into `build/world/` before every build (docs/long-day-cities.md, "How the scene carries the
 cities"). The maps are build output, too big to commit, and nothing reads them back. `make maps`
-draws them again after a change to how they are drawn:
+draws them again after a change to how they are drawn. The packer writes the world's statistics beside
+them, in `build/world/maps/worldstats.md` (`tools/worldstats.ts`): how many cities, buildings, streets,
+trees and more the files list, in all and city by city. It does so only when run with `--stats`, as
+the Makefile runs it. The triangles in each city are counted by drawing all of it, which no build does:
+`make citytriangles` counts them (`tools/citytriangles.ts`).
 
 ```bash
 make maps   # every city's and road's map; ARGS="metro-midtown r40" for some
