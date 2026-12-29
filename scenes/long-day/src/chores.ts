@@ -26,7 +26,7 @@ import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H } from "./grid.ts";
-import { wayMouth } from "./doorway.ts";
+import { doorOut } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
 
 export const BACK_LEN = 3.2;   // m: no walk longer than this is made backwards (crewpath.ts)
@@ -500,11 +500,11 @@ export function doorCloseLen(L: TruckLayout, feetY: number) {
 interface TripStyle { item: ItemKind; tool: Chore["tool"]; speed: number; helper?: boolean }
 // Whether a cargo goes over a door's steps on a ramp (doorway.ts wayPlank): all but what is carried.
 export const needsPlank = (cargo: string) => { const h = CARGO_BY_ID.get(cargo)?.handling; return !!h && h !== "carry" && h !== "teamLift"; };
-// Where the crew stand to go in at a door with a cargo: `out` from it, half a metre from the mouth of its way in
-// (doorway.ts DoorWay); half the width of the way; and how much further in the door is than the mouth.
+// Where the crew stand to go in at a door with a cargo: `out` from it, half a metre past where they turn
+// (doorway.ts doorOut); half the width of the way in; and how much further in the door is than there.
 export interface DoorFrame { x: number; z: number; yaw: number; half: number; kerb: number; deep: number }
 export function doorMouth(d: KerbDoor, cargo: string) {
-  const deep = wayMouth(d.way, needsPlank(cargo));
+  const deep = doorOut(d, needsPlank(cargo));
   return { out: deep + 0.5, half: d.way ? Math.min(d.half, d.way.half) : d.half, deep };
 }
 export const STYLE: Record<Handling, TripStyle> = {
@@ -1455,7 +1455,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // bed left on its jack: the jack pushed in empty and drawn back out loaded, the driver backing.
   const flipIn = (pickup: boolean, door = !!kerbDoor): Partial<Chore> => {
     if (!door) return {};
-    // (`deep`: how much further in the door is than the mouth of its way, doorway.ts DoorWay.)
+    // (`deep`: how much further in the door is than where the driver turns, doorway.ts doorOut.)
     const deep = kerbDoor?.deep ?? 0, len = (d: number) => (kerbDoor ? 2.6 : 1.3) + 2 * d / FLIP_V;
     if (st.helper) {
       const d = (pickup ? 1.4 : teamSpan(size[0]) + 1.3) + deep;
@@ -1818,11 +1818,12 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // (Out of the facility's door and back in, when it has one: a longer drive.)
     // (Long enough, by how far it is from the door round to the deck's side, for it to go no
     // faster than a forklift does: crew.ts drives it out over 0.4 of the wait and back over 0.4.)
-    const doorRun = kerbDoor ? Math.hypot(kerbDoor.x - (rear + L.bedFront) / 2, kerbDoor.z - (L.hw + 1.5)) + FORK_CURVE : 0;
+    const doorRun = kerbDoor ? Math.hypot(kerbDoor.x - (rear + L.bedFront) / 2, kerbDoor.z - (L.hw + 1.5)) + (kerbDoor.deep ?? 0) + FORK_CURVE : 0;
     // (To and from a stack: as long as the trip's legs take, each as long as its way, crew.ts
     // stackTrip playing them; the door's place in the truck's frame from where the driver stands
-    // at it, half a metre out.)
-    const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * 0.5, kerbDoor.z - Math.sin(kerbDoor.yaw) * 0.5, kerbDoor.kerb, stack) : null;
+    // at it, half a metre out from where they turn.)
+    const doorIn = 0.5 + (kerbDoor?.deep ?? 0);
+    const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * doorIn, kerbDoor.z - Math.sin(kerbDoor.yaw) * doorIn, kerbDoor.kerb, stack) : null;
     const tripLen = (i: number) => geom && geom.trips.length ? stackTripLegs(L, geom, Math.min(i, geom.trips.length - 1), size[1], pickup).reduce((a, g) => a + g.d, 0) + STACK_SLACK : 11.5;
     const len = (i: number) => stack ? tripLen(i) : kerbDoor ? Math.max(9.5, doorRun / FORK_V / 0.4) : 7;
     for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: len(i), face: -Math.PI / 2, gesture: i % 2 ? "wave" : "clipboard", forklift: true });

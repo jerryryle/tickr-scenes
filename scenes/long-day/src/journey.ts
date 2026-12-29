@@ -1521,11 +1521,11 @@ export class Journey {
     const near = this.st.hover ? 0.5 : L.hw + 1.5;   // (how far to its right a door is at least: at a tube stop it hovers over the walkway)
     const cands: [number, KerbDoor][] = [];   // anywhere along the block side: a longer walk beats no door
     // (In a hill town, only a door standing on the stop's own ground: the crew's ground is the
-    // truck's, level from the road to the sill. Every door on a level face does. It must also be on
-    // the stop's own street, which the path the truck stops at the end of names (a garage's roof
-    // aside): crew.ts draws the kerb straight, so a door round the corner, on the next face, would
-    // be walked to through the block's corner.)
-    const flat = this.plan.ground.flat, gy = flat ? this.levelOf(stop) : this.plan.ground.at(pose.x, pose.z), own = flat || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
+    // truck's, level from the road to the sill. Every door on a level face does. In any town but a
+    // flown one it must also be on the stop's own street, which the path the truck stops at the end
+    // of names (a garage's roof aside): crew.ts draws the kerb straight, and a door round the corner,
+    // on the next face, would be walked to through the block's corner.)
+    const flat = this.plan.ground.flat, gy = flat ? this.levelOf(stop) : this.plan.ground.at(pose.x, pose.z), own = this.plan.flown || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
     for (const d of this.probes.doors(this.plan, stop.site.bx, stop.site.bz)) {
       if (!d || Math.abs(d.base - gy) > 0.01 || (own >= 0 && this.plan.face(stop.site.bx, stop.site.bz, d.side) >> 1 !== own)) continue;
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;
