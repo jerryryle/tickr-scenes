@@ -22,6 +22,8 @@ export interface CarriedLoad {
   size: [number, number, number];   // arrangement extents: length (x), height (y), width (z)
   round: boolean;                    // rolls about z (radius = height / 2)
   animate?: (t: number) => void;
+  stir?: (t: number) => void;        // the same, for goods with a `motion` of their own (cargomodels.ts), which move on a hand truck, between two carriers and set down as well
+  settle?: (k: number) => void;      // called after animate as the load is set down or taken up, k 1 where it rides: what falls from it ends at the floor
   bars?: [number, number, number];   // a wheeled load's handlebar end (cargomodels.ts)
   // `units` lists where each unit stands in the load's mesh (x, y of its bottom, z, its colour
   // variant), with a dolly under them as variant -1 (test/cargoplace.ts checks them against the
@@ -39,6 +41,36 @@ const dolly = (b: Batch, x: number, y: number, z: number, l: number, w: number) 
 export function bedPieces(id: string, p: [number, number, number], u: number): [number, number, number, number][] {
   return onDolly(id) ? [[p[0], p[1], p[2], -1], [p[0], p[1] + DOLLY_H, p[2], u]] : [[p[0], p[1], p[2], u]];
 }
+
+// How the parts of one of Overpost's goods move in the hands (cargomodels.ts CargoBuild.loose `motion`): part k `g` at
+// time t, its pivot `at` in the load, which stands still there. `u` is t with an offset for each unit.
+const LOOSE_MOTIONS: Record<string, (g: THREE.Object3D, u: number, k: number, at: THREE.Vector3) => void> = {
+  // Drops grow under the load, fall to the ground and start again.
+  drip: (g, u, k, at) => { const c = (u / 0.9 + k * 0.37) % 1, f = Math.max(0, c - 0.25) / 0.75; g.position.y = at.y - 0.6 * f * f; g.scale.setScalar(Math.min(1, c * 4) * (c > 0.97 ? 0.01 : 1) + 0.001); },
+  // Sheaves of a stack slide, the higher the further.
+  sway: (g, u, k, at) => { const a = 0.012 * k * k * Math.sin(u * 2.2 - k * 0.25); g.position.x = at.x + a * 0.6; g.position.z = at.z + a; g.rotation.x = 0.012 * k * Math.sin(u * 2.2 - k * 0.25); },
+  // A lid (part 0) jumps on what boils, and its steam rises.
+  simmer: (g, u, k, at) => {
+    if (k === 0) { const h = Math.abs(Math.sin(u * 9)) * (0.6 + 0.4 * Math.sin(u * 2.3)); g.position.y = at.y + 0.06 * h; g.rotation.set(0.14 * h * Math.sin(u * 5), 0, 0.14 * h * Math.cos(u * 4)); return; }
+    const c = (u / 1.5 + k * 0.5) % 1; g.position.y = at.y + 0.45 * c; g.scale.setScalar(0.3 + 1.4 * c * (c > 0.8 ? (1 - c) / 0.2 : 1));
+  },
+  // A foot taps its toe in bursts.
+  tap: (g, u) => { g.rotation.z = Math.sin(u * 2.4) > -0.3 ? 0.42 * Math.abs(Math.sin(u * 8)) : 0; },
+  // Somebody looks out, turns either way and ducks in again.
+  peek: (g, u, _k, at) => { const c = (u / 3.2) % 1, up = THREE.MathUtils.smoothstep(c, 0, 0.12) - THREE.MathUtils.smoothstep(c, 0.8, 0.92); g.position.y = at.y - 0.3 * (1 - up); g.rotation.y = 1.1 * Math.sin(c * 12); },
+  wave: (g, u, k, at) => { g.position.z = at.z + 0.022 * k * Math.sin(u * 3.4 - k * 0.8) + 0.012 * k; g.position.x = at.x + 0.01 * k * Math.sin(u * 2.1 - k * 0.6); g.rotation.x = 0.28 * Math.cos(u * 3.4 - k * 0.8) * Math.min(1, k / 2); },
+  orbit: (g, u) => { g.rotation.set(0.42 * Math.cos(u * 1.8), 0, 0.42 * Math.sin(u * 1.8)); },
+  bob: (g, u, k, at) => { g.position.y = at.y + 0.035 * Math.sin(u * 2.6 + k * 1.7); g.rotation.set(0.12 * Math.sin(u * 1.9 + k), 0, 0.12 * Math.sin(u * 1.5 + k * 2)); },
+  // A door (part 0) is thrown at its catch in threes, and the arm through its letter box (part 1) waves.
+  knock: (g, u, k) => { if (k === 1) { g.rotation.x = 0.5 * Math.sin(u * 6); return; } const c = u % 2.2; g.rotation.y = c < 1.2 ? 0.3 * Math.abs(Math.sin(c * Math.PI / 0.4)) : 0; },
+  drift: (g, u, _k, at) => { g.position.y = at.y + 0.06 * Math.sin(u * 1.7); g.position.x = at.x + 0.02 * Math.sin(u * 0.9); g.rotation.set(0.06 * Math.sin(u * 1.3), 0.08 * Math.sin(u * 0.8), 0.07 * Math.sin(u * 1.1)); },
+  // A blanket (part 0) breathes, and Zs rise beside it.
+  snore: (g, u, k, at) => {
+    if (k === 0) { g.scale.y = 1 + 0.25 * Math.sin(u * 2.6); return; }
+    const c = (u / 2.4 + k * 0.5) % 1; g.position.set(at.x + 0.1 * c, at.y + 0.5 * c, at.z); g.scale.setScalar(Math.sin(Math.PI * c) * 1.1 + 0.001);
+  },
+  flicker: (g, u, k) => { g.scale.y = 1 + 0.22 * Math.sin(u * 11 + k * 2.1); g.rotation.z = 0.08 * Math.sin(u * 7 + k * 1.3); },
+};
 
 // `n` is the units on this trip, for loads carried as a stack (on the hand truck, or two small
 // things in the arms).
@@ -74,11 +106,16 @@ export function buildCarried(id: string, material: THREE.Material, n = 1, varian
       const g = new THREE.Group(), [ax, ay, az] = m.loose.at(k); g.add(pb.build(material)!); g.position.set(ax, u * h + ay, az);
       group.add(g); parts.push(g);
     }
-    const bob = id === "balloons";
-    load.animate = (t) => parts.forEach((g, i) => {
+    const bob = id === "balloons", move = m.loose.motion ? LOOSE_MOTIONS[m.loose.motion] : null, at = parts.map((g) => g.position.clone()), each = m.loose.n;
+    load.animate = move ? (t) => parts.forEach((g, i) => move(g, t + Math.floor(i / each) * 0.7, i % each, at[i])) : (t) => parts.forEach((g, i) => {
       g.rotation.set(0.15 * Math.sin(t * (bob ? 1.7 : 6) + i * 2.1), 0, 0.15 * Math.sin(t * (bob ? 1.3 : 5) + i));
       if (bob) g.scale.y = 1 + 0.08 * Math.sin(t * 2.3 + i);
     });
+  }
+  if (m.loose?.motion) load.stir = load.animate;
+  if (m.loose?.motion === "drip") {
+    const drops = group.children.slice(1);
+    load.settle = (k) => { for (const g of drops) g.position.y += (Math.max(g.position.y, 0.06) - g.position.y) * k; };
   }
   if (id === "gumdrops" || id === "cloudCushions") { const body = group.children[0]; load.animate = (t) => { const q = Math.sin(t * 8); body.scale.set(1 - 0.03 * q, 1 + 0.06 * q, 1 - 0.03 * q); }; }
   if (id === "frog") load.animate = (t) => { group.rotation.x = 0.1 * Math.sin(t * 2.7); group.position.y += 0.03 * Math.sin(t * 5.1); };

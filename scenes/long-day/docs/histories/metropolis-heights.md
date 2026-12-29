@@ -163,8 +163,8 @@ Two parts of the district have builders of their own.
 | `garagerow` | 1908 to 1950 | 1 to 2 | 60 | It is a stable with a hay door or a motor garage of one or two storeys under a shaped parapet. | Stables beside the works became garages. |
 
 The brownstones, limestone houses, brick rows, carriage houses, tenements, later flats, lofts, hotels, stores and small
-old shops are Midtown's types, and `church`, `bank`, `cinema`, `decoshop`, `brickshop`, `midoffice` and `officeblock`
-come from Ironworks and Bayview.
+old shops are Midtown's types, and `church` comes from Ironworks. `bank`, `cinema`, `decoshop`, `brickshop`, `midoffice`
+and `officeblock` are common types (`docs/long-day-histories.md`).
 
 ## Metropolis Heights's materials and colours
 

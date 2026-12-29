@@ -185,8 +185,8 @@ Two parts of the town have builders of their own.
 | `crowntower` | 1981 to 2003 | 9 to 26 | 15 | It is smooth stone and tinted glass in steps under a crown. | The Crest Law brought the old manner back. |
 | `lanterntower` | 2002 to 2023 | 10 to 30 | 27 | It is a glass shaft whose bright fins run on past the roof as an open lantern. | The Crest Law asks for a lit head, and glass gave it one. |
 
-From Bayview it uses `courtapts`, `walkup`, `decoapts`, `slabapts`, `slabtower`, `decoshop`, `bank`, `cinema` and
-`garageshop`, and from Ironworks `postwarflat` and `church`.
+It uses the common types (`docs/long-day-histories.md`) `courtapts`, `walkup`, `decoapts`, `slabapts`, `slabtower`,
+`decoshop`, `bank`, `cinema` and `garageshop`, and from Ironworks `postwarflat` and `church`.
 
 ## Empire Point's materials and colours
 

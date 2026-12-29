@@ -27,6 +27,7 @@ import type { Steps } from "./slices.ts";
 import type { SeaData } from "./outline.ts";
 import type { FwCurve } from "./freewaygeom.ts";
 import type { ExitKind } from "./route.ts";
+import type { FlownTown } from "./flight.ts";
 
 export interface CityFile {
   format: 1 | 2;
@@ -38,6 +39,7 @@ export interface CityFile {
   outline: { scale: number; seaOff?: true };   // (It says how the town's outline was cut, outline.ts.)
   sea?: SeaData | null;           // (The town's sea, outline.ts SeaData; null on no sea.)
   freeway?: CityFileFreeway;      // (The town's freeway, if it has one.)
+  flown?: FlownTown;              // (The town's trucks fly: flight.ts.)
   nodes: CityFileNode[];
   streets: CityFileStreet[];
   gates: (CityFileGate | null)[]; // (The way in comes first, then the ways out; null stands for a gate the sea closed.)
@@ -72,7 +74,7 @@ export interface CityFileNode {
   // works them out.)
   noTractor?: [number, number][];
 }
-export type StreetTag = "elevated" | "cable" | "freeway" | "monorail" | "scenic" | "lane" | "boulevard";   // (scenic: the truck goes a little out of its way to drive it, route.ts SCENIC_COST; lane: it is paved and dressed as an old brick lane, lane.ts; boulevard: a grand boulevard's median and warm paving, boulevard.ts)
+export type StreetTag = "elevated" | "cable" | "freeway" | "monorail" | "scenic" | "lane";   // (scenic: the truck goes a little out of its way to drive it, route.ts SCENIC_COST; lane: it is paved and dressed as an old brick lane, lane.ts)
 export interface CityFileStreet {
   id: number; a: number; b: number;
   name?: string;

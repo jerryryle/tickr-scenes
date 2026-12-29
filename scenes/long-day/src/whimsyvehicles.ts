@@ -39,6 +39,8 @@ export const rigAxles = (xF: number, rF: number, xR: number, rR: number, k: numb
 export interface WhimsyRig {
   id: string; len: number; width: number; vmax: number;
   parts: ((b: Batch) => void)[];   // part 0 is tinted with the vehicle's colour where white
+  tintAll?: boolean;               // (every part is)
+  far?: (b: Batch) => void;        // all of it from far off, in a few boxes, moving as part 0 does (trafficview.ts FAR_PLAIN)
   pose(s: RigState, out: THREE.Matrix4[]): void;
 }
 

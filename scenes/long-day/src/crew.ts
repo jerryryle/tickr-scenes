@@ -10,6 +10,13 @@ import { Batch } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { ease, Truck } from "./truck.ts";
+import { shipPilot } from "./ship.ts";
+import { bargeAt, PAD, padDown, padHole, padSwapAt } from "./crewbarge.ts";
+import type { BargeNow } from "./crewbarge.ts";
+import { CRANE, craneAt } from "./crewcrane.ts";
+import { HOVER } from "./flight.ts";
+import type { CraneNow } from "./crewcrane.ts";
+import { FLY_HIDE, LOCK, flyAhead, flyAt, flyLean, lockAt, lockLoad, lockRoot } from "./crewfly.ts";
 import { GATE_LEN, LEAF_OPEN, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import { doorSill, type KerbDoor } from "./doors.ts";
@@ -18,16 +25,16 @@ import type { DoorWay } from "./doorway.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
-import { needsPlank, mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, LONG_TINES, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STYLE, toolStore, tripCount, tripGroups, tripUnits, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
+import { BODY_R, shipLayout, needsPlank, PETAL_HW, rideKnees, TUBE, mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, LONG_TINES, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STYLE, toolStore, tripCount, tripGroups, tripUnits, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
 import { buildCrewPath, EASE_T, EMPTY_HOLD, flipHandTruck, jackIntoDoor, samplePath } from "./crewpath.ts";
 import type { CrewPath, Hold, Nominal } from "./crewpath.ts";
-import type { Chore, StackGeom, ToolRest } from "./chores.ts";
+import type { Chore, StackGeom, Tail, ToolRest } from "./chores.ts";
 import { Journey, siteKey } from "./journey.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import { swapClear, swapWalkPace, swapWalkPoint, swapWalkU } from "./director.ts";
 import { BedLoad, buildCarried, Herd } from "./loads.ts";
 import type { CarriedLoad } from "./loads.ts";
-import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, walkPose, WORKER_LOOK } from "./character.ts";
+import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
 import { BACK_BEND, BACK_CARRY, CARRY_TOP, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, rampY, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
@@ -35,8 +42,14 @@ import { BACK_BEND, BACK_CARRY, CARRY_TOP, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FL
 
 type CrewSave = { f: Record<string, unknown>; gag: THREE.Vector3; gagOn: boolean };   // (the vector kept when there is no gag)
 // A chore that moves one trip's load into or out of the bed: a stow (by hand) or a forklift's wait.
+// The hover jack: how high it floats, its step's top over its underside, its grips over that, and how far behind its handle's foot its rider stands (m).
+const LEVER_TIP = 1.1;   // rad: how far the airlock's lever swings
+const HJ_OVER = 0.13, HJ_STEP = 0.1, HJ_GRIP = 1.12, HJ_STAND = 0.52;
 const isTrip = (c: Chore | null | undefined) => !!c && (c.kind === "stow" || (c.kind === "wait" && !!c.forklift && !c.handoff));
 
+// The pad: which ship it hangs from, where it is in that ship's frame, how much of the ship's motion it has, and how bright the beam to it is.
+interface PadNow { of: Truck; x: number; y: number; z: number; share: number; beam: number; sink: number }
+const layoutOf = (truck: Truck) => truck.ship ? shipLayout(truck.model) : truckLayout(truck.model);
 export class Crew {
   readonly driver: Character;
   readonly helper: Character;
@@ -50,7 +63,7 @@ export class Crew {
   private duckGeo: THREE.BufferGeometry;
   private ducks: THREE.Mesh[] = [];           // spilled rubber ducks, until the stop ends
   private duckMarks = new Set<string>();
-  private scene: THREE.Scene; private material: THREE.Material;
+  private scene: THREE.Scene; private material: THREE.MeshLambertMaterial;
   // Where a humorous load is right now (for the camera's gag insert), or null.
   gagPoint: THREE.Vector3 | null = null;
   private gagV = new THREE.Vector3();
@@ -63,6 +76,12 @@ export class Crew {
   private qa = new THREE.Quaternion(); private eu = new THREE.Euler();
   private toolHeld: "handTruck" | "palletJack" | null = null;
   private jackHandle!: THREE.Group;
+  private hoverJack: THREE.Group; private collar: THREE.Group; private lever: THREE.Group; private panes: THREE.Mesh; private locked = 0; private craneNow: CraneNow | null = null; private arch: THREE.Group; private beam: THREE.Mesh; private podDoor: THREE.Group; private readonly crossing: THREE.Object3D[] = [];   // (the airlock's collar, with its rollers, and how far out it is: showCollar)
+  // The pad that a ship's pilot rides, with its ring of light, and the dark hole it leaves in the ship's belly.
+  private pad: THREE.Group; private padRing: THREE.Mesh; private padGap: THREE.Mesh; private padNow: PadNow | null = null; private seatDrop = 0; private seatOf: Truck | null = null;
+  // The robots of a barge drop, and their clerk with its form.
+  private bots: THREE.InstancedMesh; private clerk: THREE.Group; private sheets: THREE.Object3D[] = []; private bargeNow: BargeNow | null = null;
+  private flyShare: number | null = null;   // (how much of the ship's motion the hover jack has: ride)
   // The stop's planned way round the truck (crewpath.ts), for the plan it was worked out for.
   private path: CrewPath | null = null; private pathPlan: Chore[] | null = null; private pathKey = "";
   private ps = { x: 0, z: 0, yaw: 0, steps: 0, travel: 0, speed: 0, along: 1, pivot: 0, jx: NaN, jz: NaN, jyaw: NaN, lead: NaN as number | undefined };
@@ -72,6 +91,8 @@ export class Crew {
   // the road) when the stop has a front door to place it by.
   private ctl = { ramp: 0, gate: 0, drop: 0 };
   private docked = false;
+  private tail: (Tail & { hover: number }) | null = null;   // (a spaceship's tail at a kerb stop: chores.ts tailAt)
+  private disc: THREE.Mesh; private stage: { mesh: THREE.Mesh; plan: Chore[]; wide: number } | null = null;   // (what it lets down and stands by: shipProps)
   // (`out` is how far the door's wall stands behind the edge, KerbDoor.kerb. `way` is the way in to the door, `plank`
   // whether the ramp lies over its steps, and `mouth` how far out from the door it starts: doorway.ts DoorWay.)
   private kerb: { x: number; z: number; nx: number; nz: number; out: number; way?: DoorWay; plank: boolean; mouth: number } | null = null;
@@ -84,7 +105,7 @@ export class Crew {
   private kerbM = new THREE.Matrix4(); private kerbV = new THREE.Vector3();   // (feetOnKerb)
   private v3 = new THREE.Vector3(); private v4 = new THREE.Vector3(); private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, material: THREE.Material) {
+  constructor(scene: THREE.Scene, material: THREE.MeshLambertMaterial) {
     this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, WHIMSY_DRIVER, SK_DRIVER, PFG_DRIVER);
     this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, WHIMSY_MATE, SK_MATE, PFG_MATE);
     this.helper.root.visible = false;
@@ -117,6 +138,90 @@ export class Crew {
       this.jackHandle = new THREE.Group(); this.jackHandle.add(hb.build(material)!);
       this.jackHandle.position.set(JACK_PIVOT[0], JACK_PIVOT[1], 0);
       this.tools.palletJack.add(this.jackHandle);
+    }
+    // The hover jack, in the pallet jack's frame, with a step behind for its rider (crewfly.ts).
+    this.hoverJack = build((b) => {
+      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, GLOW = 0xffd27a;
+      for (const z of [-0.25, 0.25]) { b.box(0.77, 0.045, z, 1.2, 0.08, 0.17, RED); b.box(1.33, 0.03, z, 0.1, 0.05, 0.13, CREAM); for (const x of [0.4, 0.8, 1.2]) b.cyl(x, -0.01, z, 0.075, 0.05, GLOW, 8); }
+      b.box(0.02, 0.17, 0, 0.36, 0.3, 0.62, RED); b.box(0.02, 0.335, 0, 0.4, 0.04, 0.66, CREAM); b.box(0.02, 0.05, 0, 0.42, 0.07, 0.7, INK);
+      b.box(-0.55, 0.045, 0, 0.72, 0.07, 0.62, INK); b.box(-0.55, 0.085, 0, 0.64, 0.02, 0.54, CREAM);   // (its top is HJ_STEP up)
+      for (const x of [-0.75, -0.55, -0.35]) b.box(x, 0.095, 0, 0.05, 0.012, 0.5, RED);
+      b.box(-0.91, 0.06, 0, 0.05, 0.11, 0.66, RED);
+      for (const z of [-0.2, 0.2]) b.cyl(-0.6, -0.01, z, 0.11, 0.05, GLOW, 10);
+      b.box(0.24, 0.25, 0, 0.09, 0.09, 0.16, BRASS);
+      for (const z of [-0.13, 0.13]) b.box(-0.06, 0.72, z, 0.045, 0.8, 0.045, INK);
+      b.box(-0.06, 0.6, 0, 0.05, 0.26, 0.3, CREAM); b.box(-0.09, 0.6, 0, 0.02, 0.16, 0.2, RED);
+      b.box(-0.06, HJ_GRIP, 0, 0.05, 0.05, 0.5, 0x222222); b.cyl(-0.06, HJ_GRIP + 0.06, 0, 0.05, 0.07, BRASS, 8);
+    });
+    // The airlock's collar, 1 long from the bay's frame at 0 to the ship's tail at 1, about the hold's floor in
+    // the middle of the tail: square hoops with clear panes and a roof between them, over the rollers and their rails. It is
+    // stretched and leant to reach (showCollar), so the hoops close up like a concertina as it draws in.
+    this.collar = build((b) => {
+      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, W = 1.38, T = 2.62, N = 4;
+      for (let i = 0; i <= N; i++) {
+        const x = 0.04 + 0.92 * i / N, end = i === 0 || i === N, t = end ? 0.2 : 0.13, d = end ? 0.09 : 0.06, c = i % 2 ? CREAM : RED;
+        for (const z of [-1, 1]) { b.box(x, T / 2 - 0.05, z * W, d, T, t, c); b.boxR(x, T + 0.02, z * (W - 0.16), d, 0.13, 0.5, c, z * 0.7, 0, 0); }
+        b.box(x, T + 0.12, 0, d, t, 2 * W - 0.5, c); b.box(x, -0.18, 0, d, t, 2 * W, c);
+      }
+      b.span(0, -0.2, -W, 1, -0.1, W, INK);
+      b.span(0, T + 0.1, 0.35 - W, 1, T + 0.15, W - 0.35, 0xf2b632);
+      for (const z of [-0.62, 1.12]) b.span(0, -0.1, z - 0.04, 1, LOCK.over - 0.01, z + 0.04, BRASS);
+      for (let i = 0; i < 16; i++) b.cyl((i + 0.5) / 16, LOCK.over - 0.05, 0.25, 0.022, 1.68, CREAM, 8, Math.PI / 2);
+    });
+    {
+      const q: number[] = [], W = 1.38, T = 2.62, face = (p: number[][]) => { for (const i of [0, 1, 2, 0, 2, 3]) q.push(...p[i]); };
+      // (Its sides are clear but for a few slanting highlights, so the goods cross in their own colours.)
+      for (const z of [-W, W]) for (let i = 0; i < 4; i++) for (const [x, y, w] of [[0.07, 0.5, 0.008], [0.095, 0.7, 0.004]]) { const x0 = 0.04 + 0.23 * i + x; face([[x0, y, z], [x0 + w, y, z], [x0 + w + 0.07, y + 1.3, z], [x0 + 0.07, y + 1.3, z]]); }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(q, 3));
+      this.panes = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xcfe6e6, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+      this.collar.add(this.panes);
+      this.lever = build((b) => { b.box(0, 0.2, 0, 0.2, 0.4, 0.16, 0xe4572e); b.box(0, 0.41, 0, 0.24, 0.03, 0.2, 0xf0dfb8); });
+      const arm = new Batch(); arm.box(0, 0.3, 0, 0.035, 0.6, 0.035, 0xc99a3b); arm.box(0, 0.62, 0, 0.09, 0.09, 0.09, 0x27406b);
+      const rod = arm.build(material)!; rod.position.y = 0.35; this.lever.add(rod);
+    }
+    // The sky crane's arch, about the middle of its underside: its beam, its legs (stretched to stand on the deck's
+    // rails), and the arm with its head, which slides out past the tail. And the door in the back of the sled's pod.
+    {
+      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, SAFF = 0xf2b632, part = (draw: (b: Batch) => void) => { const b = new Batch(); draw(b); return b.build(material)!; }, H = CRANE.hatch;
+      this.arch = build((b) => {
+        b.box(0, 0.12, 0, 0.34, 0.24, 2.88, RED); b.box(0, 0.26, 0, 0.4, 0.06, 2.5, CREAM);
+        for (const s of [-1, 1]) { b.box(0, 0.05, s * 1.33, 0.4, 0.42, 0.24, INK); for (const x of [-0.18, 0.18]) b.cyl(x, 0.05, s * 1.46, 0.05, 0.05, BRASS, 8, Math.PI / 2); }
+      });
+      this.arch.add(part((b) => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.box(0, -(i + 0.5) / 6, s * 1.33, 0.18, 1 / 6, 0.14, i % 2 ? CREAM : RED); }));
+      const arm = part((b) => { b.lathe("craneHead", [[0.2, 0], [0.24, 0.12], [0.5, 0.34], [0.52, 0.42]], 0, 0, 0, 1, 1, RED, 14, 0, Math.PI); b.cyl(0, -0.4, 0, 0.55, 0.07, BRASS, 16); b.cyl(0, -0.445, 0, 0.42, 0.02, SAFF, 16); });
+      arm.add(part((b) => b.box(0.5, -0.02, 0, 1, 0.16, 0.26, SAFF))); this.arch.add(arm);
+      this.podDoor = build((b) => {
+        for (const s of [-1, 1]) b.box(-0.02, H.h / 2, s * (H.half + 0.03), 0.08, H.h, 0.07, CREAM);
+        b.box(-0.03, H.h + 0.05, 0, 0.12, 0.12, 2 * H.half + 0.16, RED); b.box(0.005, H.h / 2, 0, 0.01, H.h, 2 * H.half, 0x121416);
+      });
+      this.podDoor.add(part((b) => { b.box(-0.02, H.h / 2, 0, 0.03, H.h, 2 * H.half, INK); for (let i = 1; i < 6; i++) b.box(-0.04, H.h * i / 6, 0, 0.02, 0.04, 2 * H.half, SAFF); }));
+      const px = new Uint8Array([255, 184, 74, 150, 255, 226, 160, 60]), map = new THREE.DataTexture(px, 1, 2); map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true;
+      this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.0, 1, 20, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+      this.beam.visible = false; scene.add(this.beam);
+    }
+    // The pad, its ring of light and the hole it leaves; and the robots of a barge drop, in the frame of their load's top.
+    {
+      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, SAFF = 0xf2b632, glow = new THREE.MeshBasicMaterial({ color: 0xffd27a }), dark = new THREE.MeshBasicMaterial({ color: 0x14110f });
+      this.pad = build((b) => { b.cyl(0, -0.05, 0, PAD.r, 0.1, BRASS, 18); b.cyl(0, 0.0, 0, PAD.r - 0.08, 0.02, CREAM, 18); b.cyl(0, -0.13, 0, PAD.r - 0.12, 0.08, INK, 18); });
+      this.padRing = new THREE.Mesh(new THREE.TorusGeometry(PAD.r + 0.1, 0.045, 6, 24).rotateX(Math.PI / 2).translate(0, -0.06, 0), glow);
+      this.padGap = new THREE.Mesh(new THREE.CylinderGeometry(PAD.r + 0.02, PAD.r + 0.02, 0.05, 18), dark);
+      this.padRing.visible = this.padGap.visible = false; scene.add(this.padRing, this.padGap);
+      // A robot: a squat vermilion pillar box that flies, with one wide eye in front, a jet on each side and a cream cap.
+      const body = (b: Batch, y: number) => {
+        b.box(0, y + 0.3, 0, 0.56, 0.4, 0.6, RED); b.box(0, y + 0.53, 0, 0.64, 0.07, 0.68, CREAM); b.box(0, y + 0.6, 0, 0.4, 0.08, 0.44, RED); b.box(0, y + 0.12, 0, 0.6, 0.06, 0.64, INK);
+        b.cyl(0.29, y + 0.34, 0, 0.17, 0.06, CREAM, 14, 0, Math.PI / 2); b.cyl(0.33, y + 0.34, 0, 0.12, 0.04, SAFF, 12, 0, Math.PI / 2); b.cyl(0.355, y + 0.34, 0, 0.055, 0.03, INK, 10, 0, Math.PI / 2);
+        for (const s of [-1, 1]) { b.cyl(0, y + 0.26, s * 0.41, 0.13, 0.3, SAFF, 12); b.cyl(0, y + 0.08, s * 0.41, 0.1, 0.08, 0xffd27a, 10); b.cyl(0, y + 0.42, s * 0.41, 0.09, 0.04, INK, 10); }
+      };
+      const bot = new Batch(); body(bot, 0.04);
+      for (const s of [-1, 1]) for (const x of [-0.3, 0.3]) { bot.box(x, 0.06, s * 0.4, 0.07, 0.07, 0.3, INK); bot.box(x, -0.17, s * 0.535, 0.08, 0.5, 0.05, INK); }
+      const made = bot.build(material)!;
+      this.bots = new THREE.InstancedMesh(made.geometry, material, 8); this.bots.visible = false; this.bots.frustumCulled = false; scene.add(this.bots);
+      this.clerk = build((b) => {
+        body(b, -0.3);
+        for (const s of [-1, 1]) b.box(0.42, -0.12, s * 0.27, 0.42, 0.06, 0.06, INK);
+        b.boxR(0.66, 0.0, 0, 0.04, 0.44, 0.36, INK, 0, 0, 0.35); b.boxR(0.6, 0.24, 0, 0.05, 0.05, 0.16, BRASS, 0, 0, 0.35);
+      });
+      for (const c of [0xfffbef, 0xf2b8a0, 0xf6dc8a]) { const g = new THREE.Group(); g.position.x = 0.02 * (3 - this.sheets.length) / 3; const q = new Batch(); q.boxR(0.685, 0.0, 0, 0.012, 0.38, 0.3, c, 0, 0, 0.35); for (let i = 0; i < 4; i++) q.boxR(0.697 + 0.02 * (1.5 - i), 0.1 - i * 0.06, 0, 0.006, 0.018, 0.2, INK, 0, 0, 0.35); g.add(q.build(material)!); this.sheets.push(g); this.clerk.add(g); }
     }
     // In a Victorian city the hand truck is a wooden sack truck in the same frame: oak rails with
     // turned grips past the top rung, iron-tyred wheels and an iron nose plate (update shows one
@@ -156,6 +261,11 @@ export class Crew {
       this.parkedForklift = this.forklift.clone(); this.parkedForks = this.parkedForklift.children[1] as THREE.Group;
       scene.add(this.parkedForklift);
     }
+    {
+      const b = new Batch(), BRASS = 0xc9962f;
+      b.cyl(0, -0.03, 0, TUBE.disc, 0.06, BRASS, 28); b.cyl(0, 0.002, 0, TUBE.disc - 0.12, 0.01, 0x7c5a1c, 28); b.cyl(0, 0.006, 0, TUBE.disc - 0.2, 0.012, BRASS, 28);
+      this.disc = b.build(material)!; this.disc.visible = false; scene.add(this.disc);
+    }
     const db = new Batch();
     db.box(0, 0.08, 0, 0.2, 0.16, 0.16, 0xf2c200); db.box(0.08, 0.2, 0, 0.12, 0.12, 0.12, 0xf2c200); db.box(0.16, 0.19, 0, 0.07, 0.03, 0.08, 0xe67e22);
     this.duckGeo = db.build(material)!.geometry;
@@ -184,6 +294,10 @@ export class Crew {
   private fp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];   // its path out of the door
   inSeat = true;   // the driver is sitting in the cab (seat() this frame); main turns the driver spotlight on otherwise
   indoors = false;   // the driver is in a facility's doorway or past it (work() this frame): no spotlight then (longday.ts)
+  // What it draws in Overpost alone, for the programs (longday.ts readyItems): the crane's beam, the airlock's panes, the
+  // pad's ring and hole, and the robots of a barge drop.
+  get flownMeshes(): THREE.Object3D[] { return [this.beam, this.panes, this.padRing, this.padGap, this.bots]; }
+
   // The springs and per-stop state that carry over between frames (longday.ts: preview snapshots and
   // part-ticks); everything else follows from the journey each frame.
   private static SAVED = ["yaw", "yawV", "walkPhase", "time", "feetY", "drv", "mate", "doorNow", "toolHeld", "inSeat", "indoors", "pose", "tmpPose", "yard", "pave"] as const;
@@ -202,10 +316,13 @@ export class Crew {
     const controls = { cab: 0, otherCab: 0, rear: 0, ramp: 0, gate: 0, drop: 0, leafL: 0, leafR: 0 };
     this.helper.root.visible = false;
     if (this.load) { this.load.group.visible = false; this.load.group.scale.set(1, 1, 1); }
+    for (const o of this.crossing) o.visible = false;
+    this.crossing.length = 0;
     for (const o of this.stagedShown) o.visible = false;
     this.stagedShown.length = 0;
     this.herd?.hide();
-    this.tools.handTruck.visible = this.tools.palletJack.visible = false;
+    this.tools.handTruck.visible = this.tools.palletJack.visible = this.hoverJack.visible = this.collar.visible = this.lever.visible = false; this.flyShare = null; this.locked = 0; this.craneNow = null; this.pad.visible = this.padRing.visible = this.padGap.visible = this.bots.visible = this.clerk.visible = false; this.padNow = null; this.bargeNow = null; this.seatDrop = 0; this.seatOf = null; this.driver.liftCap(0);
+    this.arch.visible = this.beam.visible = this.podDoor.visible = false;
     { const [modern, sack] = this.tools.handTruck.children, vic = j.plan?.style.theme?.id === "victorian"; modern.visible = !vic; sack.visible = vic; }
     this.forklift.visible = false; this.stackWorking = false;
     this.forkDoor = 0; this.forkSpot = null; this.mateSpot = null; this.walkBob = this.headDrop = 0;
@@ -229,9 +346,12 @@ export class Crew {
     const doors = j.doorDwell, stop = doors ?? st.stops[0], stopping = st.mode === "dwell" && !!stop && stop.kind !== "swap" && stop.kind !== "depart" && !doors;
     this.bed.update(truck, stopping ? this.bedView(j, truck, stop) : st.aboard);
     this.prepareCargo(stopping ? stop : null, j);
+    this.tail = j.tail;
     if (!doors) this.worker(j, truck, stop);
     this.yardProps(j, truck);
     this.pavementProps(j, truck);
+    this.disc.visible = false; if (this.stage) this.stage.mesh.visible = false;
+    this.material.color.setScalar(1);
 
     this.toolHeld = null;
     // (A trailer's swing doors open from before it backs into a dock's bay until they are closed
@@ -268,14 +388,19 @@ export class Crew {
       else if (c.kind === "climbUp") this.climb(swap && other ? other : truck, ph.ct, c.len, true);
       else if (swap && c.kind === "walk" && other) this.swapWalk(j, truck, other, ph.ct, c.len);
       else if (c.kind === "bedUp" || c.kind === "bedDown") this.bedClimb(truck, c, u);
+      else if (c.fly?.on === "lock") this.lockWork(c, u, truck, stop);
+      else if (c.fly?.on === "crane") this.craneWork(c, u, truck, stop);
+      else if (c.fly?.on === "barge") this.bargeWork(c, u, truck, stop);
+      else if (c.fly?.on === "pad") { if (other) this.padWork(ph, truck, other); }
+      else if (c.fly) this.flyWork(c, u, truck, stop);
       else this.work(c, ph.ct, u, truck, dt, stop);
     }
     if (ph.chore && (ph.chore.kind === "doorOpen" || ph.chore.kind === "doorClose")) controls.rear = this.doorNow;
     // A hand truck or pallet jack not in hand rides in the bed, against the front wall.
     if (stop.kind !== "swap" && stop.cargo) {
       const tool = STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool;
-      const L = truckLayout(truck.model);
-      if (tool && (!L.trailer || j.chores.some((q) => q.kind === "toolGet")) && !L.flatbed && !(ph.chore && this.toolHeld)) {
+      const L = layoutOf(truck);
+      if (tool && !j.chores[0]?.fly && (!L.trailer || j.chores.some((q) => q.kind === "toolGet")) && !L.flatbed && !(ph.chore && this.toolHeld)) {
         const r = this.toolRest(j, ph, L, tool), h = this.tools[tool];
         truck.root.updateMatrixWorld();
         h.visible = true;
@@ -285,6 +410,12 @@ export class Crew {
       }
     }
     if (stop.kind !== "swap" && stop.cargo && !doors) this.stagedLoads(j, truck, stop);
+    if (this.tail) this.shipProps(truck, stop);
+    if (j.chores[0]?.fly?.on === "lock" && ph.phase !== "park" && ph.phase !== "startup") this.locked = ph.chore?.kind === "tailOpen" || ph.chore?.kind === "tailShut" ? lockAt(ph.ct / ph.chore.len, ph.chore.kind === "tailShut").collar : 1;
+    this.showCollar(truck, null);
+    // (By night a tube is lit inside: the crew's paint, its disc's and the goods' are brighter while the driver is in it.)
+    const near = this.tail?.hover ? 1 - THREE.MathUtils.smoothstep(Math.hypot(this.drv[0] - TUBE.x, this.drv[2]), TUBE.r - 0.3, TUBE.r + 0.7) : 0;
+    this.material.color.setScalar(1 + (this.craneNow || this.padNow || this.bargeNow ? 0.5 : 0.8 * near) * truck.nightLights);   // (and at a sky crane, on the pad and by the robots, a little: floods has their lamps)
     // The load lying on its own on the floor (a trailer's, handed over at its doors or left by the
     // jack), when no one has it.
     // (Not once the forklift has taken a drop's: it has gone off with it.)
@@ -296,6 +427,7 @@ export class Crew {
       this.load.group.rotation.set(0, truck.heading, 0);
     }
     this.foldAtDoor(j);
+    if (this.bargeNow) controls.leafL = controls.leafR = (this.bargeNow as BargeNow).tail;
     this.applyTruck(truck, other, controls);
     fitStovepipe(this.driver, [truck, other]);
     this.firstPerson(cam);
@@ -382,12 +514,12 @@ export class Crew {
   // driver, round to the far side) to where the next carry starts. They come out of the facility
   // door and go back in (at a dock: from and to where they stand with the clipboard).
   private teamMate(c: Chore, t: number, truck: Truck, stop: Stop) {
-    const plan = this.plan, L = truckLayout(truck.model), hp = this.helper, load = this.load;
+    const plan = this.plan, L = layoutOf(truck), hp = this.helper, load = this.load;
     if (!load || !plan.length) return;
     if (this.teamPlan !== plan) this.buildTeamRuns(plan);
     const runs = this.teamRuns, start = this.teamStart;
     if (!runs.length) return;
-    const dock = !plan.some((q) => q.kind === "rampOut" || q.kind === "gateOut");
+    const dock = !plan.some((q) => q.kind === "rampOut" || q.kind === "gateOut" || (q.kind === "tailOpen" && q.hover !== null));
     const back = teamSpan(load.size[0]);
     const idx = plan.indexOf(c), tc = start[idx] + t, end = (k: number) => start[k] + plan[k].len;
     const span = (r: typeof runs[number]) => [start[r.pre >= 0 ? r.pre : r.i0], end(r.post >= 0 ? r.post : r.i1)];
@@ -607,7 +739,8 @@ export class Crew {
     const endOf = (r: typeof runs[number]) => flipAt(r.post) ? inward(flipAt(r.post)!, MATE_TRAIL) : mateOn(r, span(r)[1]).slice(0, 2) as [number, number];
     const A: [number, number] = prev ? endOf(prev) : entry;
     const B: [number, number] = next ? startOf(next) : entry;
-    const tA = prev ? span(prev)[1] : 0, tB = next ? span(next)[0] : end(plan.length - 1);
+    // (Off a ship's ramp before it is raised.)
+    const tA = prev ? span(prev)[1] : 0, tB = next ? span(next)[0] : end(plan.length - (plan[0].kind === "tailOpen" ? 2 : 1));
     // (With no door, the walk in and out along the pavement past the truck's side, to a point by
     // the kerb level with the next load's far end (the ramp's foot, for one in the bed), and on.)
     const kerbWalk = this.noDoor() && !dock && (!prev || !next) && !(next && inDoor(next));
@@ -682,9 +815,10 @@ export class Crew {
   // (In the bed, along the aisle on the left, clear of loads `w` wide down its middle, and across
   // only level with where they're going.)
   private teamRoute(L: TruckLayout, dock: boolean, A: [number, number], B: [number, number], w: number): [number, number][] {
-    const inBed = (p: [number, number]) => p[0] >= L.bedRear - 0.05 && Math.abs(p[1]) < L.hw;
+    // (A ship's ramp is as wide as its hold: on it is as good as in the bed.)
+    const rear = this.tail ? L.bedRear - L.rampRun + 0.2 : L.bedRear - 0.05, inBed = (p: [number, number]) => p[0] >= rear && Math.abs(p[1]) < L.hw;
     const sill: [number, number] = [L.bedRear + 0.4, 0], foot: [number, number] = [L.bedRear - L.rampRun - 0.4, 0];
-    const zA = -Math.min(L.hw - 0.35, w / 2 + 0.42), aisle = (x: number): [number, number] => [x, zA];
+    const zA = -Math.min(L.hw - (this.tail ? 0.48 : 0.35), w / 2 + 0.42), aisle = (x: number): [number, number] => [x, zA];
     const along = (p: [number, number], q: [number, number]): [number, number][] => Math.abs(p[0] - q[0]) > 1 ? [aisle(p[0]), aisle(q[0])] : [];
     const a = inBed(A), b = inBed(B);
     if (a === b) return a ? [A, ...along(A, B), B] : [A, B];
@@ -696,6 +830,7 @@ export class Crew {
     // The load along the line from the worker to the driver, each end a body's depth (TEAM_CLEAR)
     // from its carrier, so neither stands inside it whichever way they face; its ends at the two
     // carriers' hand height, tilted from one to the other (up the ramp).
+    load.stir?.(this.time);
     const d = this.drv, m = this.mate, grip = Math.min(load.size[1] / 2, 0.65);
     const dx = d[0] - m.x, dz = d[2] - m.z, flat = Math.hypot(dx, dz) || 1, ax = dx / flat, az = dz / flat;
     // (On a slope the one below holds their end high and the one above low, to keep it level.)
@@ -714,9 +849,57 @@ export class Crew {
   }
 
 
+  // A ship hovers over the ground its crew plan their work on, so what stands on it moves with it: all the way in its
+  // hold, and less and less down its ramp or its tube to nothing at the foot. (Called once the truck is posed. Everything
+  // moved here is placed afresh by the next update.) In flight the driver sits at the ship's own controls.
+  ride(truck: Truck) {
+    const F = truck.shipMoved, d = this.driver.root;
+    if (this.inSeat && truck.changing) d.visible = false;
+    if (!F) return;
+    this.showCollar(truck, F); this.showCrane(truck, F); this.showPad();
+    truck.root.updateMatrixWorld();
+    const W = truck.root.matrixWorld, back = this.toTruck.copy(W).invert(), v = this.v, q = this.v2;
+    if (this.inSeat) {
+      const S = this.seatOf ?? truck;   // (at the end of a swap, the ship ahead)
+      S.root.updateMatrixWorld(); this.m4.copy(S.root.matrixWorld); if (S.shipMoved) this.m4.multiply(S.shipMoved);
+      const seat = shipPilot(S.model);
+      d.position.set(seat.x, seat.y - CHARACTER_HIP_Y - this.seatDrop, 0).applyMatrix4(this.m4); d.quaternion.setFromRotationMatrix(this.m4);
+      this.material.color.setScalar(1.5 + 1.1 * truck.nightLights);   // (seen through its tinted window)
+      return;
+    }
+    if (this.padNow || this.bargeNow) return;   // (showPad has the driver on the pad, and robots fly on their own)
+    const T = this.tail, L = layoutOf(truck), fly = this.flyShare, low = T?.hover ? CURB_H - T.hover : 0;
+    const share = (p: THREE.Vector3) => {
+      if (fly !== null) return fly;
+      if (this.craneNow) return THREE.MathUtils.clamp((p.y - CURB_H + HOVER) / (L.floor - CURB_H + HOVER), 0, 1);   // (by how far down the crane's beam it is)
+      if (this.locked && p.x <= L.bedRear) return THREE.MathUtils.clamp((p.x - lockRoot(L)) / (L.bedRear - lockRoot(L)), 0, 1);   // (how much of the hull's motion what stands at p, in the truck's frame, has)
+      if (p.x > L.bedRear) return Math.abs(p.z) < L.hw + 0.1 && p.x < L.bedFront + 1 ? 1 : 0;
+      if (!T) return 0;
+      if (T.hover ? p.y < L.floor - 0.5 && Math.hypot(p.x - TUBE.x, p.z) > TUBE.r + 0.2 : p.x < L.bedRear - L.rampRun || Math.abs(p.z) > PETAL_HW) return 0;
+      return THREE.MathUtils.clamp((p.y - low) / (L.floor - low), 0, 1);
+    };
+    // (It tilts with the floor under it too, or a tall load's top would lean out through the hold's side.)
+    const tilt = this.rideTilt.setFromRotationMatrix(this.m4.extractRotation(F)), face = this.qa.setFromRotationMatrix(W);
+    tilt.premultiply(face).multiply(face.invert());
+    const move = (o: THREE.Object3D, k: number) => {
+      v.copy(o.position).applyMatrix4(back); q.copy(v).applyMatrix4(F).sub(v).multiplyScalar(k).add(v); o.position.copy(q).applyMatrix4(W);
+      if (k > 0) o.quaternion.premultiply(this.rideTurn.identity().slerp(tilt, k));
+    };
+    const at = (o: THREE.Object3D) => share(v.copy(o.position).applyMatrix4(back));
+    // (What the driver holds goes with them. What lies on its own goes by where it lies.)
+    const kd = at(d), dx = d.position.x, dz = d.position.z, held = (o: THREE.Object3D) => !this.locked && !this.craneNow && Math.hypot(o.position.x - dx, o.position.z - dz) < 1.7;
+    const things = [this.tools.handTruck, this.tools.palletJack, this.hoverJack, this.lever, ...(this.load ? [this.load.group] : []), ...this.crossing, ...this.stagedShown];
+    for (const o of things) if (o.visible) move(o, held(o) ? kd : at(o));
+    if (this.disc.visible) move(this.disc, at(this.disc));
+    if (this.helper.root.visible) move(this.helper.root, at(this.helper.root));
+    move(d, kd);
+  }
+
+  private readonly rideTilt = new THREE.Quaternion(); private readonly rideTurn = new THREE.Quaternion();
+
   // Seated at the wheel of `truck`.
   private seat(truck: Truck, pose: BodyPose) {
-    const L = truckLayout(truck.model);
+    const L = layoutOf(truck);
     this.inSeat = true;
     this.driver.apply(pose);
     this.place(truck, L.seat.x, L.seat.y - CHARACTER_HIP_Y, L.seat.z, 0);
@@ -731,7 +914,7 @@ export class Crew {
   // the door open from the seat, stand and turn to face in, climb down facing the cab (three
   // points on it), step out round the door and push it shut.
   private climb(truck: Truck, t: number, len: number, up: boolean): number {
-    const L = truckLayout(truck.model), g = cabGeom(truck.model), P = this.pose, d = this.driver;
+    const L = layoutOf(truck), g = cabGeom(truck.model), P = this.pose, d = this.driver;
     const keys = climbKeys(truck.model, up);
     const T = t * keys[keys.length - 1].t / len;
     let i = 0;
@@ -780,7 +963,7 @@ export class Crew {
   // hands on the floor's edge, a foot up on the underride guard, up onto it, the other foot up
   // onto the floor, the first back out and up after it; the keys (bedClimbKeys) say where the body, the feet and the hands are.
   private bedClimb(truck: Truck, c: Chore, u: number) {
-    const L = truckLayout(truck.model), P = this.pose, d = this.driver, keys = bedClimbKeys(L, c.a![2]);
+    const L = layoutOf(truck), P = this.pose, d = this.driver, keys = bedClimbKeys(L, c.a![2]);
     const T = c.kind === "bedUp" ? u : 1 - u;
     let i = 0;
     while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
@@ -914,12 +1097,221 @@ export class Crew {
     return d;
   }
 
+  // On the hover jack: it is where its flight has it (crewfly.ts), bobbing over the floor and leaning into
+  // its turns, with the driver on its step, a hand on each grip, and any load on its forks. It comes
+  // down to the floor to take a load up or set it down.
+  private flyWork(c: Chore, u: number, truck: Truck, stop: Stop) {
+    const f = c.fly!, q = flyAt(f, u, c.len), lean = flyLean(f, u, c.len), d = this.driver, P = this.pose, jack = this.hoverJack, load = this.load;
+    const cos = Math.cos(q.h), sin = Math.sin(q.h), ss = THREE.MathUtils.smoothstep, stow = c.kind === "stow", pickup = stop.kind === "pickup", held = !!c.item || stow || (c.kind === "fetch" && (u < 0.5) === !pickup);
+    const set = stow ? ss(pickup ? u : 1 - u, 0.15, 0.7) : 0, laden = c.item && f.on === "way" ? 0.6 : 1;   // (`set`: how far the load is down in its place)
+    const y = q.y + (HJ_OVER + 0.022 * laden * Math.sin(this.time * 2.9)) * (1 - 0.7 * set);
+    this.toolHeld = "palletJack"; this.truckM.copy(truck.root.matrixWorld);
+    const x = q.x - cos * HJ_STAND, z = q.z + sin * HJ_STAND;
+    this.drv[0] = x; this.drv[1] = y + HJ_STEP; this.drv[2] = z; this.drv[3] = this.yaw = q.h; this.yawV = 0; this.feetY = y + HJ_STEP;
+    this.wL = this.wR = 1; this.gripMate = null; this.onBack = this.wellOn = false; this.mate.attached = false; this.pushLean = this.hunch = 0;
+    // The rider's knees give as it sets off and swings, and they lean against its turn and look the way it goes.
+    idlePose(this.time, P);
+    const away = f.on === "way" && !f.home ? ss(u, 0.02, 0.1) * (1 - ss(u, 0.3, 0.62)) : 0;
+    P.drop = Math.max(P.drop, 0.05 + 0.5 * Math.abs(lean.bank) + 0.6 * Math.abs(lean.pitch)); P.bend = -0.1 + 0.8 * lean.pitch; P.lean = -0.55 * lean.bank; P.headY = 1.15 * away; P.twist = 0.25 * away;
+    truck.root.updateMatrixWorld();
+    d.apply(P); this.place(truck, x, this.drv[1], z, q.h);
+    jack.visible = true; this.setTF(jack, truck, q.x, y, q.z, q.h);
+    this.toolGrips(jack, -0.06, HJ_GRIP, 0.19, 1);
+    if (load && held) {
+      load.animate?.(this.time);
+      load.group.visible = !(stow && (pickup ? u > 0.97 : u < 0.03)); load.group.position.copy(jack.position); load.group.quaternion.copy(jack.quaternion);
+      load.group.translateX(flyAhead(load.size[0])); load.group.translateY(0.09);
+      if (set > 0) { this.v.set(...f.rest!).applyMatrix4(truck.root.matrixWorld); load.group.position.lerp(this.v, set); load.settle?.(set); }
+    }
+    for (const [side, lat] of [["L", -0.13], ["R", 0.13]] as const) d.step(side, this.v3.set(x + sin * lat, this.drv[1], z + cos * lat).applyMatrix4(truck.root.matrixWorld), P);
+    d.reach("L", this.gripL, P); d.reach("R", this.gripR, P);
+    // It all leans as one, about the floor under the jack's middle.
+    if (lean.bank || lean.pitch) {
+      const at = this.v.set(q.x + cos * 0.2, y, q.z - sin * 0.2).applyMatrix4(truck.root.matrixWorld), h = truck.heading + q.h;
+      const T = this.rideTilt.setFromEuler(this.eu.set(lean.bank, h, lean.pitch, "YXZ")).multiply(this.qa.setFromEuler(this.eu.set(0, -h, 0, "YXZ")));
+      for (const o of [d.root, jack, load?.group]) if (o?.visible) { o.position.sub(at).applyQuaternion(T).add(at); o.quaternion.premultiply(T); }
+    }
+    this.flyShare = 1 - q.out;
+    if (c.kind === "fetch") {
+      const k = this.kerb;
+      this.indoors = !!k && (x - k.x) * k.nx + (z - k.z) * k.nz + k.out < 0.3;
+      if (u > FLY_HIDE[0] && u < FLY_HIDE[1]) { d.root.visible = jack.visible = false; if (load) load.group.visible = false; }
+    }
+    if (load?.group.visible && CARGO_BY_ID.get(stop.cargo)!.tier === "humorous") this.gagPoint = this.gagV.copy(load.group.position).setY(load.group.position.y + load.size[1] * 0.6);
+  }
+
+  // At a sky crane's stop (crewcrane.ts): everyone and everything is where its timeline has them.
+  private craneWork(c: Chore, u: number, truck: Truck, stop: Stop) {
+    const f = c.fly!.crane!, N = this.craneNow = craneAt(f.plan, f.t0 + u * c.len), L = layoutOf(truck), P = this.pose, hp = this.helper, w = N.worker, q = N.driver, deck = f.plan.deck;
+    truck.root.updateMatrixWorld(); this.craneBy = truck;
+    this.wL = this.wR = 0; this.gripMate = null; this.onBack = this.wellOn = false; this.mate.attached = false; this.toolHeld = null;
+    for (const p of N.loads) {
+      const [u0, u1] = tripUnits(L, stop, p.trip), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
+      this.setTF(load.group, truck, p.x, p.y, p.z, p.yaw); load.group.visible = true; load.animate?.(this.time);
+      if (load !== this.load) this.crossing.push(load.group);
+    }
+    if (w) {
+      const T = this.tmpPose;
+      walkPose(w.gone / STRIDE, idlePose(this.time, T)); if (w.push > 0) { const s = { ...T }; pushArms(T); for (const k of ["shLP", "shRP", "elL", "elR", "shLR", "shRR", "bend"] as const) T[k] = s[k] + (T[k] - s[k]) * w.push; }
+      T.headP += w.look; hp.root.visible = true; hp.apply(T); this.placeChar(hp, truck, w.x, deck, w.z, w.yaw);
+    }
+    this.forkDoor = N.door;
+    idlePose(this.time, P); if (q.walk) walkPose(q.gone / STRIDE, P);
+    // (Waving it down: both arms up and beckoning, leaning out to see it.)
+    const k = q.wave, s = Math.sin(this.time * 5.5);
+    P.shLP += (2.5 + 0.35 * s - P.shLP) * k; P.shRP += (2.5 - 0.35 * s - P.shRP) * k; P.elL += (0.5 - 0.3 * s - P.elL) * k; P.elR += (0.5 + 0.3 * s - P.elR) * k; P.shLR += (0.3 - P.shLR) * k; P.shRR += (0.3 - P.shRR) * k;
+    P.bend -= 0.2 * q.look; P.headP -= 0.45 * q.look;
+    this.drv[0] = q.x; this.drv[1] = this.feetY = L.floor; this.drv[2] = q.z; this.drv[3] = this.yaw = q.yaw; this.yawV = 0;
+    this.driver.apply(P); this.place(truck, q.x, L.floor, q.z, q.yaw);
+    this.indoors = q.x > CRANE.hatch.x - 0.15; this.driver.root.visible = q.out && q.x < CRANE.hatch.x + 0.4;
+  }
+  // The sled's own door in the back of its pod, always there, and its crane while that is up. They go with its hull, `F` how it has moved, all but the foot of the beam.
+  private showCrane(truck: Truck, F: THREE.Matrix4) {
+    if (truck.model !== "flatbed" || truck.changing) return;
+    const N = this.craneNow, L = layoutOf(truck), W = this.m4.copy(truck.root.matrixWorld).multiply(F), H = CRANE.hatch;
+    const put = (o: THREE.Object3D, x: number, y: number, z: number) => { o.visible = true; o.position.set(x, y, z).applyMatrix4(W); o.quaternion.setFromRotationMatrix(W); };
+    put(this.podDoor, H.x, L.floor, H.z);
+    const shut = this.podDoor.children[1]; shut.visible = (N?.hatch ?? 0) < 0.98; shut.scale.y = 1 - (N?.hatch ?? 0); shut.position.y = H.h * (N?.hatch ?? 0);
+    const A = N?.arch;
+    if (!A || A.up < 0.002) return;
+    const top = -0.4 + (CRANE.up + 0.4) * A.up, legs = this.arch.children[1], arm = this.arch.children[2], reach = A.x - A.head;
+    put(this.arch, A.x, L.floor + top, 0);
+    legs.visible = top > 0.02; legs.scale.y = top;
+    arm.position.x = -reach; arm.children[0].scale.x = reach + 0.5;
+    if (A.beam < 0.01) return;
+    const a = this.v.set(A.head, L.floor + top - 0.42, 0).applyMatrix4(W), k = THREE.MathUtils.clamp((A.tip - CURB_H + HOVER) / (L.floor - CURB_H + HOVER), 0, 1), b = this.v2.set(A.head, A.tip, 0);
+    b.lerp(this.v3.copy(b).applyMatrix4(F), k).applyMatrix4(truck.root.matrixWorld);
+    const B = this.beam, len = a.distanceTo(b), M = B.material as THREE.MeshBasicMaterial;
+    B.visible = true; B.position.copy(b); B.quaternion.setFromUnitVectors(this.v3.set(0, 1, 0), a.sub(b).normalize()); B.scale.set(A.beam, len, A.beam);
+    M.map!.repeat.set(1, len / 1.3); M.map!.offset.y = -((len / 1.3 - this.time * 0.9) % 1); M.opacity = A.beam;
+  }
+
+  // On the pad under a ship: down out of the old one, along to the one ahead, and up into it.
+  private padWork(ph: DwellNow, oldT: Truck, newT: Truck) {
+    const out = ph.phase === "exit", s = out ? ph.t : ph.phase === "enter" ? ph.len - ph.t : Infinity, of = ph.phase === "enter" ? newT : oldT, D = padDown(of.model, s);
+    if (s < PAD.sink) { this.seat(of, seatedPose(this.pose, 0)); this.seatOf = of; this.seatDrop = 0.75 * D.sink; this.driver.root.visible = D.sink < 0.97; return; }
+    const p = padSwapAt(ph, oldT, newT, this.v);
+    of.root.updateMatrixWorld(); p.applyMatrix4(this.toTruck.copy(of.root.matrixWorld).invert());
+    this.padStand({ of, x: p.x, y: p.y, z: p.z, share: THREE.MathUtils.clamp((p.y - PAD.low) / (padHole(of.model).y - PAD.low), 0, 1), beam: s === Infinity ? 0 : THREE.MathUtils.smoothstep(s, PAD.sink, PAD.sink + 0.4) * (1 - THREE.MathUtils.smoothstep(s, ph.len - 0.4, ph.len)), sink: 1 }, ph.phase === "walk" ? Math.sin(Math.PI * ph.t / ph.len) : 0);
+  }
+  // The driver standing on the pad at N, leaning into its way by `go`: arms a little out, knees giving, and their cap floating up in the beam.
+  private padStand(N: PadNow, go: number) {
+    const d = this.driver, P = this.pose, low = 1 - N.share, bob = 0.05 * Math.sin(this.time * 2.6) * low;
+    this.padNow = N; N.y += bob;
+    idlePose(this.time, P);
+    P.shLR += 0.4 * low; P.shRR += 0.4 * low; P.elL += 0.25 * low; P.elR += 0.25 * low; P.drop = Math.max(P.drop, 0.03 * low + 0.03 * go); P.lean += 0.04 * Math.sin(this.time * 1.7) * low; P.bend += 0.12 * go;
+    d.apply(P); d.liftCap(0.02 + N.beam * (0.12 + 0.03 * Math.sin(this.time * 5)));
+    this.drv[0] = N.x; this.drv[1] = this.feetY = N.y; this.drv[2] = N.z; this.drv[3] = this.yaw = 0; this.yawV = 0;
+    this.place(N.of, N.x, N.y, N.z, 0);
+    this.showPad();
+  }
+  // The lamps that the crew work by at night (atmosphere.ts SHIP_FLOODS): over a sled's deck and the place under its crane's beam, over the robots' way from a barge, or over the pad.
+  floods(add: (x: number, y: number, z: number, strength: number) => void) {
+    if (this.craneNow) for (const [x, k] of [[3.6, 0.4], [0, 0.4], [TUBE.x, 0.35]]) { const p = this.v.set(x, 5.4, 0).applyMatrix4(this.craneBy!.root.matrixWorld); add(p.x, p.y, p.z, k); }
+    if (this.bargeNow && this.craneBy) for (const [x, z] of [[-10, 3.2], [-13.5, 2.2]]) { const p = this.v.set(x, 5.6, z).applyMatrix4(this.craneBy.root.matrixWorld); add(p.x, p.y, p.z, 0.6); }
+    if (this.padNow) add(this.pad.position.x, this.pad.position.y + 2.6, this.pad.position.z, 0.9);
+  }
+  private craneBy: Truck | null = null;
+  // The pad, with whoever is on it, where it hangs from its ship; its ring, its beam and the hole over it.
+  private showPad() {
+    const N = this.padNow; if (!N) return;
+    const T = N.of, F = T.shipMoved, W = T.root.matrixWorld, H = padHole(T.model), d = this.driver.root;
+    T.root.updateMatrixWorld();
+    const at = this.v.set(N.x, N.y, N.z), to = this.v2.copy(at); if (F) to.applyMatrix4(F); at.lerp(to, N.share).applyMatrix4(W);
+    d.position.copy(at); this.pad.position.copy(at); this.pad.quaternion.setFromRotationMatrix(W); this.pad.visible = true;
+    this.padRing.position.copy(at); this.padRing.quaternion.copy(this.pad.quaternion); this.padRing.visible = true;
+    const pulse = 1 + 0.05 * Math.sin(this.time * 6); this.padRing.scale.set(pulse, 1, pulse);
+    this.m4.copy(W); if (F) this.m4.multiply(F);
+    this.padGap.position.set(H.x, H.y, 0).applyMatrix4(this.m4); this.padGap.quaternion.setFromRotationMatrix(this.m4); this.padGap.visible = true;
+    if (N.beam < 0.01) return;
+    const B = this.beam, M = B.material as THREE.MeshBasicMaterial, top = this.v2.copy(this.padGap.position), len = Math.max(0.05, top.distanceTo(at));
+    B.visible = true; B.position.copy(at); B.quaternion.setFromUnitVectors(this.v3.set(0, 1, 0), top.sub(at).normalize()); B.scale.set(0.6 * N.beam, len, 0.6 * N.beam);
+    M.map!.repeat.set(1, len / 0.9); M.map!.offset.y = -((len / 0.9 - this.time * 0.9) % 1); M.opacity = 0.45 * N.beam;   // (thin enough to see its rider, and their cap)
+  }
+
+  // At a barge drop (crewbarge.ts): the robots, their loads, the clerk and the driver on the pad are where its timeline has them.
+  private bargeWork(c: Chore, u: number, truck: Truck, stop: Stop) {
+    const f = c.fly!.barge!, now = f.t0 + u * c.len, N = this.bargeNow = bargeAt(f.plan, now), L = layoutOf(truck), h = f.plan.size[1], M = this.m4;
+    truck.root.updateMatrixWorld();
+    this.toolHeld = null; this.mate.attached = false; this.forkDoor = N.door; this.craneBy = truck;
+    N.bots.forEach((b, i) => {
+      const y = b.y + (b.load < 0 ? 0.04 * Math.sin(this.time * 7 + i * 2) : 0);
+      this.setTF(this.botAt, truck, b.x, y + h, b.z, b.yaw, b.lean); this.botAt.updateMatrix();
+      this.bots.setMatrixAt(i, M.copy(this.botAt.matrix));
+      if (b.load < 0) return;
+      const [u0, u1] = tripUnits(L, stop, b.load), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
+      this.setTF(load.group, truck, b.x, y, b.z, b.yaw, b.lean); load.group.visible = true; load.animate?.(this.time);
+      if (load !== this.load) this.crossing.push(load.group);
+    });
+    this.bots.count = N.bots.length; this.bots.visible = N.bots.length > 0; this.bots.instanceMatrix.needsUpdate = true;
+    if (N.clerk) {
+      const q = N.clerk; this.setTF(this.clerk, truck, q.x, q.y + 0.04 * Math.sin(this.time * 3.1), q.z, q.yaw); this.clerk.visible = true;
+      // (Each copy, once signed, is drawn off the top and tucked in behind.)
+      this.sheets.forEach((s, i) => { const k = THREE.MathUtils.smoothstep(N.sign - i, 0.78, 1); s.visible = k < 0.99; s.position.set(0.02 * (3 - i) / 3 - 0.3 * k, 0.62 * Math.sin(2.4 * k), 0); s.rotation.set(0, 1.5 * Math.min(1, 2 * k), 0.3 * k); });
+    }
+    const p = N.pad;
+    if (!p || p.sink < 0.999) { this.seat(truck, seatedPose(this.pose, 0)); if (p) { this.seatDrop = 0.75 * p.sink; this.driver.root.visible = p.sink < 0.97; } return; }
+    const hole = padHole(truck.model).y;
+    this.padStand({ of: truck, x: p.x, y: p.y, z: p.z, share: p.x < padHole(truck.model).x + 0.01 ? THREE.MathUtils.clamp((p.y - PAD.low) / (hole - PAD.low), 0, 1) : 0, beam: p.beam, sink: 1 }, 0);
+    // (Signing: the right hand writes on the form that the clerk holds out, and the left steadies it.)
+    const w = N.clerk ? THREE.MathUtils.smoothstep(N.sign, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(N.sign, 2.9, 3)) : 0;
+    if (w > 0) {
+      const P = this.pose, s = N.sign % 1, on = s < 0.7 ? 1 : 0.4, W = truck.root.matrixWorld;
+      P.headP += 0.25 * w;
+      this.driver.apply(P); this.place(truck, p.x, this.drv[1], p.z, 0);
+      this.driver.reach("R", this.v3.set(p.x + 0.44, this.drv[1] + 1.16 + 0.05 * Math.sin(this.time * 13) * on - 0.12 * (s - 0.35), 0.06 + 0.13 * Math.sin(this.time * 9) * on).applyMatrix4(W), P, w);
+      this.driver.reach("L", this.v3.set(p.x + 0.42, this.drv[1] + 1.02, -0.24).applyMatrix4(W), P, w);
+    }
+  }
+  private readonly botAt = new THREE.Object3D();
+
+  // At an airlock: the driver stands inside the tail with a hand on the rollers' lever, throws it to send
+  // each load across, and watches them go by. Several may be on their way at once.
+  private lockWork(c: Chore, u: number, truck: Truck, stop: Stop) {
+    const f = c.fly!, { x, y, z, h } = f.a, P = this.pose, d = this.driver, L = layoutOf(truck), M = truck.root.matrixWorld, cargo = CARGO_BY_ID.get(stop.cargo)!, ss = THREE.MathUtils.smoothstep;
+    this.drv[0] = x; this.drv[1] = this.feetY = y; this.drv[2] = z; this.drv[3] = this.yaw = h; this.yawV = 0; this.toolHeld = STYLE[cargo.handling].tool ?? null;
+    this.wL = 0; this.wR = 0; this.gripMate = null; this.onBack = this.wellOn = false; this.mate.attached = false;
+    truck.root.updateMatrixWorld();
+    // (The lever stands on their left as they face across the hold. It is pushed over as a load sets off. They look at the loads near them.)
+    let over = 0, look = 0, near = 0.15;
+    const t = (f.lock?.t0 ?? 0) + u * c.len;
+    f.lock?.trips.forEach((q, i) => {
+      over = Math.max(over, ss(t - q.start, -0.35, 0.1) * (1 - ss(t - q.start, 0.6, 1.1)));
+      if (t < q.on || t > q.off) return;
+      const [u0, u1] = tripUnits(L, stop, i), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0), g = load.group, p = lockLoad(q, t), r = cargo.handling === "roll" ? load.size[1] / 2 : 0;
+      this.setTF(g, truck, p.x, p.y + r, p.z, 0, r ? -p.rolled / r : 0);
+      if (r && g.children[0]) g.children[0].position.y = -r;
+      load.animate?.(this.time); load.settle?.(1);
+      g.visible = true; if (load !== this.load) this.crossing.push(g);
+      const w = Math.exp(-(((p.x - x) / 1.6) ** 2)) * Math.min(1, 4 * (t - q.on), 4 * (q.off - t));
+      near += w; look += w * THREE.MathUtils.clamp(Math.atan2(-(p.z - z), p.x - x) - h, -1.2, 1.2);
+      if (cargo.tier === "humorous") this.gagPoint = this.gagV.copy(g.position).setY(g.position.y + load.size[1] * 0.6);
+    });
+    idlePose(this.time, P);
+    P.headY = look / near; P.twist = 0.3 * P.headY; P.lean = 0.12 * over; P.headP -= 0.1 * over;
+    d.apply(P); this.place(truck, x, y, z, h);
+    for (const [side, lat] of [["L", 0.1], ["R", -0.1]] as const) d.step(side, this.v3.set(x + lat, y, z).applyMatrix4(M), P);
+    const a = LEVER_TIP * (over - 0.5), lx = L.bedRear + LOCK.lever, lz = -(L.hw - 0.14), top = this.v3.set(lx + 0.62 * Math.sin(a), y + 0.35 + 0.62 * Math.cos(a), lz).applyMatrix4(M);
+    d.reach("L", top, P);
+    this.lever.visible = true; this.setTF(this.lever, truck, lx, y, lz, 0); this.lever.children[1].rotation.z = -a;
+  }
+  // The collar from the bay to the ship's tail, `F` how the ship's hull has moved: its end at the ship goes with the hull.
+  private showCollar(truck: Truck, F: THREE.Matrix4 | null) {
+    const G = this.collar;
+    if (!(G.visible = this.locked > 0.02)) return;
+    const L = layoutOf(truck), root = lockRoot(L), y = L.floor, end = this.v.set(L.bedRear - 0.02, y, 0);
+    if (F) end.applyMatrix4(F);
+    truck.root.updateMatrixWorld();
+    G.matrixAutoUpdate = false; G.matrixWorldNeedsUpdate = true;
+    G.matrix.set((end.x - root) * this.locked, 0, 0, root, (end.y - y) * this.locked, 1, 0, y, end.z * this.locked, 0, 1, 0, 0, 0, 0, 1).premultiply(truck.root.matrixWorld);
+  }
+
   // Chores on foot around the parked truck. The driver's place and facing come from the stop's
   // planned path (crewpath.ts) except where a chore sets them exactly (the roll-up door, the
   // ramp's end, a lift-gate ride); the body is posed for the chore, then whatever is in hand is
   // placed (on its wheels on the ground, or held) and the body stoops and the hands reach for it.
   private work(c: Chore, t: number, u: number, truck: Truck, dt: number, stop: Stop) {
-    const d = this.driver, L = truckLayout(truck.model), P = this.pose;
+    const d = this.driver, L = layoutOf(truck), P = this.pose;
     const path = this.crewPath(truck, stop), ps = samplePath(path, path.starts[this.plan.indexOf(c)] + t, this.ps);
     let x = ps.x, z = ps.z, y = 0, yaw = ps.yaw, walking = ps.speed > 0.04, stepping = false;   // (any drift takes steps: planted feet would skate)
     this.walkPhase = (ps.gait ?? ps.steps) / STRIDE;
@@ -932,8 +1324,9 @@ export class Crew {
       // (A walk in a run with the hand truck (crewpath.ts wheelWalk) is placed by the run, not by
       // how far through the walk it is: at the ground under the driver, the ramp or the bed's floor.)
       const run = !Number.isNaN(ps.lead ?? NaN) && !this.docked;
-      y = c.kind === "gateRide" ? this.gateY(L, c.dir === "up" ? 1 - ease(u) : ease(u)) : c.linear && !run ? a[1] + (b[1] - a[1]) * u : this.ground(L, x, z, DRIVER_INSET);
+      y = c.tube ? this.discY(L) : c.kind === "gateRide" ? this.gateY(L, c.dir === "up" ? 1 - ease(u) : ease(u)) : c.linear && !run ? a[1] + (b[1] - a[1]) * u : this.ground(L, x, z, DRIVER_INSET);
       if (c.kind === "gateRide") walking = false;
+      if (c.tube) P.drop += this.walkBob = rideKnees(c, u);
       if (c.over && c.well) {
         // A walk into an open one and out (a hot tub) is placed along the walk by wellClimb, not
         // the path, and over its walls the driver's hips, hands and feet go where wellMove has
@@ -1055,6 +1448,13 @@ export class Crew {
       // (A hand truck walked with as planned, nearer and more upright turning it in a tight spot.)
       if (c.tool === "handTruck" && ps.lead !== undefined && !Number.isNaN(ps.lead)) this.htLead = ps.lead;
       this.props(c, t, u, truck, stop);
+      // (Turning round in a ship's hold, whose sides are thin: back from them by as much as the driver
+      // or what they hold would go through.)
+      const by = CARGO_BY_ID.get(stop.cargo)?.handling;
+      if (this.tail && c.kind === "walk" && y > L.floor - 0.01 && (by === "carry" || by === "handTruck")) {
+        const over = this.holdOver(truck, L, z), ahead = Math.max(0, x + BODY_R - L.bedFront);
+        if (over || ahead) { this.drv[0] = x -= ahead; this.drv[2] = z -= over; this.place(truck, x, y, z, yaw); this.props(c, t, u, truck, stop); }
+      }
       this.htLead = HT_LEAD;
     }
     if (c.kind === "rampOut" || c.kind === "rampIn") this.rampGrips(L, truck, c.kind, u);
@@ -1121,6 +1521,22 @@ export class Crew {
       if (this.load) this.load.group.visible = false;
     }
   }
+  // How far the driver at `z`, or what they hold, is through the side of the truck's bed (m, less than 0 on the left).
+  private holdOver(truck: Truck, L: TruckLayout, z: number): number {
+    const room = L.hw - 0.02;
+    let hi = z + BODY_R + 0.06, lo = z - BODY_R - 0.06;
+    if (this.load?.group.visible) {
+      this.headInLoad(this.load, true);
+      const box = this.loadBox.get(this.load)!, g = this.load.group;
+      truck.root.updateMatrixWorld(); g.updateMatrixWorld();
+      const m = this.m4.copy(truck.root.matrixWorld).invert().multiply(g.matrixWorld);
+      for (let i = 0; i < 8; i++) {
+        this.v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(m);
+        if (this.v.x > L.bedRear) { hi = Math.max(hi, this.v.z + 0.02); lo = Math.min(lo, this.v.z - 0.02); }
+      }
+    }
+    return Math.max(0, hi - room) + Math.min(0, lo + room);
+  }
   // Whether the driver's head (points round it) is within the load's box, 2 cm in, with the head
   // as near the load as the walk's bob takes it (headDrop). The box of a load whose parts move is
   // measured afresh each time, except one in the arms or a team's hands: once, at rest (putLoad).
@@ -1142,7 +1558,7 @@ export class Crew {
     if (rest) return false;
     load.group.updateMatrixWorld(true);
     const inv = this.m4.copy(load.group.matrixWorld).invert(), head = this.driver.headNode;
-    head.updateMatrixWorld(true);
+    head.updateWorldMatrix(true, true);   // (the body under it too, as posed now)
     for (const [hx, hy] of HEAD_POINTS) {
       this.v.set(hx, hy, 0).applyMatrix4(head.matrixWorld).y -= this.headDrop;
       if (box.containsPoint(this.v.applyMatrix4(inv))) return true;
@@ -1165,9 +1581,9 @@ export class Crew {
   private crewPath(truck: Truck, stop: Stop): CrewPath {
     const key = `${truck.model}|${stop.cargo}|${stop.kind}`;
     if (this.path && this.pathPlan === this.plan && this.pathKey === key) return this.path;
-    const L = truckLayout(truck.model), cargo = CARGO_BY_ID.get(stop.cargo)!, plan = this.plan;
+    const L = layoutOf(truck), cargo = CARGO_BY_ID.get(stop.cargo)!, plan = this.plan;
     const size = CARGO_MODELS[stop.cargo]?.size ?? [0.5, 0.5, 0.5], tool = STYLE[cargo.handling].tool ?? null;
-    const exit = cabGround(truck.model, false), enter = cabGround(truck.model, true);
+    const ship = plan[0].kind === "tailOpen", exit = ship ? [...plan[0].a!, Math.PI] : cabGround(truck.model, false), enter = cabGround(truck.model, true);
     // (A pallet jack pushed straight on into a doorway, or out of it: walked in, or on out, without
     // stopping at the threshold (flipDepth; crewpath.ts plays the jack's moves either side so).)
     const flowing = new Map<Chore, [boolean, boolean, number?, number?]>();
@@ -1202,11 +1618,14 @@ export class Crew {
       flowing.set(c, [fl?.[0] ?? false, true, fl?.[2], slope(c, pace(n))]);
     });
     const nominal = (c: Chore, u: number): Nominal => {
+      if (c.fly?.on === "lock" || c.fly?.on === "crane") return { x: c.fly.a.x, z: c.fly.a.z, yaw: c.fly.a.h, exact: true };
+      if (c.fly) { const q = flyAt(c.fly, u, c.len); return { x: q.x - Math.cos(q.h) * HJ_STAND, z: q.z + Math.sin(q.h) * HJ_STAND, yaw: q.h, exact: true }; }
       if (c.kind === "walk" && c.round) { const r = roundAt(L, c, u); return { x: r.x, z: r.z, yaw: r.yaw, exact: false }; }
       if (c.kind === "walk" || c.kind === "gateRide") {
         const a = c.a!, b = c.b!;
-        return { x: a[0] + (b[0] - a[0]) * u, z: a[2] + (b[2] - a[2]) * u, yaw: c.kind === "gateRide" ? (c.dir === "up" ? 0 : Math.PI) : NaN, exact: c.kind === "gateRide" };
+        return { x: a[0] + (b[0] - a[0]) * u, z: a[2] + (b[2] - a[2]) * u, yaw: c.kind === "gateRide" ? c.tube ? c.face! : c.dir === "up" ? 0 : Math.PI : NaN, exact: c.kind === "gateRide" };
       }
+      if (c.kind === "tailOpen" || c.kind === "tailShut") return { x: c.a![0], z: c.a![2], yaw: c.face!, exact: false };
       if (c.kind === "climbDown") return { x: exit[0], z: exit[2], yaw: exit[3], exact: true };
       if (c.kind === "bedUp" || c.kind === "bedDown") { const q = bedClimbAt(L, c, u); return { x: q.x, z: q.z, yaw: 0, exact: true }; }
       if (c.kind === "climbUp") return { x: enter[0], z: enter[2], yaw: enter[3], exact: true };
@@ -1241,6 +1660,7 @@ export class Crew {
       return { x: at[0], z: at[2], yaw: c.face ?? NaN, exact: false };
     };
     const hold = (c: Chore, u: number): Hold => {
+      if (c.fly) return EMPTY_HOLD;
       const i = plan.indexOf(c), prev = plan[i - 1], next = plan[i + 1];
       let item = c.item ?? null, t = c.tool ?? null;
       if (c.kind === "stow") { item = prev?.item ? (u < 0.6 ? prev.item : null) : next?.item && u > 0.4 ? next.item : null; t = prev?.tool ?? next?.tool ?? tool; }
@@ -1261,8 +1681,11 @@ export class Crew {
     // (Where the driver may stand turning a hand truck: not in the truck, bar its bed's aisle.)
     // (Nor astride the walk ramp's side: up and down it along its middle, or clear beside it. Its
     // last RAMP_LIP, a few centimetres high, is stepped across.)
-    const rampSide = (x: number, z: number) => L.loader === "ramp" && x < L.bedRear && x > L.bedRear - L.rampRun + RAMP_LIP && Math.abs(z) > 0.15 && Math.abs(z) < RAMP_HW + 0.35;
-    const clear = (x: number, z: number) => (!(x > L.rear - 0.25 && x < L.front + 0.25 && Math.abs(z) < L.hw + 0.25) || (x > L.bedRear + 0.1 && x < L.bedFront - 0.1 && Math.abs(z) < L.hw - 0.3))
+    const hw = ship ? PETAL_HW : RAMP_HW;
+    const rampSide = (x: number, z: number) => L.loader === "ramp" && x < L.bedRear && x > L.bedRear - L.rampRun + RAMP_LIP && Math.abs(z) > hw - 0.32 && Math.abs(z) < hw + 0.35;
+    // (Under a ship at a tube stop, only the building's front is in the way.)
+    const k = this.kerb;
+    const clear = this.tail?.hover && k ? (x: number, z: number) => (x - k.x) * k.nx + (z - k.z) * k.nz + k.out > 0.35 : (x: number, z: number) => (!(x > L.rear - 0.25 && x < L.front + 0.25 && Math.abs(z) < L.hw + 0.25) || (x > L.bedRear + 0.1 && x < L.bedFront - 0.1 && Math.abs(z) < L.hw - 0.3))
       && !rampSide(x, z);
     this.path = buildCrewPath(plan, nominal, hold, exit[3], clear);
     // (A doorway walked on into, or out of, by a hand truck or on foot: its walk in at the pace the
@@ -1355,12 +1778,13 @@ export class Crew {
     }
     else this.paveSet(key, null);
     const ph = j.dwellPhase(), ch = j.chores, idx = ph.chore ? ch.indexOf(ph.chore) : ph.phase === "startup" ? ch.length : -1;
-    const fetches = ch.filter((q) => q.kind === "fetch"), L = truckLayout(truck.model);
+    const fetches = ch.filter((q) => q.kind === "fetch"), L = layoutOf(truck);
     fetches.forEach((f, k) => {
       const fi = ch.indexOf(f);
       if (fi === idx || (stop.kind === "pickup" ? idx > fi : idx < fi)) return;   // (in hand, or not there (yet, or any more))
       const [u0, u1] = tripUnits(L, stop, k), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
       if (load === this.load && load.group.visible) return;
+      load.stir?.(this.time);
       this.stagedPose(L, truck, stop, f, k, load, load.group.position, load.group.quaternion);
       if (load.group.children[0] && c.handling === "roll") load.group.children[0].position.y = -load.size[1] / 2;
       load.group.scale.set(1, 1, 1); load.group.visible = true; this.stagedShown.push(load.group);
@@ -1381,17 +1805,26 @@ export class Crew {
   // (`inset`: the bed's floor only this far in from its walls: the driver's own footing, who hard
   // against the truck's side is beside it, not in it.)
   private ground(L: TruckLayout, x: number, z: number, inset = 0): number {
-    if (x >= L.bedRear - 0.02 && x <= L.bedFront && Math.abs(z) < L.hw - inset) return L.floor;
+    if (x >= L.bedRear - 0.02 && (x <= L.bedFront || this.tail) && Math.abs(z) < L.hw - (this.tail ? 0 : inset)) return L.floor;
+    const T = this.tail;
+    if (T?.hover) {
+      const r = Math.hypot(x - TUBE.x, z), deck = this.kerbY(x, z, true);
+      if (r < TUBE.disc) return T.disc < 0.999 ? this.discY(L) : deck + TUBE.thick * THREE.MathUtils.smoothstep(TUBE.disc - r, 0, 0.1);
+      return T.disc < 0.5 && x > TUBE.x && x < L.bedRear && Math.abs(z) < PETAL_HW ? L.floor : deck;
+    }
+    // (Hard against a ship's side is in its hold still: holdOver.)
+    if (T) { const u = (L.bedRear - x) / L.rampRun; return u > 0 && u < 1 && Math.abs(z) < PETAL_HW && T.petal > 0.999 ? L.floor * (1 - u) : this.kerbY(x, z, true); }
     if (this.docked) return x < Math.max(L.rear, L.bedRear) + 0.02 ? DOCK_PLATFORM : 0;   // (the leveller's lip over the gap at the bed's edge)
     if (L.loader === "ramp" && this.ctl.ramp > 0.999 && Math.abs(z) < RAMP_HW) { const r = rampY(L, x); if (r !== null) return r; }
     if (L.loader === "liftgate" && this.ctl.gate > 0.999 && x > L.bedRear - GATE_LEN && Math.abs(z) < L.hw - 0.15) return this.gateY(L, this.ctl.drop);
     return this.kerbY(x, z, true);
   }
   // (`body`: for someone's middle or what they hold, smoothly up a stoop: doors.ts wayHeight.)
+  // (Under a ship at a tube stop it is Tail.hover down from the truck.)
   private kerbY(x: number, z: number, body = false) {
-    const k = this.kerbEdge;
-    if (!k) return 0;
-    return this.wayY(x, z, body) + CURB_H * (1 - THREE.MathUtils.smoothstep((x - k.x) * k.nx + (z - k.z) * k.nz, -0.06, 0.06));
+    const k = this.kerbEdge, y0 = this.tail ? -this.tail.hover : 0;
+    if (!k) return y0;
+    return y0 + this.wayY(x, z, body) + CURB_H * (1 - THREE.MathUtils.smoothstep((x - k.x) * k.nx + (z - k.z) * k.nz, -0.06, 0.06));
   }
   // How high over the pavement the way in to the stop's front door is at (x, z).
   private wayY(x: number, z: number, body: boolean) {
@@ -1431,10 +1864,10 @@ export class Crew {
   // parked, and in the bay's frame while it reverses.
   private worker(j: Journey, truck: Truck, stop: Stop | undefined) {
     const st = j.st, hp = this.helper;
-    if (!stop || stop.kind === "swap" || stop.kind === "depart") return;
-    const L = truckLayout(truck.model), P = DOCK_PLATFORM;
+    if (!stop || stop.kind === "swap" || stop.kind === "depart" || (st.mode === "dwell" && (j.chores[0]?.fly?.on === "crane" || j.chores[0]?.fly?.on === "barge"))) return;
+    const L = layoutOf(truck), P = DOCK_PLATFORM;
     const dock = j.dockPlan(stop);
-    const marshal: [number, number, number] = [L.rear - 0.7, P, L.hw + 1.3];
+    const marshal: [number, number, number] = [L.rear - 0.7, P, L.hw + 1.3], off = dock?.lock ? LOCK.gap : 0;
     if (st.mode === "reverse" && dock) {
       // On the platform beside the bay, waving the truck back.
       const ox = Math.cos(dock.H), oz = -Math.sin(dock.H), rx = Math.sin(dock.H), rz = Math.cos(dock.H);
@@ -1457,7 +1890,7 @@ export class Crew {
       if (!dock) return;
       // Box truck at a dock: by the door with a clipboard (team lifts move them in props()).
       hp.root.visible = true;
-      this.placeChar(hp, truck, marshal[0] - 0.4, P, marshal[2] - 0.1, Math.PI / 2 + 0.4);
+      this.placeChar(hp, truck, marshal[0] - 0.4 - off, P, marshal[2] - 0.1, Math.PI / 2 + 0.4);
       hp.apply(gesturePose("clipboard", this.time, this.tmpPose));
       return;
     }
@@ -1665,7 +2098,7 @@ export class Crew {
   // When in a stop's stacking trip i the bundle leaves or reaches the truck's deck (bedView): the
   // end of its leg at the truck.
   private stackTruckAt(j: Journey, truck: Truck, stop: Stop, i: number) {
-    const L = truckLayout(truck.model), tp = truck.root.position;
+    const L = layoutOf(truck), tp = truck.root.position;
     const P = this.stackPlan(L, truck.model, stop, j.kerbDoor!, tp.x, tp.z, truck.heading, j.stackMode!);
     if (!P.trips.length) return 0;
     let t = 0;
@@ -1723,7 +2156,7 @@ export class Crew {
     }
     // The bed changes trip by trip, by exactly what each trip carries (chores.ts tripGroups: a
     // pickup's from the first, a drop's from the last).
-    const groups = tripGroups(truckLayout(truck.model), stop.cargo, stop.units, stop.slot ?? 0), n = Math.min(done, groups.length);
+    const groups = tripGroups(layoutOf(truck), stop.cargo, stop.units, stop.slot ?? 0), n = Math.min(done, groups.length);
     const moved = !steps.length ? stop.units : stop.kind === "pickup" ? (n ? groups[n - 1][1] : 0) : stop.units - (n ? groups[groups.length - n][0] : stop.units);
     const key = siteKey(stop.site!);
     const c = CARGO_BY_ID.get(stop.cargo)!;
@@ -1787,7 +2220,7 @@ export class Crew {
   // the hands' holds on them set (gripL/R, wL/R) for work() to reach for. Taking a load or leaving
   // it, the hands hold it all the way to (or from) where it rests.
   private props(c: Chore, t: number, u: number, truck: Truck, stop: Stop) {
-    const L = truckLayout(truck.model), plan = this.plan, i = plan.indexOf(c), prev = plan[i - 1], next = plan[i + 1];
+    const L = layoutOf(truck), plan = this.plan, i = plan.indexOf(c), prev = plan[i - 1], next = plan[i + 1];
     const cargo = CARGO_BY_ID.get(stop.cargo)!, load = this.load, pickup = stop.kind === "pickup";
     const humorous = cargo.tier === "humorous";
     truck.root.updateMatrixWorld(); this.truckM.copy(truck.root.matrixWorld);
@@ -1837,6 +2270,7 @@ export class Crew {
         tip = tip + (0.04 - tip) * up;
       }
       this.placeHandTruck(L, truck, this.htLead, tip);
+      if (load && item) load.stir?.(this.time);
       if (rest) this.restBlend(h, truck, rest, HT_WHEEL, tk.carry, 0);
       this.toolGrips(h, HT_GRIP[0], HT_GRIP[1], 0.15, tk.grip);
       if (load && item && (loaded || c.kind === "stow" || staged)) {
@@ -1899,6 +2333,7 @@ export class Crew {
           this.qa.setFromEuler(this.eu.set(0, truck.heading, 0, "YXZ"));
         }
         load.group.position.lerp(this.v, stowK);
+        load.settle?.(stowK);
         load.group.quaternion.slerp(this.qa, stowK);
         if (inHands) { load.group.updateMatrixWorld(); for (const g of [this.gripL, this.gripR, gm?.L, gm?.R]) g?.applyMatrix4(load.group.matrixWorld); }
         else if (cargo.handling === "roll") this.rollGrips(load);
@@ -2155,7 +2590,7 @@ export class Crew {
     const first = plan[k0], from = plan[k0 - 1], out = door(k0 - 1), T0 = out ? mid(k0 - 1) : P.starts[k0];
     const dir = from?.kind === "fetch" && from.face !== undefined ? [-Math.cos(from.face), Math.sin(from.face)] : [first.b![0] - first.a![0], first.b![2] - first.a![2]];
     const fetch = out ? from : door(k1 + 1) ? plan[k1 + 1] : null, spot = fetch ? this.spotFor(fetch) : null, wall = this.kerb ? 0.5 + this.kerb.mouth : 0;
-    const L = truckLayout(truck.model);
+    const L = layoutOf(truck);
     truck.root.updateMatrixWorld();
     // (How far the driver has walked along the lead by T, and a quarter second before: the animals
     // walk as far, their legs swinging with how fast.)
@@ -2232,6 +2667,43 @@ export class Crew {
   }
 
   // Lift-gate platform height for a lowered amount (0 at bed level, 1 on the ground), matching Truck.
+  // The height of a ship's disc in its tube.
+  private discY(L: TruckLayout) { const T = this.tail!; return L.floor + (CURB_H - T.hover + TUBE.thick - L.floor) * T.disc; }
+  // What a ship's tail stands by: a tube's disc, lying in the tail's end until that is level (ship.ts
+  // draws the tail and the glass), or the landing stage under the ramp's foot. The stage slides out
+  // from under the deck, and is as long and as wide as the stop's walks in the street need.
+  private shipProps(truck: Truck, stop: Stop) {
+    const T = this.tail!, L = layoutOf(truck), M = truck.root.matrixWorld;
+    truck.root.updateMatrixWorld();
+    if (this.plan[0].level) return;
+    if (T.hover) {
+      const D = this.disc, th = Math.max(0, 1 - 2 * T.petal) * Math.PI / 2, d = L.bedRear - TUBE.x;
+      D.visible = T.petal > 0;
+      D.position.set(L.bedRear - d * Math.cos(th), T.petal < 0.5 ? L.floor + d * Math.sin(th) : this.discY(L), 0).applyMatrix4(M);
+      D.rotation.set(0, truck.heading, -th, "YXZ");
+      return;
+    }
+    const k = this.kerbEdge;
+    if (!k) return;
+    if (this.stage?.plan !== this.plan) {
+      if (this.stage) { this.stage.mesh.removeFromParent(); this.stage.mesh.geometry.dispose(); }
+      const P = this.crewPath(truck, stop), foot = L.bedRear - L.rampRun, out = 1.9;   // (`out`: what is held reaches this far from the driver)
+      let x0 = foot - 1.2, x1 = foot + 0.6, z0 = -PETAL_HW - 0.35;
+      for (let i = 0; i < P.x.length; i++) {
+        if (P.x[i] > foot || P.z[i] > k.z) continue;
+        x0 = Math.min(x0, P.x[i] - out); z0 = Math.min(z0, P.z[i] - 0.8);
+      }
+      const b = new Batch(), n = Math.round((x1 - x0) / 0.7), w = (x1 - x0) / n;
+      b.span(x0, -0.34, z0, x1, 0, k.z, 0xcfc4ad);
+      b.span(x0 - 0.02, -0.4, z0 - 0.06, x1 + 0.02, -0.06, z0 + 0.1, 0xc9962f);
+      for (let i = 0; i < n; i++) b.span(x0 + i * w, 0, z0, x0 + (i + 1) * w, 0.012, z0 + 0.3, i % 2 ? 0xf1ead8 : 0xb3261e);
+      const mesh = b.build(this.material)!; this.scene.add(mesh);
+      this.stage = { mesh, plan: this.plan, wide: k.z - z0 + 0.3 };
+    }
+    const { mesh, wide } = this.stage;
+    mesh.visible = T.stage > 0;
+    mesh.position.set(0, 0, (1 - T.stage) * wide).applyMatrix4(M); mesh.rotation.set(0, truck.heading, 0);
+  }
   private gateY(L: TruckLayout, lowered: number) { return L.floor + (0.06 - L.floor) * ease(lowered); }
 
   // How a chore moves the truck's parts, at progress u (1 = done).
@@ -2240,6 +2712,7 @@ export class Crew {
       case "climbDown": k.cab = u < 1 ? climbDoor(u * c.len, c.len, false) : 0; break;
       case "climbUp": if (swap) k.otherCab = u < 1 ? climbDoor(u * c.len, c.len, true) : 0; else k.cab = u < 1 ? climbDoor(u * c.len, c.len, true) : 0; break;
       case "doorOpen": case "doorClose": k.rear = doorControl(c.kind, u); break;
+      case "tailOpen": case "tailShut": if (c.fly?.on === "lock") k.rear = lockAt(u, c.kind === "tailShut").tail; else if (c.hover === null) k.rear = ease(c.kind === "tailOpen" ? u : 1 - u); break;
       case "rampOut": case "rampIn": k.ramp = rampControl(c.kind, u); break;
       case "gateOut": k.gate = Math.min(1, u * 2); k.drop = Math.max(0, u * 2 - 1); break;
       case "gateIn": k.drop = 1 - Math.min(1, u * 2); k.gate = 1 - Math.max(0, u * 2 - 1); break;

@@ -18,7 +18,7 @@ Three principles decide what belongs here.
 
 ## Cities with no special quarter
 
-These cities have no `quarter` in `tools/streettowns.ts`, so no old district stands out in them: Bayview, Ironworks, Midtown, Foundry
+These cities have no `quarter` in `tools/streettowns.ts`, so no old district stands out in them: Ironworks, Midtown, Foundry
 Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place for one, the rule it breaks, and the people who kept it.
 
 ## Cities whose quarter is not protected
@@ -29,18 +29,6 @@ Gulch. The field `spare` of a quarter is the share of each boom that still reach
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
-
-### Bayview
-
-1. The history expects an old district that the fire did not reach, with its boards and false fronts kept. It would lie
-   in the south-western downtown and the streets next to it, near the shore, and would break the masonry code if that
-   were carried to every downtown. The streets show old board buildings thinly spread over the town. The change would be
-   a `quarter` for `coastal-bayview` in `tools/streettowns.ts` with a mix of `falsefront`, `italianate` and `queenanne`,
-   and a `spare` that lowers its share of rebuilding.
-2. The masonry code covers only the burned ground in the north-west. A town would probably carry it to all its
-   downtowns. The change would be in `matOf` in `tools/streethistory.ts`, which reads only `fire`.
-3. No `setback` or `courtapts` stands in Bayview, although both were drawn for it and its history allows them. The
-   change would be larger weights in `mix`, or wider lots downtown.
 
 ### Ironworks
 

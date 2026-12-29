@@ -31,7 +31,10 @@ import { angleDiff } from "./citygraph.ts";
 export type Move = "S" | "L" | "R";
 export const DIR_X = [1, 0, -1, 0], DIR_Z = [0, -1, 0, 1];
 
-export const LANE_KERB = 4.5, LANE_INNER = 1.5;
+export let LANE_GAP = 3, LANE_KERB = 4.5, LANE_INNER = 1.5;
+// How far apart the lanes of the town being played are (m): 3, or a flown town's (flight.ts FLOWN_LANES). A journey
+// sets it as it comes to a town and before each step (Journey.setLanes), for the paths and the traffic there.
+export function setLaneGap(gap: number) { LANE_GAP = gap; LANE_KERB = 1.5 * gap; LANE_INNER = 0.5 * gap; LANE_CHANGE = 26 * gap / 3; MIN_CHANGE = 12 * gap / 3; }
 const R_RIGHT = 6.5, R_LEFT = 9;
 // A wide right (a tractor-trailer's): out of the inner lane, and round into the far side of the
 // inner lane, WIDE_SWING nearer the centre line, before easing back over into it (its trailer,
@@ -85,9 +88,10 @@ export const STOP_BACK = 6.5;
 // A lane change: at most LANE_CHANGE metres, and at most LANE_CHANGE_SHARE of its line. The rest
 // of the line is split between a run out of the turn before it (LANE_HOLD) and a settled run in
 // the new lane before the turn or stop after it (LANE_LEAD), in that proportion when short.
-const LANE_CHANGE = 26, LANE_CHANGE_SHARE = 0.75, LANE_HOLD = 12, LANE_LEAD = 15;
+const LANE_CHANGE_SHARE = 0.75, LANE_HOLD = 12, LANE_LEAD = 15;
+let LANE_CHANGE = 26;
 const LANE_LAT_ACCEL = 2.5;  // m/s^2 at the sharpest point of a lane change
-const MIN_CHANGE = 12;        // the shortest leg a lane change is made on
+let MIN_CHANGE = 12;         // the shortest leg a lane change is made on
 const SPEED_RIGHT = 4.2, SPEED_LEFT = 5.2, SPEED_BEND = 10, DOCK_TURN_SPEED = 2.6;
 
 // `dock`: the route starts in a loading bay instead (journey.ts): a straight line out of the bay
@@ -106,7 +110,14 @@ export interface DockDoor { x: number; z: number; y: number; w: number; h: numbe
 // `through`: a car's, which ends mid-street with no stop there.
 // `settle`: how far short of the route's end it is to be straight in its lane by: a swap's truck
 // stops that far short, behind the spare standing at the end (journey.ts routeTo).
-export interface Route { d: number; before: number; edges: number[]; after: number; lane?: number; dock?: DockGeom; garageIn?: boolean; garageOut?: GarageGeom; wide?: boolean; through?: boolean; nose?: number; tail?: number; settle?: number }
+export interface Route { d: number; before: number; edges: number[]; after: number; lane?: number; dock?: DockGeom; garageIn?: boolean; garageOut?: GarageGeom; wide?: boolean; through?: boolean; nose?: number; tail?: number; settle?: number; climb?: Climb; hover?: number; sideIn?: number; sideOut?: number }
+// In a flown town (flight.ts), the route's climb or dive, from height y0 at s0 to y1 at s1 metres along
+// it, and level either side; and the height of the traffic's lanes there. `then`: a second one, on from y1.
+// A tube stop's: `hover`, how far over its deck the route ends; and how far to the right of its lane the
+// route ends (sideIn), or begins (sideOut) after one. The truck slides over and back without turning.
+export interface Climb { s0: number; s1: number; y0: number; y1: number; lanes: number; then?: ClimbOn }
+export interface ClimbOn { s0: number; s1: number; y1: number; then?: ClimbOn }
+const SIDE_RUN = 16, SLIDE_DONE = 4;   // m: how long a slide takes, and how far short of the stop it is over
 
 // A parking garage's rooftop stop (facilities.ts "garage", garage.ts builds it): from the kerb
 // lane a right turn into the block, a ramp up along its side, a left turn onto the level lane
@@ -167,6 +178,7 @@ type Piece = LinePiece | ArcPiece | CurvePiece;
 // A signal on the way: the node, the phase its approach runs on, where its stop line is and the
 // move made there.
 export interface SignalPoint { node: number; phase: number; sLine: number; move: Move }
+export const CLEAR_LANES = 4.5;   // m: a truck this far over or under a street's traffic is clear of the tallest vehicle in it
 export interface Pose { x: number; z: number; h: number; k: number }
 
 // Lane changes follow a quintic smoothstep: offset, slope and curvature all start and end at
@@ -256,7 +268,8 @@ export class Path {
   garageOut = 0;   // (down out of a garage: where its way out meets the street; else 0)
   private cursor = 0;
   // Ramps (a garage's): height y0 at s0 to y1 at s1; level elsewhere, at the last one's end.
-  readonly ramps: { s0: number; s1: number; y0: number; y1: number }[] = [];
+  // (`fly`: a flown town's climb, eased all the way along: route.climb.)
+  readonly ramps: { s0: number; s1: number; y0: number; y1: number; fly?: true }[] = [];
   // The dedge the path ends on, how far along it (from the node it leaves), and in which lane.
   endEdge = -1; endA = 0; endLane = LANE_KERB;
 
@@ -303,9 +316,32 @@ export class Path {
     for (const r of this.ramps) {
       if (s <= r.s0) break;
       if (s >= r.s1) { y = r.y1; continue; }
-      return r.y0 + (r.y1 - r.y0) * rampProfile((s - r.s0) / (r.s1 - r.s0));
+      const u = (s - r.s0) / (r.s1 - r.s0);
+      return r.y0 + (r.y1 - r.y0) * (r.fly ? smooth(u) : rampProfile(u));
     }
     return y;
+  }
+  // How far the path is over the street's traffic at s (under it, less than 0): up a ramp, or in a
+  // flown town over its lanes.
+  overTraffic(s: number) { return this.rampAt(s) - (this.route.climb?.lanes ?? 0); }
+  // In a flown town, the next stretch on from `from` that is among the lanes' traffic, where the path comes
+  // into it from over or under it (life.ts); else null.
+  private spans: [number, number][] | null = null;
+  laneSpan(from: number): [number, number] | null {
+    if (!this.spans) {
+      this.spans = [];
+      const among = (s: number) => Math.abs(this.overTraffic(s)) <= CLEAR_LANES;
+      for (let s = 1; s < this.length; s++) if (among(s) && !among(s - 1)) { let e = s; while (e < this.length && among(e)) e++; this.spans.push([s, e]); s = e; }
+    }
+    return this.spans.find((x) => from < x[1]) ?? null;
+  }
+  // How far to the right of its lane the path is at s: over the walkway at a tube stop (Route.sideIn).
+  sideAt(s: number): number {
+    const { sideIn, sideOut } = this.route;
+    let o = 0;
+    if (sideOut) o += sideOut * (1 - smooth(Math.min(1, Math.max(0, (s - 1) / Math.min(SIDE_RUN, Math.max(8, (this.turns[0]?.s ?? SIDE_RUN + 1) - 1))))));
+    if (sideIn) o += sideIn * smooth(Math.min(1, Math.max(0, (s - this.length + SLIDE_DONE + SIDE_RUN) / SIDE_RUN)));
+    return o;
   }
   gradeAt(s: number) { return this.ramps.length || (this.graph?.ground && !this.graph.ground.flat) ? (this.yAt(s + 1) - this.yAt(s - 1)) / 2 : 0; }
   // Just a garage's way in (from the kerb lane at x, z on heading h) or out (from the stop): for
@@ -524,6 +560,21 @@ export class Path {
       const ex = PE.x + Math.sin(PE.h) * LANE_KERB, ez = PE.z + Math.cos(PE.h) * LANE_KERB;
       this.tail(GARAGE_IN, ex, ez, PE.h, GARAGE_IN_RAMP, 0, GARAGE_H);
     }
+    if (route.climb) {
+      for (let c: ClimbOn | undefined = route.climb, y0 = route.climb.y0; c; y0 = c.y1, c = c.then) this.ramps.push({ s0: c.s0, s1: c.s1, y0, y1: c.y1, fly: true });
+      // (Air mail has the right of way: it stops for no sign, gives way at no roundabout, and flies through
+      // the lights, which are kept so that it can turn them green, journey.ts. It takes no notice at all
+      // of a junction it passes over or under, clear of the traffic all the way across.)
+      const among = (s: number) => Math.abs(this.overTraffic(s)) <= CLEAR_LANES;
+      const crossed = (n: { sLine: number; sOut: number }) => { for (let s = n.sLine; s <= n.sOut; s++) if (among(s)) return true; return false; };
+      const met = new Set(this.nodes.filter(crossed).map((n) => n.sLine));
+      const only = <T extends { sLine: number }>(l: T[]) => { l.splice(0, l.length, ...l.filter((n) => met.has(n.sLine))); };
+      only(this.signals); only(this.nodes);
+      this.stops.length = this.yields.length = 0;
+      // (The light past its stop is one it turns green too, so that nobody waiting there keeps it from its stop.)
+      const last = G.nodes[G.dedgeTo(d)];
+      if (last.control === "signal" && among(this.length)) { const ai = G.armIndexIn(d); this.signals.push({ node: last.id, phase: last.phaseOf[ai], sLine: this.length + G.faceLen(d) - route.after - last.arms[ai].mouth - STOP_BACK, move: "S" }); }
+    }
   }
 
   private find(s: number): Piece {
@@ -552,6 +603,11 @@ export class Path {
   }
 
   eval(s: number, out: Pose): Pose {
+    this.evalLane(s, out);
+    if (this.route.sideIn || this.route.sideOut) { const o = this.sideAt(s); out.x += Math.sin(out.h) * o; out.z += Math.cos(out.h) * o; }
+    return out;
+  }
+  private evalLane(s: number, out: Pose): Pose {
     s = Math.min(Math.max(s, 0), this.length);
     const p = this.find(s);
     const u = s - p.s0;

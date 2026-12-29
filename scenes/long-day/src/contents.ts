@@ -189,10 +189,6 @@ export const FIELDS: Record<string, string[]> = {
   stripMotel: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripDisc: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripGate: ["x", "z", "sx", "sz", "hw", "word", "c"],
-  bvPalm: ["x", "z", "h", "pit"],
-  bvBed: ["x0", "z0", "x1", "z1", "cols"],
-  bvLamp: ["x", "z", "sx", "sz", "c"],
-  bvLights: ["x0", "z0", "x1", "z1", "sag"],
   falls: ["prof", "rocks", "lights", "boulders", "creek"],
   laneLantern: ["x", "z", "nx", "nz", "y"],
   laneBasket: ["x", "z", "nx", "nz", "y", "c"],
@@ -201,6 +197,8 @@ export const FIELDS: Record<string, string[]> = {
   laneBollards: ["pts"],
   lanePlanter: ["x", "z", "c"],
   laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
+  postDeck: ["level", "down", "look", "gaps", "doors", "yard"],
+  postRing: ["x", "z", "y", "r"],
   ...OWN_FIELDS,   // (each city's own kinds: city-<style>/<city>-look.ts)
 };
 export function rowOf(r: Recipe): RecipeRow {

@@ -11,14 +11,15 @@ const CLOUD_R = 1500;         // m from the camera, past the skyline (backdrop.t
 const CLOUD_N = 26;           // clouds round the whole horizon
 const CLOUD_TURN = 0.0035;    // rad/s: about a pixel a second on the board
 const CLOUD_FADE = 0.12;      // the share of the cover over which a cloud comes in
+const CLOUD_EYE = [-100, 400]; // m: the lowest and highest the camera goes in the ring's middle (backdrop.ts moves it up and down only)
 
 function cloudsGeometry(): THREE.BufferGeometry {
   const ico = new THREE.IcosahedronGeometry(1, 1), P = ico.getAttribute("position"), r = mulberry32(0xc10d5);
-  const pos: number[] = [], nrm: number[] = [], rank: number[] = [];
+  const pos: number[] = [], nrm: number[] = [], rank: number[] = [], ends: [number, number][] = [], made: { k: number; pos: number[]; nrm: number[] }[] = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < CLOUD_N; i++) {
     // (The ranks step round the horizon by the golden ratio, so any cover is spread all round it.)
-    const az = ((i + r() * 0.7) / CLOUD_N) * Math.PI * 2, el = 0.09 + 0.27 * r(), k = (i * 0.618034) % 1;
+    const az = ((i + r() * 0.7) / CLOUD_N) * Math.PI * 2, el = 0.09 + 0.27 * r(), k = (i * 0.618034) % 1, one = { k, pos: [] as number[], nrm: [] as number[] }; made.push(one);
     const half = 110 + r() * 130, puffs = 4 + Math.floor(r() * 3), base = Math.tan(el) * CLOUD_R;
     for (let j = 0; j < puffs; j++) {
       const u = puffs > 1 ? (j / (puffs - 1)) * 2 - 1 : 0, R = half * (0.26 + 0.2 * (1 - u * u)) * (0.8 + r() * 0.4);
@@ -29,19 +30,20 @@ function cloudsGeometry(): THREE.BufferGeometry {
         n.copy(b).sub(a).cross(c.clone().sub(a));
         if (n.lengthSq() < 1e-6) continue;
         n.normalize().applyAxisAngle(up, -az + Math.PI / 2);
-        for (const v of [a, b, c]) {
-          v.applyAxisAngle(up, -az + Math.PI / 2);
-          pos.push(v.x + Math.cos(az) * CLOUD_R, v.y + base, v.z + Math.sin(az) * CLOUD_R);
-          nrm.push(n.x, n.y, n.z); rank.push(k);
-        }
+        for (const v of [a, b, c]) { v.applyAxisAngle(up, -az + Math.PI / 2); v.x += Math.cos(az) * CLOUD_R; v.y += base; v.z += Math.sin(az) * CLOUD_R; }
+        if (n.dot(a) - n.y * CLOUD_EYE[0] >= 0 && n.dot(a) - n.y * CLOUD_EYE[1] >= 0) continue;   // (It faces away from the camera.)
+        for (const v of [a, b, c]) { one.pos.push(v.x, v.y, v.z); one.nrm.push(n.x, n.y, n.z); }
       }
     }
   }
   ico.dispose();
+  // (Lowest rank first, so that update draws only the clouds the cover has reached.)
+  for (const m of made.sort((p, q) => p.k - q.k)) { for (const v of m.pos) pos.push(v); for (const v of m.nrm) nrm.push(v); for (let i = 0; i < m.pos.length; i += 3) rank.push(m.k); ends.push([m.k, rank.length]); }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute("aRank", new THREE.Float32BufferAttribute(rank, 1));
+  g.userData.ends = ends;
   return g;
 }
 
@@ -81,7 +83,9 @@ void main() {
   // `show` is how far they show at all (0 where a theme has a sky of its own).
   update(t: number, weather: WeatherMix, sunDir: THREE.Vector3, night: number, glow: number, show: number) {
     this.mesh.rotation.y = t * CLOUD_TURN;
-    this.u.uCover.value = 0.45 + 1.6 * weather.cloud;
+    const cover = this.u.uCover.value = 0.45 + 1.6 * weather.cloud, g = this.mesh.geometry;
+    let n = 0; for (const [k, end] of g.userData.ends as [number, number][]) if (k < cover) n = end;
+    g.setDrawRange(0, n);
     this.u.uSun.value.copy(sunDir).normalize();
     this.u.uLit.value.setHex(0xffffff).lerp(this.tmp.setHex(0xffb98a), glow).lerp(this.tmp.setHex(0x3a4878), night);
     this.u.uShade.value.setHex(0x8fa9d6).lerp(this.tmp.setHex(0xa8668c), glow).lerp(this.tmp.setHex(0x1c2450), night);

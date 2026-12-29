@@ -151,6 +151,14 @@ export class Character {
   private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], [], []];
   private headOf = new Set<THREE.Object3D>();
   private shown = { dress: 0, head: true, vest: false };
+  // Lift the modern dress's cap `up` m off the head (as the driver of a flown town rides a pad: crewbarge.ts).
+  private capUp = 0;
+  liftCap(up: number) {
+    if (up === this.capUp) return;
+    const p = (this.headMeshes[0] as THREE.Mesh).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) - this.capUp > 0.2645) p.setY(i, p.getY(i) + up - this.capUp);
+    p.needsUpdate = true; this.capUp = up;
+  }
   private hatJoints: THREE.Group[] = [];   // (these are the stovepipe's tiers' joints, bottom first: HAT_TIERS)
 
   constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: WhimsyLook | null = null, kl: SketchCrewLook | null = null, pf: PfgCrewLook | null = null) {

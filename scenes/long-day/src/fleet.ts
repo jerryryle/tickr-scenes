@@ -6,6 +6,8 @@
 import * as THREE from "three@0.187.0";
 import { Truck, TruckKit } from "./truck.ts";
 import { DOCK_TRUCK, SPECS, TRUCK_MODELS } from "./truckspec.ts";
+import { lightShip } from "./city-post/ship-light.ts";
+import { ShipCoats } from "./ship.ts";
 import { HorseTeam } from "./carriage.ts";
 import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
@@ -21,7 +23,7 @@ interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32
 const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
 // CAB_WHITE is the Ryder truck's cab off-white (truck.ts TC.white), which a plain stall's `cab` repaints.
 const CAB_WHITE = 0xf4f4f0;
-const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false) => `${model}/${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}${plain ? "/plain" : ""}`;
+const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false, ship = false) => `${model}/${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}${plain ? "/plain" : ""}${ship ? "/ship" : ""}`;
 const WANTED_MS = 8;   // (a frame's baking while traffic waits for a template: FleetBaker.vehicle)
 const RYDER_TRAFFIC: TruckModel[] = ["box16", "box26"];   // (traffic.ts: a Ryder truck in traffic is one of these)
 
@@ -87,22 +89,19 @@ export class FleetBaker {
   // A template wanted before it is baked ahead (ahead, below) is baked at once, from as far as the
   // baking ahead got with it: the steps are the same either way, so it comes out the same.
   private parts = new Map<string, FleetPart[]>();
-  private partsFor(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false): FleetPart[] {
-    const key = partsKey(model, toon, carriage, atomic, hitched, popup, plain);
+  private partsFor(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false, ship = false): FleetPart[] {
+    const key = partsKey(model, toon, carriage, atomic, hitched, popup, plain, ship);
     let p = this.parts.get(key);
     if (!p) {
-      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, atomic, hitched, popup, plain));
+      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, atomic, hitched, popup, plain, ship));
       if (this.job?.key === key) this.job = null;
       this.parts.set(key, p);
     }
     return p;
   }
   // (`plain` marks another firm's truck, whose liveries are baked as plain white paint: flatten.)
-  private *bake(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false): Steps<FleetPart[]> {
-    const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.atomic = qLook(atomic); t.hitched = hitched; t.popupCard(popup ? 1 : 0);
-    yield* t.shapeSteps();
-    t.update(0);
-    const parts = yield* this.flatten(t, plain);
+  private *bake(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false, ship = false): Steps<FleetPart[]> {
+    const parts = ship ? this.shipParts(model) : yield* this.truckParts(model, toon, carriage, atomic, hitched, popup, plain);
     if (RYDER_TRAFFIC.includes(model) && !plain) for (const p of parts) {
       const at = (n: string) => p.names.indexOf(n), { pos, keep } = yield* coarseSteps(p.arrays[at("position")], p.arrays[at("color")] ?? null);
       p.far = p.names.map((n, i) => (n === "position" ? pos : pickVertices(p.arrays[i], n === "uv" ? 2 : 3, keep)));
@@ -110,35 +109,51 @@ export class FleetBaker {
     }
     return parts;
   }
+  // The Ryder ships of a flown town's traffic, in one set of a ship's materials.
+  private coats: ShipCoats | null = null;
+  private get shipCoats() { return this.coats ??= new ShipCoats(this.kit.livery.liverySide26); }
+  // (How much of the night's lights are on, 0 to 1.)
+  set nightLights(k: number) { this.shipCoats.setNight(k); }
+  private shipParts(model: TruckModel): FleetPart[] {
+    const { paint, always, lamps, logo } = lightShip(model), C = this.shipCoats, of = (material: THREE.Material, names: string[], arrays: Float32Array[]) => ({ material, names, arrays, count: arrays[0].length / 3 });
+    return [...([[C.paint, paint], [C.always, always], [C.lamps, lamps]] as const).map(([m, b]) => of(m, ["position", "normal", "color"], [b.pos, b.nrm, b.col])), of(C.logo, ["position", "normal", "uv"], [logo.pos, logo.nrm, logo.uv])];
+  }
+  private *truckParts(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain: boolean): Steps<FleetPart[]> {
+    const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.atomic = qLook(atomic); t.hitched = hitched; t.popupCard(popup ? 1 : 0);
+    yield* t.shapeSteps();
+    t.update(0);
+    return yield* this.flatten(t, plain);
+  }
 
   // Baking ahead: the templates a city or a road will want, queued as it comes (longday.ts), and baked
   // a step at a time, for about `ms` a frame (work). A cartoon's or a carriage's template takes tens
   // of milliseconds to bake (truck.ts makeToon, makeCarriage); baked when a truck first wanted it, it
   // stalled a frame, as the first Ryder truck came by in the whimsy or Victorian city.
-  private queue: { key: string; model: TruckModel; toon: number; carriage: number; atomic: number; hitched: boolean; popup: boolean; plain?: boolean }[] = [];
+  private queue: { key: string; model: TruckModel; toon: number; carriage: number; atomic: number; hitched: boolean; popup: boolean; plain?: boolean; ship?: boolean }[] = [];
   private job: { key: string; steps: Steps<FleetPart[]> } | null = null;
-  ahead(model: TruckModel, toon: number, carriage: number, atomic = 0, hitched = false, popup = false, plain = false) {
-    const key = partsKey(model, toon, carriage, atomic, hitched, popup, plain);
-    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, atomic, hitched, popup, plain });
+  ahead(model: TruckModel, toon: number, carriage: number, atomic = 0, hitched = false, popup = false, plain = false, ship = false) {
+    const key = partsKey(model, toon, carriage, atomic, hitched, popup, plain, ship);
+    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, atomic, hitched, popup, plain, ship });
   }
   // aheadCity queues the templates a city's trucks take, in its look: every model parked in its lots, another firm's
   // box truck parked at its docks (docksite.ts), and the Ryder trucks in its traffic (traffic.ts:
   // hitched, as carriages).
-  aheadCity({ toon, carriage, atomic, popup }: ParkedLook) {
+  aheadCity({ toon, carriage, atomic, popup, ship }: ParkedLook) {
+    if (ship) { for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, atomic, false, popup, false, true); return; }   // (no truck is parked in a flown town)
     for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage, atomic, false, popup);
     this.ahead(DOCK_TRUCK, toon, carriage, atomic, false, popup, true);
     if (carriage > 0) for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, atomic, true);
   }
   exact = false;   // (as CountryWorld.exact: a scrub shows what play does, so nothing waits)
   private wanted = false;
-  private ready(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean) {
-    const key = partsKey(model, toon, carriage, atomic, hitched, popup);
+  private ready(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, ship: boolean) {
+    const key = partsKey(model, toon, carriage, atomic, hitched, popup, false, ship);
     if (this.exact || this.parts.has(key)) return true;
     this.wanted = true;
     const i = this.queue.findIndex((j) => j.key === key);
     if (this.job?.key !== key && i !== 0) {
       if (i > 0) this.queue.splice(i, 1);
-      this.queue.unshift({ key, model, toon, carriage, atomic, hitched, popup });
+      this.queue.unshift({ key, model, toon, carriage, atomic, hitched, popup, ship });
     }
     return false;
   }
@@ -150,7 +165,7 @@ export class FleetBaker {
         const j = this.queue.shift();
         if (!j) return;
         if (this.parts.has(j.key)) continue;
-        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.atomic, j.hitched, j.popup, j.plain) };
+        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.atomic, j.hitched, j.popup, j.plain, j.ship) };
       }
       const r = this.job.steps.next();
       if (r.done) { this.parts.set(this.job.key, r.value); this.job = null; }
@@ -163,9 +178,9 @@ export class FleetBaker {
   // WANTED_MS a frame (work), so a frame never bakes a whole one. In exact mode it is baked at once.)
   // Its coarse model follows the whole one in each mesh's vertices, and the mesh draws one or the other by how far off
   // it is (geom.ts coarseAt).
-  vehicle(model: TruckModel, { toon, carriage, atomic, popup }: ParkedLook): THREE.Object3D | null {
-    if (!this.ready(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup)) return null;
-    const parts = this.partsFor(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup);
+  vehicle(model: TruckModel, { toon, carriage, atomic, popup, ship }: ParkedLook): THREE.Object3D | null {
+    if (!this.ready(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup, !!ship)) return null;
+    const parts = this.partsFor(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup, false, !!ship);
     const g = new THREE.Group();
     for (const part of parts) {
       const geo = new THREE.BufferGeometry();

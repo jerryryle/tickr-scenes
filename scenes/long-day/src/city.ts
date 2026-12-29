@@ -63,9 +63,9 @@ import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.t
 import { drawHousePath } from "./housepath.ts";
 import { rectFrom } from "./districts.ts";
 import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
+import { plMovingMesh } from "./city-post/moving.ts";
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
-import { BV_PAVEMENT } from "./boulevard.ts";
 import "./city-brick/steelton-landmark-blast-furnace.ts";
 import { cityDress } from "./citydress.ts";
 import type { WharfShip } from "./citydress.ts";
@@ -257,17 +257,15 @@ function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode
       // (A Victorian corner's flags run along its first street: victorian-street.ts applySetts; a
       // whimsy corner's scales too: whimsy-street.ts applyCandyPaving; and a modern corner's
       // concrete slabs: paving.ts applyModernPaving.)
-      // (A corner of a boulevard's is in its warm paving: boulevard.ts.)
       g.aux.set(Math.cos(A[i].h), -Math.sin(A[i].h), walkTag());
       CT?.cornerKerb?.(local);
-      const pave = si.tags.boulevard || sj.tags.boulevard ? BV_PAVEMENT : C.sidewalk;
       if (sc.corner) {
         ring.push(local[5]);
-        slab(g, local, 0, CURB_H, pave, true);
+        slab(g, local, 0, CURB_H, C.sidewalk, true);
         g.aux.set(0, 0, -1);
       } else {
         const [a, , , d] = local;
-        slab(g, local, 0, CURB_H, pave, true);
+        slab(g, local, 0, CURB_H, C.sidewalk, true);
         g.aux.set(0, 0, -1);
         const e0 = pt(i, A[i].mouth, -ri - 0.25), e1 = pt(j, A[j].mouth, rj + 0.25);
         slab(g, [a, e0, e1, d], CURB_H + 0.004, CURB_H + 0.012, C.curb);
@@ -283,7 +281,8 @@ function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode
   }
   // (In a hill town, each pole and post on the ground at its foot: past the mouth, a climbing
   // street's.)
-  const rise = gr.flat ? null : (x: number, z: number) => gr.at(x, z) - gr.node(n.id);
+  // (In a flown town they hang at its lanes.)
+  const rise = plan.flown ? () => plan.flown!.lanes : gr.flat ? null : (x: number, z: number) => gr.at(x, z) - gr.node(n.id);
   buildSignals(solid, lamps, G, n, ox, oz, plan.seed, plates, CT, rise);
   buildStopSigns(solid, G, n, ox, oz, CT, rise);
   // (Their poles and posts, for the driver's walks and the street life.)
@@ -394,7 +393,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   FURNITURE.street = st.id;
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
-      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], walled: [cliffFace(plan, loFace), cliffFace(plan, hiFace)], median: (plan.avenueMedian(st, district) || !!st.tags.boulevard) && !front(loFace).drive && !front(hiFace).drive, boulevard: !!st.tags.boulevard, salt: st.id * 31 + plan.seed,
+      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], walled: [cliffFace(plan, loFace), cliffFace(plan, hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
         posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
@@ -881,7 +880,7 @@ function* buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBloc
       if (hill && r.k === "falls") continue;
       if (sloped && (r.k === "ground" || (open && HILLSIDE_KINDS.has(r.k)))) continue;
       DOOR_SPOTS.map = inSite(r) ? map : null;
-      try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
+      try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : plan.flown ? { ...fr, oy: plan.decks.blockBase(blk.id) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
       const foot = sloped ? footingOf(plan, blk, r) : null;
       if (foot) drawRecipe(foot, ground, solid, (fr, fn) => inFrame({ ...fr, oy: recipeLift(plan, blk, r) }, [ground, solid, DC.lamps], fn));
       if (due()) yield;
@@ -1257,7 +1256,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
       if (!e) return;
       // (In a hill town, lifted to its base, its step reaching down to the pavement below it.)
       const P = G.facePt(e.f, 0, 0), [rx, rz] = frameApply({ ox: 0, oz: 0, rot: P.h }, 9, 18), b = e.d.base;
-      const foot = b ? Math.min(0, plan.ground.face(e.f, e.d.a - e.d.half - 0.25) - b, plan.ground.face(e.f, e.d.a + e.d.half + 0.25) - b) : 0;
+      const foot = b ? Math.min(0, plan.decks.face(e.f, e.d.a - e.d.half - 0.25) - b, plan.decks.face(e.f, e.d.a + e.d.half + 0.25) - b) : 0;
       inFrame({ ox: P.x - cx * BLOCK - rx, oz: P.z - cz * BLOCK - rz, rot: P.h, ...(b ? { oy: b } : {}) }, [solid, ground, lamps], () => {
         entranceDoor(solid, { ...e.d, side: 0 }, foot);
         // (A themed city's trades may have an emblem or sign over the door: ThemeBuild.emblem.)
@@ -1276,6 +1275,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // (A themed city's blocks and signs move, so it keeps its undersides.)
     const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     const toPack: THREE.BufferGeometry[] = [];
+    const moving = plMovingMesh(solid); if (moving) group.add(moving);   // (Overpost's buildings' moving parts: city-post/moving.ts)
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }
@@ -1316,7 +1316,8 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     group.userData.district = district;
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
     if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
-    if (!plan.style.theme) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
+    // (Nor a flown town's, which can be seen under.)
+    if (!plan.style.theme && !plan.flown) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     dropped = true;
     try {
@@ -1443,9 +1444,9 @@ export function parkedObstacles(plan: CityPlan, bx: number, bz: number): ParkedO
 // The ground a door at (a, n) on face f stands on (KerbDoor.base): its lot's pad, read just inside
 // its wall, or whatever is there (a site's plateau, a park's ground).
 export function doorBase(plan: CityPlan, f: number, a: number, n: number): number {
-  if (plan.ground.flat) return 0;
+  if (plan.decks.flat) return 0;
   const P = plan.graph.facePt(f, a, Math.max(0.05, n - 0.05));
-  return plan.ground.at(P.x, P.z);
+  return plan.decks.at(P.x, P.z);
 }
 // How far out in front of a door at depth n on a block's side the kerb's edge is (KerbDoor.kerb):
 // the street's, its sidewalk's width out from the frontage. A garage roof's door has a kerb of its

@@ -7,7 +7,7 @@
 // drawn by trafficview.ts, so traffic steps without the drawing code.
 import * as THREE from "three@0.187.0";
 import { Rng, hash2, pick } from "./rng.ts";
-import { VEHICLE_KINDS } from "./vehiclekinds.ts";
+import { HOVER_TRAFFIC, VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
 import { SPECS, TRAILER, truckExtents } from "./truckspec.ts";
 import { KINGPIN_TO_AXLES } from "./truckspec.ts";
@@ -18,7 +18,7 @@ import { CityPlan } from "./cityplan.ts";
 import { angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph } from "./citygraph.ts";
 import { BLOCK } from "./grid.ts";
-import { LANE_INNER, LANE_KERB, Path, STOP_BACK } from "./route.ts";
+import { LANE_GAP, LANE_INNER, LANE_KERB, Path, STOP_BACK } from "./route.ts";
 import type { Move, Pose, Route } from "./route.ts";
 import { FIRM_BRAKE } from "./journey.ts";
 import { SIM_DT } from "./sim.ts";
@@ -87,11 +87,14 @@ const LAT_PER_V = 0.5;   // the most a vehicle moves across per metre it rolls o
 const PASS_LAT = 0.45;   // how far across a car pulling out round something parked is judged to move per metre it rolls on (drive)
 const HAIRPIN = 2.3;   // rad: a turn this sharp a car takes only where there is no other way (validMove)
 const PANIC_BRAKE = 9;   // m/s^2: how hard a car brakes told to stop too late to (drive)
-const PASS_ROOM = 3.5;   // m: how much further back a car stands behind something parked in its lane (drive)
+const PASS_ROOM = 3.5;   // m: how much further back a car stands behind something parked in its lane where the lanes are 3 m apart, and further by what wider ones take to cross (drive)
 const YAW_OFF = 0.6;   // rad: the most a body is drawn turned from its lane's heading (steer)
 const HELD_TURN = 0.08;   // rad: the most a car held in the inner lane turns square to the street in a step (drive, heldIn)
 const CAR_STOP_PAUSE = 1.0;     // s a car stands at a stop sign's line before going on
 const GIVE_WAY_GAP = 3.4;   // m between centre lines: closer than this, a car and the truck would touch (the truck's rear cuts its turns)
+
+// A city's own traffic, if it has any: a themed city's (citytheme.ts), and in a flown town hover vehicles alone.
+const ownTraffic = (plan: CityPlan) => (plan.flown ? HOVER_TRAFFIC : plan.style.theme?.traffic);
 
 export class Traffic {
   private kinds = VEHICLE_KINDS;
@@ -147,6 +150,7 @@ export class Traffic {
   private landing: number[] = [];
   private landingAt = 0;   // (where on the way the ramp meets the street)
   private landingS: number[] = [];
+  private mailPath: Path | null = null;   // (the way itself, for air mail coming into a flown town's lanes: flight.ts)
   step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], truckHeading: number, peds: Obstacle[], truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null = null, truckGate: { node: number; street: number } | null = null, landing: { path: Path; s0: number; s1: number; at: number } | null = null, crossers: number[] = [], waiters: number[] = [], eye: { x: number; z: number; h: number } | null = null, cast: CarPlace[] | null = null) {
     this.truckPath = truckPath; this.truckGate = truckGate; this.crossers = crossers; this.waiters = waiters; this.eye = eye;
     // (Its body at each place on that way, from rear to nose along its heading every 1.5 m: pulling
@@ -159,7 +163,7 @@ export class Traffic {
       const fx = Math.cos(this.gw0.h), fz = -Math.sin(this.gw0.h);
       for (let b = rr; b <= fr + 0.01; b += 1.5) { this.landing.push(this.gw0.x + fx * b, this.gw0.z + fz * b); this.landingS.push(a); }
     }
-    this.landingAt = landing ? landing.at : 0;
+    this.landingAt = landing ? landing.at : 0; this.mailPath = landing?.path.route.climb ? landing.path : null;
     this.sweep.length = 0;
     for (const o of truck) if (o.sweep) this.sweep.push(o);
     // (The truck about to turn within 70 m: to the left (1), moving over into the inner lane for
@@ -326,7 +330,7 @@ export class Traffic {
   private castCar(plan: CityPlan, P: CarPlace, simTime: number, prs: SignalPreempt[], truck: Obstacle[]): boolean {
     const G = plan.graph, kind = this.kinds.find((k) => k.id === P.car);
     if (!kind) throw new Error(`cast car ${P.car}: no such kind (${this.kinds.map((k) => k.id).join(", ")})`);
-    const own = plan.style.theme?.traffic, cable = kind.id === "cablecar";
+    const own = ownTraffic(plan), cable = kind.id === "cablecar";
     if (cable ? !plan.style.cableCar : !(own ? own[kind.id] ?? 0 : kind.weight) || (kind.id === "icecream" && plan.style.id === "port"))
       throw new Error(`cast car ${P.car}: none drives in a ${plan.style.id} town`);
     const mv = P.way[0] ?? this.validMove(G, P.d, cable);
@@ -343,14 +347,14 @@ export class Traffic {
   // A vehicle onto its path, where fits found room for it (its pose there in this.pose).
   private place(c: { kind: VehicleKindSpec; path: Path; next: Path | null; v: number; cable: boolean; color: number; model: TruckModel | null; odo: number; dT: number; dS0: number; dA: number; dB: number; dV: number; gapT: number; stand?: boolean; way?: number[] }) {
     const P = this.pose;
-    this.cars.push({ ...c, s: 0, dodge: c.cable ? -3 : 0, dodgeTarget: c.cable ? -3 : 0, dodgeV: 0, holdT: 0, stillT: 0, committed: -1, stopFor: -1, blockedBy: -1, slowT: 0, pedT: 0, acc: 0,
+    this.cars.push({ ...c, s: 0, dodge: c.cable ? -LANE_GAP : 0, dodgeTarget: c.cable ? -LANE_GAP : 0, dodgeV: 0, holdT: 0, stillT: 0, committed: -1, stopFor: -1, blockedBy: -1, slowT: 0, pedT: 0, acc: 0,
       x: P.x, z: P.z, h: P.h, px: P.x, pz: P.z, ph: P.h, yaw: P.h, pyaw: P.h, id: this.nextId++, podo: c.odo, ...(c.way ? { wayAt: 0 } : {}) });
   }
   // How many of kind `id` there are (within TRAFFIC_DESPAWN of `near`, if given: not far ones kept on
   // in sight down a long street).
   private count(id: string, near: { x: number; z: number } | null = null) { let n = 0; for (const c of this.cars) if (c.kind.id === id && (!near || Math.hypot(c.x - near.x, c.z - near.z) <= TRAFFIC_DESPAWN)) n++; return n; }
   private pickKind(plan: CityPlan): VehicleKindSpec | null {
-    const own = plan.style.theme?.traffic, w = (k: VehicleKindSpec) => own ? own[k.id] ?? 0 : k.weight;   // (a themed city's own traffic: citytheme.ts)
+    const own = ownTraffic(plan), w = (k: VehicleKindSpec) => own ? own[k.id] ?? 0 : k.weight;   // (a themed city's own traffic: citytheme.ts)
     const pool = this.kinds.filter((k) => w(k) > 0 && (k.id !== "icecream" || plan.style.id !== "port"));
     let t = this.rnd() * pool.reduce((a, k) => a + w(k), 0);
     for (const k of pool) { if ((t -= w(k)) < 0) return k; }
@@ -425,6 +429,7 @@ export class Traffic {
     // (Past the foot by 3 m at least: one coming up the street to it isn't ahead of the truck yet.
     // Going its way: as the way runs there.)
     if (best < GIVE_WAY_GAP + 1.5 && this.landingS[bi] >= this.landingAt + 3 && P.length >= 4) {
+      if (this.mailPath && Math.cos(this.mailPath.peek(this.landingS[bi], this.gw1).h - c.h) > 0.7) return null;
       let k2 = bi; while (k2 + 1 < this.landingS.length && this.landingS[k2 + 1] === this.landingS[bi]) k2++;
       const k = Math.min(k2, P.length / 2 - 2) * 2, wx = P[k + 2] - P[k], wz = P[k + 3] - P[k + 1];
       if (wx * Math.cos(c.h) - wz * Math.sin(c.h) > 0) return null;
@@ -565,6 +570,8 @@ export class Traffic {
       if (A.control === "signal" && together) { const sg = T.path.signals.find((x) => x.node === a); if (!sg || signalState(A, sg.phase, simTime, seed, prs) === "red") sigOk = first = false, alsoRed = true; }
       else if (A.control === "stop" || T.path.yields.some((y) => y.node === a)) first = false;
     }
+    // (Air mail, in a flown town, has the right of way everywhere: route.ts.)
+    if (T.path.route.climb) { sigOk = first = true; alsoRed = false; }
     // (Behind a car in its lane holding at the line for its turn: the truck's comes after that
     // one's, as in any queue. Booked before it, those crossing its way would wait for the truck
     // as the truck waits behind the car, and the car for them. Nor, short of the line, does it keep
@@ -763,9 +770,9 @@ export class Traffic {
     // further than the next lane over. Else it would jump across.)
     const o = c.path.peek(c.s, this.gw0), ox = o.x, oz = o.z, q = path.peek(c.s, this.gw1);
     const dodge = c.dodge + (ox - q.x) * Math.sin(q.h) + (oz - q.z) * Math.cos(q.h);
-    if (dodge < -3.05 || dodge > 0.05) return false;
+    if (dodge < -LANE_GAP - 0.05 || dodge > 0.05) return false;
     c.path = path; c.next = this.planOn(G, path, c.cable, path.endA); c.bk = null; c.committed = -1; c.stopFor = -1;
-    c.dodge = c.dodgeTarget = Math.min(0, Math.max(-3, dodge)); c.dodgeV = 0;
+    c.dodge = c.dodgeTarget = Math.min(0, Math.max(-LANE_GAP, dodge)); c.dodgeV = 0;
     c.path.eval(c.s, this.pose);
     return true;
   }
@@ -1169,7 +1176,7 @@ export class Traffic {
     if (!hold) return c.dodge;
     c.path.peek(s, this.gwO);
     const o1 = c.path.peekOffset, o0 = c.path.lastOffset;
-    return Number.isNaN(o1) || Number.isNaN(o0) || o1 <= o0 ? c.dodge : Math.max(-3, c.dodge - (o1 - o0));
+    return Number.isNaN(o1) || Number.isNaN(o0) || o1 <= o0 ? c.dodge : Math.max(-LANE_GAP, c.dodge - (o1 - o0));
   }
   // Drops any vehicle deep inside obstacles o[i0..i1) (a parked truck set down where it stood):
   // `fresh`, as it is set down; after that, only one out of the sight of `eye` (the truck where it is
@@ -1320,7 +1327,7 @@ export class Traffic {
     // The lane we'd move into: the inner lane 3 m to the left, or back to the kerb lane. (`side`
     // below is measured to the right: (lx, lz) points right of the heading.) Its middle is measured
     // from where the car is now: part way over, the lane beyond the one it is moving into is not it.
-    const otherLane = (c.dodge < -1.5 ? 0 : -3) - c.dodge;
+    const otherLane = (c.dodge < -LANE_GAP / 2 ? 0 : -LANE_GAP) - c.dodge;
     const reach = Math.max(look, 45) + half + 12;   // nothing further away matters
     // (Where the path takes the car sideways over the next dAhead m, as a lane change for a turn
     // ahead does: the truck in the lane it is moving into is ahead of it too.)
@@ -1459,7 +1466,7 @@ export class Traffic {
       if (o.still && !ped && along > half && along < 45 + o.r) {
         const P = c.s + along <= p.length ? p : c.next, sa = P === p ? c.s + along : c.s + along - p.length;
         if (P && sa <= P.length) {
-          const q = P.peek(sa, this.gw1), off = P.peekOffset, di = Number.isNaN(off) ? -3 : LANE_INNER - off;
+          const q = P.peek(sa, this.gw1), off = P.peekOffset, di = Number.isNaN(off) ? -LANE_GAP : LANE_INNER - off;
           const reachL = rLat + c.kind.width * 0.5;
           const ix = q.x + Math.sin(q.h) * di, iz = q.z + Math.cos(q.h) * di;
           if (Math.hypot(o.x - q.x, o.z - q.z) < reachL) {
@@ -1508,7 +1515,7 @@ export class Traffic {
         const d = (c.dodgeTarget < c.dodge - 0.1 ? Math.max(c.dodgeTarget, c.dodge - passLat * (a - half)) : c.dodge) - (oq > turnOut ? oq - turnOut : 0), g = a - half;
         if (g < gap && Math.hypot(o.x - q.x - Math.sin(q.h) * d, o.z - q.z - Math.cos(q.h) * d) < reachL - 0.15) { gap = stillGap = g; gapOwner = -1; gapPed = false; gapV = 0; truckAhead = Math.min(truckAhead, g); }
         // (The inner lane is measured there from the lane its path comes out in.)
-        const di = Number.isNaN(oq) ? -3 : LANE_INNER - oq, ix = q.x + Math.sin(q.h) * di, iz = q.z + Math.cos(q.h) * di;
+        const di = Number.isNaN(oq) ? -LANE_GAP : LANE_INNER - oq, ix = q.x + Math.sin(q.h) * di, iz = q.z + Math.cos(q.h) * di;
         if (truck.every((t) => !t.still || Math.hypot(t.x - ix, t.z - iz) >= Math.min(t.r, 1.3) + 0.15 + c.kind.width * 0.5)) stillAhead = Math.min(stillAhead, a - half); else acrossBoth = true;
         break;
       }
@@ -1519,7 +1526,7 @@ export class Traffic {
     // One already closer stops short, not dead. passBack keeps how much further back, so byTruck
     // still sees the truck set its gap.)
     let passBack = 0;
-    if (gap === stillGap && stillAhead < Infinity && !c.cable) { const g = Math.max(gap - PASS_ROOM, Math.min(gap, 0)); passBack = gap - g; gap = g; }
+    if (gap === stillGap && stillAhead < Infinity && !c.cable) { const g = Math.max(gap - PASS_ROOM - (LANE_GAP - 3) / PASS_LAT, Math.min(gap, 0)); passBack = gap - g; gap = g; }
     // The truck behind, heading our way: move over if we can.
     const sameDir = Math.cos(truckHeading - c.h) > 0.7;
     // (Through a junction straight on, the path has no lane offset either, but the car keeps to its
@@ -1549,7 +1556,7 @@ export class Traffic {
     if (mergeHold) {
       // Coming out of a turn in the inner lane with a parked truck
       // ahead in the kerb lane: stay in the inner lane rather than merge in behind it, then pass.
-      c.dodgeTarget = THREE.MathUtils.clamp(-(p.lastOffset - LANE_INNER), -3, 0); c.holdT = 4;
+      c.dodgeTarget = THREE.MathUtils.clamp(-(p.lastOffset - LANE_INNER), -LANE_GAP, 0); c.holdT = 4;
       // (Taken at once within 0.1 m: it only cancels the path's own easing back to the kerb, so the
       // car isn't moving sideways at all. Eased, it lags and the car drifts toward the truck. A car
       // further back toward the kerb, its hold starting part way through the easing, moves over to
@@ -1566,12 +1573,12 @@ export class Traffic {
       if (offAhead < p.lastOffset - 0.05 && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05) c.dodgeTarget = Math.max(c.dodge, LANE_INNER - p.lastOffset);
       // (Back over to the kerb lane only when it is clear alongside: else it stays out, in its own
       // lane, until there is a gap.)
-      else if ((laneChanging || turning || (rightSoon && !passTruck)) && c.dodge < -1.5 && otherLaneBlocked && !turning) c.dodgeTarget = c.dodge;
+      else if ((laneChanging || turning || (rightSoon && !passTruck)) && c.dodge < -LANE_GAP / 2 && otherLaneBlocked && !turning) c.dodgeTarget = c.dodge;
       else if (laneChanging || turning || (rightSoon && !passTruck)) c.dodgeTarget = 0;
       // (The lane it is moving over into filled before it got half way: back into its own. Kept
       // moving over, it would come up against what is there and stand half across both.)
-      else if ((sameDir && truckBehind < 40 && this.truckTurn !== 1) || stillAhead < 35 || truckClose || (gap < 12 && c.stillT > 1.5)) { if (c.dodge < -1.5 || !otherLaneBlocked) { c.dodgeTarget = -3; c.holdT = 4; } else c.dodgeTarget = 0; }
-      else if ((c.holdT -= dt) <= 0 && (c.dodge > -1.5 || !otherLaneBlocked)) c.dodgeTarget = 0;
+      else if ((sameDir && truckBehind < 40 && this.truckTurn !== 1) || stillAhead < 35 || truckClose || (gap < 12 && c.stillT > 1.5)) { if (c.dodge < -LANE_GAP / 2 || !otherLaneBlocked) { c.dodgeTarget = -LANE_GAP; c.holdT = 4; } else c.dodgeTarget = 0; }
+      else if ((c.holdT -= dt) <= 0 && (c.dodge > -LANE_GAP / 2 || !otherLaneBlocked)) c.dodgeTarget = 0;
       // (Coming out of a turn, in the junction or past it on the turn's curve, it moves over no further than the inner lane of the
       // street it turns into, as the path's lane a little on shows it. There is no lane on the curve
       // to hold it to, so moved over out of a left turn ending in the inner lane, it would cross
@@ -1657,7 +1664,7 @@ export class Traffic {
       c.dodge += c.dodgeV * dt;
       // (In a lane: settled. One coming over from beyond the next lane, a cable car crossing over to
       // its own track turned round at the end of its line (turnRound), settles as it gets there.)
-      if ((d0 >= -3 && c.dodge <= -3) || (d0 <= 0 && c.dodge >= 0) || (d0 < -3 && c.dodge >= -3)) { c.dodge = THREE.MathUtils.clamp(c.dodge, -3, 0); c.dodgeV = 0; }
+      if ((d0 >= -LANE_GAP && c.dodge <= -LANE_GAP) || (d0 <= 0 && c.dodge >= 0) || (d0 < -LANE_GAP && c.dodge >= -LANE_GAP)) { c.dodge = THREE.MathUtils.clamp(c.dodge, -LANE_GAP, 0); c.dodgeV = 0; }
       // (Not sideways into the truck, or anything of it standing: moving back over with the truck
       // alongside, it waits till there is room.)
       if (c.dodge !== d0 && this.truckGap(c, c.s, c.dodge, truck, sq) < Math.min(TRUCK_ROOM, this.truckGap(c, c.s, d0, truck, sq))) { c.dodge = d0; c.dodgeV = 0; }
@@ -1746,7 +1753,7 @@ export class Traffic {
     const dodge = -c.dodge + (ox - q.x) * Math.sin(q.h) + (oz - q.z) * Math.cos(q.h);
     if (dodge < -9 || dodge > 0.05 || Math.abs(Math.cos(q.h - o.h) + 1) > 0.05) return false;
     c.path = path; c.next = this.planOn(G, path, true, path.endA); c.s = 0; c.bk = null; c.committed = -1; c.stopFor = -1;
-    c.dodge = Math.min(0, dodge); c.dodgeTarget = -3; c.dodgeV = 0; c.stillT = 0;
+    c.dodge = Math.min(0, dodge); c.dodgeTarget = -LANE_GAP; c.dodgeV = 0; c.stillT = 0;
     return true;
   }
 

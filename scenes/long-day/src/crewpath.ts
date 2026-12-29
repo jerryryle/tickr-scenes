@@ -17,6 +17,7 @@
 // A pallet jack's moves are planned (jackplan.ts, Chore.jack): it and the driver on its handle are
 // placed from them exactly, and between them it stays where they left it. (A walk with it that
 // wasn't planned, rarely: held straight out ahead of the driver.)
+import { BACK_LEN } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { jackDriverAt, jackEase, jackFlows, jackMotion, jackPoseAt, jackWheel } from "./jackplan.ts";
 import { SIDE_STEP, STRIDE } from "./character.ts";
@@ -75,7 +76,7 @@ const PIVOT_STEP = 0.5;
 const LOOK = 0.9;             // walking, the driver heads for the path this far ahead (m)
 const PRE_TURN = 0.55;        // and turns to face the next chore's way over its last this many seconds
 const CATCH = 0.45, CATCH_EXACT = 0.12;   // the time constant of catching up with the path (s)
-const BACK_TURN = 2.2, BACK_LEN = 3.2;    // walked backwards: a walk this far round from the facing, no longer than this
+const BACK_TURN = 2.2;        // walked backwards: a walk this far round from the facing, no longer than BACK_LEN (chores.ts)
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 

@@ -22,6 +22,8 @@ import type { CityFile, CityFileContents, CityFileDoor, CityFileLot, CityHead, C
 import { decodeField, FLAT, HillGround } from "./ground.ts";
 import type { Ground } from "./ground.ts";
 import { BLOCK, STREET } from "./grid.ts";
+import { deckGround, laneGround } from "./flight.ts";
+import type { FlownTown } from "./flight.ts";
 import { CityGraph } from "./citygraph.ts";
 import type { CStreet } from "./citygraph.ts";
 import { drain } from "./slices.ts";
@@ -102,6 +104,12 @@ export class CityPlan {
   // The city's ground (ground.ts): a hill town's, from its file's heights, or FLAT.
   private groundOf: Ground = FLAT;
   get ground(): Ground { void this.graph; return this.groundOf; }
+  // A flown town (flight.ts), or null. Its people, doors and docks stand on `decks` and its traffic
+  // rides `lanes`; in every other town both are the ground.
+  get flown(): FlownTown | null { return this.file?.flown ?? null; }
+  private decksOf: Ground | null = null; private lanesOf: Ground | null = null;
+  get decks(): Ground { void this.graph; return this.decksOf ?? this.groundOf; }
+  get lanes(): Ground { return this.lanesOf ??= this.flown ? laneGround(this.flown.lanes) : this.ground; }
   get shoreLine(): CityOutline { return this.shoreOl ??= this.outlineAt(1); }
   // The town's sea, as its file holds it (outline.ts).
   protected outlineAt(_scale: number, _seaOff = false): CityOutline { return new CityOutline(this.file?.sea ?? null); }
@@ -367,6 +375,11 @@ export class CityPlan {
         const t = r.t as [number, number], key = `${t[0]},${t[1]}`;
         let a = C.tiles.get(key); if (!a) C.tiles.set(key, a = []); a.push(r);
       }
+    }
+    if (F.flown) {
+      const deck = new Array<number>(G.blocks.length).fill(0);
+      F.blocks.forEach((L, i) => { deck[G.blockAt(L.at[0], L.at[1])!.id] = F.flown!.lanes + F.flown!.levels[i]; });
+      this.decksOf = deckGround(G, deck, 0);
     }
     for (const L of F.blocks) {
       const B = G.blockAt(L.at[0], L.at[1])!, key = (B.kx + 4096) * 1e7 + (B.kz + 5e6);

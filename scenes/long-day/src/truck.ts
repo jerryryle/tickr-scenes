@@ -5,6 +5,7 @@
 // -z. The origin is the rear axle centre on the ground (the tandem centre on the tractor), which
 // suits bicycle-model steering. Units are metres. Static paint, liner and interior parts are
 // merged into one vertex-coloured mesh; only moving parts and lights are separate meshes.
+import type { Hull } from "./flight.ts";
 import * as THREE from "three@0.187.0";
 import { applySketchTone, skEdges, skFadeInkMaterial } from "./sketch.ts";
 import { buildSketchTrailer, buildSketchTruck, sketchWheelGeometry } from "./city-sketch/sketch-truck.ts";
@@ -39,6 +40,10 @@ import { RYDER_ASPECT, paintRyderLogo } from "./logos.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
+import { LEGS_IN, Ship, foldWheel, morphRing, morphSquash, ringSize, shipNose, shipTail } from "./ship.ts";
+import { BARGE_SPEC, SHIP_SPECS } from "./city-post/ship-specs.ts";
+import type { ShipPose } from "./ship.ts";
+import type { ShipSpec } from "./city-post/ship-specs.ts";
 import type { LiveryName } from "./livery.ts";
 import { GATE_FLAP, GATE_GAP, GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, SPECS, TRAILER, TRUCK_MODELS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
 import type { CargoSpec, TruckModel, TruckSpec } from "./truckspec.ts";
@@ -103,6 +108,7 @@ export const PUFF_IDLE = { color: 0x8e8e90, size: 0.26, life: 1.2 }, PUFF_HARD =
 // running out under the bed, ahead of the rear wheels, to a tip just past the bed's side.
 export const PIPE_MOUTH = 0.03;
 const HORN_R0 = 0.3, HORN_LEN = 0.6, HORN_W = 0.16;   // m: the horn lines' start out from their fan's origin (past the truck), their length and width (honk)
+const HULL_MID = 1.8;            // m: the middle of a flying truck's body, which it banks and pitches about
 const FLATBED_LOAD_TOP = 3.3;   // m: as high as a flatbed's load stands above its deck (a box body's roof)
 // m: a day cab's side extenders, back from its cab's back, and its stacks behind the cab: how far
 // back, their radius, out to either side, and up to (buildTractorExtras; hornBoxes clears them)
@@ -468,6 +474,10 @@ export class Truck {
   set headlights(on: boolean) { if (on !== this.head) { this.head = on; this.applyLights(0); } }
   rearDoor = 0; ramp = 0; liftgate = 0; liftgateDrop = 0; cabDoor = 0; trailerLeafL = 0; trailerLeafR = 0;   // (the swing doors: 0 shut .. 1 round against the side, LEAF_OPEN)
   trailerYaw = 0;
+  hull: Hull | null = null;   // (flying: how its body is drawn, flight.ts Hull. Its root stays where it is)
+  ship: ShipPose | null = null;   // (in a flown town, and on the road by it: how it stands as the ship it turns into, ship.ts. A truck is one with a body for it)
+  private shipBody: Ship | null = null; private barge: Ship | null = null;   // (a tractor's trailer is a ship of its own: the barge)
+  private ownParts = new Map<THREE.Object3D, THREE.Object3D[]>();   // (its body's own parts, and its trailer's, while a ship stands in for them: poseShip)
   trailerPitch = 0;   // (the trailer's pitch off the tractor's, about its kingpin: standOn)
   trailerRoll = 0;    // (the trailer's roll about its length that holds it level across: standOn)
   trailerLift = [0, 0];   // (each trailer axle's lift on its springs, in TRAILER.axles' order: standOn)
@@ -772,7 +782,8 @@ export class Truck {
     for (const m of Object.values(this.lights.mats)) m.dispose();
     this.glass.dispose();
     this.tabletMat.map?.dispose(); this.tabletMat.dispose();
-    this.strapMat.dispose();
+    this.strapMat.dispose(); this.shipBody?.dispose(); this.barge?.dispose();
+    for (const o of [...this.ownParts.values()].flat()) o.traverse((q: any) => { if (q.geometry && !q.geometry.userData?.shared) q.geometry.dispose(); });
     this.horn?.traverse((o: any) => o.material?.dispose());
   }
 
@@ -871,7 +882,7 @@ export class Truck {
 
   // Air-brake hiss when parking.
   hiss() {
-    if (!this.puffs || this.carriage >= 0.5) return;
+    if (!this.puffs || this.carriage >= 0.5 || this.shipShown) return;
     this.root.updateMatrixWorld();
     for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) {
       this.v3.set(0.6 + k * 0.4, 0.45, sz * 1.0).applyMatrix4(this.root.matrixWorld);
@@ -974,6 +985,21 @@ export class Truck {
     // Roll away from the turn (a left turn leans the body toward +z).
     this.body.rotation.x = THREE.MathUtils.clamp(this.speed * this.speed * Math.tan(this.steer) / s.frontAxle * 0.004, -0.02, 0.02);
 
+    // (Flying, it banks about its own middle, HULL_MID up. A tractor and its trailer do as one, once they are ships, and
+    // pitch and turn less for their length: poseShip carries the trailer with it.)
+    const H = this.hull, B = this.body;
+    B.position.x = B.position.z = B.rotation.y = 0;
+    const long = this.trailer ? 0.5 : 1;
+    if (H && H.over > 0 && (!this.trailer || this.shipShown)) {
+      const c = this.v3.set((this.rearX + this.frontX) / 2, HULL_MID, 0);
+      B.rotation.x += H.bank; B.rotation.y = H.yaw * long; B.rotation.z += H.pitch * long;
+      B.scale.x *= 1 + H.stretch; B.scale.y *= 1 - 0.7 * H.stretch;
+      B.position.add(c); B.position.y += H.heave;
+      B.position.sub(c.multiply(B.scale).applyEuler(B.rotation));
+    }
+
+    this.poseShip();
+
     this.flicker(dt);
     this.applyLights(dt);
 
@@ -1026,7 +1052,7 @@ export class Truck {
     this.applySketchNear();
 
     // Exhaust: a light idle trickle, darker and faster under acceleration.
-    if (this.puffs && this.engineOn && dt > 0 && KC < 0.98) {
+    if (this.puffs && this.engineOn && dt > 0 && KC < 0.98 && !this.shipShown) {
       const hard = (this.speed < -0.05 ? -this.accel : this.accel) > 0.3;
       this.puffTimer -= dt * (hard ? 11 : 2.2);
       if (this.puffTimer <= 0) {
@@ -1042,6 +1068,97 @@ export class Truck {
       }
     }
   }
+
+  // The ships it turns into, its own and its trailer's (the barge), are made ahead of that: one that is wanted, or all
+  // that are left with `all`. Says whether it made one. poseShip makes them itself where nobody has, as after a jump.
+  makeShips(all = false): boolean {
+    const make = (spec: ShipSpec) => { const S = new Ship(spec, this.kit.livery.liverySide26, this.kit.paint); S.root.matrixAutoUpdate = S.root.visible = false; S.setNight(this.shipNight); this.root.add(S.root); return S; };
+    if (!this.shipBody) this.shipBody = make(SHIP_SPECS[this.model]);
+    else if (this.trailer && !this.barge) this.barge = make(BARGE_SPEC);
+    else return false;
+    if (all) this.makeShips(true);
+    return true;
+  }
+  get shipsPending() { return !this.shipBody || (!!this.trailer && !this.barge); }
+  // Their meshes, whose programs a town needs before its first ship shows (longday.ts readyItems).
+  get shipMeshes(): THREE.Object3D[] { this.makeShips(true); return [this.shipBody, this.barge].flatMap((S) => S?.root.children.filter((o) => (o as THREE.Mesh).isMesh) ?? []); }
+
+  // The truck as the ship (ship.ts). As the ring of light sweeps
+  // back along it, the truck is squeezed up behind the ring and the ship grows out ahead of it, each
+  // about its own end, and a trailer after its tractor. The body's parts are taken off it while the ship stands in for them,
+  // so they keep what else shows and hides them. (A view from inside the cab has the truck's.)
+  private get shipShown() { return !!this.ship && this.ship.morph > 0 && !this.interiorView && morphRing(this.model, this.ship.morph) < shipNose(this.model); }
+  private poseShip() {
+    const P = this.ship, B = this.body, shown = this.shipShown && !(this.shipsPending && !this.root.visible), T = this.trailer, fw = this.spec.fifthWheel ?? 0;
+    if (P && P.morph > 0) {
+      const q = morphSquash(P.morph), wide = 1 / Math.sqrt(q);   // (about the ground under its middle)
+      B.scale.x *= wide; B.scale.y *= q; B.scale.z *= wide; B.position.x += (shipNose(this.model) + shipTail(this.model)) / 2 * (1 - wide);
+    }
+    const F = this.shipF.compose(B.position, B.quaternion, B.scale);   // (how it all has moved, its wheels too, which fold as they go)
+    if (P && P.morph > 0) this.wheelSlots.forEach((w, i) => {
+      this.wheels.getMatrixAt(i, this.m4);
+      if (P.gear > 0) {
+        const M = foldWheel(this.shipM, w.trailer ? BARGE_SPEC.legs : SHIP_SPECS[this.model].legs, P.gear, Math.sign(w.z));
+        if (w.trailer) { M.premultiply(T!.matrix); this.m4.premultiply(this.shipT.copy(T!.matrix).invert()); }
+        this.m4.premultiply(M);
+      }
+      this.wheels.setMatrixAt(i, this.m4.premultiply(F));
+    });
+    if (!shown) {
+      for (const S of [this.shipBody, this.barge]) if (S) S.root.visible = false;
+      for (const host of [...this.ownParts.keys()]) this.giveBack(host);
+      if (T && !this.trailerBody!.matrixAutoUpdate) { this.trailerBody!.matrixAutoUpdate = true; this.trailerBody!.updateMatrix(); }
+      if (T && P && P.morph > 0) this.carryTrailer(F, 1, 0);
+      return;
+    }
+    this.makeShips(true);
+    const at = morphRing(this.model, P!.morph), lift = P!.petal > 0 ? 0 : Math.max(this.rearDoor, this.trailerLeafL, this.trailerLeafR);
+    // One ship in place of what is under `host`, whose frame is `frame`, with the ring `ring` along it: how much of that is still the truck's.
+    const change = (S: Ship, host: THREE.Object3D, frame: THREE.Matrix4, ring: number, x0: number, x1: number) => {
+      const left = THREE.MathUtils.clamp((ring - x0) / (x1 - x0), 0, 1), grown = Math.max(0.01, 1 - left);
+      S.root.visible = left < 1;
+      S.root.matrix.copy(frame).multiply(this.shipM.makeScale(grown, 1, 1).setPosition(x1 * (1 - grown), 0, 0)); S.root.matrixWorldNeedsUpdate = true;
+      S.pose(P!, this.time, this.cutaway, lift, S.root.matrix);
+      if (left <= 0.02) this.takeOff(host); else this.giveBack(host);
+      return { left, grown };
+    };
+    const { left, grown } = change(this.shipBody!, B, F, at, T ? -1.4 : shipTail(this.model), shipNose(this.model));
+    this.shipBody!.sweep((at - shipNose(this.model) * (1 - grown)) / grown, grown > 0.02 ? ringSize(P!.morph) : 0, P!.morph * 9, 1 / grown);
+    if (T) {
+      const { left: l } = change(this.barge!, this.trailerBody!, this.shipT.copy(F).multiply(T.matrix), at - fw, TRAILER.rear, TRAILER.front);
+      this.carryTrailer(F, l, TRAILER.rear * (1 - l));
+    }
+    if (P!.gear >= LEGS_IN) this.wheels.visible = false;
+    if (left > 0 && left < 1) { B.position.x += (T ? -1.4 : shipTail(this.model)) * B.scale.x * (1 - left); B.scale.x *= left; }
+  }
+  // Its trailer's own body, moved as `F` moves the truck and squeezed to `left` of its length about its tail.
+  private carryTrailer(F: THREE.Matrix4, left: number, x: number) {
+    const T = this.trailer!.matrix, K = this.trailerBody!;
+    K.matrixAutoUpdate = false; K.matrix.copy(T).invert().multiply(F).multiply(T).multiply(this.shipM.makeScale(Math.max(0.01, left), 1, 1).setPosition(x, 0, 0)); K.matrixWorldNeedsUpdate = true;
+  }
+  private takeOff(host: THREE.Object3D) {
+    if (this.ownParts.has(host)) return;
+    const keep = new Set<THREE.Object3D | null>([...Object.values(this.anchors), this.horn]), own = host.children.filter((o) => !keep.has(o));
+    this.ownParts.set(host, own); host.remove(...own);
+  }
+  private giveBack(host: THREE.Object3D) { const own = this.ownParts.get(host); if (own) { host.add(...own); this.ownParts.delete(host); } }
+  // Where the mouth of the ship's gun is and which way it points, in the truck's frame (as update last had it); false
+  // while the truck is not wholly a ship.
+  muzzle(at: THREE.Vector3, dir: THREE.Vector3): boolean {
+    const F = this.shipMoved;
+    if (!F || !this.shipBody!.mouth(at, dir, this.ship!)) return false;
+    at.applyMatrix4(F); dir.transformDirection(F);
+    return true;
+  }
+  private shipF = new THREE.Matrix4(); private shipT = new THREE.Matrix4();
+  private shipM = new THREE.Matrix4(); private shipNight = 0;
+  // How the ship's hull has moved from its place as it flies and hovers, in the truck's frame (as update last had
+  // it): null while it is not wholly the ship. `changing` is while it is partly one.
+  get shipMoved(): THREE.Matrix4 | null { return this.shipShown && this.ownParts.size > (this.trailer ? 1 : 0) ? this.shipBody!.root.matrix : null; }
+  get changing() { return this.shipShown && !this.shipMoved; }
+  // How much of a ship's own lights are on, 0 to 1: set per frame by the scene, as headlights is.
+  get nightLights() { return this.shipNight; }
+  set nightLights(k: number) { if (k !== this.shipNight) { this.shipNight = k; this.shipBody?.setNight(k); this.barge?.setNight(k); } }
 
   // shapeSteps makes the cartoon, the atomic truck and the carriage as far as `toon`, `atomic` and
   // `carriage` want them, a part of the truck at a step (FleetBaker builds its templates over
@@ -1084,6 +1201,7 @@ export class Truck {
   // themed land draws its parts as built. A look the parts must be cut again for waits while a look
   // made on them still shows: update then makes them all at once.
   lookAhead(toon: boolean, atomic: boolean, carriage: boolean) {
+    if (this.ownParts.size) return;   // (a ship has the parts off: they wait until it is a truck again)
     const shown = this.toon > 0 || this.atomic > 0 || this.carriage > 0;
     if (!this.ahead && !toon && !atomic && !carriage && !shown && this.made) this.unmake();
     if (!this.ahead && ((toon && !this.toonMade) || (atomic && !this.atomicMade) || (carriage && !this.carriageMade)) && !(shown && this.needsRecut(toon && !this.toonMade, atomic && !this.atomicMade))) {
@@ -1887,7 +2005,7 @@ export class Truck {
   }
   // backOpen is how far the cargo box's back is open, 0 to 1: its roll-up door, or the wider open of a
   // trailer's two leaves.
-  get backOpen() { return this.trailer ? Math.max(this.trailerLeafL, this.trailerLeafR) : this.rearDoor; }
+  get backOpen() { return this.shipShown ? Math.max(this.ship!.petal, this.rearDoor, this.trailerLeafL, this.trailerLeafR) : this.trailer ? Math.max(this.trailerLeafL, this.trailerLeafR) : this.rearDoor; }
   // The dome lights inside the cargo box and the cab (atmosphere.ts INTERIOR_LIGHT): for each, the
   // inside of the box in world space as (centre, yaw) and (half sizes, on), then the cartoon's
   // shape of it (domeShape), then the body's scale. Only the faces inside a box catch its light, so

@@ -40,7 +40,7 @@ export const landmarkDesign = <T>(name: string) => designNamed(name) as T;
 // asks for the plainer parts of a parked car.
 export interface VehicleParts { parts: (lite?: boolean) => Record<string, ((b: Batch) => void)[]> }
 // What every city draws by the kind of its recipe (contents.ts DRAW), beyond what the scene's own modules draw.
-export const sharedDrawers = () => ["districts", "yards", "boulevard", "artsquarter", "stripgate"].map((n) => designNamed(n) as Record<string, Drawer>);
+export const sharedDrawers = () => ["districts", "yards", "artsquarter", "stripgate"].map((n) => designNamed(n) as Record<string, Drawer>);
 // What stands by the country roads, each built in its own frame, in the variant `v` gives (roadside.ts).
 export type RoadsideDesign = (b: Batch, ...v: number[]) => void;
 export const roadsideDesign = (name: string) => (designNamed("roadside") as Record<string, RoadsideDesign>)[name];

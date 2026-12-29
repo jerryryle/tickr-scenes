@@ -10,3 +10,6 @@ export const LAMPS_ON = { value: 0 };
 // The street's clock in seconds, wrapped (signallamps.ts setSignalTime): the signals, the neon and
 // the facades' video panels run on it.
 export const SIGNAL_TIME = { value: 0 };
+// The light on the scenes beside Overpost's route after dark (city-post/life.ts): x, y and z of each lamp there would be. Light falls
+// from it as from a street's lamp, and only makes up what the lamps about it leave dark (atmosphere.ts updateLampLights).
+export const SCENE_LAMPS: number[] = [];

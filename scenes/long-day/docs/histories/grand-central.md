@@ -201,7 +201,8 @@ Three parts of the town have builders of their own.
 
 From other towns it uses `brickrow`, `twoflat`, `postwarflat`, `ironfront` and `church` of Ironworks, `limestonehouse`,
 `prewarflats`, `departmentstore`, `gothicoffice`, `ziggurat` and `greenglass` of Midtown, `workshop` and `garagerow` of
-Metropolis Heights, and Bayview's walk-ups, slabs, newer flats, offices, banks, cinemas and shops.
+Metropolis Heights, and the walk-ups, slabs, newer flats, offices, banks, cinemas and shops among the common types
+(`docs/long-day-histories.md`).
 
 ## Grand Central's materials and colours
 

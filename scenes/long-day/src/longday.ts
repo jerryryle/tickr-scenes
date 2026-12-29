@@ -6,6 +6,7 @@ import * as THREE from "three@0.187.0";
 import { keepMaterialWarm, materialSpeck } from "./geom.ts";
 import type { Config } from "./env.ts";
 import type { Season } from "./climate.ts";
+import { applyPostMist } from "./city-post/post-air.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
@@ -15,17 +16,25 @@ import { applyCutaway, applyDriverSpot, cutReaches, updateCutaway, updateDriverS
 import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
 import { themeDesign } from "./designs.ts";
-import { applyLampGlow, applyLampLight, Atmosphere, domeReaches, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
+import { applyLampGlow, applyLampLight, SHIP_FLOODS, Atmosphere, domeReaches, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, lampLightAt, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
 import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
+import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
 import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps.ts";
 import { weatherMix } from "./climate.ts";
+import { flownOverhead } from "./flight.ts";
+import { plSetClock } from "./city-post/clock.ts";
+import { RouteScenes } from "./city-post/life.ts";
+import { plMovingSample } from "./city-post/moving.ts";
+import { postMaterials } from "./city-post/post-walls.ts";
+import { Ambushes } from "./city-post/ambush.ts";
+import { Skirmishes } from "./city-post/skirmish.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
@@ -60,6 +69,8 @@ import { Crowd } from "./crowd.ts";
 import { CrowdView } from "./crowdview.ts";
 import { recordSkipped } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
+import { ParcelBalloon } from "./city-post/post-balloon.ts";
+import { TubeView, tubeHulls, tubeLines } from "./city-post/tubeview.ts";
 import { Blimp } from "./blimp.ts";
 import { cliffFloor } from "./seacliff.ts";
 import { SeaLife } from "./sealife.ts";
@@ -70,10 +81,11 @@ import { FIG_STYLE } from "./bodies.ts";
 import { parkedLook } from "./styles.ts";
 import type { ThemeId } from "./styles.ts";
 import { THEMES } from "./theme.ts";
+import { postPaintAhead } from "./city-post/post-theme.ts";
 import type { PresPart, SceneParts } from "./parts.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { FALLS_FAR, fallsHomes, fallsOf, fallsWaters, setFallsTime, warmFalls } from "./falls.ts";
-import { StreetLife } from "./life.ts";
+import { StreetLife, TOWN_BEHIND } from "./life.ts";
 import type { Scenario } from "./scenario.ts";
 import { newJourney } from "./simrun.ts";
 import { popupBlocks } from "./citypopup.ts";
@@ -81,6 +93,7 @@ import { forgetRows } from "./rows.ts";
 
 const STREAM_RADIUS = 3;
 const CULL_HIDDEN = true;   // (Chunks behind buildings are left out: chunkcull.ts. DEFINE it false to compare.)
+const CUT_JUMP = 5;   // m between two frames, in a flown town: a camera that moves so far has cut
 // A town with a waterfall is seen further than the others: streamed FALLS_RADIUS cells round the truck,
 // with the haze starting FALLS_HAZE of the way to the view distance instead of HAZE_START, easing from
 // one to the other over the last HAZE_EASE m of the road to the town's edge.
@@ -162,7 +175,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     get director() { return director; }, get tick() { return presK; }, get fogClear() { return fogClear; },
   };
   const testCam = T?.camera?.(parts) ?? null;
-  let sea: TownSea;
+  let sea: TownSea, ambushes: Ambushes, skirmishes: Skirmishes, routeScenes: RouteScenes;
   let roadShown: CountryRoad | null = null;
   const skyTmp = new THREE.Color(), skyTmp2 = new THREE.Color();
   const headSpots = new HeadSpots();   // (the headlight slots' candidates, reused every frame)
@@ -206,6 +219,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // theme's samples (theme.ts).
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
     ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? buildingPaper : []).map((m) => materialSpeck(m)),
+    ...(id === "post" ? [...truck.shipMeshes, ...crew.flownMeshes, ...TubeView.samples(), ...ParcelBalloon.samples(), plMovingSample(), ...Object.values(postMaterials()).map((m) => materialSpeck(m)), ...ambushes.warm()] : []),
     ...(id === "popup" ? [materialSpeck(buildingPaper[0], "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
@@ -219,7 +233,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     journey.prepareKerb();   // (the door search for the kerb stop ahead: journey.ts)
     const P = journey.prepareNext(2);
     if (!P) return;
-    fleet.aheadCity(parkedLook(P.style));
+    if (P.flown && postPaintAhead()) return;   // (its walls' patterns and signs, before a sign's hold compiles what draws them)
+    fleet.aheadCity({ ...parkedLook(P.style), ship: !!P.flown });
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
   }
@@ -237,14 +252,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     sea.build(journey.plan);
     seaLife.build(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
-    const look = parkedLook(journey.plan.style);
+    const look = { ...parkedLook(journey.plan.style), ship: !!journey.plan.flown };
     if (trafficView) trafficView.ryder = look;
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     const falls = journey.plan.hasFalls;
     townRadius = falls ? FALLS_RADIUS : STREAM_RADIUS; engine.hazeStart = falls ? fallsHaze : () => HAZE_START;
     engine.seaFar = journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0;
-    setLampReach(!journey.plan.ground.flat, journey.plan.ground.peak);
+    setLampReach(!journey.plan.ground.flat || !!journey.plan.flown, journey.plan.flown ? journey.plan.flown.lanes + 28 : journey.plan.ground.peak);   // (a flown town's lamps light their own deck alone)
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
     // (Already up on the road in, as the town's skyline rose: backdropState.)
@@ -270,11 +285,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       } finally { if (dropped && g) disposeTree(g); }
       if (g) {
         // (A hill town's ground goes in under the whole chunk: occlusion.ts.)
-        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK, g.userData.over ?? null), u = g.userData;
+        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK, journey.plan.flown ? flownOverhead(journey.plan.graph, cx, cz, BLOCK) : g.userData.over ?? null), u = g.userData, F = journey.plan.flown;
+        // (With a flown town's people tubes over it, each by itself, since they pass over one another.)
+        const fs = [f, ...(F?.tubes ? tubeHulls(tubeLines(F.tubes, F.lanes), cx * BLOCK, cz * BLOCK, BLOCK).map((h) => OCCLUSION.add(h, 0, 0, [], "tube", null, 0, "all")) : [])];
         const prev = u.onDispose, stash = u.onStash, restore = u.onRestore;
-        u.onDispose = () => { prev?.(); OCCLUSION.remove(f); };
-        u.onStash = () => { stash?.(); OCCLUSION.remove(f); };
-        u.onRestore = () => { restore?.(); OCCLUSION.restore(f); };
+        u.onDispose = () => { prev?.(); for (const o of fs) OCCLUSION.remove(o); };
+        u.onStash = () => { stash?.(); for (const o of fs) OCCLUSION.remove(o); };
+        u.onRestore = () => { restore?.(); for (const o of fs) OCCLUSION.restore(o); };
       }
       return g;
     };
@@ -335,6 +352,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     streamer.setPrefetch(cells);
   }
 
+  const shipPose = parkedShip(), sparePose = { ...parkedShip(), gear: 1 };
   let revFrom: number | null = null;   // the trailer's articulation as reversing began
   function placeTruck(dt: number, jumped: boolean) {
     const p = journey.renderPose(pose);
@@ -363,6 +381,26 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // swung to its yaw above pitches to stand on the ground (Truck.standOn).
     if (pr && pr.s > 0) truck.standOn(pr.road.truckY(pr.s), pr.road.truckGrade(pr.s, truck.wheelbase), null);
     else { const lift = journey.truckLift(truck.wheelbase); truck.standOn(lift.y, lift.grade, m === "country" || m === "inbound" ? null : journey.plan.ground); }
+    // (Flying: its hull's own motion, and its wheels folded away over the first metres up.)
+    const H = journey.flight();
+    truck.hull = H;
+    // (A truck is a ship there, ship.ts, whose tail and tube its crew work.)
+    truck.ship = flyShip(shipPose, journey).morph > 0 ? Object.assign(shipPose, journey.shipCrew()) : null;
+    // (A billboard ambush, and how the ship takes it: city-post/ambush.ts.)
+    ambushes.at(m === "drive" ? journey.st.ambush ?? null : null, journey.st.s - (1 - journey.alpha) * journey.lastStep);
+    ambushes.act(H, truck.ship);
+  }
+
+  // The soft floodlight a ship throws by night on what is under its tail while that is open (atmosphere.ts SHIP_FLOODS).
+  const FLOOD = 0.32, FLOOD_TUBE = { y: 0.8, at: [[-5, 0], [-6.5, 3.5]] }, FLOOD_RAMP = { y: 3.4, at: [[-10, 0.5], [-9.5, 4.5]] };
+  const floodAt = new THREE.Vector3();
+  function shipFloods(t: Truck) {
+    SHIP_FLOODS.length = 0;
+    const p = t.ship;
+    if (!p || p.petal < 0.02) return;
+    t.root.updateMatrixWorld();
+    const F = p.tubeLen > 0 ? FLOOD_TUBE : FLOOD_RAMP;
+    for (const [x, z] of F.at) { floodAt.set(x, F.y, z).applyMatrix4(t.root.matrixWorld); SHIP_FLOODS.push(floodAt.x, floodAt.y, floodAt.z, FLOOD * Math.min(1, 2 * p.petal)); }
   }
 
   function newTruck(model: TruckModel) {
@@ -415,6 +453,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (other) {
       const y = journey.otherPose(pose) ?? 0;
       other.follow(pose.x, pose.z, pose.h, 0, 0); other.standOn(y, 0, null);
+      other.ship = journey.plan.flown ? sparePose : null;   // (it hovers in the lane, as the truck does)
       other.speed = 0; other.accel = 0; other.engineOn = false; other.reversing = false; other.hazards = false; other.signal = 0; other.headlights = false;
     }
   }
@@ -438,7 +477,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const d = plan.district(bx, bz);
       if (d === "park") return false;
       roof = d === "downtown" ? 22 + 90 * plan.downtownHeight(bx, bz) * plan.style.towerScale : 17;
-      base = plan.ground.at(x, z);
+      base = plan.decks.at(x, z);
       return c.y < base + roof + 3;
     };
     if (!inBuildings(c.x, c.z)) return false;
@@ -469,22 +508,24 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   }
 
   function placeCamera(dt: number) {
-    director.update({ journey, truck, other, dt, gag: crew.gagPoint, driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
+    director.update({ journey, truck, other, dt, gag: crew.gagPoint, hold: routeScenes.filming(journey, 1), driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
+    // (While either has the camera it is outside the ship, though the director's own shot may be the driver's view.)
+    const filmed = [routeScenes.camera(journey, engine.camera), ambushes.camera(engine.camera)].some(Boolean), inside = director.interior && !filmed;
     if (testCam?.frame(dt)) return;   // (a test render's camera: tools/run/views.ts)
     const cam = engine.camera;
-    truck.interiorView = director.interior;
+    truck.interiorView = inside;
     focus.copy(truck.root.position);
     updateCutaway(cam, truck.cutBoxes, director.cutaway);   // (only what stands between the camera and the truck)
     // The driver spotlight (cutaway.ts): only while the truck's door is open at a stop (journey.driverSpotOn), and
     // the driver is out of the seat and the camera outside; never following them into a facility.
     const d = crew.driver.root.position;
-    const out = !director.interior && !crew.inSeat && !crew.indoors && journey.driverSpotOn;
+    const out = !inside && !crew.inSeat && !crew.indoors && journey.driverSpotOn;
     // Otherwise, while the forklift is in a docked trailer, the spotlight is on the forklift
     // (crew.forkSpot), wide enough for it and its load. The teammate on a team lift gets a second
     // spot on the same terms as the driver's (crew.mateSpot).
-    const mate = !director.interior && journey.driverSpotOn ? crew.mateSpot : null;
+    const mate = !inside && journey.driverSpotOn ? crew.mateSpot : null;
     if (out) updateDriverSpot(cam, spotChest.copy(d).setY(d.y + 1.1), 1.0, mate);
-    else updateDriverSpot(cam, director.interior ? null : crew.forkSpot, FORK_SPOT_RADIUS, mate);
+    else updateDriverSpot(cam, inside ? null : crew.forkSpot, FORK_SPOT_RADIUS, mate);
     // The view: as far as the city is built round the camera (never further, so nothing is seen
     // popping in), and out on the open land the country's longer view; eased across the edge of town.
     // (The camera's height is over the ground under it: a hill town's high street sees no further
@@ -493,7 +534,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const hard = Math.hypot(streamer.clearDistance(cam.position.x, cam.position.z), up);
     const outside = cityDistance(Math.floor(focus.x / BLOCK), Math.floor(focus.z / BLOCK)) > 0;
     const want = outside ? Math.min(COUNTRY_CLEAR, hard) : streamer.radius > townRadius ? Math.min(hard, (townRadius + 0.5) * BLOCK) : hard;
-    fogClear = fogClear < 0 || dt === 0 ? want : Math.min(hard, fogClear + (want - fogClear) * (1 - Math.exp(-dt / 1.5)));
+    // (Over a flown town a cut, whoever makes it, goes straight to the new place's view. Easing there would open the haze in plain sight.)
+    const jump = !!journey.plan.flown && !outside && Math.hypot(cam.position.x - camX, cam.position.z - camZ) > CUT_JUMP; camX = cam.position.x; camZ = cam.position.z;
+    fogClear = fogClear < 0 || dt === 0 || jump ? want : Math.min(hard, fogClear + (want - fogClear) * (1 - Math.exp(-dt / 1.5)));
     engine.setViewDistance(fogClear, cam.position.distanceTo(focus));
     streamer.setCamera(cam.position.x, cam.position.z);   // (the next stream builds round the camera too)
   }
@@ -572,10 +615,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // director, the crew, the puffs, the atmosphere's offset, this presentation's own few values and
   // the themes' state. (Made in setup, once they exist.)
   let presParts: PresPart<any>[] = [];
-  type PresOwn = { lastX: number; lastZ: number; fogClear: number; lastMode: Mode | ""; tabletKey: string; revFrom: number | null; radius: number };
+  type PresOwn = { lastX: number; lastZ: number; camX: number; camZ: number; fogClear: number; lastMode: Mode | ""; tabletKey: string; revFrom: number | null; radius: number };
   const presOwn: PresPart<PresOwn> = {
-    save(m = {} as PresOwn) { m.lastX = lastX; m.lastZ = lastZ; m.fogClear = fogClear; m.lastMode = lastMode; m.tabletKey = tabletKey; m.revFrom = revFrom; m.radius = streamer.radius; return m; },
-    load(m) { ({ lastX, lastZ, fogClear, lastMode, tabletKey, revFrom } = m); streamer.setRadius(m.radius); },
+    save(m = {} as PresOwn) { m.lastX = lastX; m.lastZ = lastZ; m.camX = camX; m.camZ = camZ; m.fogClear = fogClear; m.lastMode = lastMode; m.tabletKey = tabletKey; m.revFrom = revFrom; m.radius = streamer.radius; return m; },
+    load(m) { ({ lastX, lastZ, camX, camZ, fogClear, lastMode, tabletKey, revFrom } = m); streamer.setRadius(m.radius); },
   };
   const snaps = new Map<number, PresSnap>();
   // (`into`: an earlier snapshot, filled again in place: the frame's part-tick saves one every frame.)
@@ -719,11 +762,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     updateTablet();
     crew.update(dt, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
     for (const th of THEMES) th.looks?.(parts);   // (the trucks' looks: theme.ts)
-    truck.update(dt, time);
+    truck.update(dt, time); crew.ride(truck);
     truck.honk(journey.honking);   // (out of a gridlock: journey.ts JAM_HONK)
     // (A second truck new to a themed city waits out of sight while lookAhead makes its look, a few
-    // steps a frame, rather than having update make it in one: at a jump, or in the preview, at once.)
-    if (other) other.root.visible = fresh || PREVIEW || !other.looksPending;
+    // steps a frame, rather than having update make it in one: at a jump, or in the preview, at once. So does a spare ship.)
+    if (other) other.root.visible = fresh || PREVIEW || !(other.looksPending || (other.ship && other.shipsPending));
     other?.update(dt, time);
     puffs.update(dt);
     // (The preview also streams exactly what is round the truck at every tick, not only when a frame
@@ -748,6 +791,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     return { city: st.city, p: 1 };
   }
   let inTown = 0;      // how far the journey's own city stands on the skyline (backdropState)
+  let camX = NaN, camZ = NaN;   // (where the camera last stood)
   let fogClear = -1;   // the view distance in use (eased through the edge of town)
 
   // The engine, the hazards and the brake hiss through a stop (the crew works the doors). A truck
@@ -799,6 +843,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       fleet = new FleetBaker(kit);
       truck = newTruck(journey.st.truck);
       keepStrapsWarm(engine.scene);
+      ambushes = new Ambushes(engine.scene); skirmishes = new Skirmishes(engine.scene);
       placeTruck(0, true);
       syncTrucks();
       director = new Director(engine.camera, cfg.seed);
@@ -863,7 +908,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       traffic = run.life.traffic;
       trafficView = new TrafficView(engine.scene, movers, rigs, (model, look) => fleet.vehicle(model, look));
       crowd = run.life.crowd;
-      crowdView = new CrowdView(engine.scene, people, movers);
+      crowdView = new CrowdView(engine.scene, people, movers); routeScenes = new RouteScenes(crowdView.vig); crowdView.people.lamp = crowdView.vig.lamp = lampLightAt;
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);
       blimp = run.life.blimp;
@@ -907,6 +952,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       roadCandy = new THREE.MeshLambertMaterial({ vertexColors: true });
       applySketchTone(roadCandy); applyLampLight(roadCandy); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
       for (const m of [engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
+      for (const m of [engine.mats.ground, movers]) applyPostMist(m, true);   // (the land under Overpost's mist: city-post/post-air.ts)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
       // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the whimsy's,
       // the modern pavings anywhere). Each paving a ground leaves out makes its program quicker to
@@ -940,7 +986,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       if (testCam?.streams()) { testCam.frame(0); streamer.fill(focus); }
       crew.update(0, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
       for (const th of THEMES) th.looks?.(parts);
-      truck.update(0);
+      truck.update(0); crew.ride(truck);
       placeCamera(0);
       // Compile and draw once what only appears later too (rain, snow, stars, the country road and
       // its cars, the horn: truck.ts honk), so its first appearance doesn't stall a frame.
@@ -1016,9 +1062,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const road = journey.st.mode === "country" ? journey.exitRoad : null;
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
-      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground, CULL_HIDDEN ? engine.camera : null);
+      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.lanes, CULL_HIDDEN ? engine.camera : null, inCity || journey.countryS <= TOWN_BEHIND ? journey.plan : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
-      crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
+      plSetClock(shown);   // (Overpost's people and its buildings' moving parts: city-post/clock.ts)
+      const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera, director.variant === "deck"); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-post/life.ts)
+      if (!journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = 0; drawPeople(); }
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
       monorail.update(shown, journey.plan);
       stackSmoke.update(shown, journey.plan, truck.root.position.x, truck.root.position.z);
@@ -1049,17 +1097,27 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
         for (const t of [truck, other]) t?.lookAhead(soon("whimsy"), soon("fair"), soon("victorian"));
+        // (The ships that the trucks turn into in a flown town, one a frame, and then its vehicles' meshes and its painted textures, a step a frame, before its programs: the spare's too, which waits out of sight for its own.)
+        const making = soon("post") && ([truck, other].some((t) => t?.makeShips()) || trafficView.readyAir() || postPaintAhead());
         // (Those not compiled on a sign's hold, a program a frame.)
-        for (const th of THEMES) if (!readied.has(th.id) && soon(th.id)) { readied.add(th.id); const s = readyItems(th.id); if (s.length) engine.sampleAhead(s); }
+        if (!making) for (const th of THEMES) if (!readied.has(th.id) && soon(th.id)) { readied.add(th.id); const s = readyItems(th.id); if (s.length) engine.sampleAhead(s); }
       }
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the whimsy's and the modern cities' too)
       const dark = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
       truck.headlights = dark && journey.switches.lights;
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
+      for (const t of [truck, other]) if (t) t.nightLights = LAMPS_ON.value;
+      if (journey.plan.flown) fleet.nightLights = LAMPS_ON.value;
       // (After the night is set, which its beams and lights read. Its landmarks are drawn from the plan, so they
       // come with their city and rise over 8 s.)
       cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)), seaLife.lamp);
+      shipFloods(truck); crew.floods((x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
+      ambushes.draw(engine.camera, truck, LAMPS_ON.value, shown, truckOutside() ? null : journey.plan, (x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
+      skirmishes.draw(engine.camera, LAMPS_ON.value, shown, truckOutside() ? null : journey.plan, trafficView.flyers, trafficView.flying, truck.root.position, ambushes.busy, (x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
+      routeScenes.lamps(journey);
       updateLampLights(truck.root.position);
+      // (Overpost's people are coloured by the windows and lamps about them, so they are drawn once this frame's are lit.)
+      if (journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = NIGHT_GLOW.value; drawPeople(); }
       // The headlights' light on the road ahead (applyLampLight).
       {
         // (A carriage's oil lamps throw only a faint, short glow round its team.)

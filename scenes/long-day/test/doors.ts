@@ -7,6 +7,7 @@
 // And that no door the facades paint is left showing within a metre of one (DOOR_CLASHES).
 // The doors are worked out from the city's buildings, as the drafting tool does (its file's own
 // left out), and each must be where the file lists it, with the same width, leaves and way in.
+// (A flown town's are put there by tools/overposttown.ts, and only that nothing stands in front of them is checked.)
 // (Fizzlebury's file is older than its buildings' door widths, so only its doors' places are checked.)
 // Args (all optional): a catalogue city id (by default every catalogue city).
 import { kerbDoors } from "../src/city.ts";
@@ -30,7 +31,7 @@ import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facili
       if (!blk.inCity || ((bx + bz) & 1) || holdsNoStop(j.plan, bx, bz) || doorlessPark(j.plan, bx, bz)) continue;   // (every other block; not one with no building, where no job goes, nor a park, which has no door: facilities.ts)
       const L = siteLayout(j.plan, bx, bz);
       if (L.kind !== "kerb" && L.kind !== "stand") continue;
-      const ds = doorsOf(j.plan, bx, bz), bare: number[] = [];
+      const ds = F.flown ? kerbDoors(filed, bx, bz) : doorsOf(j.plan, bx, bz), bare: number[] = [];
       let doored = 0;
       for (let side = 0; side < blk.sides.length; side++) {
         if (!j.plan.graph.hasFrontage(blk.sides[side])) continue;   // (a sliver between close intersections: no frontage)

@@ -1,6 +1,6 @@
 // A city's contents (docs/long-day-cities.md, "City contents"): a city drawn from its listed recipes
 // is the city its rules draw. The scene draws every city from its contents, and only the drafting tools still use
-// the rules, so one flat city is checked unless others are named (the rules never drew a hill town's). Each is built chunk by
+// the rules, so one flat city is checked unless others are named (the rules never drew a hill town's, nor a flown town's). Each is built chunk by
 // chunk by its rules with the recipes recorded (contents.ts CONTENTS), then again from a file that
 // lists those recipes and nothing else, through the same rows a contents file holds; every chunk
 // must draw the same triangles, to the centimetre and in colour. (Each chunk is kept as a digest

@@ -8,10 +8,17 @@ import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
+import { eachStream, hoverRigs, streamsOf } from "./city-post/hover.ts";
+import type { Flyer } from "./city-post/skirmish.ts";
+import { RIDER_KINDS, riderRigs } from "./city-post/riders.ts";
+import { tubeGuests } from "./city-post/tubes.ts";
+import type { TubePlace } from "./city-post/tubes.ts";
+import { TubeView, tubeFrame } from "./city-post/tubeview.ts";
+import type { CityPlan } from "./cityplan.ts";
 import type { WhimsyRig } from "./whimsyvehicles.ts";
 import { Batch, coarseAt, coarseSteps, keepWarm, markInstances, packGeometry, pickVertices } from "./geom.ts";
 import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
-import { VEHICLE_KINDS } from "./vehiclekinds.ts";
+import { HOVER_KINDS, VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
 import type { TruckModel } from "./truckspec.ts";
 import type { ParkedLook } from "./styles.ts";
@@ -36,26 +43,42 @@ const KIND_MODELS: Record<string, (b: Batch) => void> = {
 // A kind as drawn: its mesh, which a rig's kind gets the first time one is wanted (rigMeshOf). A rig's
 // vehicles keep their parts' poses in the rows of rigPoses from `row` on, and `reach` is how far a
 // rig comes from the point RIG_MID over its origin. A rig's vehicles far off are drawn by a second mesh, `far`, of its
-// coarse model (geom.ts coarseSteps), which fills the kind's rows from the last one back.
-interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; far?: THREE.InstancedMesh; rig?: WhimsyRig; row: number; reach: number }
+// coarse model (geom.ts coarseSteps), which fills the kind's rows from the last one back. `air` marks a flown town's
+// kinds, whose poses are in a table of their own (airPoses), and `plain` is the mesh of what is more than FAR_PLAIN from
+// the camera there (WhimsyRig far), each posed by its instance's matrix.
+interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; far?: THREE.InstancedMesh; plain?: THREE.InstancedMesh; rig?: WhimsyRig; row: number; reach: number; air?: boolean }
 
 const RIG_PARTS = 24;    // a rig's most parts: a horse-drawn one's (victorian-vehicles.ts)
+const AIR_PARTS = 4;     // a flown town's rig's most parts (city-post/)
 const RIG_MID = 1.5;     // m
 const RIG_SWING = 1;     // m a rig's parts may swing out past where they stand at rest
+const AIR_COARSE = 2.4;  // how much coarser a flown town's far vehicles and riders are than others, there being so many of them
+const FAR_PLAIN = 80, AIR_HAZE = 130;   // m: past this a flown town's vehicles are a few boxes, and past this the mist hides them
+const RIDER_FAR = 80;    // m: past this a tube's riders are too small to see
 
+// What a rig's tags shine with after dark: its own colour, a window's warm light, or the lamps on it.
+export const RIG_LIT = `#include <emissivemap_fragment>
+  if (vLampTag < -7.5) totalEmissiveRadiance += uLampsOn * (vLampTag < -9.5 ? diffuseColor.rgb * vec3(0.62, 0.52, 0.4) : vLampTag < -8.5 ? vec3(1.0, 0.66, 0.28) : diffuseColor.rgb);`;
 // Has `mat` pose the parts of an instanced rig: vertex attribute aPart is twice the vertex's part, plus
 // one where the vehicle's colour repaints it (cars.ts applyPaintTint), and instance attribute aRow is the
-// row of `poses` that holds the vehicle's parts, each as the three rows of its matrix.
-function applyRigParts(mat: THREE.Material, poses: THREE.DataTexture) {
+// row of `poses` that holds the vehicle's parts, each as the three rows of its matrix. After dark a part
+// tagged -8 shines in its own colour, one tagged -9 as a lit window does, and one tagged -10 is lit by the lamps round it
+// (vLampTag: atmosphere.ts applyLampGlow).
+//
+// In a flown town (`mist` is 1) what is far off goes over to the mist's colour, so that no vehicle is a dark speck on the
+// sky. The tubes' collars, whose row is 0, keep theirs.
+function applyRigParts(mat: THREE.Material, poses: { value: THREE.DataTexture }, mist: { value: number }) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
-    shader.uniforms.uRigPoses = { value: poses };
+    shader.uniforms.uRigPoses = poses; shader.uniforms.uAirMist = mist;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
 attribute float aPart;
 attribute float aRow;
 uniform highp sampler2D uRigPoses;
+uniform float uAirMist;
+varying float vAirMist;
 // (What is not repainted takes white for the vehicle's colour, wherever that is read below.)
 vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
 #define instanceColor rigTint()`)
@@ -66,10 +89,20 @@ vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
   objectNormal /= max(rig0.xyz * rig0.xyz + rig1.xyz * rig1.xyz + rig2.xyz * rig2.xyz, vec3(1e-9));
   objectNormal = vec3(dot(rig0.xyz, objectNormal), dot(rig1.xyz, objectNormal), dot(rig2.xyz, objectNormal));`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-  { vec4 p = vec4(transformed, 1.0); transformed = vec3(dot(rig0, p), dot(rig1, p), dot(rig2, p)); }`);
+  { vec4 p = vec4(transformed, 1.0); transformed = vec3(dot(rig0, p), dot(rig1, p), dot(rig2, p)); }
+  vAirMist = aRow < 0.5 ? 0.0 : uAirMist;`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", RIG_LIT)
+      .replace("#include <common>", "#include <common>\nvarying float vAirMist;")
+      .replace("#include <fog_fragment>", `#include <fog_fragment>
+#ifdef USE_FOG
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, vAirMist * smoothstep(40.0, 140.0, vFogDepth));
+#endif`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|rigparts-v1";
+  mat.customProgramCacheKey = () => prevKey() + "|rigparts-v4";
 }
+
+// The most of a rig's kind there are at once.
+const rigCap = (k: VehicleKindSpec) => k.cap + LIFT_CAP + (k.more ?? 0);
 
 export class TrafficView {
   private kinds: ViewKind[] = [];
@@ -83,7 +116,7 @@ export class TrafficView {
   time = 0;   // render time (the police lights)
   // How the city's Ryder trucks in traffic are drawn (styles.ts parkedLook): a carriage's team walks (draw).
   ryder: ParkedLook = { toon: 0, carriage: 0, atomic: 0, popup: false };
-  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.popup}`; }
+  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.popup}/${!!L.ship}`; }
   private drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
   private liftList: LiftDraw[] = [];
   private liftE = new THREE.Euler();
@@ -103,16 +136,19 @@ export class TrafficView {
     return this.lift;
   }
 
-  private rigPoses: THREE.DataTexture;   // every rig's parts' poses (applyRigParts), a row to a vehicle
+  // Every rig's parts' poses (applyRigParts), a row to a vehicle, and a flown town's. A town draws with one of the two, `poses`,
+  // so that no other sends a flown town's rows to the GPU each frame.
+  private rigPoses: THREE.DataTexture; private airPoses: THREE.DataTexture; private poses: { value: THREE.DataTexture }; private mist = { value: 0 };
 
   // `rigMaterial` is the vehicles' material again, for the rigs alone.
   constructor(private scene: THREE.Scene, private material: THREE.Material, readonly rigMaterial: THREE.Material, private makeRyder: ((model: TruckModel, look: ParkedLook) => THREE.Object3D | null) | null) {
     // The cities' rigs (whimsyvehicles.ts and each city's vehicles) have their meshes made the
     // first time one is wanted (rigMeshOf: the start has a budget, and most journeys meet these late).
     const rigs = new Map<string, WhimsyRig>();
-    for (const r of [...whimsyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs()]) rigs.set(r.id, r);
-    let rows = 0;
-    for (const spec of VEHICLE_KINDS) {
+    for (const r of [...whimsyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs(), ...hoverRigs(), ...riderRigs()]) rigs.set(r.id, r);
+    let rows = 0, airRows = 2;   // (The first two of a flown town's rows stand still, one for its tubes' collars (tubeview.ts) and one for its plain vehicles.)
+    const air = new Set([...HOVER_KINDS, ...RIDER_KINDS].map((k) => k.id));
+    for (const spec of [...VEHICLE_KINDS, ...RIDER_KINDS]) {
       const build = KIND_MODELS[spec.id];
       let mesh: THREE.InstancedMesh | null = null;
       if (build) {
@@ -123,12 +159,14 @@ export class TrafficView {
         scene.add(mesh);
       }
       const k: ViewKind = { spec, mesh, rig: rigs.get(spec.id), row: rows, reach: 0 };
-      if (k.rig) rows += spec.cap + LIFT_CAP;
+      if (air.has(spec.id)) { k.air = true; k.row = airRows; airRows += rigCap(spec); } else if (k.rig) rows += rigCap(spec);
       this.kinds.push(k); this.byKind.set(spec.id, k);
     }
-    this.rigPoses = new THREE.DataTexture(new Float32Array(RIG_PARTS * 12 * rows), RIG_PARTS * 3, rows, THREE.RGBAFormat, THREE.FloatType);
-    this.rigPoses.needsUpdate = true;
-    applyRigParts(rigMaterial, this.rigPoses);
+    const table = (parts: number, rows: number) => new THREE.DataTexture(new Float32Array(parts * 12 * rows), parts * 3, rows, THREE.RGBAFormat, THREE.FloatType);
+    this.rigPoses = table(RIG_PARTS, rows); this.airPoses = table(AIR_PARTS, airRows);
+    (this.airPoses.image.data as Float32Array).set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]); (this.airPoses.image.data as Float32Array).copyWithin(AIR_PARTS * 12, 0, 12);
+    this.rigPoses.needsUpdate = this.airPoses.needsUpdate = true; this.poses = { value: this.rigPoses };
+    applyRigParts(rigMaterial, this.poses, this.mist);
     const rb = new Batch(); rb.box(0, 0, 0, 1, 1, 1, 0xffffff);
     keepWarm(scene, rigGeometry([rb.build(rigMaterial)!.geometry], () => 0, 1), rigMaterial, true);
     const bb = new Batch(); bb.box(0, 0, 0, 0.28, 0.14, 0.5, 0xffffff);
@@ -177,7 +215,7 @@ export class TrafficView {
   // A rig's kind's mesh, made the first time, all its parts in one geometry.
   private rigMeshOf(k: ViewKind): THREE.InstancedMesh {
     if (k.mesh) return k.mesh;
-    const cap = k.spec.cap + LIFT_CAP;
+    const cap = rigCap(k.spec);
     const parts = k.rig!.parts.map((build) => { const b = new Batch(); build(b); return b.build(this.rigMaterial)!.geometry; });
     k.rig!.pose({ odo: 0, v: 0, t: 0, seed: 0 }, this.rigPose);
     parts.forEach((g, part) => {
@@ -185,15 +223,18 @@ export class TrafficView {
       for (let v = 0; v < P.count; v++) k.reach = Math.max(k.reach, this.v3.fromBufferAttribute(P, v).applyMatrix4(this.rigPose[part]).setY(this.v3.y - RIG_MID).length());
     });
     const make = (parts: THREE.BufferGeometry[], row: (i: number) => number) => {
-      const mesh = new THREE.InstancedMesh(rigGeometry(parts, row, cap), this.rigMaterial, cap);
+      const mesh = new THREE.InstancedMesh(rigGeometry(parts, row, cap, k.rig!.tintAll), this.rigMaterial, cap);
       mesh.count = 0; mesh.frustumCulled = false;
       for (let j = 0; j < cap; j++) mesh.setColorAt(j, this.col.set(0xffffff));
       this.scene.add(mesh);
       return mesh;
     };
-    k.far = make(parts.map(coarseGeometry), (i) => k.row + cap - 1 - i);
+    k.far = make(parts.map((g) => coarseGeometry(g, k.air ? AIR_COARSE : 1)), (i) => k.row + cap - 1 - i);
+    if (k.rig!.far) { const b = new Batch(); k.rig!.far(b); k.plain = make([b.build(this.rigMaterial)!.geometry], () => 1); }
     return k.mesh = make(parts, (i) => k.row + i);
   }
+  // Makes the next of a flown town's meshes that is not there yet, on the road to it, one a frame. False when all are.
+  readyAir(): boolean { const k = this.kinds.find((o) => o.air && !o.mesh); if (k) this.rigMeshOf(k); return !!k; }
   private rigPose: THREE.Matrix4[] = Array.from({ length: RIG_PARTS }, () => new THREE.Matrix4());
   private bendPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   // Whether a ball of radius r round the point `up` metres over (x, y, z) is out of the camera's view.
@@ -201,28 +242,68 @@ export class TrafficView {
   private outOfView(camera: THREE.Camera | null, x: number, y: number, z: number, up: number, r: number) {
     return camera !== null && !this.view.intersectsSphere(this.ball.set(this.v3.set(x, y + up, z), r));
   }
-  private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number, coarse = false) {
+  private plainM = new THREE.Matrix4();
+  // (`off`: how far it is from the camera, in a flown town.)
+  private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number, coarse = false, off = 0) {
     const whole = this.rigMeshOf(k), far = k.far!, cap = whole.instanceMatrix.count, mesh = coarse ? far : whole;
+    if (k.plain && off > FAR_PLAIN) {
+      if (off > AIR_HAZE || k.plain.count >= cap) return;
+      k.rig!.pose(s, this.rigPose);
+      k.plain.setMatrixAt(k.plain.count, this.plainM.multiplyMatrices(base, this.rigPose[0])); k.plain.setColorAt(k.plain.count++, this.col.set(color));
+      return;
+    }
     if (whole.count + far.count >= cap) return;
-    const i = mesh.count++, row = k.row + (coarse ? cap - 1 - i : i), D = this.rigPoses.image.data as Float32Array, n = k.rig!.parts.length;
+    const i = mesh.count++, row = k.row + (coarse ? cap - 1 - i : i), P = k.air ? AIR_PARTS : RIG_PARTS, D = (k.air ? this.airPoses : this.rigPoses).image.data as Float32Array, n = k.rig!.parts.length;
     k.rig!.pose(s, this.rigPose);
-    for (let part = 0, o = row * RIG_PARTS * 12; part < n; part++) {
+    for (let part = 0, o = row * P * 12; part < n; part++) {
       const e = this.rigPose[part].elements;
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) D[o++] = e[c * 4 + r];
     }
     mesh.setMatrixAt(i, base); mesh.setColorAt(i, this.col.set(color));
   }
 
+  // A flown town's vehicles as last drawn, those out of the picture too: `flyers`' first `flying`.
+  readonly flyers: Flyer[] = []; flying = 0;
+  private fly(key: number, id: string, x: number, y: number, z: number, h: number, v: number) {
+    const f = this.flyers[this.flying++] ??= { key, id, x, y, z, h, v };
+    f.key = key; f.id = id; f.x = x; f.y = y; f.z = z; f.h = h; f.v = v;
+  }
+
+  // What a flown town has in the air besides its traffic: its background streams (hover.ts) and its tubes with their
+  // riders (tubes.ts). It is made for the first frame in a town and dropped at the first in another.
+  private air: { plan: CityPlan; streams: ReturnType<typeof streamsOf>; tubes: TubeView | null } | null = null;
+  private tubeAt: TubePlace = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 }; private flipped = new THREE.Matrix4().makeRotationX(Math.PI); private airM = new THREE.Matrix4();
+  private drawAir(plan: CityPlan | null, camera: THREE.Camera | null) {
+    if (this.air && this.air.plan !== plan) { this.air.tubes?.dispose(); this.air = null; }
+    if (!plan?.flown || !camera) return;
+    const F = plan.flown, A = this.air ??= { plan, streams: streamsOf(plan), tubes: F.tubes?.length ? new TubeView(this.scene, F.tubes, F.lanes, this.rigMaterial, 0) : null }, eye = camera.position, t = this.time;
+    eachStream(A.streams, t, eye, (c) => {
+      if (c.size === 1) this.fly(c.key, c.id, c.x, c.y, c.z, c.h, c.v);
+      const k = this.byKind.get(c.id)!; this.rigMeshOf(k);
+      if (this.outOfView(camera, c.x, c.y, c.z, RIG_MID, k.reach + RIG_SWING)) return;
+      this.drawRig(k, this.airM.makeRotationY(c.h).scale(this.v3.setScalar(c.size)).setPosition(c.x, c.y, c.z), { odo: 0, v: c.v, t, seed: c.seed, k: c.k }, c.color, coarseAt(camera, eye.distanceTo(this.v3.set(c.x, c.y, c.z))), eye.distanceTo(this.v3));
+    });
+    A.tubes?.draw(this.view, eye, (line, id) => tubeGuests(line, id, t, (g) => {
+      const q = line.at(g.s, this.tubeAt), d = eye.distanceTo(this.v3.set(q.x, q.y, q.z));
+      if (d > RIDER_FAR || this.outOfView(camera, q.x, q.y, q.z, 0, 1.5)) return;
+      const k = this.byKind.get(g.id)!, m = tubeFrame(q, this.airM);
+      if (g.flip) m.multiply(this.flipped);
+      if (g.size < 1) m.scale(this.v3.setScalar(g.size));
+      const tints = k.spec.colors!;
+      this.drawRig(k, m, { odo: 0, v: 0, t, seed: g.seed }, tints[Math.floor(g.seed * 7) % tints.length], coarseAt(camera, d));
+    }));
+  }
+
   // Write instance matrices and colours, `alpha` of the way from the last step's poses to these.
   // `clowns` fills in the vehicles they carry (clowns.ts lifted).
   // In a hill town (`ground`, the city's) each rides the ground under its wheels, pitched to it.
-  draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT, camera: THREE.Camera | null = null) {
+  draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT, camera: THREE.Camera | null = null, plan: CityPlan | null = null) {
     this.ground = ground;
     if (camera) { camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
-    for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.far) k.far.count = 0; }
+    for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.far) k.far.count = 0; if (k.plain) k.plain.count = 0; }
     let beacon = 0;
     const live = new Set<number>();
-    this.drawn.length = 0; this.drawnAlpha = alpha;
+    this.drawn.length = 0; this.drawnAlpha = alpha; this.flying = 0;
     for (const c of traffic.cars) {
       const vk = this.byKind.get(c.kind.id)!;
       const x = c.px + (c.x - c.px) * alpha, z = c.pz + (c.z - c.pz) * alpha;
@@ -247,11 +328,12 @@ export class TrafficView {
       }
       if (vk.rig) {
         this.rigMeshOf(vk);
+        if (plan?.flown) this.fly(c.id, c.kind.id, x, y, z, h, c.v);
         if (this.outOfView(camera, x, y, z, RIG_MID, vk.reach + RIG_SWING)) continue;
         const odo = (c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha;
-        const coarse = camera !== null && coarseAt(camera, camera.position.distanceTo(this.v3.set(x, y, z)));
+        const off = camera ? camera.position.distanceTo(this.v3.set(x, y, z)) : 0, coarse = camera !== null && coarseAt(camera, off);
         const k = c.kind.bends ? c.path.peek(c.s, this.bendPose).k : 0;   // (a bus's bend: popup-vehicles.ts)
-        this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color, coarse);
+        this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color, coarse, off);
         continue;
       }
       if (this.outOfView(camera, x, y, z, 1.5, hl + 2.5)) continue;
@@ -292,30 +374,33 @@ export class TrafficView {
       mesh.setMatrixAt(i, this.m4.compose(this.v3.set(L.x, L.y, L.z), this.q, this.one));
       mesh.setColorAt(i, this.col.set(L.car.color));
     }
+    this.drawAir(plan, camera);
     for (const [id, g] of this.groups) if (!live.has(id)) {
       this.release(g); this.groups.delete(id);
     }
-    for (const k of this.kinds) { if (k.mesh) markInstances(k.mesh); if (k.far) markInstances(k.far); }
-    if (this.kinds.some((k) => k.rig && (k.mesh?.count || k.far?.count))) this.rigPoses.needsUpdate = true;
+    for (const k of this.kinds) { if (k.mesh) markInstances(k.mesh); if (k.far) markInstances(k.far); if (k.plain) markInstances(k.plain); }
+    this.poses.value = this.air ? this.airPoses : this.rigPoses; this.mist.value = this.air ? 1 : 0;
+    if (this.kinds.some((k) => k.rig && (k.mesh?.count || k.far?.count))) this.poses.value.needsUpdate = true;
     this.beacons.count = beacon; markInstances(this.beacons);
   }
 }
 
-// A part's coarse model (geom.ts coarseSteps), unindexed as the part is.
-function coarseGeometry(part: THREE.BufferGeometry): THREE.BufferGeometry {
-  const { pos, keep } = drain(coarseSteps(part.attributes.position.array, part.attributes.color.array)), g = new THREE.BufferGeometry();
+// A part's coarse model (geom.ts coarseSteps), unindexed as the part is, of cells `times` the usual size.
+function coarseGeometry(part: THREE.BufferGeometry, times: number): THREE.BufferGeometry {
+  const own = part.attributes.position.array, { pos, keep } = drain(coarseSteps(times === 1 ? own : own.map((v) => v / times), part.attributes.color.array)), g = new THREE.BufferGeometry();
+  if (times !== 1) pos.forEach((v, i) => { pos[i] = v * times; });
   for (const [name, a] of Object.entries(part.attributes)) g.setAttribute(name, new THREE.BufferAttribute(name === "position" ? pos : pickVertices(a.array, a.itemSize, keep), a.itemSize));
   return g;
 }
 
 // The parts' geometries (each a Batch's, unindexed) in one, packed, for a rig's kind with its `cap`
-// vehicles, the i-th's poses in row `row(i)` (applyRigParts). The first part's pure white triangles are repainted.
-function rigGeometry(parts: THREE.BufferGeometry[], row: (i: number) => number, cap: number): THREE.BufferGeometry {
+// vehicles, the i-th's poses in row `row(i)` (applyRigParts). The first part's pure white triangles are repainted, or every part's with `tintAll`.
+function rigGeometry(parts: THREE.BufferGeometry[], row: (i: number) => number, cap: number, tintAll = false): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], col: number[] = [], aux: number[] = [], tag: number[] = [];
   parts.forEach((g, part) => {
     const { position, normal, color, aAux } = g.attributes, C = color.array;
     for (let v = 0; v < position.count; v += 3) {
-      let white = part === 0;
+      let white = tintAll || part === 0;
       for (let k = v * 3; k < v * 3 + 9; k++) if (C[k] <= 0.999) white = false;
       for (let k = v * 3; k < v * 3 + 9; k++) { pos.push(position.array[k]); nrm.push(normal.array[k]); col.push(C[k]); aux.push(aAux ? aAux.array[k] : 0); }
       for (let k = 0; k < 3; k++) tag.push(part * 2 + (white ? 1 : 0));

@@ -8,7 +8,7 @@
 // traffic, trains, and the ships and harbour at sea); and the country roads between the cities
 // (countryworld.ts), a stretch at a time. Instanced meshes count each instance as placed; a
 // two-sided material's faces count both ways, and a back-sided one's the other way. Every pair of triangles facing the same way is checked, neighbouring chunks included: if
-// they lie within GAP of one plane and overlap by more than AREA, and differ in colour or material
+// they lie within GAP of one plane and overlap by more than AREA, and differ in colour (by more than SHADE) or material
 // (two alike look the same whichever wins), that is a clash. Faces facing each other on one plane
 // don't count: the materials draw front faces only, so one of the two is always culled; nor do
 // faces turned down near the ground (the bottoms of things standing on it).
@@ -71,8 +71,9 @@ const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 // by world road, whether from its b end, the visit it left, which dresses its scenery, and the
 // season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in summer, when
 // its pond grows the most lily pads, two of which overlap.)
-const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura"]).map((id) => cityById(id)!);
+const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura", "post-overpost"]).map((id) => cityById(id)!);
 const ROADS: [string, boolean, number, Season][] = [["r73", true, 1, "summer"], ["r45", false, 6, "autumn"], ["r77", false, 7, "autumn"]];
+const SHADE = 8;   // of 255: one paint shaded by its height (Batch.shadeFrom) differs so much from face to face, which no one sees
 const GAP = argv[1] ? Number(argv[1]) : 0.001, FAIL_GAP = 0.001;
 // (Environment: COPLANAR_SEASON, e.g. "winter/snow", builds the cities and roads in that season
 // and weather instead of autumn's.)
@@ -91,7 +92,7 @@ const DOWN_LOW = 1.2;        // m over the ground: faces turned down below this 
 // Each outermost call of a Batch primitive records the vertex count it began at and the first two
 // callers outside geom.ts; build() writes them on the mesh's vertices as an
 // attribute, which stays with a vertex that is moved later (popup-cards.ts ppShare).
-const PRIMS = ["box", "boxFaces", "boxR", "span", "cyl", "cone", "ico", "prism", "wall", "tri", "stamp"];
+const PRIMS = ["box", "boxFaces", "boxR", "span", "cyl", "cone", "ico", "prism", "wall", "tri", "poly", "boxOpen", "stamp"];
 let depth = 0;
 const BP = Batch.prototype as any;
 const sites = new WeakMap<object, [number, string][]>(), siteNames = ["?"], siteIds = new Map<string, number>();
@@ -120,11 +121,15 @@ for (const k of PRIMS) {
 }
 const build0 = BP.build;
 BP.build = function (this: any, m: THREE.Material) {
-  const s = sites.get(this) ?? []; sites.delete(this);
+  const s = sites.get(this) ?? [], fine: number[] = [...this.fine]; sites.delete(this);
   const mesh = build0.call(this, m);
   if (mesh) {
     const id = new Float32Array(mesh.geometry.attributes.position.count);
     s.forEach(([from, name], i) => id.fill(siteId(name), from, s[i + 1]?.[0]));
+    // (build puts the fine vertices last: the names go with them.)
+    const near: number[] = [], far: number[] = [];
+    for (let i = 0, at = 0; i <= fine.length; at = fine[i + 1], i += 2) { near.push(...id.slice(at, fine[i] ?? id.length)); if (i < fine.length) far.push(...id.slice(fine[i], fine[i + 1])); }
+    if (fine.length) id.set([...near, ...far]);
     mesh.geometry.setAttribute("aSite", new THREE.BufferAttribute(id, 1));
   }
   return mesh;
@@ -300,7 +305,7 @@ function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 
     for (let i = 0; i < cell.length; i++) for (let j = i + 1; j < cell.length; j++) {
       if (fresh && cell[i] >= fresh && cell[j] >= fresh) continue;
       const a = tris[cell[i]], b = tris[cell[j]];
-      if (a.col === b.col && a.mat === b.mat) continue;
+      if (a.mat === b.mat && [16, 8, 0].every((q) => Math.abs((a.col >> q & 255) - (b.col >> q & 255)) <= SHADE)) continue;
       if (a.n[0] * b.n[0] + a.n[1] * b.n[1] + a.n[2] * b.n[2] < COS) continue;
       // (b's corners off a's plane: all within GAP)
       let gap = 0;

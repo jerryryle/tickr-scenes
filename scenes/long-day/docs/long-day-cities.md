@@ -54,8 +54,9 @@ Three alternatives lost.
 
 ## The catalogue
 
-The catalogue holds 35 cities: five for each real style (coastal, metro, desert, brick,
-mainstreet and port), one whimsy town, and four towns of a style of their own. Ravensgate,
+The catalogue holds 35 cities: four coastal ones, five for each of the other real styles (metro, desert, brick,
+mainstreet and port), one whimsy town, and five towns of a style of their own. Overpost, the one flown town, took the
+fifth coastal town's place on its roads. Ravensgate,
 the one Victorian town, took the fifth whimsy town's place on its roads. Inkwell, the one
 sketch town, took Tumbledown Tuft's, Storybrook, the one pop-up town, took Wumbleton's, and
 Futura, the one fair town, took Higgle-on-the-Wobble's. The visit planner treats
@@ -142,6 +143,7 @@ src/
     fair-vignettes.ts                    its own street vignettes
     fair-theme.ts                        the atomic truck's reach, and its night
     fair-searchlights.ts                 the searchlights over the fair
+  city-post/                             Overpost's ("Overpost, the flown town" lists what each file holds)
 src_world/
   designs/
     themes/                              what the themed cities draw (building-tables.md, "Where things are")
@@ -168,7 +170,7 @@ A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset 
 is `<slug>-<asset type>-<asset name>.ts` in its style's folder in `src/`, and an asset a style
 shares is `<style>-<asset type>-<asset name>.ts` in the same folder. The asset type is a word such as
 `vehicle`, `vignette`, `landmark` or `buildings`. A style's own definition is `<style>-style.ts`,
-and `src/styles.ts` holds the shared `CityStyle` type and the list of the eleven styles. Assets every
+and `src/styles.ts` holds the shared `CityStyle` type and the list of the twelve styles. Assets every
 style uses, such as `cars.ts` and `boats.ts`, sit in `src/` itself.
 
 Every file exports a uniquely named constant, such as `CITY_METRO_GRAND_CENTRAL` or
@@ -222,6 +224,8 @@ The file holds these parts.
 6. The town's **sea**, if it has one, gives its side and its shore's depth every 5 m, and its
    **freeway**, if it has one, gives the gate it runs out along, whether the truck comes in on it,
    the kind of exit and, in an organic town, its curve.
+7. A flown town's **flown** gives the height of its lanes, the steepest its ships climb, each block's deck, its tubes and
+   what hangs over its streets, as "Overpost, the flown town" describes.
 
 The file follows these conventions.
 
@@ -1182,8 +1186,6 @@ canal's east quay with festoons, café barges and painted murals (`src_world/des
 `mural` in `src_world/designs/shared/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
 to the one at x = 549. Steelton's Anvil Lane is an old brick lane on 44th St's two blocks from the
 junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
-Bayview's grand boulevard runs along Valencia Ave, from the junction at z = -651 to the one at
-z = -231, described under "Bayview's boulevard" below.
 
 The strip has two parts of its own, among shops, casinos and hotels from the city's history ("Sun Mesa").
 
@@ -1227,37 +1229,9 @@ The lane's one-storey shops were raised to two or three storeys, so the strings 
 to hang from on both sides. Everything is drawn into the chunks' existing batches, and the lane adds
 about 16k triangles, 7.3k to each of its two street chunks, and no draw call, object or light.
 
-#### Bayview's boulevard
-
-The boulevard is a street tag and four kinds of recipe. Its streets carry the tag `boulevard` in
-the city file (`StreetTag` in `src/cityfile.ts`), which gives each its planted median whatever its
-name, and paves its pavements, their corners and its crosswalks in warm sandstone and terracotta
-(`buildStreet` in `src/citystreets.ts`). The median is the avenues' median, 0.6 m wide, and keeps
-only its kerb and bed. The lanes and the traffic are those of any avenue. Its streets are also
-tagged `scenic`, so the truck drives the boulevard on about one visit to Bayview in five, where it
-would almost never.
-
-The boulevard's recipes are drawn by `src/boulevard.ts` and listed under the streets they stand on.
-
-1. **Palms** (`bvPalm`) are tall fan palms, 9.5–12 m to the crown, down both pavements in the
-   street trees' line, 7.4 m from the centre line, and three to a block down the median. Fairy
-   lights wind up each trunk and ring its crown.
-2. **Beds** (`bvBed`) are clumps of flowers along the median, low enough for a truck's body to
-   pass over.
-3. **Lamps** (`bvLamp`) stand where streetlights stand, 6.6 m from the centre line, two to a side
-   a block (one where a work area leaves no room for the second) and facing each other across
-   the street. Each has twin globes on a crossarm and a banner on a bracket over the kerb.
-4. **Lights** (`bvLights`) are strings of bulbs slung across the street between two facing lamps'
-   spires. A string's lowest bulb hangs about 6.5 m over the road, clear of the 4.2 m trucks.
-
-Every palm and lamp stands clear of the kerb stops' work areas, the driveways and the street
-furniture. The globes and bulbs glow after dark through the city material's lamp tags, and the
-banners wave in the lamp batch, so the boulevard adds no draw call, object or light. Its recipes
-come to about 6k triangles a block.
-
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
+The houses, shops and offices of Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1297,9 +1271,9 @@ on the streets.
    nothing stands in the way in, and that every door stands in a wall. A business that takes pallets keeps wide doors level with the
    pavement. A corner building's service door, on its side wall, is the one that street's deliveries use
    (`sideDoorSpot` in `src/citykit.ts`), unless a front door there is nearer the truck.
-6. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every
+6. **The commands.** `make streets ARGS=coastal-fogcrest` rebuilds the fronts of every
    block that `streetBlock` (`tools/streethistory.ts`) accepts, over any edits made by hand. The next item says which those are. Then refit the doors and the
-   tractors' turns ("Authoring", steps 4 and 5). `make view VIEW='bldgs types=marina n=5'`
+   tractors' turns ("Authoring", steps 4 and 5). `make view VIEW='bldgs types=walkup n=5'`
    shows a row of one type (`tools/view/street.ts`).
 7. **Blocks that are not square.** A square block is built when it has no site and is not the plaza. A block of
    another shape is built too, round its site if it has one other than an interchange. (New Harbor City's sides are all straight, and the tool has not been run on curved ones.) Each of its buildings carries a frame of its
@@ -2264,7 +2238,8 @@ and three parks. Every trade is a kerb stop, so the works' dock is the town's on
 Its goods are `POP_TOWN` in `src/cargo.ts`, and every job there draws from them alone. The works
 sends its flat-packed boxes on as freight to the next city, and the city before Storybrook brings
 in reels of board, bales of tissue paper or bolts of canvas (`POP_FREIGHT_IN`, `freightFor` in
-`src/journey.ts`). `test/themecargo.ts` checks that only those goods move there.
+`src/journey.ts`). `test/themecargo.ts` checks that only those goods, and another themed city's exports,
+move there.
 
 Storybrook was drafted with `tools/draftcities.ts` onto Wumbleton's five roads (r10, r31, r52, r66
 and r85), whose maps were then drafted again; it is the a end of every one of them. Its streets
@@ -2286,12 +2261,200 @@ Its goods are `FAIR_TOWN` in `src/cargo.ts`, and every job there draws from them
 fairground sends crates of fair souvenirs on as freight to the next city, and the city before
 Futura brings in drums of plastic pellets, sheets of aluminium or crates of vacuum tubes
 (`FAIR_FREIGHT_IN`, `freightFor` in `src/journey.ts`). `test/themecargo.ts` checks that only those
-goods move there.
+goods, and another themed city's exports, move there.
 
 Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan, so it keeps
 that town's five roads (r19, r27, r49, r64 and r87), whose maps were then drafted again, and its
 streets were given names of the period by hand. Its Circle of Nations was widened to 90 m by hand, for the pavilions
 that stand round it (`docs/histories/futura.md`).
+
+## Overpost, the flown town
+
+Overpost (`post-overpost`) is the one flown town: its trucks turn into spaceships at its edge and fly between towers that
+stand on decks. Its history is in `docs/histories/overpost.md`. It took Bayview's place in the catalogue, with that town's
+five roads (r18, r28, r41, r52 and r71) and its street plan, and it has no sea and no freeway. It has 521 blocks.
+
+A **flown town** is one whose city file has `flown` (`FlownTown` in `src/flight.ts`). Every other town is driven as it
+would be without that module.
+
+### How a flown town is laid out
+
+The town is raised over its land, and the land stays where it is. The roads, the countryside and the next town therefore keep the
+heights they have everywhere else.
+
+1. **The lanes** are the streets of the city file, 42 m over the land (`flown.lanes`). The traffic keeps to that height,
+   which is the town's level 0. A lane's middle is 4.6 m from the next one's (`FLOWN_LANES`), where other towns have 3 m,
+   so that a ship with its wings out clears a bus beside it.
+2. **The decks** are one to a block (`flown.levels`), at -14, 0, 14 or 28 m over the lanes. The shares are a fifth, 35%,
+   30% and 15% of the blocks, lowest first. The layout tool swaps them about until few neighbours are level with each
+   other. A deck begins 9.2 m from the middle of its street (`DECK_FROM`) and has its corners cut off by 3 m, for a ship to
+   turn past. People stay on their own block, since nothing crosses the gap on foot.
+3. **Under a deck** are the layers of the town that were once on top, down to the old streets on the land, whose lamps are
+   lit. `src_world/designs/post/deck.ts` draws a block's deck and its layers as one recipe, `postDeck`.
+4. **A block's ground** is a 33.2 m square behind a walkway 4.2 m deep. It holds one great tower, two slabs back to back
+   or up to four small buildings round a court.
+5. **People tubes** (`flown.tubes`, `src/city-post/tubes.ts`) come out of one building, run over a walkway for two or
+   three blocks and go into another. They rise and fall as the decks do. Over a street a tube is in one of the gaps
+   between the heights that ships fly level at (`OT_GAPS` in `tools/overposttubes.ts`). Thin letter pipes run under some.
+6. **Bridges** are short tubes straight over a street, under the same rules. A bridge for walking on is not built.
+7. **Rings of lamps** float over the junctions in place of signals (`postRing`).
+8. **What hangs over a street** is listed as boxes in `flown.hanging`, which are worked out from the tubes (`tubeHanging`).
+   The planner keeps climbing ships clear of them.
+
+`make overposttown` lays the town out again (`tools/overposttown.ts`). It keeps the junctions, streets, gates and blocks'
+districts and its tubes, and writes everything else in the city file and the contents file afresh, over any edit made by
+hand. `ARGS=tubes` lays the tubes anew as well, which moves many of them. The script holds
+the numbers: the share of each level, the odds of each size of lot, the heights of each district and the designs that each
+lot admits (`OP_TYPES`). A block whose trade has a design of its own gets a lot of the right size, and the design stands
+on the first lot. Run it after a change to its rules or to the list of designs. It also works out which sides of the
+blocks a ship can deliver to by ramp, by tube and by crane, given what hangs over the streets, and lists them in the city
+file.
+
+### Flying it
+
+A truck on its way from one stop to the next climbs or dives from the one's level to the other's, at a grade of 35% at
+most (`flown.grade`).
+
+1. **The climb** is planned with the route (`planClimb` in `src/flight.ts`) and stored in it, so the height is a function
+   of the distance along the way (`Path.yAt`). It keeps clear of whatever hangs over the streets, and it meets the
+   traffic's height only on a stretch clear of every junction.
+2. **A longer way** is taken where the shortest has no room for the climb (`throughEnds`). A leg of over 400 m
+   (`SWOOP_OVER`) also goes to another level and back, where that fits.
+3. **The stops** of a visit are spread over the levels: each is chosen among the blocks at the level visited least so far
+   (`levelsLeast` in `src/journey.ts`).
+4. **Air mail has the right of way.** The lights ahead turn green for the ship, and the traffic gives way where it comes
+   down among it.
+5. **The road in** climbs 42 m between 460 and 80 m short of the gate (`roadClimb`). The truck changes into its ship over
+   the 60 m before that and folds its wheels as it rises, and the way out does the same in reverse (`flyShip` in
+   `src/ship.ts`).
+6. **The hull acts.** It crouches before a climb, kicks up its nose, banks, and rocks as it hovers. `ANTICS` in
+   `src/flight.ts` holds how much. Only the drawn hull moves this way, and its place, its doors and the crew's ground do
+   not.
+7. **The cameras** have setups of their own there (`AIR` in `src/director.ts`): close behind, ahead of the nose, down in
+   the canyon, on a deck's walkway, and one shot of each long climb from a fixed spot.
+
+### Its theme
+
+1. **The style** is `src/city-post/post-style.ts`, and `post-theme.ts` does its work each frame.
+2. **The buildings** are types in `src_world/designs/post/`: the post office in `office.ts`, homes in `homes.ts`, works in
+   `works.ts`, the dock in `post-dock.ts`, what is public in `public.ts` and shops and offices in `shops.ts`. `examples.ts` has three more.
+   They share one kit, `post.ts` in that folder and `src/kit/post.ts`, and the guide for designers is at the top of the
+   first. `make postsheet TYPES=<types>` renders them one at a time.
+3. **The walls** are one material (`post-walls.ts`), which paints glazed tile, windows and shop signs from numbered
+   patterns (`post-tiles.ts`). Parts that move, such as a clock's hands or a chimney's smoke, are moved by a shader
+   (`moving.ts`).
+4. **The air** (`post-air.ts`) is the light of each hour and the cream mist that fills the streets from below. Both come
+   and go with the road into town. `post-skyline.ts` draws the towers in the distance.
+5. **The people** (`folk.ts`) are clerks, posties, shoppers and others known by their outlines. About one in six is a robot
+   made of post office furniture, or a visitor from elsewhere.
+6. **The scenes beside the route** (`life.ts`) take the place of the vignettes. There are eight: seven last about
+   seven to nine seconds and one 11. A leg can have two at corners as well as those along its straights, and a kerb stop
+   has one on its walkway where there is room.
+7. **A parcel balloon** (`post-balloon.ts`) drifts over the town in place of the blimp.
+8. **The printed matter**, which is the adverts and the shop and street signs, is painted in
+   `src_world/art/post-adverts.ts` and played back by `post-signs.ts`.
+
+### Its trades and goods
+
+Overpost has its own trades and the Grand Sorting Hall, and no facility of any other city's, in the way Futura has
+its own. The trades are the facilities in `src/facilities.ts` whose ids start with `po` (each marked `post`). They
+serve a city that lives in the air by post, such as the tube fitters, the noodle main, the haberdasher who sells gravity
+and the workshop for franking lasers. The rest are its houses, flats, parks and Ryder depot. The town hall, the library and
+others that there are only a few of are placed by `OP_FEW` in `tools/overposttown.ts`. Their names are in
+`src/city-post/post-city.ts`, and a trade with a painted sign always goes by the sign's name. Every trade is a kerb stop, so
+the hall's dock is the town's only site.
+
+Its goods are `POST_TOWN` in `src/cargo.ts`, and every job there draws from them alone. `src_world/designs/post/goods.ts`
+draws them. The hall sends capital letters, and boxes that contain slightly larger boxes, on as freight to the next city.
+The city before Overpost brings in squares of real ground, lengths of tube glass or balls of parcel string
+(`POST_FREIGHT_IN`, `freightFor` in `src/journey.ts`).
+
+Every city can take every other city's exports, whether or not a road joins the two now. When a road leads from one
+themed city to another, the truck carries the first one's exports. The shops, homes and eating places that take them
+are `SHOPS`, `HOMES` and `TABLES` in `src/cargo.ts`, and a new themed city adds its own to those lists.
+`test/trade.ts` checks every pair.
+
+### Its vehicles
+
+1. **The ships** are what Ryder's trucks become (`src/ship.ts`). Each truck has a shape of its own in
+   `src/city-post/ship-specs.ts`: the 16 ft box is the Hopper, the 26 ft box the Freighter, the reefer the Cryo ship, the
+   flatbed the Sky sled, and the tractor-trailer a tug and its barge. A ship's bed is its truck's, so the crew's work in it
+   is the same. Its wings fold at a stop.
+2. **The traffic** is hover vehicles alone (`HOVER_KINDS` in `src/vehiclekinds.ts`, `src/city-post/hover.ts`): runabouts,
+   post vans, taxis, mopeds, buses, barges, noodle carts and a sofa whose owner is asleep.
+3. **The background streams** are more of the same, 28 m under the lanes and 44 m over them, with those that run the other
+   way 5 m further off (`STREAM_AT`, `STREAM_STEP`). Nothing meets them, so they are only drawn.
+4. **The tubes' riders** (`src/city-post/riders.ts`) all go one way at one speed, and slow to a stand together now and
+   then. `src/city-post/tubeview.ts` draws the glass.
+
+### Its deliveries
+
+A stop is made in one of six ways, and `StopBy` in `src/visits.ts` names the two that a visit's spec can ask for.
+
+1. **By the ramp.** The ship hovers level with the deck and lets its tail down on the walkway.
+2. **By the hover jack.** What is too heavy to carry goes at a ramp stop on a floating pallet jack. The driver rides it out
+   of the tail, round over the street and in at the door (`src/crewfly.ts`).
+3. **By the tube.** The ship hovers 7 m over the deck (`HOVER`) and lets down a straight glass tube, and the driver rides a
+   disc in it. A box truck or the reefer does this at half the kerb stops whose goods fit with 10 cm to spare (`tubeTakes`
+   in `src/chores.ts`).
+4. **By the airlock.** At the Sorting Hall's dock the ship stops 3 m short of the bay. A collar runs out to its tail, and
+   the loads roll across by themselves (`lockChores` in `src/crewfly.ts`). A load that does not roll, or leaves the driver
+   no room, has the ship back right up to the platform, and so does the barge.
+5. **By the sky crane.** The flatbed's sled hovers where a ship does for its tube. An arch on its deck carries each load
+   out past its tail and lowers it to the walkway on a striped beam, and a worker pushes it in at the door
+   (`src/crewcrane.ts`). It goes only to the sides of blocks that have room for it (`cranes` in `src/flight.ts`, which
+   `tools/cranestops.ts` decides).
+6. **By the barge's robots.** Behind the tractor's barge a string of flying robots carries the pallets between its hold
+   and the door, while the driver signs a robot clerk's form at the tug's nose (`src/crewbarge.ts`). At the Sorting
+   Hall's dock the robots fly straight into the bay.
+
+People on the decks step out round the shop fronts that stand over the walkway, and the street scenes keep from in front of the
+deepest ones. `make overposttown` measures the fronts (`fronts` in `src/flight.ts`, `tools/shopfronts.ts`).
+
+At a truck swap the driver rides from the one ship to the other on a lifting pad that comes down out of its belly
+(`padSwap` in `src/crewbarge.ts`).
+
+### Its ambushes
+
+A billboard with rockets cuts in front of the ship, the ship shoots it with the one large laser in its roof, and it flies
+through what is left. `src/city-post/ambush-plan.ts` plans this, `ambush.ts` draws it, and `ship-laser.ts` draws the laser.
+
+1. **How often.** The ship has one on nearly every leg with room for it, which makes two or three in most visits. `AMBUSH`
+   holds that share, the most in a visit and the least time between two.
+2. **Where.** It needs a straight stretch through one junction, whose side street the billboard comes out of. The ship has
+   to be well over or under the traffic, and no tube may hang there. Where the ship climbs or dives, the billboard keeps to its way (`ambRise`).
+3. **What happens.** An ambush lasts from five seconds to a little over six. About one in three is a variation: a billboard says sorry, hides a smaller one
+   behind it, sees the laser and leaves, or is shot by another ship first.
+4. **When it is settled.** It is chosen with the route from the visit's seed, and its clock is the ship's distance along
+   the way, so scrubbing back shows the same one.
+
+Other vehicles are ambushed too, in the background, and shoot their billboards from a gun that comes up through the roof
+(`src/city-post/skirmish.ts`). Every `SKIRMISH.every` seconds one begins with a vehicle that the camera sees now and is likely to see when
+the shot is fired, if there is one with open air before it. The billboard drops from above it or rises from below. None
+begins near the ship or during its own ambush. After a jump in time the vehicles are chosen afresh, so scrubbing back can
+show another one.
+
+### Rendering and testing it
+
+```bash
+make shot RUN='overpost at=200' SECS=60 VIDEO=1            # a fixed visit, which stops at all four levels
+make shot RUN='overpost deliver=tube,drop,14' VIDEO=1      # one delivery (tools/run/spec.ts)
+make when RUN='overpost seed=5 ambush=nested' FIND=begins   # when that visit's ambushes begin, undrawn: a time for `at`
+make shot RUN='overpost ambush=nested' VIDEO=1             # an ambush of one kind wherever there is room
+make view VIEW=posthover                                   # its traffic (tools/view/post.ts); also postriders
+```
+
+1. `test/flight.ts` plays the fixed visit and checks the flight, the cameras and the drawn hull. `test/flown16.ts` and
+   `test/flown26.ts` play random visits in the two box trucks and try the ways between a sample of stops.
+   `test/flownall.ts` tries the way between every two stops and through every gate, which takes about 45 minutes for a
+   truck.
+2. `test/tubefit.ts` checks that nobody and nothing in a delivery passes through the ship, the glass, the deck or the
+   building.
+3. `test/tuberiders.ts` checks the same of the people tubes, and that the background streams keep apart.
+   `test/movercross.ts` checks that no stream or tube runs through a building, and that each tube ends at a wall.
+4. `test/postfeet.ts` checks that everybody on foot stands on a deck, and `test/postcargo.ts` that only Overpost's goods
+   move there.
+5. `make camcheck ARGS="<logs>"` reads renders made with `camlog` and counts the frames whose camera has no town round it.
 
 ## Tractor-trailers' turns
 

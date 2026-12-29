@@ -1,4 +1,4 @@
-// Test: a themed city's goods (cargo.ts) are all that is loaded or delivered in it, at its own trades and works
+// Test: a themed city's goods (cargo.ts), and the exports of a themed city just before it (test/trade.ts), are all that is loaded or delivered in it, at its own trades and works
 // only (facilities.ts), and they are picked up nowhere else but as the freight the city before it brings in.
 // THEMES lists the themed styles. For each, it plays journeys from the city before a town of the style to the start
 // of the city after the one after it, and checks every step's ledger, every pickup and drop planned (its cargo, its
@@ -62,7 +62,8 @@ function check(T: Theme) {
     const fail = (m: string) => bad(`seed ${seed} city ${j.st.city} t${j.st.cityTime.toFixed(0)}: ${m}`);
     // The freight either side.
     const fin = j.freightFor(R)?.cargo ?? "none", fout = j.freightFor(R + 1)?.cargo ?? "none";
-    if (!T.in.includes(fin)) bad(`seed ${seed}: the town (city ${R}) arrives with ${fin}, not its freight in`);
+    // (From a themed town, what that town sends on.)
+    if (!(j.visits.style(R - 1).theme?.freight.out ?? T.in).includes(fin)) bad(`seed ${seed}: the town (city ${R}) arrives with ${fin}, not its freight in`);
     if (!T.out.includes(fout)) bad(`seed ${seed}: city ${R + 1} after the town arrives with ${fout}, not the town's freight out`);
     // (Into a Victorian town or out of one: the seed may draw one again further on.)
     const isVic = (n: number) => j.visits.style(n).theme?.id === "victorian";
@@ -79,7 +80,7 @@ function check(T: Theme) {
       j.step(); steps++;
       const st = j.st, here = st.city === R;
       if (st.loaded - st.unloaded !== j.aboardUnits) fail(`ledger ${st.loaded}-${st.unloaded} != ${j.aboardUnits}`);
-      if (here) for (const a of st.aboard) if (!goods.has(a.cargo)) { fail(`${a.cargo} aboard`); break; }
+      if (here) for (const a of st.aboard) if (!goods.has(a.cargo) && a.cargo !== fin) { fail(`${a.cargo} aboard`); break; }
       if (vic && here && st.mode === "dwell" && st.truck !== "box16" && st.truck !== "box26") fail(`working in a ${st.truck}`);
       // (A pickup begun loads all its units.)
       if (dwell && s0?.kind === "pickup" && st.stops[0] !== s0 && here && begun?.stop === s0) {
@@ -91,7 +92,7 @@ function check(T: Theme) {
         const key = `${st.city}/${s.job}/${s.kind}/${s.site?.name}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const c = CARGO_BY_ID.get(s.cargo)!, own = goods.has(s.cargo);
+        const c = CARGO_BY_ID.get(s.cargo)!, own = goods.has(s.cargo) || (here && s.job === 0 && s.cargo === fin);
         if (here) {
           if (!own) { fail(`${s.kind} of ${s.cargo} at ${s.site?.name}`); continue; }
           kinds.add(s.cargo);

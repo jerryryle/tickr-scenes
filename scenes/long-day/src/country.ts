@@ -8,12 +8,13 @@
 // The truck waits at a railroad crossing for a train on longer drives. The drive ends at about city
 // speed, entering the next city's edge.
 import * as THREE from "three@0.187.0";
+import { kerbLaneOf, roadClimb } from "./flight.ts";
 import { hash2, hash3 } from "./rng.ts";
 import type { CityStyle, ThemeId } from "./styles.ts";
 import { lerpWeather, weatherMix } from "./climate.ts";
 import type { Climate, WeatherMix } from "./climate.ts";
 import { BLOCK, RING } from "./grid.ts";
-import { LANE_KERB, smooth, smoothD } from "./route.ts";
+import { smooth, smoothD } from "./route.ts";
 import type { Pose } from "./route.ts";
 import { SIM_DT } from "./sim.ts";
 import { seaSide } from "./outline.ts";
@@ -738,6 +739,7 @@ interface CountryInput {
   fromStyle: CityStyle; toStyle: CityStyle; fromName: string; toName: string;
   fromClimate: Climate; toClimate: Climate;
   toFreeway?: boolean;   // the next city has a freeway and this is its way in: the road comes up onto a flyover beside it
+  fromLanes?: number; toLanes?: number;   // how high a flown town's lanes are at either end (flight.ts), if it is one
   toFreewayMerge?: boolean;   // and joins it, for a stretch (freewaygeom.ts freewayMerge)
   fromCurve?: FwCurve | null;   // leaving a freeway city: its freeway's curve as the city was laid out (CityPlan.fwCurve)
   fromFreeway?: boolean;   // the drive leaves by that city's way in (g0), out beside its freeway
@@ -1074,7 +1076,8 @@ export class CountryRoad {
   // How much of the land at s is the next city's (0 the last city's, 1 the next's).
   blendAt(s: number) { const b = this.geo.blendAt(this.ds(s)); return this.dir > 0 ? b : 1 - b; }
   // The truck's height and grade at s: the road's, or up the on-ramp and on the freeway.
-  truckY(s: number) { return this.baseAt(s) + (this.inp.toFreewayMerge ? (s > this.gateS ? FW_TOP : onRampY(this.gateS - s)) : 0); }
+  // (To or from a flown town, its climb to the town's lanes too: flight.ts.)
+  truckY(s: number) { return this.baseAt(s) + (this.inp.fromLanes ? roadClimb(this.inp.fromLanes, s) : 0) + (this.inp.toLanes ? roadClimb(this.inp.toLanes, this.gateS - s) : 0) + (this.inp.toFreewayMerge ? (s > this.gateS ? FW_TOP : onRampY(this.gateS - s)) : 0); }
   truckGrade(s: number, wb = 5) { return (this.truckY(s + wb) - this.truckY(s)) / wb; }   // (rear axle to front)
   // The freeway's frame, on a road into a freeway city by its way in (freeway.ts).
   private fwFrame: Frame | null = null;
@@ -1165,10 +1168,12 @@ export class CountryRoad {
     return w;
   }
   private baseLane(s: number) {
-    if (s < 60 && this.inp.kind === "exit") return LANE_KERB + (LANE - LANE_KERB) * smooth(THREE.MathUtils.clamp(s / 60, 0, 1));
+    // (From the kerb lane of the town it leaves to the road's, and from that to the next town's.)
+    const out = kerbLaneOf(!!this.inp.fromLanes), into = kerbLaneOf(!!this.inp.toLanes);
+    if (s < 60 && this.inp.kind === "exit") return out + (LANE - out) * smooth(THREE.MathUtils.clamp(s / 60, 0, 1));
     // Into a city by the freeway: off the highway up its on-ramp and into its right-hand lane.
     if (this.inp.toFreewayMerge) return onRampN(this.gateS - s, LANE);
-    if (s > this.gateS - 60) return LANE + (LANE_KERB - LANE) * smooth(THREE.MathUtils.clamp((s - (this.gateS - 60)) / 60, 0, 1));
+    if (s > this.gateS - 60) return LANE + (into - LANE) * smooth(THREE.MathUtils.clamp((s - (this.gateS - 60)) / 60, 0, 1));
     return LANE;
   }
   // The truck's pose at drive time t.

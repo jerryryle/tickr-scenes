@@ -20,6 +20,15 @@ const cargoType = (id: string, name: string, tier: Tier, handling: Handling, fro
            truck: TruckModel, units: [number, number], slots: number, season?: CargoType["season"]): CargoType =>
   ({ id, name, tier, handling, from, to, truck, units, slots, season });
 
+// Who takes another city's exports in the themed towns that have facilities of their own: shops, homes, and places to
+// eat or stay. Every city can take every other's, whether or not a road joins them now (test/themecargo.ts).
+const SHOPS: FacilityId[] = ["whEmporium", "whCornerNook", "whDoodads", "skStationer", "skNewsagent", "skGrocer", "ppCardShop", "ppOrigamiShop", "ppGrocer",
+  "frSouvenirShop", "frSupermarket", "poBoxShop", "poGrocer", "poReturned"];
+const HOMES: FacilityId[] = ["whPodHouse", "whTeeterFlats", "skHouse", "skFlats", "ppHouse", "ppFlats", "frHouse", "frApartments", "poHouse", "poFlats"];
+const TABLES: FacilityId[] = ["whTeaHouse", "whNoodlery", "whUpsideInn", "skCafe", "skDiner", "skHotel", "ppBakery", "ppConfectioner", "frSaucerDiner", "frAutomat", "poCafe", "poHotel"];
+// Those of `lists` outside the town whose facilities' ids start with `own`, which lists its own.
+const away = (own: string, ...lists: FacilityId[][]) => lists.flat().filter((f) => !f.startsWith(own));
+
 export const CARGO: CargoType[] = [
   // Common (about 70% of loads).
   cargoType("boxes", "Boxes", "common", "handTruck", ["dc"], ["retail", "office", "residence"], "box26", [6, 16], 0.5),
@@ -84,9 +93,9 @@ export const CARGO: CargoType[] = [
   // ids) and its knitting works. The works' bolts of knitting and cloud cushions go on as freight to
   // the next city, so they also go to that city's facilities.
   cargoType("knitwear", "Bolts of knitting", "uncommon", "roll", ["knittingWorks"], ["whScarfShop", "whEmporium", "whMuseum", "whHatStacker",
-    "retail", "outfitter", "toyStore", "cornerStore", "bigBox", "laundromat", "partySupply"], "box26", [4, 10], 0.5),
+    "retail", "outfitter", "toyStore", "cornerStore", "bigBox", "laundromat", "partySupply", ...away("wh", SHOPS)], "box26", [4, 10], 0.5),
   cargoType("cloudCushions", "Cloud cushions", "uncommon", "carry", ["knittingWorks", "whCloudLaundry"], ["whSnoozery", "whUpsideInn", "whPodHouse", "whTeeterFlats", "whTippyTower",
-    "hotel", "residence", "retail", "apartment", "outfitter"], "box26", [3, 8], 0.5),
+    "hotel", "residence", "retail", "apartment", "outfitter", ...away("wh", HOMES)], "box26", [3, 8], 0.5),
   cargoType("gumdrops", "Sacks of gumdrops", "common", "handTruck", ["whGumdropMill"], ["whSweetShop", "whBakery", "whScoopery", "whCornerNook", "whFizzParlour"], "box26", [6, 14], 0.5),
   cargoType("fizzPop", "Crates of fizzy pop", "common", "handTruck", ["whFizzWorks"], ["whCornerNook", "whFizzParlour", "whNoodlery", "whPlayhouse", "whGazebo"], "box26", [6, 16], 0.5),
   cargoType("yarnBalls", "Baskets of yarn", "common", "carry", ["whSpinnery"], ["knittingWorks", "whScarfShop", "whHatStacker", "whPodHouse", "whTeeterFlats"], "box16", [3, 8], 0.25),
@@ -117,9 +126,9 @@ export const CARGO: CargoType[] = [
   // works. The works' comics and newspapers go on as freight to the next city, so they also go to
   // that city's facilities.
   cargoType("comicBundles", "Bundles of comics", "common", "carry", ["printingWorks"], ["skComicShop", "skNewsagent", "skBookshop", "skLibrary", "skCafe", "skHouse", "skFlats",
-    "retail", "cornerStore", "toyStore", "bigBox", "arcade"], "box16", [4, 10], 0.25),
+    "retail", "cornerStore", "toyStore", "bigBox", "arcade", ...away("sk", SHOPS, HOMES)], "box16", [4, 10], 0.25),
   cargoType("newspapers", "Bundles of newspapers", "common", "carry", ["printingWorks", "skGazette"], ["skNewsagent", "skCafe", "skDiner", "skHotel", "skBarber", "skLibrary",
-    "cornerStore", "cafe", "diner", "hotel", "office", "barber"], "box16", [4, 12], 0.25),
+    "cornerStore", "cafe", "diner", "hotel", "office", "barber", ...away("sk", SHOPS, TABLES)], "box16", [4, 12], 0.25),
   cargoType("pencilCrates", "Crates of pencils", "common", "handTruck", ["skPencilWorks"], ["skStationer", "skArtSupply", "skSchool", "skArtSchool", "skNewsagent", "skStudios"], "box26", [6, 14], 1 / 3),
   cargoType("inkBottles", "Cases of ink", "common", "handTruck", ["skInkWorks", "skInkMerchant"], ["skStationer", "skArtSupply", "skStudios", "skSignPainter", "skGazette", "skArtSchool"], "box26", [6, 14], 1 / 3),
   cargoType("inkDrums", "Drums of ink", "common", "roll", ["skInkWorks"], ["printingWorks", "skInkMerchant", "skGazette"], "box26", [4, 10], 0.5),
@@ -143,7 +152,7 @@ export const CARGO: CargoType[] = [
   // works' flat-packed boxes go on as freight to the next city, so they also go to that city's
   // facilities.
   cargoType("flatPackBoxes", "Bundles of flat-packed boxes", "common", "handTruck", ["boxWorks"], ["ppGrocer", "ppBakery", "ppConfectioner", "ppOrigamiShop", "ppCardShop", "ppLanternMaker", "ppMapFolder",
-    "retail", "grocery", "bakery", "cornerStore", "parcelHub", "hardware"], "box26", [4, 10], 0.5),
+    "retail", "grocery", "bakery", "cornerStore", "parcelHub", "hardware", ...away("pp", SHOPS)], "box26", [4, 10], 0.5),
   cargoType("lanternCrates", "Crates of paper lanterns", "common", "carry", ["ppLanternMaker"], ["ppBandstand", "ppBoatingPond", "ppConfectioner", "ppToyTheatre", "ppHouse", "ppFlats"], "box16", [3, 8], 0.25),
   cargoType("umbrellaBundles", "Bundles of paper umbrellas", "common", "carry", ["ppUmbrellaMaker"], ["ppOrigamiShop", "ppCardShop", "ppGrocer", "ppHouse", "ppFlats", "ppBandstand"], "box16", [3, 8], 0.25),
   cargoType("fanBoxes", "Boxes of folding fans", "common", "carry", ["ppUmbrellaMaker"], ["ppOrigamiShop", "ppCardShop", "ppToyTheatre", "ppFlorist", "ppBandstand"], "box16", [3, 8], 0.25),
@@ -168,7 +177,7 @@ export const CARGO: CargoType[] = [
   // fairground's souvenirs go on as freight to the next city, so they also go to that city's
   // facilities.
   cargoType("souvenirCrates", "Crates of fair souvenirs", "common", "handTruck", ["fairground"], ["frSouvenirShop", "frSupermarket", "frAutomat", "frPavilion", "frSaucerDiner",
-    "retail", "grocery", "cornerStore", "toyStore", "partySupply"], "box26", [4, 10], 0.5),
+    "retail", "grocery", "cornerStore", "toyStore", "partySupply", ...away("fr", SHOPS)], "box26", [4, 10], 0.5),
   cargoType("robotVacuums", "Robot vacuums", "common", "carry", ["frRobotWorks"], ["frHouse", "frApartments", "frSupermarket", "frFurnitureShowroom"], "box16", [3, 8], 0.25),
   cargoType("tulipChairs", "Stacks of tulip chairs", "common", "handTruck", ["frPlasticsPlant"], ["frFurnitureShowroom", "frSaucerDiner", "frAutomat", "frPavilion", "frApartments"], "box26", [3, 8], 0.5),
   cargoType("tvSets", "Colour TV sets", "common", "handTruck", ["frTelevisionCo"], ["frHiFiShop", "frHouse", "frApartments", "frFurnitureShowroom", "frPicturephone"], "box26", [2, 6], 0.5),
@@ -188,16 +197,48 @@ export const CARGO: CargoType[] = [
   cargoType("plasticPellets", "Drums of plastic pellets", "common", "roll", ["chemPlant", "factory", "dc"], ["frPlasticsPlant", "frRocketWorks", "frKitchenWorks"], "box26", [4, 10], 0.5),
   cargoType("aluminiumSheets", "Sheets of aluminium", "common", "handTruck", ["factory", "dc", "ryderWarehouse"], ["frRobotWorks", "frKitchenWorks", "frMonorailYard", "frRocketWorks"], "box26", [4, 10], 0.5),
   cargoType("vacuumTubes", "Crates of vacuum tubes", "common", "carry", ["electronicsDC", "dc", "parcelHub"], ["frTelevisionCo", "frRobotWorks", "frHiFiShop", "frPicturephone"], "box26", [6, 14], 0.25),
+  // Overpost's goods (POST_CARGO) are drawn only there. Those carried, rolled or wheeled on the hand truck may go down
+  // the ship's glass tube (chores.ts tubeTakes); the walked, lifted and jacked ones go by its tail; the reefer's are the
+  // cryo ship's, the tractor's the tug's, and the flatbed's hangs under the sky sled.
+  // The sorting hall's two go on as freight, so they also go to the next city's homes, shops and offices.
+  cargoType("letterCrates", "Capital letters", "common", "handTruck", ["poSortingHall"], ["poWordOffice", "poLibrary", "poTownHall", "poReturned", "poBillboards", "poCourt", "poCafe", "poHotel", ...away("po", SHOPS, HOMES), "school", "retail", "office", "residence", "apartment"], "box26", [2, 8], 0.5),
+  cargoType("boxInBox", "Boxes containing slightly larger boxes", "common", "carry", ["poBoxShop", "poSortingHall"], ["poHouse", "poFlats", "poReturned", "poGrocer", "poHotel", "poLibrary", ...away("po", SHOPS, HOMES), "retail", "office", "residence", "apartment"], "box16", [2, 6], 0.5),
+  cargoType("triplicate", "Forms in triplicate", "common", "handTruck", ["poWordOffice", "poTownHall"], ["poCourt", "poReturned", "poLibrary", "poHotel", "poWeather", "poSortingHall"], "box26", [2, 4], 0.5),
+  cargoType("hotDinner", "Hot Wet Dinner", "common", "carry", ["poNoodleMain"], ["poCafe", "poHotel", "poGrocer", "poHouse", "poFlats", "poReturned"], "box16", [2, 6], 0.5),
+  cargoType("rainCrate", "Crated rainclouds", "common", "carry", ["poWeather"], ["poAllotments", "poNursery", "poRoofGarden", "poHouse", "poFlats"], "box26", [2, 5], 0.5),
+  cargoType("leftFeet", "A left foot for a robot", "common", "handTruck", ["poHoverRepair"], ["poRobotTailor", "poRobotHospital", "poHotel", "poSortingHall"], "box26", [1, 4], 1),
+  cargoType("gaskets", "Giant gaskets", "common", "roll", ["poBellows", "poHoverRepair"], ["poTubeFitters", "poNoodleMain", "poWeather", "poSortingHall"], "box26", [3, 8], 0.25),
+  cargoType("spareTube", "Coils of spare tube", "common", "handTruck", ["poTubeFitters"], ["poBellows", "poReturned", "poHotel", "poTownHall", "poFlats", "poSortingHall"], "box26", [1, 4], 1),
+  cargoType("jarTrees", "Trees for bell jars", "common", "handTruck", ["poNursery"], ["poAllotments", "poRoofGarden", "poFirstDoorstep", "poCafe", "poHouse", "poFlats"], "box26", [1, 4], 1),
+  cargoType("risingCloth", "Cloth that falls upwards", "common", "carry", ["poHaberdasher", "poLaundry"], ["poRobotTailor", "poHotel", "poCafe", "poHouse", "poFlats"], "box16", [2, 6], 0.5),
+  cargoType("moonCheese", "A moon cheese", "uncommon", "roll", ["poGrocer", "poMoonDock"], ["poCafe", "poHotel", "poNoodleMain", "poFlats", "poHouse"], "reefer", [2, 4], 0.5),
+  cargoType("planetLamps", "Ringed planet lamps", "uncommon", "carry", ["poLampShop"], ["poHouse", "poFlats", "poHotel", "poLibrary", "poCafe"], "box16", [2, 5], 0.5),
+  cargoType("balloonAnvils", "Anvils on balloons", "uncommon", "carry", ["poHaberdasher", "poLasers"], ["poHoverRepair", "poRobotTailor", "poTubeFitters", "poRobotHospital"], "box26", [1, 3], 1),
+  cargoType("knockDoors", "Doors with somebody inside", "uncommon", "handTruck", ["poDoorShop"], ["poHouse", "poFlats", "poFirstDoorstep", "poHotel", "poReturned"], "box26", [1, 4], 1),
+  cargoType("rubberStamps", "Rubber stamps, large", "uncommon", "handTruck", ["poBillboards", "poLasers"], ["poTownHall", "poCourt", "poWordOffice", "poSortingHall"], "box26", [1, 3], 1),
+  cargoType("foldedStairs", "Folded staircases", "uncommon", "teamLift", ["poLadders", "poDoorShop"], ["poHouse", "poFlats", "poFirstDoorstep", "poLibrary"], "box26", [1, 2], 2),
+  cargoType("floatSofas", "Sofas that float too high", "uncommon", "carry", ["poFurniture"], ["poHouse", "poFlats", "poCafe", "poHotel"], "box26", [1, 3], 2),
+  cargoType("sleepers", "Hotel rooms, occupied", "uncommon", "handTruck", ["poHotel"], ["poReturned", "poFlats", "poRobotHospital", "poCourt"], "box26", [1, 4], 1),
+  cargoType("pointLadders", "Ladders, up to a point", "uncommon", "teamLift", ["poLadders"], ["poFirstDoorstep", "poBillboards", "poLibrary", "poAllotments", "poHouse"], "box26", [2, 4], 1),
+  cargoType("frankLasers", "Franking lasers, gift-wrapped", "uncommon", "teamLift", ["poLasers"], ["poRyderDepot", "poHoverRepair", "poHouse", "poFlats", "poTownHall"], "box26", [1, 2], 2),
+  cargoType("frozenComets", "Frozen comets", "uncommon", "carry", ["poMoonDock", "poWeather"], ["poGrocer", "poLibrary", "poCafe", "poHotel"], "reefer", [2, 5], 0.5),
+  cargoType("walkParcel", "A parcel that walks itself", "rare", "walkOn", ["poReturned", "poSortingHall"], ["poHouse", "poFlats", "poRobotHospital"], "box26", [1, 1], 2),
+  cargoType("noodleReels", "Reels of noodle", "uncommon", "flatbed", ["poNoodleMain"], ["poCafe", "poHotel", "poTubeFitters"], "flatbed", [1, 2], 2),
+  cargoType("flatBillboards", "Flat-packed billboards", "common", "palletJack", ["poBillboards"], ["poCourt", "poGrocer", "poNoodleMain", "poFurniture", "poSortingHall"], "tractor", [2, 6], 1),
+  // (Its freight in, POST_FREIGHT_IN: picked up in the city before, from what every city has.)
+  cargoType("realGround", "Squares of real ground", "common", "carry", ["dc", "ryderWarehouse", "parcelHub"], ["poAllotments", "poRoofGarden", "poFirstDoorstep", "poNursery", "poTownHall"], "box26", [3, 6], 0.5),
+  cargoType("tubeGlass", "Lengths of tube glass", "common", "roll", ["factory", "dc", "ryderWarehouse"], ["poTubeFitters", "poSortingHall", "poNursery", "poHoverRepair"], "box26", [2, 5], 1),
+  cargoType("stringBalls", "Balls of parcel string", "common", "roll", ["dc", "parcelHub", "factory"], ["poSortingHall", "poBoxShop", "poHaberdasher", "poReturned"], "box26", [3, 6], 0.5),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's
   // staples, and a household's treasures. Each comes from and goes to facilities Ravensgate has.
   cargoType("teaChests", "Tea chests", "common", "handTruck", ["dc", "foodServiceWh", "ryderWarehouse"], ["grocery", "cafe", "cornerStore", "hotel", "deli", "restaurant"], "box26", [6, 14], 0.5),
-  cargoType("aleBarrels", "Barrels of ale", "common", "handTruck", ["steamBrewery"], ["bar", "sportsBar", "hotel", "restaurant", "diner", "motel"], "box26", [4, 10], 0.5),
-  cargoType("flourSacks", "Sacks of flour", "common", "handTruck", ["farmCoop", "farm", "mill"], ["bakery", "grocery", "restaurant", "diner"], "box26", [6, 16], 0.25),
+  cargoType("aleBarrels", "Barrels of ale", "common", "handTruck", ["steamBrewery"], ["bar", "sportsBar", "hotel", "restaurant", "diner", "motel", ...TABLES], "box26", [4, 10], 0.5),
+  cargoType("flourSacks", "Sacks of flour", "common", "handTruck", ["farmCoop", "farm", "mill", "dc"], ["bakery", "grocery", "restaurant", "diner"], "box26", [6, 16], 0.25),
   cargoType("coalSacks", "Coal sacks", "common", "carry", ["lumberYard", "ryderWarehouse", "factory"], ["residence", "apartment", "bakery", "laundromat"], "box26", [4, 10], 0.25),
   cargoType("milkChurns", "Milk churns", "common", "carry", ["farm", "farmCoop"], ["grocery", "cornerStore", "cafe", "bakery", "deli", "diner"], "box16", [3, 8], 0.25),
   cargoType("soapCrates", "Crates of soap", "common", "handTruck", ["factory", "chemPlant", "dc"], ["laundromat", "grocery", "cornerStore", "hotel", "hospital"], "box26", [6, 14], 1 / 3),
-  cargoType("stoutCasks", "Casks of stout", "uncommon", "roll", ["steamBrewery"], ["bar", "sportsBar", "hotel", "deli"], "box26", [3, 8], 0.5),
+  cargoType("stoutCasks", "Casks of stout", "uncommon", "roll", ["steamBrewery"], ["bar", "sportsBar", "hotel", "deli", ...TABLES], "box26", [3, 8], 0.5),
   cargoType("hatBoxes", "Hat boxes", "uncommon", "carry", ["retail", "outfitter"], ["residence", "apartment", "hotel"], "box16", [3, 8], 0.25),
   cargoType("steamerTrunk", "Steamer trunk", "uncommon", "teamLift", ["hotel", "furnitureWh"], ["residence", "hotel", "apartment"], "box26", [1, 2], 1),
   cargoType("carpets", "Rolled carpets", "uncommon", "teamLift", ["furnitureWh", "retail"], ["residence", "hotel", "apartment", "office"], "box26", [2, 4], 1),
@@ -313,14 +354,23 @@ export const FAIR_FREIGHT_IN = ["plasticPellets", "aluminiumSheets", "vacuumTube
 export const FAIR_TOWN = new Set(["souvenirCrates", "robotVacuums", "tulipChairs", "tvSets", "rocketKits", "recordCrates", "pieTrays", "snowGlobes", "toasters",
   "robotButlers", "kitchens", "hifiConsoles", "picturephones", "monorailParts", "needleModel", "robotDog"]);
 export const FAIR_CARGO = new Set([...FAIR_TOWN, ...FAIR_FREIGHT_IN]);
+// Overpost's goods are likewise drawn only there, and there every job draws from POST_TOWN alone (journey.ts makeJob).
+// The Grand Sorting Hall's are what it sends on as freight, and the city before it brings in one of POST_FREIGHT_IN,
+// which come from facilities every city has (journey.ts freightFor).
+export const POST_FREIGHT = ["letterCrates", "boxInBox"];
+export const POST_FREIGHT_IN = ["realGround", "tubeGlass", "stringBalls"];
+export const POST_TOWN = new Set(["letterCrates", "boxInBox", "triplicate", "hotDinner", "rainCrate", "leftFeet", "gaskets", "spareTube", "jarTrees", "risingCloth",
+  "moonCheese", "planetLamps", "balloonAnvils", "knockDoors", "rubberStamps", "foldedStairs", "floatSofas", "sleepers", "pointLadders", "frankLasers",
+  "frozenComets", "walkParcel", "noodleReels", "flatBillboards"]);
+export const POST_CARGO = new Set([...POST_TOWN, ...POST_FREIGHT_IN]);
 export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, POST_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !POST_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);
@@ -441,6 +491,34 @@ export const CARGO_SHAPES: Record<string, CargoShape> = {
   plasticPellets: { size: [0.58, 0.58, 0.82], round: true },
   aluminiumSheets: { size: [1.0, 0.24, 0.62] },
   vacuumTubes: { size: [0.5, 0.32, 0.4] },
+  // ---- Overpost's goods (cargo.ts POST_CARGO). What floats over a load, balloons or a sofa, is above its size ----
+  letterCrates: { size: [0.8, 1.3, 0.44] },
+  boxInBox: { size: [0.6, 0.66, 0.6] },
+  triplicate: { size: [0.46, 1.15, 0.6] },
+  hotDinner: { size: [0.86, 0.62, 0.86] },
+  rainCrate: { size: [0.74, 0.8, 0.56] },
+  leftFeet: { size: [0.98, 1.2, 0.5] },
+  gaskets: { size: [1.0, 1.0, 0.16], round: true },
+  spareTube: { size: [0.95, 0.95, 0.95] },
+  jarTrees: { size: [0.74, 1.6, 0.74] },
+  risingCloth: { size: [0.9, 0.34, 0.34] },
+  moonCheese: { size: [0.95, 0.95, 0.36], round: true },
+  planetLamps: { size: [0.84, 0.76, 0.84] },
+  balloonAnvils: { size: [0.58, 0.4, 0.4] },
+  knockDoors: { size: [0.3, 1.8, 0.92] },
+  rubberStamps: { size: [0.72, 1.75, 0.72] },
+  foldedStairs: { size: [2.0, 1.0, 0.7] },
+  floatSofas: { size: [1.24, 0.6, 1.2] },
+  sleepers: { size: [0.95, 0.8, 0.8] },
+  pointLadders: { size: [2.5, 0.12, 0.6] },
+  frankLasers: { size: [1.9, 0.72, 0.72] },
+  frozenComets: { size: [0.5, 0.75, 0.5] },
+  walkParcel: { size: [1.0, 1.05, 0.7] },
+  noodleReels: { size: [1.7, 1.75, 1.2] },
+  flatBillboards: { size: [1.2, 1.3, 1.0], palletized: true },
+  realGround: { size: [0.82, 0.85, 0.58] },
+  tubeGlass: { size: [0.85, 0.85, 0.87], round: true },
+  stringBalls: { size: [0.85, 0.85, 0.85], round: true },
   // ---- the Victorian city's goods (cargo.ts VIC_CARGO) ----
   teaChests: { size: [0.5, 0.5, 0.5] },
   aleBarrels: { size: [0.5, 0.64, 0.5] },
