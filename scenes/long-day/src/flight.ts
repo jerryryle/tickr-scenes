@@ -18,6 +18,7 @@ import { drain, type Steps } from "./slices.ts";
 import { CLEAR_LANES, LANE_KERB, Path, planRoute, smooth, smoothD } from "./route.ts";
 import type { Climb, ClimbOn, Goal, Pose, Route } from "./route.ts";
 import type { Overhead } from "./occlusion.ts";
+import type { TruckModel } from "./truckspec.ts";
 import type { TubeRun } from "./city-post/tubes.ts";
 
 // What hangs in the air over a street: from `a0` to `a1` metres along it from its first node, from
@@ -62,7 +63,10 @@ export const FLOWN_LANES = 4.6;   // m: between a flown town's lanes, so that a 
 export const kerbLaneOf = (flown: boolean) => 1.5 * (flown ? FLOWN_LANES : 3);   // m: a town's kerb lane, from the middle of its street
 export const DECK_SIDE = 2.3, DECK_FROM = kerbLaneOf(true) + DECK_SIDE;
 export const TUBE_SIDE = DECK_SIDE + TUBE_IN;   // m: how far to the right of its lane it hovers there
-const TUBE_DOOR = 9, RAMP_DOOR = 10;   // m: how far ahead of a stop's door the truck's rear axle stops
+// How far ahead of a stop's door the truck's rear axle stops (m): at a tube stop, where a ship lets its tail down as the ramp, and
+// at the deck where it does not (the barge, whose robots need the room, and the sled).
+export const TUBE_DOOR = 9, RAMP_DOOR = 8.6, DECK_DOOR = 10;
+export const doorAhead = (truck: TruckModel, tube: boolean) => (tube ? TUBE_DOOR : truck === "tractor" || truck === "flatbed" ? DECK_DOOR : RAMP_DOOR);
 const HULL_H = 4.2; export const HULL_HW = 1.3;   // m: the tallest truck's height, and half its width
 
 // The lanes, as the ground traffic rides.
@@ -235,11 +239,11 @@ function* throughEnds(G: CityGraph, F: FlownTown, route: Route, goals: Goal[], y
   return null;
 }
 // The goals of a kerb stop in a flown town: the truck a little past the door on each face (`doorA`: how far along
-// the face it is, or null), so that who comes out of its tail, or down its tube, comes out just short of the door. It is at one of the sides `only`.
-export function flownGoals(G: CityGraph, goals: Goal[], doorA: (d: number) => number | null, tube: boolean, front: number, only?: readonly number[]): Goal[] {
+// the face it is, or null; `ahead`: doorAhead), so that who comes out of its tail, or down its tube, comes out just short of the door. It is at one of the sides `only`.
+export function flownGoals(G: CityGraph, goals: Goal[], doorA: (d: number) => number | null, ahead: number, front: number, only?: readonly number[]): Goal[] {
   return goals.filter((g) => !only || only.includes(g.d)).map((g) => {
     const a = doorA(g.d);
-    return a === null ? g : { ...g, after: Math.min(a + (tube ? TUBE_DOOR : RAMP_DOOR), G.faceA1(g.d) - 2 - front) };
+    return a === null ? g : { ...g, after: Math.min(a + ahead, G.faceA1(g.d) - 2 - front) };
   });
 }
 // The climb from the road up to a flown town's lanes, on the drive in, and down from them on the drive

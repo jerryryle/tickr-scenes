@@ -16,7 +16,7 @@ import { parkedShip } from "../src/ship.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { newJourney } from "../src/simrun.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import { truckLayout } from "../src/truckspec.ts";
+import { shipLayout, truckLayout } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { catalogue } from "../src/world.ts";
 
@@ -61,7 +61,7 @@ for (const c of footCases) {
       crew.update(SIM_DT, j, T, O, footCam); T.update(SIM_DT, 0); crew.ride(T);
       if (k % 3) continue;
       scene.updateMatrixWorld(true);
-      const L = truckLayout(T.model), back = M4.copy(T.root.matrixWorld).multiply(T.shipMoved ?? new THREE.Matrix4()).invert();
+      const L = T.ship ? shipLayout(T.model) : truckLayout(T.model), back = M4.copy(T.root.matrixWorld).multiply(T.shipMoved ?? new THREE.Matrix4()).invert();
       for (const [who, ch] of [["driver", crew.driver], ["helper", crew.helper]] as const) {
         if (!ch.root.visible || (who === "driver" && (C.inSeat || C.indoors)) || (who === "helper" && C.forklift.visible)) continue;
         seen++;

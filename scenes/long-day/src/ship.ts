@@ -7,7 +7,7 @@ import type { SHIP_P3, ShipForm } from "./city-post/ship-hulls.ts";
 import { ROAD_CLIMB_FAR, ROAD_CLIMB_NEAR, TUBE_AT, roadClimb } from "./flight.ts";
 import type { Journey } from "./journey.ts";
 import { Batch } from "./geom.ts";
-import { FIFTH_WHEEL, TRAILER } from "./truckspec.ts";
+import { FIFTH_WHEEL, TRAILER, tailLong } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { sharpMipmaps } from "./livery.ts";
 import { applyDriverSpot } from "./cutaway.ts";
@@ -132,7 +132,7 @@ const straightX = (F: ShipForm) => shipSteps(F.tail, F.nose0, Math.max(1, Math.r
 function hullSide(b: Batch, F: ShipForm, bed: ShipBed | null, side: number) {
   shipSkin(b, F, straightX(F), () => 0, () => SHIP_RIDGE, SHIP_RIDGE, side, 0, (_, j) => (F.red || j < SHIP_BELT ? SHIP_RED : SHIP_WHITE));
   if (!bed) return;
-  const rim = (k: number): SHIP_P3 => { const [, y, zz] = hullAt(F, F.tail, k, side); return [F.tail, Math.min(bed.top - 0.12, Math.max(bed.floor - 0.02, y)), side * Math.min(bed.hw - 0.13, Math.abs(zz))]; };
+  const rim = (k: number): SHIP_P3 => { const [, y, zz] = hullAt(F, F.tail, k, side); return [F.tail, Math.min(bed.top - 0.12, Math.max(bed.floor, y)), side * Math.min(bed.hw - 0.13, Math.abs(zz))]; };
   shipSheet(b, [shipSteps(0, SHIP_RIDGE, SHIP_RIDGE).map((k) => hullAt(F, F.tail, k, side)), shipSteps(0, SHIP_RIDGE, SHIP_RIDGE).map(rim)], (_, j) => (j < SHIP_BELT ? SHIP_RED : SHIP_WHITE), side < 0);
 }
 function engineDrum(b: Batch, S: ShipSpec, side: number) {
@@ -225,7 +225,10 @@ export class Ship {
     if (bed) hullSide(b, stern, bed, -1);   // (last, so the camera's cutaway can leave it out)
     this.hull = b.build(C.paint)!; this.hull.frustumCulled = false;
     if (bed) {
-      b.span(bed.x0, bed.floor - 0.1, -bed.hw + 0.03, bed.x1, bed.floor, bed.hw - 0.03, SHIP_DECK);
+      // (The floor's end stands 3 cm in from the rim round the doorway, which is in the plane of the hold's back: in one plane they
+      // would flicker. A sheet carries its top out to the rim.)
+      b.span(bed.x0 + 0.03, bed.floor - 0.1, -bed.hw + 0.03, bed.x1, bed.floor, bed.hw - 0.03, SHIP_DECK);
+      shipSheet(b, [bed.x0, bed.x0 + 0.03].map((x) => [[x, bed.floor, -bed.hw + 0.03], [x, bed.floor, bed.hw - 0.03]] as SHIP_P3[]), () => SHIP_DECK, true);
       b.span(bed.x1 - 0.06, bed.floor, -bed.hw + 0.03, bed.x1, bed.top - 0.1, bed.hw - 0.03, SHIP_PLY);
       holdSide(b, bed, 1); this.holdFar = b.view().count; holdSide(b, bed, -1);
       this.hold = b.build(hold)!; this.hold.frustumCulled = false; this.root.add(this.hold);
@@ -263,7 +266,7 @@ export class Ship {
       if (spec.engine) this.flames.push({ side, out: G.add((b) => b.cone(-0.5, 0, 0, 0.33, 1, 0xff8a2a, 10, 0, 0, Math.PI / 2)), core: G.add((b) => b.cone(-0.5, 0, 0, 0.19, 1, 0xffe08a, 8, 0, 0, Math.PI / 2)) });
     }
     if (bed) {
-      const long = bed.top - bed.floor, hw = Math.min(1.17, bed.hw - 0.1), axis = spec.tube ? bed.x0 - TUBE_AT : 0.63 * long;
+      const long = tailLong(bed), hw = Math.min(1.17, bed.hw - 0.1), axis = spec.tube ? bed.x0 - TUBE_AT : 0.63 * long;
       this.tail = { long, leaf: S.add((b) => petal(b, 0, long, hw, axis)), shapes: (spec.tube ? [0, 1] : [0]).map((k) => { const b = new Batch(); petal(b, k, long, hw, axis); const t = b.take(); return [t.pos, t.nrm] as [Float32Array, Float32Array]; }) };
     }
     this.pads = G.add((b) => {
@@ -328,8 +331,8 @@ export class Ship {
 
   // Draw it as P has it at time t. `cut` leaves out the wall on its left, for the camera. At a
   // loading dock, whose platform is in the petal's way, its tail opens upwards instead, `lift` of the way.
-  // `float` is how the hull has moved as it hovers, in the truck's frame. The foot of its ramp and of its tube stay
-  // where they stand (floatShare), so the ramp turns about its hinge and the tube stretches and leans.
+  // `float` is how the hull has moved as it hovers, in the truck's frame. The foot of its tube stays
+  // where it stands, so the tube stretches and leans. The ramp keeps its length: it turns about its hinge, and its foot slides on the stage.
   pose(P: ShipPose, t: number, cut: boolean, lift = 0, float = SHIP_STILL) {
     const back = this.back.copy(float).invert();
     const { m, m2, solid: S, glow: G, lit: L, spec } = this, place = (x: number, y: number, z: number, rx = 0, sx = 1, sy = 1, sz = 1) => m.makeRotationX(rx).setPosition(x, y, z).multiply(m2.makeScale(sx, sy, sz));
@@ -376,10 +379,10 @@ export class Ship {
       S.write(T.leaf);
     }
     const down = Math.max(0, P.petal * 2 - 1), low = shipEased(down, 0, 1);
-    const toe = this.v.set(TAIL - spec.ramp, 0, 0).applyMatrix4(back), run = TAIL - toe.x, drop = SILL - toe.y;
-    const a = Math.PI / 2 * shipEased(Math.min(1, P.petal * 2), 0, 1) + Math.atan2(drop, run) * low;
+    const toe = this.v.set(TAIL - Math.sqrt(LEAF * LEAF - SILL * SILL), 0, 0).applyMatrix4(back), drop = SILL - toe.y;
+    const a = Math.PI / 2 * shipEased(Math.min(1, P.petal * 2), 0, 1) + Math.asin(Math.min(1, drop / LEAF)) * low;
     // (Shut, its walking face is to the front and its length up. It turns back and down about its hinge.)
-    const c = Math.cos(a), s = Math.sin(a), long = (1 + (Math.hypot(run, drop) / LEAF - 1) * low) * (1 - 0.97 * lift);
+    const c = Math.cos(a), s = Math.sin(a), long = 1 - 0.97 * lift;
     this.petalM.set(-s * long, c, 0, TAIL - 0.005, c * long, s, 0, SILL + LEAF * 0.97 * lift, toe.z / LEAF * low, 0, -1, 0, 0, 0, 0, 1);
     S.put(T.leaf, this.petalM);
     const { at: mark, pos: flat } = this.tailMark!, M = this.marks.geometry.attributes.position as THREE.BufferAttribute, N = this.marks.geometry.attributes.normal as THREE.BufferAttribute, v = this.v;

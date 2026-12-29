@@ -4,7 +4,7 @@
 // The truck is a road user in it: it books junctions as the cars do, and the journey's driving asks
 // street life where to stop (truckStop, reverseBlocked), so the two replay together.
 import { hash2 } from "./rng.ts";
-import { SPECS, TRAILER, truckExtents, truckLayout } from "./truckspec.ts";
+import { SPECS, TRAILER, shipLayout, truckExtents, truckLayout } from "./truckspec.ts";
 import { KINGPIN_TO_AXLES } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { CLEAR_LANES, LANE_INNER, LANE_KERB } from "./route.ts";
@@ -22,7 +22,7 @@ import { isCarCast, isPersonCast, isTicketCast } from "./visits.ts";
 import type { CarCast, CastEntry } from "./visits.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
-import { RAMP_ROOM_R, rampRoomEnd, shipLayout } from "./chores.ts";
+import { RAMP_ROOM_R, rampRoomEnd } from "./chores.ts";
 import { hitched } from "./styles.ts";
 
 // m/s: a vehicle beside the truck going slower than this, or than the truck, is one it waits for if

@@ -34,7 +34,7 @@
 // Street life (traffic, pedestrians, the blimp) runs inside the journey's fixed step and is saved
 // in its keyframes, so seeking replays it exactly. The journey never reads it back.
 import * as THREE from "three@0.187.0";
-import { FLOWN_LANES, ANTICS, hover, hoverBy, hullOnPath, hullOnRoad, hullRock, HOVER, TUBE_SIDE, flownGoals, levelFlight, flightSteps, stillHull } from "./flight.ts";
+import { FLOWN_LANES, ANTICS, doorAhead, hover, hoverBy, hullOnPath, hullOnRoad, hullRock, HOVER, TUBE_SIDE, flownGoals, levelFlight, flightSteps, stillHull } from "./flight.ts";
 import type { Hull } from "./flight.ts";
 import { planAmbush } from "./city-post/ambush-plan.ts";
 import type { AmbushCount, AmbushPlan } from "./city-post/ambush-plan.ts";
@@ -46,7 +46,7 @@ import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
 import { clockHour, glowAt } from "./dayclock.ts";
 import type { WeatherMix } from "./climate.ts";
-import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
+import { SPECS, shipLayout, truckExtents, truckLayout } from "./truckspec.ts";
 import { FIFTH_WHEEL, GATE_LEN, KINGPIN_TO_AXLES } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { PREEMPT_CHANCE, PREEMPT_MAX, signalCycleIndex, signalGreenLeft, signalState, signalWait, PREEMPT_CLEAR } from "./signals.ts";
@@ -77,7 +77,7 @@ import { GARAGE_IN_A } from "./facilities.ts";
 const GARAGE_OUT_BEFORE = 36;
 import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, shipLayout, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
+import { bedRearX, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
 import type { Chore, ChoreGroup, DoorFrame, Tail, WalkBox } from "./chores.ts";
 import { LOCK } from "./crewfly.ts";
 import { padHole, padSwap } from "./crewbarge.ts";
@@ -1171,7 +1171,7 @@ export class Journey {
       if (this.plan.flown && !dock && stop.kind !== "swap") {
         const doors = this.probes?.doors(this.plan, bx, bz), sides = this.plan.blockOf(bx, bz)!.sides;
         const doorA = (d: number) => { const k = doors?.[sides.indexOf(d)]; return k ? G.toFace(d, k.x, k.z)[0] : null; };
-        goals = flownGoals(G, goals, doorA, stop.by === "tube", truckExtents(st.truck).front, stop.by !== "tube" ? this.plan.flown.ramps : (craneTakes(st.truck, stop.cargo) && this.plan.flown.cranes) || this.plan.flown.stops);
+        goals = flownGoals(G, goals, doorA, doorAhead(st.truck, stop.by === "tube"), truckExtents(st.truck).front, stop.by !== "tube" ? this.plan.flown.ramps : (craneTakes(st.truck, stop.cargo) && this.plan.flown.cranes) || this.plan.flown.stops);
         wider = null;
       } else if (this.plan.flown?.ramps && !dock) goals = goals.filter((g) => this.plan.flown!.ramps!.includes(g.d));
       flying = goals;

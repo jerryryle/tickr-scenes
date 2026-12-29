@@ -3,7 +3,7 @@
 // deck's height and to drop back to it. At that height it is clear of every tube, and any other leg can be flown from there.
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import type { CityPlan } from "../src/cityplan.ts";
-import { FLOWN_LANES, HOVER, TUBE_SIDE, flownGoals, planClimb } from "../src/flight.ts";
+import { FLOWN_LANES, HOVER, TUBE_SIDE, doorAhead, flownGoals, planClimb } from "../src/flight.ts";
 import { stopGoals, truckNose, truckTail } from "../src/journey.ts";
 import type { DriverProbes } from "../src/cityprobes.ts";
 import { setLaneGap } from "../src/route.ts";
@@ -24,7 +24,7 @@ export function flownStands(plan: CityPlan, truck: TruckModel, tube = true): Flo
     const doors = kerbDoors(plan, B.kx, B.kz), y = T.lanes + T.levels[B.id];
     if (tube && !doors.some((q) => q)) continue;
     const doorA = (d: number) => { const q = doors[B.sides.indexOf(d)]; return q ? G.toFace(d, q.x, q.z)[0] : null; };
-    for (const g of flownGoals(G, stopGoals(plan, probes, B.kx, B.kz, "kerb", truck).goals, doorA, tube, X.front)) {
+    for (const g of flownGoals(G, stopGoals(plan, probes, B.kx, B.kz, "kerb", truck).goals, doorA, doorAhead(truck, tube), X.front)) {
       const len = (d: number) => G.streets[d >> 1].len, flies = (r: Partial<Route>, y0: number, y1: number) => !!planClimb(G, T, { nose: truckNose(truck), tail: truckTail(truck), ...r } as Route, y0, y1, X.front, X.rear);
       const rise = into[g.d].some((p) => (!g.straight || G.movesFrom(p).some((m) => m.to === g.d && m.move === "S")) && into[p].some((q) => flies({ d: q, before: len(q) - 12, edges: [p, g.d], after: g.after, ...(tube && { hover: HOVER, sideIn: TUBE_SIDE }) }, y, y + (tube ? HOVER : 0))));
       const drop = G.movesFrom(g.d).some((m) => town(m.to) && G.movesFrom(m.to).some((n) => flies({ d: g.d, before: len(g.d) - g.after, edges: [m.to, n.to], after: Math.min(48, len(n.to) - 8), ...(tube && { sideOut: TUBE_SIDE }) }, y + (tube ? HOVER : 0), y)));

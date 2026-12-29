@@ -7,7 +7,7 @@ import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
 import { bedRearX, doorMouth, lockFits, planChores, slotFrom } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
-import { DECK_SIDE, HOVER, TUBE_IN } from "./flight.ts";
+import { DECK_SIDE, HOVER, RAMP_DOOR, TUBE_DOOR, TUBE_IN } from "./flight.ts";
 import { KERB } from "./grid.ts";
 import { Journey } from "./journey.ts";
 import { DWELL } from "./sim.ts";
@@ -76,7 +76,7 @@ export function makeStage(spec: StageSpec): Stage {
   // (Wide enough for a pallet, and for one on the pallet jack to go through flat, as the journey's
   // doors are: journey.ts doorTakes.)
   const pallet = c.handling === "palletJack" ? CARGO_MODELS[c.id]?.size[2] ?? 0 : 0;
-  const dx = spec.doorAt ?? (over ? -9 : spec.ship ? -10 : L.bedRear - 2), half = spec.doorHalf ?? Math.max(0.8, pallet / 2 + 0.1);
+  const dx = spec.doorAt ?? (over ? -TUBE_DOOR : spec.ship ? -RAMP_DOOR : L.bedRear - 2), half = spec.doorHalf ?? Math.max(0.8, pallet / 2 + 0.1);
   const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7 && !spec.look, base: over ? -HOVER : 0, kerb: wallZ - kerbZ, way: spec.way, look: spec.look } : null;
   // The bed: this stop's loads aboard for a drop, nothing else.
   const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot }] : [];

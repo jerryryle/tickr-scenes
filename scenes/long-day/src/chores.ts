@@ -11,7 +11,7 @@
 // climbs the dock stairs, works from the platform through the open door, and a tractor-trailer
 // is loaded by a dock worker's forklift. Forklift trips (`forklift` waits) also load flatbeds.
 import * as THREE from "three@0.187.0";
-import { GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, truckLayout } from "./truckspec.ts";
+import { GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, shipLayout, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM, END_ON_HALF } from "./facilities.ts";
 import { CARGO_BY_ID, CARGO_SHAPES, slotAlign, slotEnd, TRUCK_SLOTS, WHEELED } from "./cargo.ts";
@@ -1337,8 +1337,6 @@ function tripMiddles(L: TruckLayout, model: TruckModel, stop: Stop, slot: number
     return [ps.reduce((a, p) => a + p[0], 0) / n, L.floor, ps.reduce((a, p) => a + p[2], 0) / n] as [number, number, number];
   });
 }
-// A model's layout as a ship: one with a lift gate as a truck has its tail's ramp instead.
-export function shipLayout(model: TruckModel): TruckLayout { const L = truckLayout(model); return L.loader === "liftgate" ? { ...L, loader: "ramp" } : L; }
 // Whether a ship's stop at a dock can be made by an airlock (crewfly.ts lockChores): its loads roll, there is room
 // for the driver inside the tail, and they pass through the collar. The rest it backs right up to the platform for.
 export function lockFits(L: TruckLayout, model: TruckModel, stop: Stop, slot: number): boolean {
