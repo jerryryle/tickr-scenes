@@ -2326,7 +2326,8 @@ most (`flown.grade`).
    down among it.
 5. **The road in** climbs 42 m between 460 and 80 m short of the gate (`roadClimb`). The truck changes into its ship over
    the 60 m before that and folds its wheels as it rises, and the way out does the same in reverse (`flyShip` in
-   `src/ship.ts`).
+   `src/ship.ts`). A ring of light sweeps from the nose to the tail in both changes.
+   The truck and the ship stand in one place, and the ring's plane cuts each where the other begins (`applyWipe` in `src/cutaway.ts`).
 6. **The hull acts.** It crouches before a climb, kicks up its nose, banks, and rocks as it hovers. `ANTICS` in
    `src/flight.ts` holds how much. Only the drawn hull moves this way, and its place, its doors and the crew's ground do
    not.

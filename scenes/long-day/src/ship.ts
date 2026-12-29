@@ -10,7 +10,7 @@ import { Batch } from "./geom.ts";
 import { FIFTH_WHEEL, TRAILER, tailLong } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { sharpMipmaps } from "./livery.ts";
-import { applyDriverSpot } from "./cutaway.ts";
+import { WIPE_SHIP, applyDriverSpot, applyWipe } from "./cutaway.ts";
 import { applyLampLight } from "./atmosphere.ts";
 import { applySketchTone } from "./sketch.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
@@ -25,6 +25,7 @@ import { ShipGun } from "./city-post/ship-laser.ts";
 // Every share is 0 to 1. The drive sets the first four (flyShip), and the crew's work the rest (Journey.shipCrew).
 export interface ShipPose {
   morph: number;     // from the truck to the ship
+  back: boolean;     // it is on its way out of town, where it changes back into the truck
   gear: number;      // its wheels: 0 down, 1 folded away behind their doors
   wings: number;     // 0 folded against its sides, as at every stop, 1 spread
   thrust: number;    // its engines' flames
@@ -36,7 +37,7 @@ export interface ShipPose {
   kick: number;      // its recoil: 1 at the shot, falling back to 0
   aim: number;       // rad: how far its barrel is tipped up
 }
-export const parkedShip = (): ShipPose => ({ morph: 1, gear: 0, wings: 0, thrust: 0, petal: 0, tube: 0, tubeLen: 0, laser: 0, kick: 0, aim: 0 });
+export const parkedShip = (): ShipPose => ({ morph: 1, back: false, gear: 0, wings: 0, thrust: 0, petal: 0, tube: 0, tubeLen: 0, laser: 0, kick: 0, aim: 0 });
 
 // m: how far short of its lift-off the truck begins and ends its change into the ship, how far past the
 // lift-off its wheels begin and end folding, and how far from a stop its wings are folded and spread.
@@ -45,14 +46,14 @@ const MORPH_FROM = 110, MORPH_TO = 50, GEAR_FROM = 45, GEAR_TO = 100, WINGS_IN =
 export function flyShip(P: ShipPose, j: Journey): ShipPose {
   const st = j.st, r = j.country, H = j.flight();
   let climb = 0;
-  P.morph = P.gear = P.wings = P.thrust = P.laser = P.kick = P.aim = 0;
+  P.morph = P.gear = P.wings = P.thrust = P.laser = P.kick = P.aim = 0; P.back = false;
   if (r) {
-    // (`d` is the metres from a flown town's gate. On the way out the same things happen in reverse.)
+    // (`d` is the metres from a flown town's gate. On the way out the same things happen in reverse, but for the ring of light: morphRing.)
     const end = (lanes: number | undefined, d: number, dir: number) => {
       if (!lanes) return;
       const m = shipClamp01((ROAD_CLIMB_FAR + MORPH_FROM - d) / (MORPH_FROM - MORPH_TO));
       if (m <= P.morph) return;
-      P.morph = m; P.gear = shipClamp01((ROAD_CLIMB_FAR - GEAR_FROM - d) / (GEAR_TO - GEAR_FROM)); P.wings = shipEased(m, 0.72, 1);
+      P.morph = m; P.back = dir < 0; P.gear = shipClamp01((ROAD_CLIMB_FAR - GEAR_FROM - d) / (GEAR_TO - GEAR_FROM)); P.wings = shipEased(m, 0.72, 1);
       climb = d < ROAD_CLIMB_FAR && d > ROAD_CLIMB_NEAR ? dir * (roadClimb(lanes, d - 1) - roadClimb(lanes, d + 1)) / 2 : 0;
       P.thrust = shipEased(d, ROAD_CLIMB_FAR + MORPH_TO, ROAD_CLIMB_FAR + 0.3 * MORPH_TO);
     };
@@ -79,11 +80,13 @@ function shipPaint(m: THREE.MeshLambertMaterial, lamps: { value: number }) {
   applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m); applyPostShade(m);
   const patch = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => { patch(shader, renderer); shader.uniforms.uLampLightOn = lamps; };
+  applyWipe(m, WIPE_SHIP, !m.map);
   return m;
 }
 const SHIP_LAMPLIGHT = 0.16;
 // Its lights, which the driver's spot opens as it does the wall they are on.
-function shipLight() { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); applyDriverSpot(m); return m; }
+function shipLight() { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); applyDriverSpot(m); applyWipe(m, WIPE_SHIP); return m; }
+function shipGlass() { const m = new THREE.MeshBasicMaterial({ color: 0xdff2f2, transparent: true, vertexColors: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); applyWipe(m, WIPE_SHIP); return m; }
 // A ship's materials, or those all the light ships in the traffic share (fleet.ts). `logo` is the livery its logo is part of.
 export class ShipCoats {
   private lamplight = { value: 0 };
@@ -177,15 +180,16 @@ export function morphSquash(m: number): number {
   const v = shipClamp01((m - RING_BY) / (1 - RING_BY)), low = 0.3 * shipEased(m, 0.02, 0.2);
   return m >= 1 ? 1 : m < RING_BY ? 1 - low + 0.05 * Math.sin(m * 90) * shipEased(m, 0.08, 0.2) * (1 - shipEased(m, 0.2, 0.3)) : 1 - 0.3 * (1 - v) * Math.exp(-1.6 * v) * Math.cos(9.5 * v);
 }
-// Where the ring is along a truck of the model, `m` through the morph. The ship is ahead of it and the truck behind it.
-export const morphRing = (model: TruckModel, m: number) => { const a = shipNose(model) + 0.5, b = shipTail(model) - 0.7; return a + (b - a) * shipEased(m, RING_AT, RING_BY); };
+// Where the ring is along a truck of the model, `m` through the morph. It sweeps from the nose to the tail both ways, and
+// what is on the nose's side of it is what the truck changes into: the ship, or on the way `back` the truck.
+export const morphRing = (model: TruckModel, m: number, back: boolean) => { const a = shipNose(model) + 0.5, b = shipTail(model) - 0.7, k = shipEased(m, RING_AT, RING_BY); return a + (b - a) * (back ? 1 - k : k); };
 
 export const ringSize = (m: number) => shipEased(m, RING_AT, RING_AT + 0.05) * (1 - shipEased(m, RING_BY - 0.05, RING_BY + 0.02));
 
 export class Ship {
   readonly root = new THREE.Group();
   private coats: ShipCoats;
-  private glass = new THREE.MeshBasicMaterial({ color: 0xdff2f2, transparent: true, vertexColors: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+  private glass = shipGlass();
   private hull: THREE.Mesh; private hullFar: number;
   private hold: THREE.Mesh | null = null; private holdFar = 0;   // (in the truck's own paint, which the night does not brighten. Drawn at a stop alone)
   private marks: THREE.Mesh; private marksFar: number; private tailMark: { at: number; pos: Float32Array } | null = null;
@@ -337,7 +341,7 @@ export class Ship {
     const back = this.back.copy(float).invert();
     const { m, m2, solid: S, glow: G, lit: L, spec } = this, place = (x: number, y: number, z: number, rx = 0, sx = 1, sy = 1, sz = 1) => m.makeRotationX(rx).setPosition(x, y, z).multiply(m2.makeScale(sx, sy, sz));
     this.hull.geometry.setDrawRange(0, cut ? this.hullFar : Infinity); this.marks.geometry.setDrawRange(0, cut && spec.bed ? this.marksFar : Infinity);
-    if (this.hold) { this.hold.visible = P.thrust === 0 || P.petal > 0; this.hold.geometry.setDrawRange(0, cut ? this.holdFar : Infinity); }
+    if (this.hold) { this.hold.visible = P.morph === 1 && (P.thrust === 0 || P.petal > 0); this.hold.geometry.setDrawRange(0, cut ? this.holdFar : Infinity); }
     // The wings swing out past their places and back, each with its red tip turning up as it goes.
     const out = P.wings + 0.35 * Math.sin(Math.PI * P.wings) * P.wings * P.wings, born = shipEased(P.morph, 0.62, 0.8);
     for (const { side, wing, tip, lamp } of this.wings) {
@@ -401,9 +405,8 @@ export class Ship {
   }
   // Where the gun's mouth is and which way it points, in the ship's own frame; false on a ship with none.
   mouth(at: THREE.Vector3, dir: THREE.Vector3, P: ShipPose) { if (this.gun) this.gun.mouth(at, dir, P.laser, P.kick, P.aim); return !!this.gun; }
-  // The ring of light, `at` metres along the ship and turned by `turn`, `size` of it (0 hides it). `thick` makes
-  // up for how far the ship is squeezed.
-  sweep(at: number, size: number, turn: number, thick: number) { if (size > 0) this.glow.put(this.ring, this.m.makeRotationX(turn).setPosition(at, 2.05, 0).multiply(this.m2.makeScale(thick, size, size))); else this.glow.hide(this.ring); }
+  // The ring of light, `at` metres along the ship and turned by `turn`, `size` of it (0 hides it).
+  sweep(at: number, size: number, turn: number) { if (size > 0) this.glow.put(this.ring, this.m.makeRotationX(turn).setPosition(at, 2.05, 0).multiply(this.m2.makeScale(1, size, size))); else this.glow.hide(this.ring); }
   dispose() { this.coats.dispose(); this.glass.dispose(); }
   private v = new THREE.Vector3(); private end = new THREE.Vector3(); private back = new THREE.Matrix4();
 }

@@ -10,7 +10,7 @@ import { Batch } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { ease, Truck } from "./truck.ts";
-import { shipPilot } from "./ship.ts";
+import { shipPilot, morphSquash } from "./ship.ts";
 import { bargeAt, PAD, padDown, padHole, padSwapAt } from "./crewbarge.ts";
 import type { BargeNow } from "./crewbarge.ts";
 import { CRANE, craneAt } from "./crewcrane.ts";
@@ -876,8 +876,16 @@ export class Crew {
   // moved here is placed afresh by the next update.) In flight the driver sits at the ship's own controls.
   ride(truck: Truck) {
     const F = truck.shipMoved, d = this.driver.root;
-    if (this.inSeat && truck.changing) d.visible = false;
-    if (!F) return;
+    const seat = truck.changing ? truck.seatShown : F ? "ship" : "truck";
+    if (this.inSeat && !seat) d.visible = false;
+    d.scale.y = truck.ship ? morphSquash(truck.ship.morph) : 1;   // (squashed with the cab or the canopy as it changes)
+    if (!F) {
+      if (this.inSeat && truck.ship) {
+        truck.root.updateMatrixWorld(); if (seat === "ship") { const p = shipPilot(truck.model); this.place(truck, p.x, p.y - CHARACTER_HIP_Y, 0, 0); }
+        const W = truck.root.matrixWorld; d.position.applyMatrix4(this.m4.copy(W).invert()).applyMatrix4(truck.squashed).applyMatrix4(W);
+      }
+      return;
+    }
     this.showCollar(truck, F); this.showCrane(truck, F); this.showPad();
     truck.root.updateMatrixWorld();
     const W = truck.root.matrixWorld, back = this.toTruck.copy(W).invert(), v = this.v, q = this.v2;
