@@ -17,7 +17,7 @@ import { CRANE, craneAt } from "./crewcrane.ts";
 import { HOVER } from "./flight.ts";
 import type { CraneNow } from "./crewcrane.ts";
 import { FLY_HIDE, LOCK, flyAhead, flyAt, flyLean, lockAt, lockLoad, lockRoot } from "./crewfly.ts";
-import { GATE_LEN, LEAF_OPEN, shipLayout, truckLayout } from "./truckspec.ts";
+import { GATE_LEN, LEAF_OPEN, SPECS, irisOut, petalTurn, shipLayout, tailLong, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import { doorSill, type KerbDoor } from "./doors.ts";
 import { wayHeight, wayMouth } from "./doorway.ts";
@@ -2720,7 +2720,7 @@ export class Crew {
   // Lift-gate platform height for a lowered amount (0 at bed level, 1 on the ground), matching Truck.
   // The height of a ship's disc in its tube.
   private discY(L: TruckLayout) { const T = this.tail!; return L.floor + (CURB_H - T.hover + TUBE.thick - L.floor) * T.disc; }
-  // What a ship's tail stands by: a tube's disc, lying in the tail's end until that is level (ship.ts
+  // What a ship's tail stands by: a tube's disc, which grows with the opening in the level tail, in its place there (ship.ts
   // draws the tail and the glass), or the landing stage under the ramp's foot. The stage slides out
   // from under the deck, and is as long and as wide as the stop's walks in the street need.
   private shipProps(truck: Truck, stop: Stop) {
@@ -2728,8 +2728,8 @@ export class Crew {
     truck.root.updateMatrixWorld();
     if (this.plan[0].level) return;
     if (T.hover) {
-      const D = this.disc, th = Math.max(0, 1 - 2 * T.petal) * Math.PI / 2, d = L.bedRear - TUBE.x;
-      D.visible = T.petal > 0;
+      const D = this.disc, th = Math.PI / 2 - petalTurn(T.petal), d = irisOut(tailLong(SPECS[truck.model].cargo!), L.bedRear - TUBE.x, T.iris);
+      D.visible = T.iris > 0.01; D.scale.set(T.iris, 1, T.iris);
       D.position.set(L.bedRear - d * Math.cos(th), T.petal < 0.5 ? L.floor + d * Math.sin(th) : this.discY(L), 0).applyMatrix4(M);
       D.rotation.set(0, truck.heading, -th, "YXZ");
       return;

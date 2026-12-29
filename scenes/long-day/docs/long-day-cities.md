@@ -2405,8 +2405,10 @@ A stop is made in one of six ways, and `StopBy` in `src/visits.ts` names the two
 2. **By the hover jack.** What is too heavy to carry goes at a ramp stop on a floating pallet jack. The driver rides it out
    of the tail, round over the street and in at the door (`src/crewfly.ts`).
 3. **By the tube.** The ship hovers 7 m over the deck (`HOVER`) and lets down a straight glass tube, and the driver rides a
-   disc in it. A box truck or the reefer does this at half the kerb stops whose goods fit with 10 cm to spare (`tubeTakes`
-   in `src/chores.ts`).
+   disc in it. The tail swings out level as a plain leaf and then opens into a ring, the disc growing in its middle,
+   and the glass slides out of the collar under the ring. It goes back in reverse (`tailAt` in `src/chores.ts`). A box
+   truck or the reefer does this at half the kerb stops whose goods fit with 10 cm to spare (`tubeTakes` in
+   `src/chores.ts`).
 4. **By the airlock.** At the Sorting Hall's dock the ship stops 3 m short of the bay. A collar runs out to its tail, and
    the loads roll across by themselves (`lockChores` in `src/crewfly.ts`). A load that does not roll, or leaves the driver
    no room, has the ship back right up to the platform, and so does the barge.

@@ -47,7 +47,7 @@ function fitPlay(cargo: string, kind: "pickup" | "drop", ship?: "tube" | "ramp" 
   let mine = Infinity, wall = 0, sink = 0, last: { x: number; y: number; z: number; load: THREE.Vector3 | null } | null = null;
   truck.root.position.set(0, 0, 0); truck.root.updateMatrixWorld(true); toShip.copy(truck.root.matrixWorld).invert();
   const skip = new Set<THREE.Object3D>([C.disc, C.collar, C.lever, truck.root]);
-  const H = stillHull(), ship$ = { morph: 1, back: false, gear: 1, wings: 0, thrust: 0, petal: 0, tube: 0, disc: 0, stage: 0, tubeLen: glass, laser: 0, kick: 0, aim: 0 }, F = new THREE.Matrix4(), Fi = new THREE.Matrix4();
+  const H = stillHull(), ship$ = { morph: 1, back: false, gear: 1, wings: 0, thrust: 0, petal: 0, iris: 0, tube: 0, disc: 0, stage: 0, tubeLen: glass, laser: 0, kick: 0, aim: 0 }, F = new THREE.Matrix4(), Fi = new THREE.Matrix4();
   const pose = (t: number, dt: number) => {
     S.setTime(t); crew.update(dt, j, truck, null, fitCam);
     if (!ship) return;
