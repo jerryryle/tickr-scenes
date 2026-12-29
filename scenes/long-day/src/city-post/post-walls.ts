@@ -120,7 +120,7 @@ function* pwIcons(on: (i: number) => PwLayer, at: (i: number) => number[]): Gene
 }
 
 // How often a room of each window pattern is lit after dark, and how brightly it shows its light by day.
-const pwLit = (i: number) => (i === PO.SHOP ? [1, 0.5] : i === PO.PIGEON ? [0.72, 0.04] : i === PO.LOUVRE ? [0.5, 0] : i === PO.OLD ? [0.58, 0.7] : i === PO.WALLED || i === PO.BOARDED ? [0, 0] : [0.5, 0]);
+const pwLit = (i: number) => (i === PO.SHOP ? [1, 0.5] : i === PO.PIGEON ? [0.72, 0.04] : i === PO.LOUVRE ? [0.5, 0] : i === PO.OLD ? [0.58, 0.7] : i === PO.WALLED || i === PO.BOARDED || i === PO.FLAP ? [0, 0] : [0.5, 0]);
 // The colour of the sky in the glass and on the glaze (post-air.ts sets it with the hour).
 export const PO_GLINT = { value: new THREE.Color(0xdff0d8) };
 // The painted signs' sheet (post-signs.ts postSignTexture), a plain cream pixel until the theme has it painted (post-theme.ts).
@@ -229,7 +229,7 @@ uniform float uNight; uniform vec3 uGlint, uShade; uniform float uShadeK;`)
     outgoingLight += poGlow; }
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "post-walls-v16";
+  mat.customProgramCacheKey = () => "post-walls-v17";
   return mat;
 }
 // The city's materials: `solid` for all that stands, cut away in front of the ship, the same without the cutaway for what is nowhere

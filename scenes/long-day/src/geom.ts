@@ -586,9 +586,9 @@ export class Batch {
   }
   // The vertices written so far, in place: no copy, so read it before the batch is built or
   // written to again. `aux` is null when no wall was written.
-  view(): { pos: Float32Array; aux: Float32Array | null; count: number } {
+  view(): { pos: Float32Array; nrm: Float32Array; col: Float32Array; aux: Float32Array | null; count: number } {
     const k = this.n * 3;
-    return { pos: this.pos.subarray(0, k), aux: this.auxUsed ? this.auxArr.subarray(0, k) : null, count: this.n };
+    return { pos: this.pos.subarray(0, k), nrm: this.nrm.subarray(0, k), col: this.col.subarray(0, k), aux: this.auxUsed ? this.auxArr.subarray(0, k) : null, count: this.n };
   }
   // Takes out the triangles written since mark n0 that `gone` picks by the place of their first number in
   // `pos`. What stays moves down a run at a time.

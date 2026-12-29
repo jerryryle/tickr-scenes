@@ -10,7 +10,7 @@ import { Batch } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { ease, Truck } from "./truck.ts";
-import { shipPilot } from "./ship.ts";
+import { shipPilot, morphSquash } from "./ship.ts";
 import { bargeAt, PAD, padDown, padHole, padSwapAt } from "./crewbarge.ts";
 import type { BargeNow } from "./crewbarge.ts";
 import { CRANE, craneAt } from "./crewcrane.ts";
@@ -40,7 +40,13 @@ import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
 import { BACK_BEND, BACK_CARRY, CARRY_TOP, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, rampY, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
 
 
-type CrewSave = { f: Record<string, unknown>; gag: THREE.Vector3; gagOn: boolean };   // (the vector kept when there is no gag)
+const LOAD_TALL = 2.4;   // m (Crew.onTheMove)
+// A load on the forklift, on its way (Crew.forkAt).
+type ForkAt = { x: number; y: number; z: number; h: number } | "down" | null;
+
+// A load on the move at a stop: which of the stop's trips it is, its middle, and its longest side (m).
+export interface CargoNow { trip: number; x: number; y: number; z: number; size: number }
+type CrewSave = { f: Record<string, unknown> };
 // A chore that moves one trip's load into or out of the bed: a stow (by hand) or a forklift's wait.
 // The hover jack: how high it floats, its step's top over its underside, its grips over that, and how far behind its handle's foot its rider stands (m).
 const LEVER_TIP = 1.1;   // rad: how far the airlock's lever swings
@@ -64,9 +70,26 @@ export class Crew {
   private ducks: THREE.Mesh[] = [];           // spilled rubber ducks, until the stop ends
   private duckMarks = new Set<string>();
   private scene: THREE.Scene; private material: THREE.MeshLambertMaterial;
-  // Where a humorous load is right now (for the camera's gag insert), or null.
-  gagPoint: THREE.Vector3 | null = null;
-  private gagV = new THREE.Vector3();
+  // The loads on the move this frame, whoever or whatever carries them (for the camera's close-ups).
+  cargo: CargoNow[] = [];
+  // Adds a load to them: its group, how big it is, and how far up it its middle is. (No taller than LOAD_TALL: a sailboat's size has its mast up.)
+  private onTheMove(trip: number, g: THREE.Object3D, size: readonly number[], up = Math.min(size[1], LOAD_TALL) / 2) {
+    this.cargo.push({ trip, x: g.position.x, y: g.position.y + up, z: g.position.z, size: Math.max(size[0], Math.min(size[1], LOAD_TALL), size[2]) });
+  }
+  // The trip that a crew member carrying one load at a time is on, by the stows: a pickup's trip ends in one, and a drop's begins with one.
+  // (With a forklift at the truck's doors, by its trips: a pickup's begins with one, and a drop's ends in one.)
+  private carriedTrip(stop: Stop, c: Chore) {
+    const lift = this.plan.some((q) => q.forklift), i = this.plan.indexOf(c), n = this.plan.filter((q, k) => k < i && (lift ? q.forklift : q.kind === "stow")).length;
+    return (stop.kind === "pickup") !== lift || (!lift && c.kind === "stow") ? n : Math.max(0, n - 1);
+  }
+  // Where the driver is on foot, and the way they face, `t` s into chore `i` of this stop (or null where they do not walk): in the truck's frame.
+  wayAt = (i: number, t: number): { x: number; z: number; yaw: number } | null =>
+    this.path && this.pathPlan === this.plan ? samplePath(this.path, this.path.starts[i] + t, this.wayS) : null;
+  private wayS = { x: 0, z: 0, yaw: 0, steps: 0, travel: 0, speed: 0, along: 0, jx: 0, jz: 0, jyaw: 0 };
+  // Where the load on the forklift is, `t` s into this chore, and the way the forks point (world); "down" once it is set down where it
+  // stays; null where it is not on the forks, or there is no such trip now.
+  forkAt = (t: number): ForkAt => this.forkWay?.(t) ?? null;
+  private forkWay: ((t: number) => ForkAt) | null = null;
   private pose = restPose(); private tmpPose = restPose();
   private yaw = 0; private yawV = 0;
   private plan: Chore[] = [];           // the journey's chores for this stop
@@ -163,7 +186,7 @@ export class Crew {
         for (const z of [-1, 1]) { b.box(x, T / 2 - 0.05, z * W, d, T, t, c); b.boxR(x, T + 0.02, z * (W - 0.16), d, 0.13, 0.5, c, z * 0.7, 0, 0); }
         b.box(x, T + 0.12, 0, d, t, 2 * W - 0.5, c); b.box(x, -0.18, 0, d, t, 2 * W, c);
       }
-      b.span(0, -0.2, -W, 1, -0.1, W, INK);
+      b.span(0, -0.2, 0.04 - W, 1, -0.1, W - 0.04, INK);   // (its sides inside the ends of the hoops' beams, not in one plane with them)
       b.span(0, T + 0.1, 0.35 - W, 1, T + 0.15, W - 0.35, 0xf2b632);
       for (const z of [-0.62, 1.12]) b.span(0, -0.1, z - 0.04, 1, LOCK.over - 0.01, z + 0.04, BRASS);
       for (let i = 0; i < 16; i++) b.cyl((i + 0.5) / 16, LOCK.over - 0.05, 0.25, 0.022, 1.68, CREAM, 8, Math.PI / 2);
@@ -300,15 +323,14 @@ export class Crew {
 
   // The springs and per-stop state that carry over between frames (longday.ts: preview snapshots and
   // part-ticks); everything else follows from the journey each frame.
-  private static SAVED = ["yaw", "yawV", "walkPhase", "time", "feetY", "drv", "mate", "doorNow", "toolHeld", "inSeat", "indoors", "pose", "tmpPose", "yard", "pave"] as const;
+  private static SAVED = ["yaw", "yawV", "walkPhase", "time", "feetY", "drv", "mate", "doorNow", "toolHeld", "inSeat", "indoors", "pose", "tmpPose", "yard", "pave", "cargo"] as const;
   // (`into`: an earlier save, filled again in place.)
   saveState(into?: CrewSave): CrewSave {
-    const s = into ?? { f: {}, gag: new THREE.Vector3(), gagOn: false };
+    const s = into ?? { f: {} };
     s.f = saveFields(this, Crew.SAVED, [], s.f);
-    s.gagOn = !!this.gagPoint; if (s.gagOn) s.gag.copy(this.gagV);
     return s;
   }
-  loadState(s: CrewSave) { loadFields(this, s.f); this.gagPoint = s.gagOn ? this.gagV.copy(s.gag) : null; }
+  loadState(s: CrewSave) { loadFields(this, s.f); }
   update(dt: number, j: Journey, truck: Truck, other: Truck | null, cam: THREE.Camera) {
     this.inSeat = false; this.indoors = false;
     this.time = j.clockTime + j.frac;   // the city's clock: idle motion is the same after a scrub, and wherever the visit comes
@@ -326,7 +348,7 @@ export class Crew {
     { const [modern, sack] = this.tools.handTruck.children, vic = j.plan?.style.theme?.id === "victorian"; modern.visible = !vic; sack.visible = vic; }
     this.forklift.visible = false; this.stackWorking = false;
     this.forkDoor = 0; this.forkSpot = null; this.mateSpot = null; this.walkBob = this.headDrop = 0;
-    this.gagPoint = null;
+    this.cargo = []; this.forkWay = null;
     d.root.visible = true;
     // In carter's dress in the Victorian city, and on the road while more than half of it has crept
     // in (CountryRoad.themeAt), as the trucks turn cartoons by the whimsy's reach (theme.ts); in
@@ -854,8 +876,16 @@ export class Crew {
   // moved here is placed afresh by the next update.) In flight the driver sits at the ship's own controls.
   ride(truck: Truck) {
     const F = truck.shipMoved, d = this.driver.root;
-    if (this.inSeat && truck.changing) d.visible = false;
-    if (!F) return;
+    const seat = truck.changing ? truck.seatShown : F ? "ship" : "truck";
+    if (this.inSeat && !seat) d.visible = false;
+    d.scale.y = truck.ship ? morphSquash(truck.ship.morph) : 1;   // (squashed with the cab or the canopy as it changes)
+    if (!F) {
+      if (this.inSeat && truck.ship) {
+        truck.root.updateMatrixWorld(); if (seat === "ship") { const p = shipPilot(truck.model); this.place(truck, p.x, p.y - CHARACTER_HIP_Y, 0, 0); }
+        const W = truck.root.matrixWorld; d.position.applyMatrix4(this.m4.copy(W).invert()).applyMatrix4(truck.squashed).applyMatrix4(W);
+      }
+      return;
+    }
     this.showCollar(truck, F); this.showCrane(truck, F); this.showPad();
     truck.root.updateMatrixWorld();
     const W = truck.root.matrixWorld, back = this.toTruck.copy(W).invert(), v = this.v, q = this.v2;
@@ -1137,7 +1167,7 @@ export class Crew {
       this.indoors = !!k && (x - k.x) * k.nx + (z - k.z) * k.nz + k.out < 0.3;
       if (u > FLY_HIDE[0] && u < FLY_HIDE[1]) { d.root.visible = jack.visible = false; if (load) load.group.visible = false; }
     }
-    if (load?.group.visible && CARGO_BY_ID.get(stop.cargo)!.tier === "humorous") this.gagPoint = this.gagV.copy(load.group.position).setY(load.group.position.y + load.size[1] * 0.6);
+    if (load?.group.visible) this.onTheMove(this.carriedTrip(stop, c), load.group, load.size);
   }
 
   // At a sky crane's stop (crewcrane.ts): everyone and everything is where its timeline has them.
@@ -1148,6 +1178,7 @@ export class Crew {
     for (const p of N.loads) {
       const [u0, u1] = tripUnits(L, stop, p.trip), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
       this.setTF(load.group, truck, p.x, p.y, p.z, p.yaw); load.group.visible = true; load.animate?.(this.time);
+      this.onTheMove(p.trip, load.group, load.size);
       if (load !== this.load) this.crossing.push(load.group);
     }
     if (w) {
@@ -1241,6 +1272,7 @@ export class Crew {
       if (b.load < 0) return;
       const [u0, u1] = tripUnits(L, stop, b.load), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
       this.setTF(load.group, truck, b.x, y, b.z, b.yaw, b.lean); load.group.visible = true; load.animate?.(this.time);
+      this.onTheMove(b.load, load.group, load.size);
       if (load !== this.load) this.crossing.push(load.group);
     });
     this.bots.count = N.bots.length; this.bots.visible = N.bots.length > 0; this.bots.instanceMatrix.needsUpdate = true;
@@ -1285,7 +1317,7 @@ export class Crew {
       g.visible = true; if (load !== this.load) this.crossing.push(g);
       const w = Math.exp(-(((p.x - x) / 1.6) ** 2)) * Math.min(1, 4 * (t - q.on), 4 * (q.off - t));
       near += w; look += w * THREE.MathUtils.clamp(Math.atan2(-(p.z - z), p.x - x) - h, -1.2, 1.2);
-      if (cargo.tier === "humorous") this.gagPoint = this.gagV.copy(g.position).setY(g.position.y + load.size[1] * 0.6);
+      this.onTheMove(i, g, load.size, r ? 0 : undefined);
     });
     idlePose(this.time, P);
     P.headY = look / near; P.twist = 0.3 * P.headY; P.lean = 0.12 * over; P.headP -= 0.1 * over;
@@ -1897,7 +1929,7 @@ export class Crew {
     // Forklift: parked at A, one trip to B and back per forklift wait.
     const c = ph.chore, u = c?.forklift ? THREE.MathUtils.clamp(ph.ct / c.len, 0, 1) : 0;
     const pickup = stop.kind === "pickup";
-    const k = c?.forklift ? (u < 0.4 ? ease(u / 0.4) : u < 0.5 ? 1 : u < 0.9 ? 1 - ease((u - 0.5) / 0.4) : 0) : 0;
+    const kAt = (u: number) => (u < 0.4 ? ease(u / 0.4) : u < 0.5 ? 1 : u < 0.9 ? 1 - ease((u - 0.5) / 0.4) : 0), k = c?.forklift ? kAt(u) : 0;
     const [A, B, yaw, lift, travel, reach] = [fork.A, fork.B, fork.yaw, fork.lift, fork.travel, fork.reach];
     this.forks.scale.x = reach > 0.6 ? (reach + 0.4) / 1.13 : 1;   // long tines to reach across a flatbed's deck
     // At a flatbed with a front door, the forklift lives inside: out through the door (forks
@@ -1907,10 +1939,11 @@ export class Crew {
     // (At a trailer's back, up to its floor well before the long tines and what's on them get
     // there, and down again only once they're clear of it.)
     const rise = !dock && L.trailer ? [0.25, 0.6] : [0.55, 1];
-    let fy = travel + (lift - travel) * THREE.MathUtils.smoothstep(k, rise[0], rise[1]);
     truck.root.updateMatrixWorld();
     const fl = this.forklift;
     fl.visible = true;
+    // (Where it is, the way it faces and how high its forks are, k of the way to the truck: world.)
+    let place: (k: number) => { x: number; y: number; z: number; h: number; fy: number };
     if (kd) {
       // A cubic from inside the doorway (deep enough to hide the load: it rides ahead of the
       // forks), straight out of the door, to the deck's side, arriving square to the truck.
@@ -1920,23 +1953,29 @@ export class Crew {
       p2.set(p3.x + Math.sin(truck.heading) * 2.5, 0, p3.z + Math.cos(truck.heading) * 2.5);
       p0.set(kd.x - kd.nx * out, 0, kd.z - kd.nz * out);
       p1.set(kd.x + kd.nx * 1.5, 0, kd.z + kd.nz * 1.5);
-      const m = 1 - k, b0 = m * m * m, b1 = 3 * m * m * k, b2 = 3 * m * k * k, b3 = k * k * k;
-      fl.position.set(p0.x * b0 + p1.x * b1 + p2.x * b2 + p3.x * b3, p3.y, p0.z * b0 + p1.z * b1 + p2.z * b2 + p3.z * b3);   // (at the road's height under the truck: its stop is level)
-      const t0 = 3 * m * m, t1 = 6 * m * k, t2 = 3 * k * k;
-      const dx = (p1.x - p0.x) * t0 + (p2.x - p1.x) * t1 + (p3.x - p2.x) * t2, dz = (p1.z - p0.z) * t0 + (p2.z - p1.z) * t1 + (p3.z - p2.z) * t2;
-      fl.rotation.set(0, Math.atan2(-dz, dx), 0);   // forks along the way it goes out
+      const ld = this.load?.size, r = ld ? Math.hypot(ld[0], ld[2]) / 2 : 0.6, inv = this.toTruck.copy(truck.root.matrixWorld).invert();
       // (Up to the deck's height before any of the load is over the deck, and down only once it is
       // clear of it again: by how far the load's middle, reach out along the forks, is beyond the
       // deck's side, less the load's half-diagonal, rising over the last FORK_RISE of that.)
-      const ld = this.load?.size, r = ld ? Math.hypot(ld[0], ld[2]) / 2 : 0.6, a = fl.rotation.y;
-      this.v.set(fl.position.x + Math.cos(a) * reach, 0, fl.position.z - Math.sin(a) * reach).applyMatrix4(this.toTruck.copy(truck.root.matrixWorld).invert());
-      fy = travel + (lift - travel) * (1 - THREE.MathUtils.smoothstep(this.v.z - L.hw - r, 0, FORK_RISE));
+      place = (k) => {
+        const m = 1 - k, b0 = m * m * m, b1 = 3 * m * m * k, b2 = 3 * m * k * k, b3 = k * k * k;
+        const x = p0.x * b0 + p1.x * b1 + p2.x * b2 + p3.x * b3, z = p0.z * b0 + p1.z * b1 + p2.z * b2 + p3.z * b3;
+        const t0 = 3 * m * m, t1 = 6 * m * k, t2 = 3 * k * k;
+        const dx = (p1.x - p0.x) * t0 + (p2.x - p1.x) * t1 + (p3.x - p2.x) * t2, dz = (p1.z - p0.z) * t0 + (p2.z - p1.z) * t1 + (p3.z - p2.z) * t2;
+        const h = Math.atan2(-dz, dx);   // forks along the way it goes out
+        this.v.set(x + Math.cos(h) * reach, 0, z - Math.sin(h) * reach).applyMatrix4(inv);
+        return { x, y: p3.y, z, h, fy: travel + (lift - travel) * (1 - THREE.MathUtils.smoothstep(this.v.z - L.hw - r, 0, FORK_RISE)) };   // (y: the road's height under the truck: its stop is level)
+      };
       this.forkDoor = c?.forklift ? THREE.MathUtils.smoothstep(u, 0, 0.06) * (1 - THREE.MathUtils.smoothstep(u, 0.86, 0.9)) : 0;
     } else {
-      const x = A[0] + (B[0] - A[0]) * k, y = A[1], z = A[2] + (B[2] - A[2]) * k;
-      this.v.set(x, y, z).applyMatrix4(truck.root.matrixWorld);
-      fl.position.copy(this.v); fl.rotation.set(0, truck.heading + yaw, 0);
+      place = (k) => {
+        const { x, y, z } = this.v.set(A[0] + (B[0] - A[0]) * k, A[1], A[2] + (B[2] - A[2]) * k).applyMatrix4(truck.root.matrixWorld);
+        return { x, y, z, h: truck.heading + yaw, fy: travel + (lift - travel) * THREE.MathUtils.smoothstep(k, rise[0], rise[1]) };
+      };
     }
+    const now = place(k);
+    let fy = now.fy;
+    fl.position.set(now.x, now.y, now.z); fl.rotation.set(0, now.h, 0);
     // (Set down or picked up, and kept so on the way back: let down out from under what it set
     // down, still up under what it carries; eased back once it stands where it came from, from 0.9,
     // as what it carried goes, at 0.95.)
@@ -1967,7 +2006,11 @@ export class Crew {
     // (Handing over at a trailer's doors, its tines in the pallet's pockets, HAND_POCKET up: a
     // pickup's set down on the floor, a drop's lifted off it as the forks rise, from 0.4 of the trip.)
     const handing = !!c?.handoff;
-    const carrying = c?.forklift ? (pickup ? u < 0.5 : u >= 0.4 && u < 0.95) : false;
+    const carries = (u: number) => (pickup ? u < 0.5 : u >= 0.4 && u < 0.95), carrying = !!c?.forklift && carries(u);
+    if (carrying) this.forkWay = (t) => {
+      const u = t / c!.len; if (!carries(u)) return pickup ? "down" : null;
+      const p = place(kAt(u)); return { x: p.x + Math.cos(p.h) * reach, y: p.y + p.fy, z: p.z - Math.sin(p.h) * reach, h: p.h };
+    };
     const load = this.load;
     if (carrying && load) {
       fl.updateMatrixWorld();
@@ -1986,7 +2029,7 @@ export class Crew {
       load.group.position.set(reach, ly, 0).applyMatrix4(fl.matrixWorld);
       load.group.rotation.set(0, fl.rotation.y - (fork.across ? Math.PI / 2 : 0), 0);
       load.animate?.(this.time);
-      if (CARGO_BY_ID.get(stop.cargo)!.tier === "humorous") this.gagPoint = this.gagV.copy(load.group.position).setY(load.group.position.y + load.size[1] * 0.6);
+      this.onTheMove(this.plan.filter((q, k) => q.forklift && k < this.plan.indexOf(c!)).length, load.group, load.size);
     }
   }
 
@@ -2025,13 +2068,13 @@ export class Crew {
     const idx = c ? j.chores.indexOf(c) : ph.phase === "close" || ph.phase === "enter" || ph.phase === "startup" ? j.chores.length : -1;
     const i = waits.filter((q) => j.chores.indexOf(q) < idx).length, inTrip = !!c?.forklift;
     const ti = Math.min(n - 1, inTrip ? i : Math.max(0, i - 1)), t = inTrip ? THREE.MathUtils.clamp(ph.ct, 0, c!.len) : i === 0 ? 0 : Infinity;
-    const p = legsAt(this.stackLegs(L, P, ti, mh, pickup), t);
+    const legs = this.stackLegs(L, P, ti, mh, pickup), p = legsAt(legs, t);
     // The stack now: whole trips done, and this one's bundle once it's taken (pickup) or given (drop).
     const done = Math.min(i, n) + (inTrip && i < n && (pickup ? p.took : p.gave) ? 1 : 0);
     // The forklift, in the truck's frame (up the kerb when on it), into the world.
     truck.root.updateMatrixWorld();
-    const fl = this.forklift, ry = CURB_H * THREE.MathUtils.smoothstep(p.cz, P.kerb - 0.5, P.kerb + 0.5);
-    this.v.set(p.x, ry, p.z).applyMatrix4(truck.root.matrixWorld);
+    const fl = this.forklift, up = (p: { cz: number }) => CURB_H * THREE.MathUtils.smoothstep(p.cz, P.kerb - 0.5, P.kerb + 0.5);
+    this.v.set(p.x, up(p), p.z).applyMatrix4(truck.root.matrixWorld);
     fl.visible = true; fl.position.copy(this.v); fl.rotation.set(0, truck.heading + p.yaw, 0);
     this.forks.position.y = p.fy; this.forks.scale.x = LONG_TINES;
     this.stackWorking = true;
@@ -2050,6 +2093,12 @@ export class Crew {
       // (The bundle lies across the forks. On the road side they face the same way at the deck and
       // at the stack, so it is turned half round on them to lie as both have it.)
       load.group.rotation.set(0, fl.rotation.y - Math.PI / 2 + (mode === "road" ? Math.PI : 0), 0);
+      this.onTheMove(ti, load.group, load.size);
+      this.forkWay = (t) => {
+        const q = legsAt(legs, t); if (!q.took || q.gave) return q.gave ? "down" : null;
+        const { x, y, z } = this.v.set(q.x + Math.cos(q.yaw) * (L.hw + 0.15), up(q) + q.fy, q.z - Math.sin(q.yaw) * (L.hw + 0.15)).applyMatrix4(truck.root.matrixWorld);
+        return { x, y, z, h: truck.heading + q.yaw };
+      };
     }
   }
 
@@ -2222,7 +2271,6 @@ export class Crew {
   private props(c: Chore, t: number, u: number, truck: Truck, stop: Stop) {
     const L = layoutOf(truck), plan = this.plan, i = plan.indexOf(c), prev = plan[i - 1], next = plan[i + 1];
     const cargo = CARGO_BY_ID.get(stop.cargo)!, load = this.load, pickup = stop.kind === "pickup";
-    const humorous = cargo.tier === "humorous";
     truck.root.updateMatrixWorld(); this.truckM.copy(truck.root.matrixWorld);
     if (cargo.handling === "walkOn" && c.kind === "fetch") this.walkHerd(c, u, truck, stop);   // (in or out through the doorway with the driver)
     let item = c.item ?? null;
@@ -2344,7 +2392,7 @@ export class Crew {
     // only while they're held.
     if (!held && item) { this.wL *= hold; this.wR *= hold; }
     if (ghost && !held && load) load.group.visible = false;
-    if (humorous && load?.group.visible) this.gagPoint = this.gagV.copy(load.group.position).setY(load.group.position.y + load.size[1] * 0.6);
+    if (load?.group.visible) this.onTheMove(this.carriedTrip(stop, c), load.group, load.size, load.round ? 0 : undefined);
     void pickup;
   }
 
@@ -2626,7 +2674,7 @@ export class Crew {
       herd.pose(k, this.v.x, this.v.y, this.v.z, truck.heading + fy, bed ? went : went - back, pace);
     }
     const lead = herd.animals[0].root;
-    if (lead.visible) this.gagPoint = this.gagV.copy(lead.position).setY(lead.position.y + herd.animals[0].size[1] * 0.85);
+    if (lead.visible) this.onTheMove(0, lead, herd.animals[0].size, herd.animals[0].size[1] * 0.7);
   }
   // How far the driver walks (m, along the ground) from T0 to T.
   private trailLength(P: NonNullable<Crew["path"]>, T0: number, T: number) {

@@ -508,9 +508,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   }
 
   function placeCamera(dt: number) {
-    director.update({ journey, truck, other, dt, gag: crew.gagPoint, hold: routeScenes.filming(journey, 1), driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
-    // (While either has the camera it is outside the ship, though the director's own shot may be the driver's view.)
-    const filmed = [routeScenes.camera(journey, engine.camera), ambushes.camera(engine.camera)].some(Boolean), inside = director.interior && !filmed;
+    director.update({ journey, truck, other, dt, cargo: crew.cargo, way: crew.wayAt, fork: crew.forkAt, driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
+    // (While an ambush has the camera it is outside the ship, though the director's own shot may be the driver's view.)
+    const filmed = ambushes.camera(engine.camera), inside = director.interior && !filmed;
     if (testCam?.frame(dt)) return;   // (a test render's camera: tools/run/views.ts)
     const cam = engine.camera;
     truck.interiorView = inside;
@@ -1065,7 +1065,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.lanes, CULL_HIDDEN ? engine.camera : null, inCity || journey.countryS <= TOWN_BEHIND ? journey.plan : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
       plSetClock(shown);   // (Overpost's people and its buildings' moving parts: city-post/clock.ts)
-      const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera, director.variant === "deck"); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-post/life.ts)
+      const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-post/life.ts)
       if (!journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = 0; drawPeople(); }
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
       monorail.update(shown, journey.plan);

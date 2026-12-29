@@ -41,7 +41,7 @@ import { FW_HALF } from "./freewaygeom.ts";
 import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, drawBillboard, shopNeon, viewTower, waterTower, FURNITURE } from "./decor.ts";
 import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
-import { facilityAt, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout } from "./facilities.ts";
+import { facilityAt, hasSign, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout } from "./facilities.ts";
 import type { DockLayout, LotLayout, SiteLayout } from "./facilities.ts";
 import type { SignMesh, SignStyle } from "./signs.ts";
 import { BLOCK, STREET, CURB_H, KERB } from "./grid.ts";
@@ -52,7 +52,7 @@ import { insideCity } from "./citylimits.ts";
 import { C, CS, CT, setCityStyle } from "./palette.ts";
 import { themeDesign } from "./designs.ts";
 import type { Rand } from "./rng.ts";
-import { FRONT_NODE, RIGHT, frontPt, inset, slab } from "./shapes.ts";
+import { FRONT_NODE, RIGHT, faceYaw, frontPt, inset, slab } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";
@@ -1263,8 +1263,13 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
         if (CT?.emblem) { const y0 = e.d.y ?? CURB_H, [x, z] = frontPt(0, e.d.a, e.d.n); CT.emblem(solid, facilityAt(plan, e.b.kx, e.b.kz), x, z, y0, y0 + e.d.h); }
         // (Or their name over the door, on a signwriter's board in gilt edged in gilt: signs.ts
         // facilitySign, CityTheme.boards.)
-        const sign = plan.style.theme?.boards && !e.d.plain ? facilitySign(plan, e.b.kx, e.b.kz) : null, uv = sign ? takeSlot(sign.text, sign.style) : null;
-        if (uv) {
+        // (Or a board of the theme's own there: ThemeBuild.nameBoard.)
+        const fac = facilityAt(plan, e.b.kx, e.b.kz), own = CT?.nameBoard, side0 = FRONT_NODE[0][2];
+        let painted = false;
+        if (own && hasSign(fac)) { const [x, z] = frontPt(0, e.d.a, e.d.n); painted = own.hang(solid, fac, x, z, e.d.y ?? CURB_H, faceYaw(-RIGHT[side0][0], -RIGHT[side0][1])); }
+        const sign = plan.style.theme?.boards && !e.d.plain && !painted ? facilitySign(plan, e.b.kx, e.b.kz) : null, uv = sign ? takeSlot(sign.text, sign.style) : null;
+        if (uv && own) signQuad(DC.quads, uv, 0, e.d.a, e.d.n - own.at.out, (e.d.y ?? CURB_H) + own.at.up, own.at.w, own.at.w / 8, -RIGHT[side0][0], -RIGHT[side0][1]);
+        else if (uv) {
           const d = FRONT_NODE[0][2], w = 3.4, y = (e.d.y ?? CURB_H) + e.d.h + 0.45;
           fspan(solid, 0, e.d.a - w / 2 - 0.07, e.d.a + w / 2 + 0.07, y - 0.325, y + 0.325, e.d.n - 0.107, e.d.n - 0.02, 0xc9a44a);
           signQuad(DC.quads, uv, 0, e.d.a, e.d.n - 0.117, y, w, w / 8, -RIGHT[d][0], -RIGHT[d][1]);

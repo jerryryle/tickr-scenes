@@ -1,5 +1,6 @@
 // A frontage's entrance doors as the chunks draw them (entranceDoor), the painted doors on a wall
 // that a door spot must clear, and the doors' leaves and windows (city.ts kerbDoors finds the doors).
+import type * as THREE from "three@0.187.0";
 import type { DoorWay } from "./doorway.ts";
 import { Batch } from "./geom.ts";
 import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
@@ -83,6 +84,31 @@ export function paintedDoorsAlong(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox
     }
   }
   return out;
+}
+// The leaf of a door that its building paints itself (Overpost's: ThemeBuild.kerbDoor), as drawn: its triangles in
+// their tile, whose origin is at (ox, oz). FrontDoorFx swings it, so the door looks the same shut and opening. (It stays in
+// the tile's frame, since the walls' shader picks the panes that are lit after dark by that and by a wall's normal.)
+export interface PaintedLeaf { ox: number; oz: number; pos: number[]; nrm: number[]; col: number[]; aux: number[]; material: THREE.Material }
+const PAINTED_LEAVES = new Map<string, PaintedLeaf>();
+const leafKey = (d: KerbDoor) => `${d.x.toFixed(2)},${d.base},${d.z.toFixed(2)}`;
+export const paintedLeaf = (d: KerbDoor) => PAINTED_LEAVES.get(leafKey(d));
+// Keeps door d's leaf: the triangles in its opening, in batch `s` (its tile's origin at (ox, oz)), that `is` picks by their tile.
+export function keepPaintedLeaf(s: Batch, d: KerbDoor, ox: number, oz: number, is: (tile: number) => boolean, material: THREE.Material) {
+  const { pos, nrm, col, aux, count } = s.view(), L: PaintedLeaf = { ox, oz, pos: [], nrm: [], col: [], aux: [], material }, y0 = doorSill(d);
+  if (!aux) return;
+  for (let i = 0; i < count; i += 3) {
+    if (!is(aux[i * 3 + 2])) continue;
+    let inside = 0;
+    for (let k = i * 3; k < i * 3 + 9; k += 3) {
+      const x = pos[k] + ox - d.x, y = pos[k + 1] - y0, z = pos[k + 2] + oz - d.z, t = z * d.nx - x * d.nz, out = x * d.nx + z * d.nz;
+      if (Math.abs(t) > d.half + 0.05 || y < -0.05 || y > d.h + 0.05 || Math.abs(out) > 0.2) break;
+      inside++;
+    }
+    if (inside < 3) continue;
+    L.pos.push(...pos.subarray(i * 3, i * 3 + 9)); L.col.push(...col.subarray(i * 3, i * 3 + 9)); L.aux.push(...aux.subarray(i * 3, i * 3 + 9));
+    for (let k = i * 3; k < i * 3 + 9; k++) L.nrm.push(Math.round(nrm[k] * 127) / 127);   // (as packSteps rounds the wall's)
+  }
+  if (L.pos.length) PAINTED_LEAVES.set(leafKey(d), L);
 }
 // A door's sill, its world height.
 export const doorSill = (d: KerbDoor) => d.base + (d.y ?? CURB_H) + (d.way?.rise ?? 0);

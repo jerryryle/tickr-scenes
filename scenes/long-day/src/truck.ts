@@ -26,7 +26,7 @@ import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { Batch, keepMaterialWarm, keepWarm, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
 import { loadFields, saveFields } from "./snap.ts";
-import { applyDriverSpot } from "./cutaway.ts";
+import { WIPE_CUT, WIPE_GLOW, WIPE_SHIP, WIPE_TRUCK, applyDriverSpot, applyWipe } from "./cutaway.ts";
 import type { CutBox } from "./cutaway.ts";
 import { applyLampLight } from "./atmosphere.ts";
 import type { Ground } from "./ground.ts";
@@ -40,7 +40,7 @@ import { RYDER_ASPECT, paintRyderLogo } from "./logos.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
-import { LEGS_IN, Ship, foldWheel, morphRing, morphSquash, ringSize, shipNose, shipTail } from "./ship.ts";
+import { LEGS_IN, Ship, foldWheel, morphRing, morphSquash, ringSize, shipNose, shipPilot, shipTail } from "./ship.ts";
 import { BARGE_SPEC, SHIP_SPECS } from "./city-post/ship-specs.ts";
 import type { ShipPose } from "./ship.ts";
 import type { ShipSpec } from "./city-post/ship-specs.ts";
@@ -158,7 +158,7 @@ export class TruckKit {
     this.slatInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
     for (const m of [this.paint, this.paintInstanced, this.doorInside, ...Object.values(this.livery)]) { applyDriverSpot(m); applyLampLight(m); }   // cutaway.ts, atmosphere.ts
     applyDriverSpot(this.slatInside);
-    for (const m of [this.paint, this.paintInstanced, this.doorInside, this.slatInside, ...Object.values(this.livery)]) { applySketchTone(m); applyCraftPaper(m); }   // (in the sketch city: sketch.ts; in the pop-up town: city-popup/popup-craft.ts)
+    for (const m of [this.paint, this.paintInstanced, this.doorInside, this.slatInside, ...Object.values(this.livery)]) { applySketchTone(m); applyCraftPaper(m); if (m !== this.paintInstanced) applyWipe(m, WIPE_TRUCK, m === this.paint); }   // (the wheels, which the ship has too, are never cut) (in the sketch city: sketch.ts; in the pop-up town: city-popup/popup-craft.ts)
     // Unit wheel (radius 1, real width), axis along z; scaled per truck by the instance matrix.
     const w = new Batch();
     w.cyl(0, 0, 0, 1, 0.28, TC.tire, 14, Math.PI / 2);
@@ -264,6 +264,7 @@ class LightSet {
     clrR: new THREE.MeshBasicMaterial({ color: 0x3a0505 }),
     gauge: new THREE.MeshBasicMaterial({ color: 0x9fb4c8 }),
   };
+  constructor() { for (const m of Object.values(this.mats)) applyWipe(m, WIPE_TRUCK); }
   // `toon` says how cartoonish the truck is. Its big round headlamps are cream when off. `carriage`
   // says how much it is a carriage: its lamps burn a warm yellow, and are a dull brass when out. Its
   // one oil lamp behind (carriage.ts rearLamp, its lens on the tail material, the truck's own tail
@@ -305,7 +306,8 @@ type TruckSave = { f: Record<string, unknown>; x: number; z: number; y: number; 
 // down would otherwise draw them for the first time.
 // The windows' see-through tint (every truck's own; the parked and traffic trucks' baked glass
 // shares one: fleet.ts).
-function glassMaterial() { return new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); }
+const RING_CLEAR = 0.45;   // m from the plane that parts a truck from its ship to the ring of light
+function glassMaterial() { const m = new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); applyWipe(m, WIPE_TRUCK); return m; }
 function strapMaterial() { const m = new THREE.MeshLambertMaterial({ color: STRAP_COLOR }); applyDriverSpot(m); applyLampLight(m); return m; }
 export function keepStrapsWarm(scene: THREE.Object3D) { const b = new Batch(), m = strapMaterial(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); keepWarm(scene, b.build(m)!.geometry, m); }
 
@@ -1083,13 +1085,13 @@ export class Truck {
   // Their meshes, whose programs a town needs before its first ship shows (longday.ts readyItems).
   get shipMeshes(): THREE.Object3D[] { this.makeShips(true); return [this.shipBody, this.barge].flatMap((S) => S?.root.children.filter((o) => (o as THREE.Mesh).isMesh) ?? []); }
 
-  // The truck as the ship (ship.ts). As the ring of light sweeps
-  // back along it, the truck is squeezed up behind the ring and the ship grows out ahead of it, each
-  // about its own end, and a trailer after its tractor. The body's parts are taken off it while the ship stands in for them,
+  // The truck as the ship (ship.ts). As the ring of light sweeps from its nose to its tail, both stand in one place, and
+  // the ring's plane parts them: the ship shows on the nose's side of it and the truck on the tail's, and the other way
+  // round on the way back. The body's parts are taken off it while the ship stands in for them,
   // so they keep what else shows and hides them. (A view from inside the cab has the truck's.)
-  private get shipShown() { return !!this.ship && this.ship.morph > 0 && !this.interiorView && morphRing(this.model, this.ship.morph) < shipNose(this.model); }
+  private get shipShown() { return !!this.ship && this.ship.morph > 0 && !this.interiorView && (this.ship.back ? morphRing(this.model, this.ship.morph, true) > shipTail(this.model) : morphRing(this.model, this.ship.morph, false) < shipNose(this.model)); }
   private poseShip() {
-    const P = this.ship, B = this.body, shown = this.shipShown && !(this.shipsPending && !this.root.visible), T = this.trailer, fw = this.spec.fifthWheel ?? 0;
+    const P = this.ship, B = this.body, shown = this.shipShown && !(this.shipsPending && !this.root.visible), T = this.trailer;
     if (P && P.morph > 0) {
       const q = morphSquash(P.morph), wide = 1 / Math.sqrt(q);   // (about the ground under its middle)
       B.scale.x *= wide; B.scale.y *= q; B.scale.z *= wide; B.position.x += (shipNose(this.model) + shipTail(this.model)) / 2 * (1 - wide);
@@ -1105,36 +1107,53 @@ export class Truck {
       this.wheels.setMatrixAt(i, this.m4.premultiply(F));
     });
     if (!shown) {
+      this.wipe(false);
       for (const S of [this.shipBody, this.barge]) if (S) S.root.visible = false;
       for (const host of [...this.ownParts.keys()]) this.giveBack(host);
       if (T && !this.trailerBody!.matrixAutoUpdate) { this.trailerBody!.matrixAutoUpdate = true; this.trailerBody!.updateMatrix(); }
-      if (T && P && P.morph > 0) this.carryTrailer(F, 1, 0);
+      if (T && P && P.morph > 0) this.carryTrailer(F);
       return;
     }
     this.makeShips(true);
-    const at = morphRing(this.model, P!.morph), lift = P!.petal > 0 ? 0 : Math.max(this.rearDoor, this.trailerLeafL, this.trailerLeafR);
-    // One ship in place of what is under `host`, whose frame is `frame`, with the ring `ring` along it: how much of that is still the truck's.
-    const change = (S: Ship, host: THREE.Object3D, frame: THREE.Matrix4, ring: number, x0: number, x1: number) => {
-      const left = THREE.MathUtils.clamp((ring - x0) / (x1 - x0), 0, 1), grown = Math.max(0.01, 1 - left);
-      S.root.visible = left < 1;
-      S.root.matrix.copy(frame).multiply(this.shipM.makeScale(grown, 1, 1).setPosition(x1 * (1 - grown), 0, 0)); S.root.matrixWorldNeedsUpdate = true;
-      S.pose(P!, this.time, this.cutaway, lift, S.root.matrix);
-      if (left <= 0.02) this.takeOff(host); else this.giveBack(host);
-      return { left, grown };
+    const back = P!.back, at = this.ringAt, lift = P!.petal > 0 ? 0 : Math.max(this.rearDoor, this.trailerLeafL, this.trailerLeafR), tail = shipTail(this.model), nose = shipNose(this.model);
+    const whole = back ? at >= nose : at <= tail;   // (all ship)
+    // One ship in place of what is under `host`, whose frame is `frame`.
+    const change = (S: Ship, host: THREE.Object3D, frame: THREE.Matrix4) => {
+      S.root.visible = true; S.root.matrix.copy(frame); S.root.matrixWorldNeedsUpdate = true;
+      S.pose(P!, this.time, this.cutaway, lift, frame);
+      if (whole) this.takeOff(host); else this.giveBack(host);
     };
-    const { left, grown } = change(this.shipBody!, B, F, at, T ? -1.4 : shipTail(this.model), shipNose(this.model));
-    this.shipBody!.sweep((at - shipNose(this.model) * (1 - grown)) / grown, grown > 0.02 ? ringSize(P!.morph) : 0, P!.morph * 9, 1 / grown);
-    if (T) {
-      const { left: l } = change(this.barge!, this.trailerBody!, this.shipT.copy(F).multiply(T.matrix), at - fw, TRAILER.rear, TRAILER.front);
-      this.carryTrailer(F, l, TRAILER.rear * (1 - l));
-    }
+    change(this.shipBody!, B, F);
+    // (The ring is drawn with the ship, a little to its side of the plane, which would cut it.)
+    this.shipBody!.sweep(at + (back ? -RING_CLEAR : RING_CLEAR), ringSize(P!.morph), P!.morph * 9);
+    if (T) { change(this.barge!, this.trailerBody!, this.shipT.copy(F).multiply(T.matrix)); this.carryTrailer(F); }
+    this.wipe(!whole, F, at, tail, nose);
     if (P!.gear >= LEGS_IN) this.wheels.visible = false;
-    if (left > 0 && left < 1) { B.position.x += (T ? -1.4 : shipTail(this.model)) * B.scale.x * (1 - left); B.scale.x *= left; }
   }
-  // Its trailer's own body, moved as `F` moves the truck and squeezed to `left` of its length about its tail.
-  private carryTrailer(F: THREE.Matrix4, left: number, x: number) {
+  // The ring's plane, which parts the truck from its ship (cutaway.ts), `at` metres along it.
+  private wiping = false;
+  private wipe(on: boolean, F?: THREE.Matrix4, at = 0, tail = 0, nose = 0) {
+    if (!on && !this.wiping) return;   // (another truck's, it may be)
+    this.wiping = on; if (!on) { WIPE_TRUCK.at.value.w = WIPE_SHIP.at.value.w = 0; return; }
+    this.root.updateWorldMatrix(true, false);
+    const W = this.shipM.multiplyMatrices(this.root.matrixWorld, F!), v = this.wipeV, back = this.ship!.back;
+    v.set(at, 2.05, 0).applyMatrix4(W); WIPE_TRUCK.at.value.set(v.x, v.y, v.z, back ? WIPE_CUT : WIPE_GLOW); WIPE_SHIP.at.value.set(v.x, v.y, v.z, back ? WIPE_GLOW : WIPE_CUT);
+    v.setFromMatrixColumn(W, 0).normalize();
+    const ahead = 1.25 * (nose - at) + 3, behind = 1.25 * (at - tail) + 3;   // (to past its ends, crouching and so longer as it is)
+    WIPE_SHIP.dir.value.set(v.x, v.y, v.z, ahead); WIPE_TRUCK.dir.value.set(-v.x, -v.y, -v.z, behind);
+    if (!back) { WIPE_SHIP.dir.value.set(-v.x, -v.y, -v.z, behind); WIPE_TRUCK.dir.value.set(v.x, v.y, v.z, ahead); }
+  }
+  private wipeV = new THREE.Vector3();
+  private get ringAt() { return morphRing(this.model, this.ship!.morph, this.ship!.back); }
+  // Whose seat the driver is seen in while it changes: the ring passes the ship's and the truck's at different moments. Null for neither.
+  get seatShown(): "ship" | "truck" | null {
+    const at = this.ringAt, side = this.ship!.back ? -1 : 1;
+    return side * (shipPilot(this.model).x - at) > 0.4 ? "ship" : side * (at - truckLayout(this.model).seat.x) > 0.4 ? "truck" : null;
+  }
+  // Its trailer's own body, moved as `F` moves the truck.
+  private carryTrailer(F: THREE.Matrix4) {
     const T = this.trailer!.matrix, K = this.trailerBody!;
-    K.matrixAutoUpdate = false; K.matrix.copy(T).invert().multiply(F).multiply(T).multiply(this.shipM.makeScale(Math.max(0.01, left), 1, 1).setPosition(x, 0, 0)); K.matrixWorldNeedsUpdate = true;
+    K.matrixAutoUpdate = false; K.matrix.copy(T).invert().multiply(F).multiply(T); K.matrixWorldNeedsUpdate = true;
   }
   private takeOff(host: THREE.Object3D) {
     if (this.ownParts.has(host)) return;
@@ -1155,6 +1174,8 @@ export class Truck {
   // How the ship's hull has moved from its place as it flies and hovers, in the truck's frame (as update last had
   // it): null while it is not wholly the ship. `changing` is while it is partly one.
   get shipMoved(): THREE.Matrix4 | null { return this.shipShown && this.ownParts.size > (this.trailer ? 1 : 0) ? this.shipBody!.root.matrix : null; }
+  // How its body has moved while it has a ship's pose, squashed as it changes: what the driver in its cab moves with.
+  get squashed(): THREE.Matrix4 { return this.shipF; }
   get changing() { return this.shipShown && !this.shipMoved; }
   // How much of a ship's own lights are on, 0 to 1: set per frame by the scene, as headlights is.
   get nightLights() { return this.shipNight; }

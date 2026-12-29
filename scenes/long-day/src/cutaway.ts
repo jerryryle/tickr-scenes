@@ -152,6 +152,41 @@ export function updateDriverSpot(camera: THREE.Camera, first: THREE.Vector3 | nu
   if (mate) F[1].copy(mate).applyMatrix4(camera.matrixWorldInverse);
 }
 
+// A truck and its ship stand in one place while one changes into the other (Truck.poseShip), and the plane of the ring
+// of light parts them: of each, what is on the other's side of the plane is not drawn. `at` is a point on the plane and,
+// as its w, 0 for no cut, 1 for a cut or 2 for one whose face glows (WIPE_GLOW). `dir` points at the side that is not drawn, and its w is how many metres that way the cut
+// goes. `half` is how far to each side it goes. (Other trucks on the road share the truck's paint, and stay whole.)
+// In a material with `cap`, a glowing cut presses the part cut away flat onto the plane, so that a hull is not seen to be
+// hollow. Only the one behind the ring glows, whose cut face is to the front.
+export interface Wipe { at: { value: THREE.Vector4 }; dir: { value: THREE.Vector4 }; half: { value: number } }
+const newWipe = (half: number): Wipe => ({ at: { value: new THREE.Vector4() }, dir: { value: new THREE.Vector4(1, 0, 0, 0) }, half: { value: half } });
+export const WIPE_CUT = 1, WIPE_GLOW = 2;
+export const WIPE_TRUCK = newWipe(1.95), WIPE_SHIP = newWipe(3);
+const WIPE_GLSL = `uniform vec4 uWipeAt, uWipeDir; uniform float uWipeHalf; varying vec3 vWipeV;
+// How far past the plane the point p, in view space, is: 0 where nothing is cut.
+float wiped(vec3 p) {
+  if (uWipeAt.w < 0.5) return 0.0;
+  vec3 r = p - (viewMatrix * vec4(uWipeAt.xyz, 1.0)).xyz, n = mat3(viewMatrix) * uWipeDir.xyz;
+  float d = dot(r, n);
+  return d > uWipeDir.w || abs(dot(r, cross(n, viewMatrix[1].xyz))) > uWipeHalf ? 0.0 : max(d, 0.0);
+}`;
+export function applyWipe(mat: THREE.Material, W: Wipe, cap = false) {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev(shader, renderer);
+    shader.uniforms.uWipeAt = W.at; shader.uniforms.uWipeDir = W.dir; shader.uniforms.uWipeHalf = W.half;
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n" + WIPE_GLSL)
+      .replace("#include <project_vertex>", `#include <project_vertex>
+${cap ? "{ float d = wiped(mvPosition.xyz); if (d > 0.0 && uWipeAt.w > 1.5) { mvPosition.xyz -= mat3(viewMatrix) * uWipeDir.xyz * d * 0.99; gl_Position = projectionMatrix * mvPosition; } }" : ""}
+vWipeV = mvPosition.xyz;`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n" + WIPE_GLSL);
+    shader.fragmentShader = cap ? shader.fragmentShader.replace("#include <opaque_fragment>", "#include <opaque_fragment>\nif (wiped(vWipeV) > 0.00002) { if (uWipeAt.w < 1.5) discard; gl_FragColor.rgb = vec3(1.0, 0.62, 0.2); }")
+      : shader.fragmentShader.replace("void main() {", "void main() {\nif (wiped(vWipeV) > 0.0) discard;");
+  };
+  mat.customProgramCacheKey = () => prevKey() + (cap ? "|wipe-cap" : "|wipe");
+  mat.needsUpdate = true;
+}
+
 // A material with the cutaway and the spot can be drawn without either (defines CUT_FREE) where
 // neither can reach: a program that may discard a pixel loses the GPU's early depth test, and on the
 // board's GPU (V3D) that shades every hidden card behind the front one. cutReaches says whether a
