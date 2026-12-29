@@ -34,9 +34,13 @@
 // Street life (traffic, pedestrians, the blimp) runs inside the journey's fixed step and is saved
 // in its keyframes, so seeking replays it exactly. The journey never reads it back.
 import * as THREE from "three@0.187.0";
+import { FLOWN_LANES, ANTICS, hover, hoverBy, hullOnPath, hullOnRoad, hullRock, HOVER, TUBE_SIDE, flownGoals, levelFlight, flightSteps, stillHull } from "./flight.ts";
+import type { Hull } from "./flight.ts";
+import { planAmbush } from "./city-post/ambush-plan.ts";
+import type { AmbushCount, AmbushPlan } from "./city-post/ambush-plan.ts";
 import { hash2, hash3 } from "./rng.ts";
 import { VisitPlan, cityName } from "./visits.ts";
-import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
+import type { RoadWay, StopBatch, StopBy, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
@@ -63,7 +67,7 @@ import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockSign, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
-import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
+import { LANE_KERB, Path, planRoute, setLaneGap, smooth, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
 import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.ts";
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freewaygeom.ts";
 import { interchangeTrack } from "./interchange.ts";
@@ -73,8 +77,10 @@ import { GARAGE_IN_A } from "./facilities.ts";
 const GARAGE_OUT_BEFORE = 36;
 import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, doorMouth, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
-import type { Chore, ChoreGroup, DoorFrame, WalkBox } from "./chores.ts";
+import { bedRearX, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, shipLayout, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
+import type { Chore, ChoreGroup, DoorFrame, Tail, WalkBox } from "./chores.ts";
+import { LOCK } from "./crewfly.ts";
+import { padHole, padSwap } from "./crewbarge.ts";
 import { DWELL, SIM_DT, SWAP_SWITCH } from "./sim.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
@@ -87,7 +93,9 @@ import type { Steps } from "./slices.ts";
 export interface LifeHook { reset(j: Journey): void; step(j: Journey): void; save(): string; load(s: string, j: Journey): void; truckStop?(j: Journey): number | null; gapHeld?: boolean; heldByWaiter?: boolean; reverseBlocked?(j: Journey): boolean; rescue?(): { id: number; x: number; z: number; h: number; side: number; up: boolean } | null }   // gapHeld: truckStop's stop is a wait for a gap to pull out (no gridlock); heldByWaiter: what it stops for waits on the truck in turn (a deadlock)
 type StopKind = "pickup" | "drop" | "swap" | "depart";
 interface Site { bx: number; bz: number; fac: FacilityId; name: string }
-export interface Stop { kind: StopKind; site: Site | null; job: number; cargo: string; units: number; truck?: TruckModel; slot?: number }   // slot: where its loads go in the bed (set when the stop begins)
+// (The chores that open a truck, and that shut it.)
+const OPENS = new Set<string>(["doorOpen", "leafOpen", "tailOpen"]), SHUTS = new Set<string>(["doorClose", "leafClose", "tailShut"]);
+export interface Stop { kind: StopKind; site: Site | null; job: number; cargo: string; units: number; truck?: TruckModel; slot?: number; by?: StopBy }   // slot: where its loads go in the bed (set when the stop begins)
 export type StackMode = "yard" | "road" | null;
 export interface Aboard { job: number; cargo: string; units: number; slotsPerUnit: number; dest: string; slot: number } // dest = site key or "next"; slot: its first pallet slot
 // "inbound": the arrival straight into town at the start of a city's slot; "country": the drive
@@ -103,11 +111,13 @@ export interface DockPlan {
   p: number; R: number; pull: number; trail: number;
   stair: number;                                 // the platform steps, as an offset from the bay (dockStair)
   geom: DockGeom;
+  lock: boolean;                                 // a flown town's airlock: the ship stops LOCK.gap short of the platform (crewfly.ts)
   edge: { x: number; z: number }; H: number;   // the platform edge at the bay, and the docked heading
   // The facility's name sign (facilities.ts dockSign), in the world: the centre of its lettering, its size and
   // the way it faces (out to the street). For the camera, so the destination can be read.
   sign: { x: number; z: number; y: number; w: number; h: number; nx: number; nz: number } | null;
 }
+const FLOWN_BAY = 2, FLOWN_TURN = 6;   // m: how far a ship flies straight out of a bay before it turns, and its tightest turn there
 export const DOCK_R: Record<TruckModel, number> = { box16: 6.5, box26: 8, reefer: 8, tractor: 10, flatbed: 0 };
 const YARD_PULL = 2.5;               // how much further a flatbed stops at a yard stand (crew.ts stackPlan)
 export const TRAILER_TRAIL = KINGPIN_TO_AXLES - FIFTH_WHEEL;   // tractor rear axle to the trailer's axles
@@ -125,6 +135,7 @@ const GATE_TRIM = STREET / 2;   // a gate street's outer end (the hand-over to t
 // The road out, built ahead over the steps after the way out is planned: EXIT_PIECES pieces a step
 // for EXIT_AHEAD steps (exitRoadAhead), whatever is left at its first use.
 const EXIT_AHEAD = 30, EXIT_PIECES = 6;
+const FLY_PIECES = 24;   // pieces a step of the flight to the next stop in a flown town, planned as its ship stands at this one (flyAhead: the longest searches are some 4,500 pieces, and the shortest stops 200 steps)
 // The goals on faces long enough to stop along (CityGraph.hasFrontage), or all of them if none is.
 const fronted = (G: CityGraph, all: Goal[]) => { const f = all.filter((g) => G.hasFrontage(g.d)); return f.length ? f : all; };
 
@@ -149,6 +160,10 @@ interface JourneyState {
   lastDock?: DockGeom | null;                      // the bay last docked at in this city (dockfx.ts: its leveller's lip stays there till the next)
   garageExit?: GarageGeom | null;                  // up on a garage's roof: the next route starts down its ramp
   spare: TruckModel | null; parked: ParkedTruck | null;
+  hover?: number;   // (in a flown town, how far over its deck the truck stops at the stop its last route went to: flight.ts HOVER, at a tube stop)
+  ambush?: AmbushPlan | null; ambushes?: AmbushCount;   // (in a flown town, the billboard ambush on this route, and how many this visit has had: city-post/ambush-plan.ts)
+  levels?: Record<number, number>;   // (in a flown town, how many stops this visit has planned at each level: levelsLeast)
+  level?: number;   // (in a flown town, over its land, the height its last route ended at, or its route now ends at: flight.ts)
   stops: Stop[]; aboard: Aboard[]; loaded: number; unloaded: number;
   jobCounter: number; batch: number; swapAt: number; jobsSinceSwap: number; noSwap: boolean; intercity: boolean; committed: string; stopGo: string; redWait: number; preempt: SignalPreempt[]; hitchYaw?: number; hitchFrom?: number; holdS?: number; holdT?: number; countryD?: number; jamT?: number; jamGo?: number; jamMoved?: number; jamHeld?: boolean; acc?: number; lim?: number;   // acc, lim: its acceleration and speed limit last step (easing between them)   // hold: where street life last had it stop, for how much longer   // jam: how long street life has held it standing (its own light not red, or held by what waits on it: life.ts heldByWaiter), how far it has gone since last held and in all since the director's shot of it (JAM_SHOT), and whether it is held now   // stopGo: the all-way stop it has stood at and goes on from (apart from committed, which the lights write)
   stopsDone: number; events: string[];
@@ -156,8 +171,8 @@ interface JourneyState {
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
 // it (route.ts Route.nose, Route.tail): a tractor's its cab's (its trailer swings on its own: hitchStep).
-const truckNose = (m: TruckModel) => SPECS[m].noseFront + 0.05;
-const truckTail = (m: TruckModel) => SPECS[m].fifthWheel === undefined ? -truckExtents(m).rear : 1.5;
+export const truckNose = (m: TruckModel) => SPECS[m].noseFront + 0.05;
+export const truckTail = (m: TruckModel) => SPECS[m].fifthWheel === undefined ? -truckExtents(m).rear : 1.5;
 const KEYFRAME_STEPS = 100;       // a keyframe every 10 s of journey within the current city
 const DRIVE_PACE = 18;          // m/s a drive averages, stops and all (for planning a city's time)
 const COUNTRY_MIN = 45;           // the drive from the gate to the hand-over is never planned shorter than this
@@ -286,6 +301,7 @@ export function deliverableBlocks(P: CityPlan, ground: Ground = P.ground): { key
   const G = P.graph, keys: [number, number][] = [];
   for (const b of G.blocks) {
     if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
+    if (P.flown?.ramps && siteLayout(P, b.kx, b.kz).kind === "kerb" && !b.faces.some((f) => P.flown!.ramps!.includes(f))) continue;   // (a flown town's, that no ship can fly to)
     keys.push([b.kx, b.kz]);
   }
   keys.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
@@ -309,7 +325,7 @@ export function levelBack(model: TruckModel, carriage = false) {
 }
 // A stop as a visit spec writes it (visits.ts StopSpec): its site by block.
 const stopSpec = (x: Stop): StopSpec => x.kind === "depart" ? { kind: "depart" } :
-  x.kind === "swap" ? { kind: "swap", at: siteKey(x.site!), truck: x.truck, job: x.job } : { kind: x.kind as "pickup" | "drop", at: siteKey(x.site!), cargo: x.cargo, units: x.units, job: x.job };
+  x.kind === "swap" ? { kind: "swap", at: siteKey(x.site!), truck: x.truck, job: x.job } : { kind: x.kind as "pickup" | "drop", at: siteKey(x.site!), cargo: x.cargo, units: x.units, job: x.job, ...(x.by && { by: x.by }) };
 
 // A front door is no use with something this big (radius, m) on the pavement within this of the
 // spot this far out in front of it (findKerbDoor).
@@ -337,7 +353,10 @@ export interface StartFrame { format: 1; step: number; fingerprint: string; jour
 
 export class Journey {
   st!: JourneyState;
-  plan!: CityPlan;
+  private planNow!: CityPlan;
+  get plan() { return this.planNow; }
+  set plan(p: CityPlan) { this.planNow = p; this.setLanes(); }
+  private setLanes() { setLaneGap(this.planNow.flown ? FLOWN_LANES : 3); }
   path: Path | null = null;
   readonly pose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   lastStep = 0;          // distance moved in the last update (for wheels and the trailer)
@@ -346,7 +365,7 @@ export class Journey {
   private facCache = new Map<number, FacilityId>();
   private frontX = 0; private centerX = 0;
 
-  private dockCache: { stop: Stop; model: TruckModel; plan: DockPlan | null } | null = null;
+  private dockCache: { stop: Stop; model: TruckModel; plan: DockPlan | null; bed: string } | null = null;
   private tmpPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   chores: Chore[] = [];   // the current stop's chores (dwell only)
   private choreStart: number[] = [];
@@ -498,6 +517,7 @@ export class Journey {
       clockBase: this.visits.of(N).spec?.clock ?? start, jobsSinceSwap: 0, noSwap: false, intercity: false,
       committed: "", stopGo: "", redWait: 0, preempt: [], stopsDone: N * 1000, events: [],
     };
+    if (this.plan.flown) { st.level = this.plan.flown.lanes; st.levels = {}; }
     // By the freeway: the arrival ends at its off-ramp, where the city's route starts: down the
     // off-ramp (a "helix" tail) and out into the kerb lane under the freeway, towards the next node.
     const ic = this.takesFreeway(N) ? this.plan.interchange : null;
@@ -555,8 +575,9 @@ export class Journey {
     if (N <= 0) return null;
     const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !themeOwned(c.id));
     const pick = (ids: string[], k: number) => CARGO_BY_ID.get(ids[Math.floor(hash2(N, k, this.cfg.seed, 0xf8e) * ids.length)])!;
-    // (Two themed cities never come one after the other: visits.ts.)
+    // (Between two themed cities the truck goes empty: neither trades in the other's goods.)
     const to = this.visits.style(N).theme, from = this.visits.style(N - 1).theme;
+    if (to && from) return null;
     const c = to ? pick(to.freight.in, to.freight.inSalt) : from ? pick(from.freight.out, from.freight.outSalt) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
     const truck: TruckModel = c.truck === "box16" && hash2(N, 3, this.cfg.seed, 0xf8e) < 0.5 ? "box26" : c.truck;
     const units = Math.min(c.units[1], Math.max(c.units[0], Math.round(c.units[0] + (c.units[1] - c.units[0]) * hash2(N, 4, this.cfg.seed, 0xf8e))),
@@ -608,6 +629,7 @@ export class Journey {
 
   private restore(json: string) {
     const k = JSON.parse(json);
+    this.setLanes();
     this.st = k.st; this.lastStep = k.lastStep; this.lightAhead = k.lightAhead;
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.path = this.st.route ? new Path(this.plan.graph, this.st.route) : null;
@@ -685,6 +707,15 @@ export class Journey {
     out.sort((a, b) => a.d - b.d);
     return out.map((o) => o.s);
   }
+  // In a flown town, those of `sites` at the level its stops have been at least so far in this visit (and the
+  // stops of the job being planned, `also`), so that a visit's stops are spread over its levels. In any other
+  // town, all of them.
+  private levelsLeast(sites: Site[], also: Site[] = []): Site[] {
+    if (!this.plan.flown || !sites.length) return sites;
+    const count = (x: Site) => (this.st.levels![this.blockLevel(x)] ?? 0) + also.filter((y) => this.blockLevel(y) === this.blockLevel(x)).length, least = Math.min(...sites.map(count));
+    return sites.filter((x) => count(x) === least);
+  }
+  private blockLevel(at: { bx: number; bz: number }) { return this.plan.decks.blockBase(this.plan.blockOf(at.bx, at.bz)!.id); }
   // The city's blocks a stop may be at, by key, north to south and west to east (findNear's order
   // among blocks as near as each other): in town, not one with no building to deliver to
   // (facilities.ts holdsNoStop),
@@ -766,8 +797,15 @@ export class Journey {
     const st = this.st;
     if (st.intercity) return;
     const k = st.batch, script = this.visit.spec?.stops, before = st.stops.length;
-    if (script && k < script.length) this.playBatch(script[k], k); else this.drawStops();
+    if (script && k < script.length) this.playBatch(script[k], k); else {
+      this.drawStops();
+      // (In a flown town, half the kerb stops whose goods fit down a tube are made by one, and every one of a sled's, whose crane works from as high.)
+      if (this.plan.flown) st.stops.slice(before).forEach((x, i) => {
+        if ((x.kind === "pickup" || x.kind === "drop") && !this.isDockStop(x) && (craneTakes(st.truck, x.cargo) || (tubeTakes(st.truck, x.cargo) && this.rand(30 + i) < 0.5)) && this.tubeStop(x.site!, craneTakes(st.truck, x.cargo))) x.by = "tube";
+      });
+    }
     st.batch = k + 1;
+    if (st.levels) for (const x of st.stops.slice(before)) if (x.site) { const y = this.blockLevel(x.site); st.levels[y] = (st.levels[y] ?? 0) + 1; }
     this.batchLog.set(k, { stops: st.stops.slice(before).map(stopSpec), counter: st.jobCounter, noSwap: st.noSwap, intercity: st.intercity });
   }
   // The batches of stops planned in this city so far, by number (keyed, so a seek back over them
@@ -804,7 +842,9 @@ export class Journey {
         if (used > TRUCK_SLOTS[truck]) bad(i, `${x.units} ${c.id} don't fit in the ${truck} (${TRUCK_SLOTS[truck]} slots, ${used} wanted)`);
         if (handTrips(truckLayout(truck), c.handling) && x.units! > maxHandUnits(c.id)) bad(i, `${x.units} ${c.id} are more than the trips carry by hand (${maxHandUnits(c.id)})`);
       }
-      return { kind: x.kind, site, job, cargo: c.id, units: x.units! };
+      const by = !this.plan.flown || !this.tubeStop(site, craneTakes(truck, c.id)) ? x.by === "tube" ? undefined : x.by : craneTakes(truck, c.id) ? "tube" : x.by;   // (a sled's crane works only from as high as the tube)
+      if (this.plan.flown && craneTakes(truck, c.id) && by !== "tube") bad(i, `a sky crane has no room at ${site.name}`);
+      return { kind: x.kind, site, job, cargo: c.id, units: x.units!, ...(by && { by }) };
     });
     st.stops.push(...stops);
     st.jobCounter = counter;
@@ -891,7 +931,7 @@ export class Journey {
     const [bx, bz] = this.truckBlock();
     const final = () => {
       // Final pickup: the next city's freight, in the truck it needs; then leave.
-      let job = this.makeJob(bx, bz, true);
+      let job = this.freightFor(st.city + 1) ? this.makeJob(bx, bz, true) : null;
       // Only if there is time for it and the drive out of town after it (a short stay may not).
       if (job) {
         const last = job[job.length - 1].site!;
@@ -1033,6 +1073,8 @@ export class Journey {
       // (A themed city has one works, the landmark: its freight is fetched from it wherever it is in
       // town.)
       let sources = this.findNear(c.from, bx, bz, reach || (themeFreight(c.id) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
+      const room = (l: Site[]) => (this.plan.flown && craneTakes(truck, c.id) ? l.filter((s) => this.tubeStop(s, true)) : l);   // (a sled's loads come from where its crane has room, and go there)
+      sources = this.levelsLeast(room(sources));
       if (!sources.length) continue;
       // (A load left on the pallet jack: from a dock, or a shop with a door it can come out of,
       // rather than one where it would have to wait on the pavement, if there are any.)
@@ -1056,7 +1098,7 @@ export class Journey {
       const drops: Stop[] = [];
       let cur = src, left = units;
       for (let i = 0; i < nDrops; i++) {
-        const cands = this.findNear(c.to, cur.bx, cur.bz, Math.max(reach / 2, change ? 10 : wide ? (near ? 6 : 10) : near ? 4 : 6), avoid, 1, truck);
+        const cands = this.levelsLeast(room(this.findNear(c.to, cur.bx, cur.bz, Math.max(reach / 2, change ? 10 : wide ? (near ? 6 : 10) : near ? 4 : 6), avoid, 1, truck)), [src, ...drops.map((x) => x.site!)]);
         if (!cands.length) break;
         const dst = cands[Math.floor(this.rand(10 + i) * Math.min(3, cands.length))];
         avoid.add(siteKey(dst));
@@ -1078,9 +1120,40 @@ export class Journey {
   }
 
   // ---- routing --------------------------------------------------------------------------------
-  private routeTo(stop: Stop) {
+  // Whether a ship can hover at a tube stop by this block of a flown town (FlownTown.stops), or a sled with its crane (cranes).
+  private tubeStop(site: { bx: number; bz: number }, crane = false): boolean {
+    const doors = this.probes?.doors(this.plan, site.bx, site.bz), F = this.plan.flown, on = (crane && F?.cranes) || F?.stops;
+    return !!doors && this.plan.blockOf(site.bx, site.bz)!.sides.some((d, i) => !!doors[i] && (!on || on.includes(d)));
+  }
+  // The flight to the next stop in a flown town, planned FLY_PIECES pieces a step while the crew are at this one, or on the drive
+  // in, so that none of it takes one step long. What it needs is looked up once, on a copy of the state as it will be when the
+  // ship leaves. If that finds anything changed then (routeTo), or if there was no time, what is left is planned at once: the
+  // flight is the same either way.
+  private leg: { key: string; steps: Steps<Route | null>; route?: Route | null } | null = null;
+  private lookedAt = "";   // the stop, or the drive in, that the next was looked up at
+  private flyAhead() {
+    const st = this.st, stop = st.stops[0], inbound = st.mode === "inbound";
+    if (!this.plan.flown || !(inbound && st.modeTime > 1 || st.mode === "dwell" && !st.doors && this.path && stop?.site && (st.dwellDone || stop.kind !== "swap" && st.stops[1]))) return;
+    const at = `${st.city}|${inbound ? "in" : st.stopsDone}`;
+    if (this.lookedAt !== at) {
+      this.lookedAt = at;
+      const say = this.onEvent, dock = inbound ? null : this.dockPlan(stop), left = inbound ? this.arrivalRoad.arriveDur - st.cityTime : st.dwellTotal - st.modeTime;
+      try {
+        this.st = structuredClone(st); this.st.simTime += left; this.st.cityTime += left; this.st.mode = "drive"; this.onEvent = null;   // (what it logs is logged as it happens)
+        if (inbound) this.placePose();   // (the stops are drawn from where the truck is: at the gate by then)
+        else { this.st.stops.shift(); this.st.stopsDone++; this.leaveFrom(stop, dock); }
+        if (!this.st.stops.length) this.planStops();
+        if (this.st.stops.length) this.routeTo(this.st.stops[0], true);
+      } finally { this.st = st; this.onEvent = say; if (inbound) this.placePose(); }
+      return;
+    }
+    const f = this.leg;
+    for (let i = 0; f && f.route === undefined && i < FLY_PIECES; i++) { const r = f.steps.next(); if (r.done) f.route = r.value; }
+  }
+  private routeTo(stop: Stop, looking = false) {
     const st = this.st;
     const dock = this.dockPlan(stop);
+    let flying: Goal[] = [];   // (a flown town's goals, for flightSteps)
     if (stop.kind === "depart") {
       // Out of town: to the end of the nearest gate street that heads the right way for the next
       // city (never straight away from it), without stopping; the country road starts there.
@@ -1096,6 +1169,13 @@ export class Journey {
       let goals: Goal[], wider: Goal[] | null = null;   // (wider: the faces to try when none with a door can be reached)
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
       else ({ goals, wider } = stopGoals(this.plan, this.probes, bx, bz, stop.kind === "swap" ? "swap" : this.isYardStand(stop) ? "yard" : "kerb", st.truck, stop.truck));
+      if (this.plan.flown && !dock && stop.kind !== "swap") {
+        const doors = this.probes?.doors(this.plan, bx, bz), sides = this.plan.blockOf(bx, bz)!.sides;
+        const doorA = (d: number) => { const k = doors?.[sides.indexOf(d)]; return k ? G.toFace(d, k.x, k.z)[0] : null; };
+        goals = flownGoals(G, goals, doorA, stop.by === "tube", truckExtents(st.truck).front, stop.by !== "tube" ? this.plan.flown.ramps : (craneTakes(st.truck, stop.cargo) && this.plan.flown.cranes) || this.plan.flown.stops);
+        wider = null;
+      } else if (this.plan.flown?.ramps && !dock) goals = goals.filter((g) => this.plan.flown!.ramps!.includes(g.d));
+      flying = goals;
       // (A tractor-trailer, in or to be changed to here, to a face it can leave town from, where the
       // stop has one: tractorReach.)
       if (st.truck === "tractor" || stop.truck === "tractor") {
@@ -1111,7 +1191,7 @@ export class Journey {
       st.route = noRight === undefined ? null : planRoute(G, st.at.d, st.at.before, goals, 6000, (d) => d !== noRight && this.drivable(d), moveOk);
       st.route ??= planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, moveOk);
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
-      if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk);
+      if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, flying = goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk);
       if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk);
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
@@ -1126,7 +1206,28 @@ export class Journey {
     st.route.nose = truckNose(st.truck); st.route.tail = truckTail(st.truck);
     const spareGap = stop.kind === "swap" ? this.frontX + SWAP_GAP - truckExtents(stop.truck!).rear : 0;
     st.route.settle = spareGap || undefined;
+    const F = this.plan.flown;
+    if (F) {
+      // (A flown town's: from the level it is at to the stop's, or to the lanes to leave town. A dock's
+      // bay is backed into from the path's last stretch, which is level with the dock. No town may
+      // be laid out so that it has no way: test/flown16.ts and test/flown26.ts try every pair of its stops.)
+      const E = truckExtents(st.truck), y0 = st.level!, over = stop.by === "tube" && !dock ? HOVER : 0, y1 = this.levelOf(stop) + over, R = st.route;
+      if (st.hover) R.sideOut = TUBE_SIDE;
+      if (over) { R.hover = over; R.sideIn = TUBE_SIDE; }
+      if (!flying.length) flying = [{ d: R.edges[R.edges.length - 1], after: R.after }];
+      const level = dock ? dock.R + dock.pull + dock.trail : 0, key = JSON.stringify([R, flying, y0, y1, level, st.truck, st.city]);
+      if (this.leg?.key !== key) this.leg = { key, steps: flightSteps(this.plan.graph, F, R, flying, y0, y1, E.front, E.rear, level, this.drivable, this.movesFor(st.truck)) };
+      if (looking) return;
+      st.route = this.leg.route !== undefined ? this.leg.route : drain(this.leg.steps); this.leg = null;
+      if (!st.route) throw new Error(`flown town ${this.visit.city.id}: no way from ${y0} to ${y1} m on the way to ${stop.site?.name ?? "the gate"}`);
+      st.level = y1; st.hover = over;
+    }
     this.path = new Path(this.plan.graph, st.route);
+    st.ambush = null;
+    if (F) {
+      const had = st.ambushes?.city === st.city ? st.ambushes : { city: st.city, n: 0, at: -1e9 }, A = st.ambush = planAmbush(this.path, this.plan.graph, F, this.visit.jobs, st.stopsDone - st.city * 1000, st.simTime, had);
+      if (A) { const at = st.simTime + (A.s0 - s0) / VMAX; st.ambushes = { city: st.city, n: had.n + 1, at }; this.log(`a billboard ambush (${A.kind}) at about ${at.toFixed(0)} s`); }
+    }
     st.s = s0; st.committed = ""; st.stopGo = ""; st.redWait = 0; st.holdT = 0; st.jamT = 0; st.jamGo = 0; st.jamMoved = 0;
     st.stopS = this.path.length - spareGap;
     st.backS = dock ? -1 : st.stopS;   // below stopS: reverse into the bay on arrival
@@ -1134,25 +1235,68 @@ export class Journey {
     if (st.mode !== "drive") { st.mode = "drive"; st.modeTime = 0; st.acc = 0; st.lim = undefined; }
   }
 
+  // In a flown town (flight.ts), the height the truck stops at for a stop: its block's deck, or the
+  // lanes to leave town. In any other town it is 0.
+  private levelOf(stop: Stop): number {
+    const F = this.plan.flown;
+    return !F ? 0 : stop.site ? this.blockLevel(stop.site) : F.lanes;
+  }
+  // How far the truck is over the traffic's lanes in a flown town (under them, less than 0), and 0 in
+  // any other town.
+  get overLanes(): number {
+    const F = this.plan.flown, r = this.country;
+    return !F ? 0 : (r ? r.truckY(this.countryS) : this.pathY(this.st.s)) - F.lanes;
+  }
+
+  // How its hull flies where it is drawn (flight.ts Hull): hovering at its stops too, and
+  // nothing on the ground or in any other town.
+  private readonly hull: Hull = stillHull();
+  flight(): Hull {
+    const st = this.st, H = this.hull, r = this.country, t = st.simTime + this.frac;
+    H.over = H.bank = H.pitch = H.yaw = H.heave = H.stretch = H.spring = H.jolt = 0;
+    if (r) {
+      const s = this.countryS, { fromLanes, toLanes } = r.inp;
+      if (fromLanes) hullOnRoad(H, s, fromLanes, false);
+      if (toLanes) hullOnRoad(H, r.gateS - s, toLanes, true);
+      if (H.over > 0) hover(H, t, smooth(Math.min(1, H.over / 10)) * hoverBy(Math.min(s, Math.abs(r.gateS - s))));
+    } else if (this.plan.flown) {
+      const s = st.s - (1 - this.alpha) * this.lastStep;
+      H.over = this.pathY(s);
+      if (st.mode === "drive" && this.path) {
+        hullOnPath(H, this.path, s, st.v - (1 - this.alpha) * this.accel * SIM_DT, !this.path.route.dock);
+        hover(H, t, 1);
+      } else {
+        if (st.mode === "dwell" && !this.isDockStop(st.stops[0]) && !st.dwellDone) hullRock(H, Math.max(0, st.modeTime - (1 - this.alpha) * SIM_DT));
+        const by = this.tail, at = st.modeTime - (1 - this.alpha) * SIM_DT, more = by ? (by.hover ? ANTICS.floatTube : ANTICS.floatRamp) - 1 : this.chores[0]?.fly?.on === "lock" ? ANTICS.floatLock - 1 : 0;
+        hover(H, t, 1 + more * smooth(THREE.MathUtils.clamp(Math.min(at, st.dwellTotal - at) / 3, 0, 1)));
+      }
+    }
+    return H;
+  }
+
   // How the current truck uses a stop's dock, or null for a kerb stop (no dock, a flatbed, or a
   // yard too shallow for this truck).
   dockPlan(stop: Stop | undefined | null, model: TruckModel = this.st.truck): DockPlan | null {
     if (!stop || (stop.kind !== "pickup" && stop.kind !== "drop")) return null;
     const c = this.dockCache;
-    if (c && c.stop === stop && c.model === model) return c.plan;
+    const bed = `${stop.slot} ${this.st.aboard.length}`;   // (an airlock takes a load by where it lies in the bed)
+    if (c && c.stop === stop && c.model === model && (c.bed === bed || !this.plan.flown)) return c.plan;
     const plan = this.makeDockPlan(stop, model);
-    this.dockCache = { stop, model, plan };
+    this.dockCache = { stop, model, plan, bed };
     return plan;
   }
   private makeDockPlan(stop: Stop, model: TruckModel): DockPlan | null {
     const { bx, bz } = stop.site!;
     const L = siteLayout(this.plan, bx, bz);
-    const R = DOCK_R[model];
+    let R = DOCK_R[model];
     if (L.kind !== "dock" || !R) return null;
     const tractor = model === "tractor";
     const trail = tractor ? TRAILER_TRAIL : 0;
-    const nRef = L.edge - (tractor ? TRAILER_AXLE_TO_REAR : -truckExtents(model).rear);
-    const Lb = nRef - (R - LANE_KERB);          // the bay line ends where the turn onto the lane begins
+    const lock = !!this.plan.flown && !tractor && lockFits(shipLayout(model), model, stop, stop.slot ?? this.slotFor(stop, this.othersAt(stop).map((a) => ({ ...a }))));
+    const nRef = L.edge - (lock ? LOCK.gap : 0) - (tractor ? TRAILER_AXLE_TO_REAR : -truckExtents(model).rear);
+    const lane = STREET / 2 - LANE_KERB;        // the lane from the site's edge
+    if (this.plan.flown) R = Math.min(R, Math.max(FLOWN_TURN, nRef + lane - trail - FLOWN_BAY));   // (its lanes are nearer: a tighter turn, for a straight line out of the bay)
+    const Lb = nRef - (R - lane);               // the bay line ends where the turn onto the lane begins
     if (Lb < trail + 0.5) return null;          // a tractor's own axle must be in the bay line too
     const G = this.plan.graph, face = this.plan.face(bx, bz, L.side);
     const p = dockBayFor(L, model);
@@ -1162,12 +1306,12 @@ export class Journey {
     const ref = at(p, nRef), H = h + Math.PI / 2;
     const dp = at(p, L.wall), lp = at(p, L.edge);
     // (Its ground: the pavement's at the bay, which in a hill town is its site's plateau.)
-    const y = this.plan.ground.face(face, p + dl);
+    const y = this.plan.decks.face(face, p + dl);
     const door: DockDoor = { x: dp.x, z: dp.z, y, w: dockDoorW(L), h: dockDoorH(L), lx: lp.x, lz: lp.z };
     const S = dockSign(L, stop.site!.fac), sp = at(S.a, S.n);
     const sign = hasSign(stop.site!.fac) ? { x: sp.x, z: sp.z, y: y + S.y, w: S.w, h: S.h, nx: -rx, nz: -rz } : null;
     return { face, pa: p + dl, p, R, pull: tractor ? 1.5 : 3, trail, stair: dockStair(L, p),
-      geom: { x: ref.x, z: ref.z, H, Lb, R, door, trail }, edge: at(p, L.edge), H, sign };
+      geom: { x: ref.x, z: ref.z, H, Lb, R, door, trail }, edge: at(p, L.edge), H, sign, lock };
   }
   get dock(): DockPlan | null { return this.dockPlan(this.st.stops[0]); }
   // Whether the truck comes into city N by its freeway (freewaygeom.ts freewayMerge): never a
@@ -1199,13 +1343,13 @@ export class Journey {
     if (this.path && this.path.ramps.length) { const s = st.s - (1 - this.alpha) * this.lastStep, y = this.path.yAt(s); return { y, grade: (this.path.yAt(s + wb) - y) / wb }; }
     if (st.garageExit) return { y: (st.garageExit.kind ? HELIX_TOP : GARAGE_H) + (gr.flat ? 0 : gr.at(st.garageExit.x, st.garageExit.z)), grade: 0 };
     // (Between paths, as at the end of a stop: the ground under its rear axle. Every stop is level.)
-    return { y: gr.flat ? 0 : gr.at(this.pose.x, this.pose.z), grade: 0 };
+    return { y: gr.flat ? st.level ?? 0 : gr.at(this.pose.x, this.pose.z), grade: 0 };
   }
   // The height of the current path at s (off a path, a garage's roof, else the ground under the truck).
   pathY(s: number) {
     const gr = this.plan.ground;
     if (this.path) return this.path.yAt(s);
-    const g = this.st.garageExit, y = g ? (g.kind ? HELIX_TOP : GARAGE_H) : 0;
+    const g = this.st.garageExit, y = g ? (g.kind ? HELIX_TOP : GARAGE_H) : this.st.level ?? 0;
     return gr.flat ? y : y + (g ? gr.at(g.x, g.z) : gr.at(this.pose.x, this.pose.z));
   }
 
@@ -1231,7 +1375,7 @@ export class Journey {
     if (st.spare) return this.sparePose(out) ? this.path!.yAt(this.path!.length) : null;
     if (!st.parked) return null;
     out.x = st.parked.x; out.z = st.parked.z; out.h = st.parked.h; out.k = 0;
-    return this.plan.ground.at(out.x, out.z);
+    return this.plan.decks.at(out.x, out.z);
   }
 
   // Whether the truck is stopped for a swap (and not for a trailer's doors on the way to one).
@@ -1266,6 +1410,19 @@ export class Journey {
     return { phase: c.group, t: tc - gs, len: ge - gs, chore: c, ct: tc - this.choreStart[i] };
   }
 
+  // A spaceship's tail at a kerb stop of a flown town, as the crew have it now (chores.ts tailAt), and
+  // the height it hovers at there; else null, at a dock too, where it is the roll-up door as crew.ts has it.
+  get tail(): (Tail & { hover: number }) | null {
+    const c = this.chores[0];
+    if (this.st.mode !== "dwell" || c?.kind !== "tailOpen" || c.hover === null) return null;
+    return { ...tailAt(this.chores, this.choreStart, this.st.modeTime - DWELL.park, tubeLen(truckLayout(this.st.truck), c.hover!)), hover: c.hover! };
+  }
+  // (And as ship.ts draws it.)
+  shipCrew(): { petal: number; tube: number; tubeLen: number } {
+    const T = this.tail;
+    return { petal: T?.petal ?? 0, tube: T?.tube ?? 0, tubeLen: T ? tubeLen(truckLayout(this.st.truck), T.hover) : 0 };
+  }
+
   // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver
   // steps into the back) until it is closed again, at a stop with a door to open; never in the cab.
   get driverSpotOn(): boolean {
@@ -1274,8 +1431,8 @@ export class Journey {
     let on = -1, off = -1;
     for (let i = 0; i < this.chores.length; i++) {
       const k = this.chores[i].kind, end = this.choreStart[i] + this.chores[i].len;
-      if (on < 0 && (k === "doorOpen" || k === "leafOpen")) on = end;
-      if (k === "doorClose" || k === "leafClose") off = end;
+      if (on < 0 && OPENS.has(k)) on = end;
+      if (SHUTS.has(k)) off = end;
     }
     return on >= 0 && off > on && tc >= on && tc < off;
   }
@@ -1288,7 +1445,7 @@ export class Journey {
     if (this.st.mode !== "dwell" || !stop || !w || !(w.rise > 0) || !needsPlank(stop.cargo)) return null;
     const first = ch.findIndex((c) => c.kind === "fetch"), last = ch.findLastIndex((c) => c.kind === "fetch");
     if (first < 0) return null;
-    const o = ch.findIndex((c, i) => i < first && (c.kind === "doorOpen" || c.kind === "leafOpen")), T = rampLens(w);
+    const o = ch.findIndex((c, i) => i < first && OPENS.has(c.kind)), T = rampLens(w);
     const lay = Math.min(o < 0 ? Infinity : S[o] + 0.9, S[first] - T.lay - 1.2);
     const stow = stop.kind === "pickup" ? ch.findLastIndex((c, i) => i > last && c.kind === "stow") : -1;
     const take = stow < 0 ? S[last] + ch[last].len + 2.5 : S[stow];
@@ -1315,14 +1472,14 @@ export class Journey {
     let last = first;
     for (let i = first; i < ch.length; i++) if (ch[i].kind === "fetch") last = i;
     const u = (i: number) => (tc - S[i]) / ch[i].len, ss = THREE.MathUtils.smoothstep;
-    const o = ch.findIndex((c, i) => i < first && (c.kind === "doorOpen" || c.kind === "leafOpen"));
+    const o = ch.findIndex((c, i) => i < first && OPENS.has(c.kind));
     // (Shut once everyone is well clear of it: on a pickup, as the driver puts the last load in
     // the truck; on a drop, as they get ready to close the truck up (its door, or whatever
     // closing up it has).)
     const pickup = this.st.stops[0]?.kind === "pickup";
     let k = -1;
     if (pickup) for (let i = last; i < ch.length; i++) { if (ch[i].kind === "stow") k = i; }
-    else k = ch.findIndex((c, i) => i > last && (c.kind === "doorClose" || c.kind === "leafClose"));
+    else k = ch.findIndex((c, i) => i > last && SHUTS.has(c.kind));
     if (k < 0) k = ch.findIndex((c, i) => i > last && c.group === "close");
     const shut = k < 0 ? ss(tc - S[last] - ch[last].len, 0.3, 1.2) : pickup ? ss(u(k), 0.1, 0.9) : ss(u(k), 0, 0.6);
     return (o >= 0 ? ss(u(o), 0.2, 1) : ss(u(first), 0.05, 0.3)) * (1 - shut);
@@ -1332,12 +1489,12 @@ export class Journey {
   // the current kerb stop uses: on the truck's right, the nearest to its back.
   kerbDoor: KerbDoor | null = null;
   // How far the kerb's edge is out to the truck's right, parked at a kerb stop (m): its lane's
-  // way in from the frontage, less the pavement's width.
+  // way in from the frontage, less the pavement's width. (Less than 0 at a tube stop, where it is over the pavement.)
   get kerbSide(): number | null {
     const a = this.st.at;
     if (!a || !this.plan) return null;
     const s = this.plan.graph.streets[a.d >> 1];
-    return s.half - s.kerb - (a.lane ?? LANE_KERB);
+    return s.half - s.kerb - (a.lane ?? LANE_KERB) - (this.st.hover ? TUBE_SIDE : 0);
   }
   // Where the current kerb stop's forklift stacks bundles (lumber, pipe: too wide to carry through
   // a door, crew.ts stackTrip): "yard", in the yard beside an industrial facility's end-on
@@ -1347,7 +1504,7 @@ export class Journey {
   private findKerbDoor(stop: Stop, pose: Pose = this.pose): KerbDoor | null {
     const cands = this.kerbDoorCands(stop, pose);
     if (!cands) return null;
-    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack") return cands[0]?.[1] ?? null;
+    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack" || (this.plan.flown && this.st.truck === "tractor")) return cands[0]?.[1] ?? null;
     // (A load moved with a pallet jack: the door picked by trying to plan its moves, doorPickSteps,
     // looked ahead to a try a frame as the truck drives to the stop, prepareKerb.)
     const key = this.pickKey(stop, pose);
@@ -1359,20 +1516,21 @@ export class Journey {
   private kerbDoorCands(stop: Stop, pose: Pose): [number, KerbDoor][] | null {
     if (!this.probes || !stop.site || stop.kind === "swap") return null;
     const L = truckLayout(this.st.truck);
-    if (L.trailer) return null;   // (a flatbed's forklift uses the door: crew.ts)
+    if (L.trailer && !this.plan.flown) return null;   // (a barge's robots use the door, crewbarge.ts; and a flatbed's forklift uses the door: crew.ts)
     if (siteLayout(this.plan, stop.site.bx, stop.site.bz).kind === "garage" && !this.garageStop(stop)) return null;   // (its door is up on the roof)
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
+    const near = this.st.hover ? 0.5 : L.hw + 1.5;   // (how far to its right a door is at least: at a tube stop it hovers over the walkway)
     const cands: [number, KerbDoor][] = [];   // anywhere along the block side: a longer walk beats no door
     // (In a hill town, only a door standing on the stop's own ground: the crew's ground is the
     // truck's, level from the road to the sill. Every door on a level face does. It must also be on
     // the stop's own street, which the path the truck stops at the end of names (a garage's roof
     // aside): crew.ts draws the kerb straight, so a door round the corner, on the next face, would
     // be walked to through the block's corner.)
-    const flat = this.plan.ground.flat, gy = flat ? 0 : this.plan.ground.at(pose.x, pose.z), own = flat || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
+    const flat = this.plan.ground.flat, gy = flat ? this.levelOf(stop) : this.plan.ground.at(pose.x, pose.z), own = flat || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
     for (const d of this.probes.doors(this.plan, stop.site.bx, stop.site.bz)) {
       if (!d || Math.abs(d.base - gy) > 0.01 || (own >= 0 && this.plan.face(stop.site.bx, stop.site.bz, d.side) >> 1 !== own)) continue;
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;
-      if (az < L.hw + 1.5 || d.nx * rx + d.nz * rz > -0.7) continue;   // on the truck's right, facing it
+      if (az < near || d.nx * rx + d.nz * rz > -0.7) continue;   // on the truck's right, facing it
       const dd = Math.hypot(ax - L.bedRear, az);
       if (dd < 45 && this.doorTakes(stop.site, d, stop.cargo, this.st.truck)) cands.push([dd, d]);
     }
@@ -1426,7 +1584,7 @@ export class Journey {
   prepareKerb() {
     const st = this.st, stop = st.stops[0];
     if (st.mode !== "drive" || !this.path || !stop || (stop.kind !== "pickup" && stop.kind !== "drop") || this.dockPlan(stop)) return;
-    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack") return;
+    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack" || (this.plan.flown && st.truck === "tractor")) return;
     const pose = { ...this.path.peek(this.path.length, this.tmpPose) }, key = this.pickKey(stop, pose);
     if (this.doorPick.has(key)) return;
     if (this.pickAhead?.key !== key) {
@@ -1503,7 +1661,7 @@ export class Journey {
     }
     // (No door: the building's front from the nearest one there at all, whatever its use, all wall.)
     const fr = !kd && !dp ? this.frontDoor(stop, pose) : null;
-    const plan = () => planChores(st.truck, stop, dp ? dp.stair : null, slot, before, after, door, boxes, kd && !dp ? this.stackKind(stop) : null, others, true, pave, fr ? frame(fr) : null, dp?.geom.door ? dp.geom.door.w / 2 : null);
+    const plan = () => planChores(st.truck, stop, dp ? dp.stair : null, slot, before, after, door, boxes, kd && !dp ? this.stackKind(stop) : null, others, true, pave, fr ? frame(fr) : null, dp?.geom.door ? dp.geom.door.w / 2 : null, null, this.plan.flown ? { hover: dp ? null : st.hover ?? 0, lock: dp?.lock } : null);
     return trial && !full ? jackTrial(plan) : plan();
   }
   // Whether a door can take a cargo at all: not one with something big stood just before it, a
@@ -1562,7 +1720,8 @@ export class Journey {
       // walk came out nil there, and the dwell 15 s short.)
       const old = st.spare === null && st.parked ? st.parked.model : st.truck, spare = truckExtents(stop.truck!), cur = truckExtents(old, hitched(this.plan.style));
       const walk = cur.front + SWAP_GAP - spare.rear + spare.doorX - cur.doorX;
-      this.chores = swapChores(Math.abs(walk) / WALK_SPEED + SWAP_RAMP);
+      const holes = padHole(old).x, far = cur.front + SWAP_GAP - spare.rear + padHole(stop.truck!).x - holes;
+      this.chores = this.plan.flown ? padSwap(far) : swapChores(Math.abs(walk) / WALK_SPEED + SWAP_RAMP);
     } else {
       // What else is aboard (this stop's own units excluded, before and after its ledger change).
       if (stop.slot === undefined) stop.slot = this.slotFor(stop, this.othersAt(stop));
@@ -1590,7 +1749,7 @@ export class Journey {
       this.pose.h = ex.geom.H; this.pose.k = 0;
       return;
     }
-    const a = this.st.at, G = this.plan.graph, st = G.streets[a.d >> 1], q = G.facePt(a.d, st.len - a.before, (a.lane ?? LANE_KERB) - st.half);
+    const a = this.st.at, G = this.plan.graph, st = G.streets[a.d >> 1], q = G.facePt(a.d, st.len - a.before, (a.lane ?? LANE_KERB) + (this.st.hover ? TUBE_SIDE : 0) - st.half);
     this.pose.h = q.h; this.pose.k = 0; this.pose.x = q.x; this.pose.z = q.z;
   }
 
@@ -1598,7 +1757,8 @@ export class Journey {
   // One fixed step of the simulation, then street life.
   step() {
     const x0 = this.pose.x, z0 = this.pose.z, h0 = this.pose.h, city = this.st.city, truck = this.st.truck;
-    this.stepJourney(); this.hitchStep(x0, z0, h0, city, truck); this.life?.step(this); this.prefetch(); this.exitAhead();
+    this.setLanes();   // (another journey may have been at another town since)
+    this.stepJourney(); this.hitchStep(x0, z0, h0, city, truck); this.life?.step(this); this.prefetch(); this.exitAhead(); this.flyAhead();
   }
   // A tractor's trailer, as it swings behind on a turn (the same tractrix truck.ts draws: its
   // axles dragged along the line to the kingpin), stepped with the journey so that street life
@@ -1743,6 +1903,7 @@ export class Journey {
     // Signals (not in the country stub).
     this.lightAhead = "-";
     if (st.mode === "drive") {
+      const mail = !!this.plan.flown;   // (air mail: every light ahead is turned green for it, and it stops for none)
       for (const sg of p.signals) {
         const target = sg.sLine - STOP_GAP - front, N = this.plan.graph.nodes[sg.node];
         const key = `${sg.node},${sg.sLine.toFixed(1)}`;
@@ -1752,8 +1913,8 @@ export class Journey {
         // Ask for priority: most of the time the light changes for the truck.
         st.preempt = st.preempt.filter((p) => this.clockTime < p.p1 + 3);
         if (state === "red" && dist < 90 && st.preempt.length < PREEMPT_MAX && !st.preempt.some((p) => p.node === sg.node)
-            && signalWait(N, sg.phase, this.clockTime, seed) > 4
-            && hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e1) < PREEMPT_CHANCE) {
+            && (mail || (signalWait(N, sg.phase, this.clockTime, seed) > 4
+            && hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e1) < PREEMPT_CHANCE))) {
           st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + PREEMPT_CLEAR + Math.max(6, dist / 5 + 6),
             from: this.liveOther(N, sg.phase, seed) });
         }
@@ -1761,10 +1922,11 @@ export class Journey {
         if (state === "green" && dist < 90 && st.preempt.length < PREEMPT_MAX && !st.preempt.some((p) => p.node === sg.node)) {
           const eta = dist / Math.max(st.v, 4);
           if (signalGreenLeft(N, sg.phase, this.clockTime, seed) < eta + 2
-              && hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e2) < PREEMPT_CHANCE)
+              && (mail || hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e2) < PREEMPT_CHANCE))
             st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + eta + 5, ext: true });
         }
-        this.lightAhead = state;
+        this.lightAhead = mail ? "-" : state;
+        if (mail) continue;
         if (state === "green" || st.committed === key) break;
         if (state === "red" && sg.move === "R" && st.redWait > 1.5 && dist < 1.2) { st.committed = key; break; } // right on red
         if (dist >= st.v * st.v / (2 * FIRM_BRAKE) - 0.5) {
@@ -1886,7 +2048,7 @@ export class Journey {
   private beginReverse() {
     const st = this.st, bay = this.bayPath(st.stops[0]);
     if (!bay) { this.startDwell(); return; }
-    if (st.truck === "tractor" && !st.leaves) { this.startDoors("open"); return; }   // (its swing doors opened first, standing here)
+    if (st.truck === "tractor" && !st.leaves && !this.plan.flown) { this.startDoors("open"); return; }   // (its swing doors opened first, standing here)
     st.route = bay.path.route;
     this.path = bay.path;
     st.s = st.stopS = this.path.length; st.backS = bay.backS;
@@ -1981,7 +2143,7 @@ export class Journey {
     if (this.bay?.stop !== stop) {
       const dock = this.dockPlan(stop);
       if (!dock) return null;
-      const route = { d: dock.face, before: this.plan.graph.faceLen(dock.face) - (dock.pa + dock.R), edges: [], after: dock.pa + dock.R + dock.pull + dock.trail, dock: dock.geom };
+      const route = { d: dock.face, before: this.plan.graph.faceLen(dock.face) - (dock.pa + dock.R), edges: [], after: dock.pa + dock.R + dock.pull + dock.trail, dock: dock.geom, ...(this.plan.flown ? { climb: levelFlight(this.plan.flown, this.levelOf(stop)) } : {}) };
       this.bay = { stop, path: new Path(this.plan.graph, route), backS: dock.trail };
     }
     return this.bay;
@@ -2031,23 +2193,29 @@ export class Journey {
       if (!st.dwellDone) { this.doStop(stop); st.dwellDone = true; }
       const dock = this.dockPlan(stop);
       st.stops.shift(); st.stopsDone++;
-      if (dock) {
-        // Out of the bay next: the route starts in it and joins the street after the turn.
-        st.at = { d: dock.face, before: this.plan.graph.faceLen(dock.face) - (dock.pa + dock.R) };
-        st.dockExit = { geom: dock.geom, s: dock.trail };
-        st.lastDock = dock.geom;
-        if (st.leaves) { st.doorsAt = -1; st.doorsFor = stop; }   // (its swing doors closed once it has pulled out: doorDwell)
-      } else if (this.path?.route.garageIn) {
-        // Down off the roof next: the route starts there and comes out across the street, in the
-        // kerb lane back towards the node the truck came in past.
-        const L = siteLayout(this.plan, stop.site!.bx, stop.site!.bz) as GarageLayout, f = this.plan.face(stop.site!.bx, stop.site!.bz, L.side);
-        st.at = { d: f ^ 1, before: GARAGE_OUT_BEFORE + this.plan.siteDelta(stop.site!.bx, stop.site!.bz) };
-        st.garageExit = { x: this.pose.x, z: this.pose.z, h: this.pose.h };
-      } else this.arriveAtEnd();
+      this.leaveFrom(stop, dock);
       this.path = null; st.route = null; st.s = 0; st.v = 0;
       st.mode = "drive"; st.modeTime = 0; st.acc = 0; st.lim = undefined; this.chores = [];
       this.placePose();
     }
+  }
+
+  // Where the next route starts from, after a stop.
+  private leaveFrom(stop: Stop, dock: DockPlan | null) {
+    const st = this.st;
+    if (dock) {
+      // Out of the bay next: the route starts in it and joins the street after the turn.
+      st.at = { d: dock.face, before: this.plan.graph.faceLen(dock.face) - (dock.pa + dock.R) };
+      st.dockExit = { geom: dock.geom, s: dock.trail };
+      st.lastDock = dock.geom;
+      if (st.leaves) { st.doorsAt = -1; st.doorsFor = stop; }   // (its swing doors closed once it has pulled out: doorDwell)
+    } else if (this.path?.route.garageIn) {
+      // Down off the roof next: the route starts there and comes out across the street, in the
+      // kerb lane back towards the node the truck came in past.
+      const L = siteLayout(this.plan, stop.site!.bx, stop.site!.bz) as GarageLayout, f = this.plan.face(stop.site!.bx, stop.site!.bz, L.side);
+      st.at = { d: f ^ 1, before: GARAGE_OUT_BEFORE + this.plan.siteDelta(stop.site!.bx, stop.site!.bz) };
+      st.garageExit = { x: this.pose.x, z: this.pose.z, h: this.pose.h };
+    } else this.arriveAtEnd();
   }
 
   // Apply a stop's effect on the ledger (or the truck).
@@ -2229,6 +2397,7 @@ export class Journey {
     return {
       map, driveSpec, back: way.back, toFreeway, toFreewayMerge, fromCurve, fromFreeway, fromKey, toKey,
       toGateEnd: Q ? gateEnd(Q.graph.gates[way.in]!) : null, toCurve: Q ? Q.fwCurve : null,
+      fromLanes: this.visits.of(N).city.flown?.lanes, toLanes: this.visits.of(N1).city.flown?.lanes,
       fromStyle, toStyle, fromClimate: this.climateOf(N), toClimate: this.climateOf(N1),
       fromName: cityName(fromKey, fromStyle), toName: cityName(toKey, toStyle),
     };
@@ -2342,6 +2511,7 @@ export class Journey {
     if (st.cityTime >= this.arrivalRoad.arriveDur - 1e-6) {
       st.mode = "drive"; st.modeTime = 0; st.acc = 0; st.lim = undefined; st.v = this.arrivalRoad.inp.toFreewayMerge ? FW_OFF_V : V_GATE;
       this.path = null; st.route = null;
+      if (this.plan.flown) this.placePose();   // (exactly where flyAhead had it: the gate lies on a block's edge, and the stops are drawn from the truck's block)
     }
   }
   // The drive out: as long as its road was laid for (dEst, from when the way out was planned).

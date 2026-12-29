@@ -8,6 +8,7 @@
 // The weather (climate.ts) comes from the city, blended across the country drive: cloud greys
 // the sky and flattens the light, fog pulls the haze in, rain and snow fall around the camera
 // (stateless: every drop's position is a function of t), and storms flash.
+import type { PostAir } from "./city-post/post-air.ts";
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32 } from "./rng.ts";
 import { markInstances } from "./geom.ts";
@@ -18,8 +19,9 @@ import type { WeatherMix } from "./climate.ts";
 import { Backdrop, hazeColor, fogSkyline, skylineGlowNight } from "./backdrop.ts";
 import { Clouds } from "./clouds.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
+import { STYLE_POST } from "./city-post/post-style.ts";
 import { pbkGlowMat, pbkFog, PBK_FOG_DAY, PBK_FOG_NIGHT, PBK_FOG_NEAR, PBK_FOG_FAR, PBK_FOG_PULL } from "./city-popup/popup-backdrop.ts";
-import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
+import { LAMPS_ON, NIGHT_GLOW, SCENE_LAMPS } from "./nightlight.ts";
 import type { Ground } from "./ground.ts";
 
 // Storybrook's night sky, dark blue construction paper, and its horizon, and its paper raindrops
@@ -49,7 +51,7 @@ export function applyLampGlow(mat: THREE.Material) {
 // in its own coordinates, and how strong their light is, userData.lampPool, 1 if unset);
 // updateLampLights picks the few nearest a point each frame and paints their pools into the lamp map.
 export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
-const LAMP_N = 32;
+const LAMP_N = 32, SCENE_LAMP = 0.6;   // how many lamps light the map, and how strong the light on a scene is (SCENE_LAMPS)
 // How far below a lamp its pool still lights (m). In a hill town 10, so a lamp on a terrace's edge
 // leaves the ground a step or more below dark; elsewhere unbounded, as it always was (setLampReach).
 // The lamp map's heights reach lmBelow under the truck and lmRange over that floor. In a town whose
@@ -78,7 +80,12 @@ const LAMP_MAP_BOX = { value: new THREE.Vector4(0, 0, 1 / (LM_SIZE * LM_TEXEL), 
 const LAMP_MAP_Y = { value: new THREE.Vector2(0, 128) };   // its floor, and lmRange (setLampReach)
 const lmBoxes: number[] = [];   // the texel boxes painted last (first column, first row, last column, last row)
 const lmKey: number[] = [];   // what the map was painted from: its corner, floor and reach, then each lamp
-type Lamp = { d: number; x: number; y: number; z: number; w: number };
+// How much lamplight falls at a point, as lampPools reads it for a pixel: 0 to LM_LIT_MAX.
+export function lampLightAt(x: number, y: number, z: number): number {
+  const i = Math.floor(x - LAMP_MAP_BOX.value.x), j = Math.floor(z - LAMP_MAP_BOX.value.y), t = j * LM_SIZE + i;
+  return i < 0 || j < 0 || i >= LM_SIZE || j >= LM_SIZE || y > lmHi[t] || y < lmLo[t] ? 0 : Math.min(LM_LIT_MAX, lmLit[t]);
+}
+type Lamp = { d: number; x: number; y: number; z: number; w: number; fill?: true };   // (`fill`: where others light a place as well as it would, it adds nothing)
 function paintLampMap(lamps: Lamp[], x0: number, z0: number, y0: number) {
   const N = LM_SIZE, D = lmData;
   for (let k = 0; k < lmBoxes.length; k += 4) for (let j = lmBoxes[k + 1]; j <= lmBoxes[k + 3]; j++) for (let i = lmBoxes[k]; i <= lmBoxes[k + 2]; i++) {
@@ -94,7 +101,9 @@ function paintLampMap(lamps: Lamp[], x0: number, z0: number, y0: number) {
       if (d >= R) continue;
       const t = j * N + i;
       lmHi[t] = Math.max(lmHi[t], L.y); lmLo[t] = Math.min(lmLo[t], L.y - lampReach);
-      if (d < LM_POOL) lmLit[t] += L.w * (1 - THREE.MathUtils.smoothstep(d, 0.5, LM_POOL));
+      if (d >= LM_POOL) continue;
+      const lit = L.w * (1 - THREE.MathUtils.smoothstep(d, 0.5, LM_POOL));
+      lmLit[t] = L.fill ? Math.max(lmLit[t], lit) : lmLit[t] + lit;
     }
   }
   const byte = (v: number) => Math.min(255, Math.max(0, Math.round(v * 255)));
@@ -141,8 +150,11 @@ export function domeReaches(S: THREE.Sphere): boolean {
   return false;
 }
 const lampTmp = new THREE.Vector3();
+// A spaceship's floodlights, x, y, z and strength each (longday.ts shipFloods), lit as lamps are.
+export const SHIP_FLOODS: number[] = [];
 export function updateLampLights(at: THREE.Vector3) {
   const best: Lamp[] = [];
+  if (LAMPS_ON.value > 0) for (let i = 0; i < SHIP_FLOODS.length; i += 4) best.push({ d: 0, x: SHIP_FLOODS[i], y: SHIP_FLOODS[i + 1], z: SHIP_FLOODS[i + 2], w: SHIP_FLOODS[i + 3] });
   if (LAMPS_ON.value > 0) for (const [obj, lamps] of LAMP_SITES) {
     if (!obj.parent) continue;
     obj.updateWorldMatrix(true, false);
@@ -159,6 +171,8 @@ export function updateLampLights(at: THREE.Vector3) {
   // scrubbed frame must light the same lamps as the played one.)
   best.sort((a, b) => a.d - b.d || a.x - b.x || a.z - b.z || a.y - b.y);
   if (best.length > LAMP_N) best.length = LAMP_N;
+  // (Last, so each is measured against all the others.)
+  if (LAMPS_ON.value > 0) for (let i = 0; i < SCENE_LAMPS.length; i += 3) best.push({ d: 0, x: SCENE_LAMPS[i], y: SCENE_LAMPS[i + 1], z: SCENE_LAMPS[i + 2], w: SCENE_LAMP, fill: true });
   // (The map's middle within LM_SNAP / 2 of the point, so a lamp's pool, 110 m from it at most, stays inside the map.)
   const half = (LM_SIZE * LM_TEXEL) / 2, x0 = Math.round(at.x / LM_SNAP) * LM_SNAP - half, z0 = Math.round(at.z / LM_SNAP) * LM_SNAP - half;
   const y0 = Math.round(at.y / LM_SNAP) * LM_SNAP - lmBelow;
@@ -530,6 +544,21 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     engine.fog.color.lerp(this.tmp.setHex(0x1c2550), 0.7 * k);
     engine.hemi.intensity *= 1 - 0.55 * k; engine.hemi.color.lerp(this.tmp.setHex(0x34449a), k);
     if (this.elevation <= -0.02) engine.sun.intensity *= 1 - 0.6 * k;   // (the moon, not the sun at dusk)
+  }
+
+  // Overpost's light (city-post/post-air.ts), by `w`, how much of the land is the city's: its own sky, haze, sun and shade at every hour.
+  // The haze begins close by, but behind the ship (`clear` m off), so that each street of towers is paler than the one before it, and the backdrop's own colours give way to it.
+  postLight(w: number, engine: Engine, backdrop: Backdrop, air: PostAir, clear: number) {
+    if (w <= 0) return;
+    this.clouds.fade(1 - 0.5 * w);
+    engine.sky.lerp(air.top, w); this.zenith.value.lerp(air.top, w); this.horizon.value.lerp(air.low, w);
+    engine.fog.color.lerp(this.tmp.copy(air.low).lerp(air.mist, 0.35), w);
+    engine.fog.near += (Math.min(engine.fog.far * 0.6, Math.max(engine.fog.far * 0.34, clear)) - engine.fog.near) * w;
+    // (The skyline was baked against its own day haze: scaled by this one over that, it stands in this air.)
+    const f = engine.fog.color, b = hazeColor(STYLE_POST.sky), c = backdrop.mat.color;
+    c.lerp(this.tmp.setRGB(f.r / b.r, f.g / b.g, f.b / b.b), w);
+    engine.sun.color.lerp(air.sun, w); engine.sun.intensity += (air.sunK - engine.sun.intensity) * w;
+    engine.hemi.color.lerp(air.up, w); engine.hemi.groundColor.lerp(air.down, w); engine.hemi.intensity += (air.hemiK + this.flash * 2 - engine.hemi.intensity) * w;
   }
 
   // After the view distance is set for the frame: fog weather pulls the haze in, and Storybrook's

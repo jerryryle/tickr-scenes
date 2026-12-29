@@ -4,7 +4,8 @@ Each city here has an invented history: who founded it, what burned, who decided
 The history decides what stands on every lot, so two neighbours differ, or match, for a reason. Each city's page in `docs/histories/`
 says why its zones lie where they do, why each building law says what it says, and why what breaks the rules still stands.
 
-The rules that carry the histories out are `TOWNS` in `tools/streettowns.ts`, which holds every number, and "Streets with a history" in
+The rules that carry the histories out are `TOWNS` in `tools/streettowns.ts`, which holds every number except Overpost's
+(`tools/overposttown.ts` has those), and "Streets with a history" in
 `docs/long-day-cities.md` explains how the streets are built from them. A new city gets its history here first, and its rules follow it.
 The counts are of the buildings in the city files, and a change to a city's rules changes them. What a history calls for and the streets
 do not show yet is listed in `docs/long-day-city-changes.md`.
@@ -33,7 +34,7 @@ A lot passes through the same steps in every city.
 
 ## The cities
 
-1. [Bayview](histories/bayview.md). Bayview is a low, painted seaside town that burned in the middle and boomed in the 1920s.
+1. [Overpost](histories/overpost.md). Overpost is a city that lost the deeds to its own ground in the post, so it lives on decks up in the air and flies between them.
 2. [Ironworks](histories/ironworks.md). Ironworks is a brick mill town that has built little since its mills stopped growing.
 3. [Midtown](histories/midtown.md). Midtown is a dense city of narrow lots, whose towers follow two zoning laws and stand beside old buildings whose owners never sold.
 4. [Metropolis Heights](histories/metropolis-heights.md). Metropolis Heights is an uptown district that the towers never reached, because its residents capped its height in 1924.
@@ -68,3 +69,34 @@ A lot passes through the same steps in every city.
 33. [Inkwell](histories/inkwell.md). Inkwell is a graphite-mining town where every building is drawn first and then built as it was drawn, mistakes included.
 34. [Storybrook](histories/storybrook.md). Storybrook is a papermakers' town that folds flat, cut out again by its schoolchildren after a flood.
 35. [Fizzlebury](histories/fizzlebury.md). Fizzlebury is a queue that turned into a town, behind an enormous striped animal asleep in the road.
+
+## The common types
+
+The **common types** are buildings that no city can claim as its own, and they are drawn in `src_world/designs/common/`.
+A city's page lists the types of its own and names the ones it takes from here.
+
+| Type | Years | Storeys | What it looks like |
+|---|---|---|---|
+| `cottage` | 1890 to 1928 | 1 to 2 | It is a small low house under a broad hipped or gabled roof. |
+| `infill` | 1988 to 2024 | 3 to 4 | It is a box of one material hung over a plain base, with offset windows and sometimes a terrace on top. |
+| `falsefront` | 1870 to 1905 | 1 to 3 | It is a board shop whose tall flat front hides a gabled roof. |
+| `brickshop` | 1890 to 1926 | 2 to 3 | It is a shop with flats over it behind brick piers, with sashes, arches, steel windows or metal bays. |
+| `taxpayer` | 1912 to 1942 | 1 | It is one storey of several small shops, each with its own front and sign, under a single parapet. |
+| `bank` | 1905 to 1930 | 1 to 2 | It is a small temple of stone or concrete, with columns or pilasters under an entablature. |
+| `cinema` | 1922 to 1950 | 2 to 3 | It has a lit marquee and an upright sign on a blank wall with fins, bands or a Spanish arch. |
+| `decoshop` | 1926 to 1949 | 1 to 2 | It is a low shop with fluted uprights, speed lines or a frame of glazed tile. |
+| `garageshop` | 1919 to 1960 | 1 to 2 | It is a garage with roller doors, an office beside them and sometimes a bowed roof. |
+| `market` | 1950 to 1988 | 1 | It is a supermarket of one storey with a wall of glass and a barrel, folded or steep roof edge. |
+| `midoffice` | 1955 to 1982 | 2 to 4 | It is a small office of window bands, a screen of blocks, deep concrete boxes or coloured panels. |
+| `mixednew` | 1994 to 2024 | 4 to 5 | It is flats over glass shops, with hung boxes, loggias, shifted windows or tall glazed bays. |
+| `walkup` | 1903 to 1930 | 3 to 5 | It is a block of flats in brick or stucco under a cornice, with bays, a light well or a tiled skirt. |
+| `courtapts` | 1915 to 1940 | 2 to 4 | It wraps low flats round a forecourt, under tiled skirts or plain parapets. |
+| `decoapts` | 1926 to 1941 | 5 to 9 | It has piers that rise past a stepped parapet, or banded walls with corner windows and a fin. |
+| `loft` | 1898 to 1932 | 3 to 6 | It has brick or concrete piers with small steel panes in every bay and a loading door or two. |
+| `slabapts` | 1955 to 1980 | 4 to 14 | It is concrete flats with long balconies, open galleries or coloured panels, over parking or a lobby. |
+| `condos` | 1992 to 2024 | 4 to 8 | It is newer flats on joined lots, in stucco, metal, brick or wood. |
+| `officeblock` | 1890 to 1928 | 4 to 12 | It is a masonry office with a tall base, a shaft of windows and a heavy cornice. |
+| `setback` | 1925 to 1937 | 12 to 26 | It is a tower of stone, brick or tile drawn in tier by tier to a crown. |
+| `slabtower` | 1957 to 1982 | 9 to 24 | It is a slab of ribbons, steel grid or precast frames behind a small plaza or over a recessed lobby. |
+| `postmodern` | 1981 to 1998 | 8 to 24 | It is a stone tower with an arch or colonnade at its foot and a gabled, vaulted or stepped top. |
+| `glasstower` | 1998 to 2024 | 12 to 30 | It is a glass tower over a low podium, tapered, cut away or split in two. |

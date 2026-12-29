@@ -1,6 +1,7 @@
 // Ambient motion overhead: the elevated train in a metro city, and a blimp drifting over every
 // city with an ad on its side (it is always Frog Week next week). Over a whimsy city a patchwork
-// hot-air balloon drifts in the blimp's place (whimsy-street.ts whimsyBalloon). Street life steps
+// hot-air balloon drifts in the blimp's place (whimsy-street.ts whimsyBalloon), and over a flown town a parcel
+// balloon (city-post/post-balloon.ts). Street life steps
 // the blimp's drift (blimp.ts); this draws it.
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "./geom.ts";
@@ -14,6 +15,7 @@ import { signAtlas } from "./signs.ts";
 import type { Blimp } from "./blimp.ts";
 import { GLASS } from "./cars.ts";
 import { whimsyBalloon } from "./city-whimsy/whimsy-street.ts";
+import { ParcelBalloon } from "./city-post/post-balloon.ts";
 
 type LineWay = { pts: [number, number][]; cum: number[]; w: number; e: number; mid: number };
 const TRAINS = 4, EL_CARS = 4, EL_CAR_PITCH = 14.4, EL_TURN = 7;   // EL_TURN: half the chord a car's heading follows through a bend
@@ -22,8 +24,9 @@ export class Ambient {
   readonly trainX: number[] = [];        // where each train's middle is (test renders follow one)   // each train's cars, placed one by one so they follow the ramps
   private blimp: THREE.Group;
   private balloon: THREE.Mesh;
+  private parcel: ParcelBalloon | null = null;   // (made for the first flown town)
 
-  constructor(scene: THREE.Scene, material: THREE.Material) {
+  constructor(private scene: THREE.Scene, private material: THREE.Material) {
     const b = new Batch();
     const cars = Array.from({ length: EL_CARS }, (_, i) => { elevatedCar(b, i); return b.build(material)!.geometry; });
     for (let k = 0; k < TRAINS; k++) {
@@ -90,7 +93,9 @@ export class Ambient {
   // drawn `alpha` of the way from its last step to this one.
   update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean, blimp: Blimp, over: { clearOver(x: number, z: number): number }) {
     const flies = active && !Number.isNaN(blimp.x), whimsy = plan.style.theme?.id === "whimsy";
-    this.blimp.visible = flies && !whimsy; this.balloon.visible = flies && whimsy;
+    this.blimp.visible = flies && !whimsy && !plan.flown; this.balloon.visible = flies && whimsy;
+    if (flies && plan.flown && !this.parcel) { this.parcel = new ParcelBalloon(); this.scene.add(this.parcel.root); }
+    if (this.parcel) this.parcel.root.visible = flies && !!plan.flown;
     // Elevated trains on the line nearest the focus: TRAINS of them, evenly spaced round a loop
     // out along one track to the far end of the line (ElevatedReach, well out of sight) and back
     // along the other, so one comes through every few minutes each way.
@@ -119,6 +124,7 @@ export class Ambient {
     const lift = plan.ground.peak;
     // (And over a city's own tall landmarks it climbs to pass above them: citymovers.ts.)
     const bx = blimp.px + (blimp.x - blimp.px) * alpha;
+    if (flies && plan.flown) this.parcel!.place(bx, blimp.z, plan.flown.lanes, time, plan.seed);
     this.blimp.position.set(bx, Math.max(62 + lift, over.clearOver(bx, blimp.z)), blimp.z);
     this.blimp.rotation.set(0, 0, 0.04 * Math.sin(time * 0.4));
     // (The balloon rides a little lower, bobbing, its basket swaying and the whole turning slowly.)

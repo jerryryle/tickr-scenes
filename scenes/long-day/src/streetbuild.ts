@@ -10,6 +10,7 @@ import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { Recipe } from "./contents.ts";
 import { DRAW } from "./contents.ts";
+import { CS } from "./palette.ts";
 import { buildingDrawer } from "./designs.ts";
 
 // What a wall is made of. The type decides which it admits, and the history which it has.
@@ -57,11 +58,11 @@ export interface BuildingType {
 export const drawDesign: BuildingDrawer = (b, g, s, rnd) => { const m = s.mark(); buildingDrawer(b.type)(b, g, s, rnd); s.closeSeams(m); };
 
 // Draws a building of the contents file. The drawers mark what faces the yard as fine, but the back of a gable
-// or a cupola shows over the roofs from afar, so its larger faces are drawn at every distance.
+// or a cupola shows over the roofs from afar, so its larger faces are drawn at every distance. (Overpost's towers are designed on every side.)
 const SB_BACK = 0.6;   // m
 export const drawBuilding: BuildingDrawer = (R, g, s, rnd) => {
   const b = { ...R, shop: R.shop ?? 0, done: R.done ?? [] }, m = s.mark(), O = frontPt(b.side, 0, 0), N = frontPt(b.side, 0, 1);
   drawDesign(b, g, s, rnd);
-  s.coarseToward(m, N[0] - O[0], N[1] - O[1], SB_BACK);
+  if (CS.id !== "post") s.coarseToward(m, N[0] - O[0], N[1] - O[1], SB_BACK);
 };
 DRAW.bldg = (R: Recipe, g, s, rnd) => drawBuilding(R as unknown as Building, g, s, rnd);

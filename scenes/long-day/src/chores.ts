@@ -17,6 +17,11 @@ import { DOCK_DEPTH, DOCK_PLATFORM, END_ON_HALF } from "./facilities.ts";
 import { CARGO_BY_ID, CARGO_SHAPES, slotAlign, slotEnd, TRUCK_SLOTS, WHEELED } from "./cargo.ts";
 import type { Handling } from "./cargo.ts";
 import { DWELL } from "./sim.ts";
+import { TUBE_AT } from "./flight.ts";
+import { craneChores } from "./crewcrane.ts";
+import { bargeChores } from "./crewbarge.ts";
+import { flyChores, lockChores } from "./crewfly.ts";
+import type { Fly } from "./crewfly.ts";
 import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
@@ -24,10 +29,13 @@ import { CURB_H } from "./grid.ts";
 import { wayMouth } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
 
+export const BACK_LEN = 3.2;   // m: no walk longer than this is made backwards (crewpath.ts)
+
 type ChoreKind =
   | "climbDown" | "climbUp" | "walk" | "doorOpen" | "doorClose" | "rampOut" | "rampIn"
   | "gateOut" | "gateIn" | "gateRide" | "leafOpen" | "leafClose" | "fetch" | "stow" | "wait"
   | "toolGet" | "toolPut"   // take the hand truck or pallet jack from the bed, put it back
+  | "tailOpen" | "tailShut" // a spaceship's tail (tailAt): let down as the ramp, or opened level and its tube let down; and shut again
   | "bedUp" | "bedDown"     // climb up into a trailer at its back from the road, or down out of it
   | "jackUp" | "jackDown";  // pump the pallet jack's forks up under a load, or let them down
 export type ChoreGroup = "exit" | "load" | "walk" | "close" | "enter";
@@ -43,6 +51,10 @@ export interface Chore {
   helper?: boolean;                 // a dock worker carries the other end (team lift)
   gesture?: Gesture;
   dir?: "up" | "down";              // gateRide
+  tube?: boolean;                   // gateRide: down or up a spaceship's glass tube on its disc
+  hover?: number | null;            // tailOpen, tailShut: the ship's height over the deck, and null at a dock (ShipStop)
+  level?: boolean;                  // tailOpen, tailShut: the tail opens level and stays so, with no stage under it, for the hover jack
+  fly?: Fly;                        // done from the hover jack, which is flown so (crewfly.ts)
   linear?: boolean;                 // walk height interpolates straight from a to b (stairs, dock)
   noTurn?: boolean;                 // walked the way the driver already faces, backwards if need be (down the walk ramp)
   forward?: boolean;                // walked facing the way, what's held turned round first, never backwards (crewpath.ts)
@@ -62,6 +74,82 @@ export interface Chore {
   leaf?: number;                    // leafOpen / leafClose: which of a trailer's swing doors (-1 the street side's, +1 the kerb side's)
   lay?: [number, number, number];   // the stop's load lies on the floor here meanwhile, on its own (crew.ts): handed over by the forklift, or left by the jack
   handoff?: boolean;                // a forklift wait that hands the load over at the trailer's back (the trip is the stow, not this)
+}
+
+// ---- a spaceship's deliveries -----------------------------------------------------------------
+// In a flown town (flight.ts) a truck has no cab door and no roll-up door at a kerb stop: the driver
+// comes out of its hold by the tail and goes back in by it. By the ramp, the tail folds down onto a
+// landing stage slid out from under the deck, and the chores are the walk ramp's. By the tube, the
+// ship hovers `hover` metres over the deck and lets a straight glass tube down behind its tail, and
+// the driver rides a disc in it, as on a lift gate. The glass is raised off the deck, TUBE.gap, while
+// the driver walks off the disc and back on.
+// (All in the truck's frame: the tube's axis is at (TUBE.x, 0), its glass TUBE.r from it, and nobody
+// and nothing in it comes nearer than TUBE.spare to the glass.)
+export const TUBE = { x: TUBE_AT, r: 1.5, spare: 0.1, disc: 1.36, thick: 0.06, gap: 2.6 };
+export const PETAL_HW = 1.25;   // m: half the width of a tail let down as the ramp
+export interface ShipStop { hover: number | null; lock?: boolean }   // (lock: at a dock, stood off for an airlock's collar to reach it, as lockFits; hover 0: by the ramp; null: at a dock, where the tail opens upwards as a door does and the driver steps out over it)
+export const tubeLen = (L: TruckLayout, hover: number) => (hover ? L.floor + hover - CURB_H : 0);
+const TAIL_LEN = { ramp: 4.2, tube: 4.6, dock: 2.2 }, RIDE_DOWN = 4.8, RIDE_UP = 5.2;   // s
+// Where everything of the tail is, `t` seconds after the first chore begins: `petal` 0 shut, 0.5
+// level, 1 let down; `tube` the share of the glass that is let down; `disc` 0 up at the hold's floor,
+// 1 down on the deck; `stage` the share of the landing stage that is out.
+export interface Tail { petal: number; tube: number; disc: number; stage: number }
+const share01 = (x: number) => Math.min(1, Math.max(0, x)), step01 = (x: number, a: number, b: number) => { const k = share01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+// (Dropped, bouncing twice as it lands: 0 to 1, never past it.)
+const dropBounce = (k: number) => {
+  if (k <= 0) return 0; if (k >= 1) return 1;
+  const hop = (a: number, b: number, h: number) => 1 - h * 4 * (k - a) * (b - k) / ((b - a) * (b - a));
+  return k < 0.66 ? (k / 0.66) ** 2 : k < 0.88 ? hop(0.66, 0.88, 0.05) : hop(0.88, 1, 0.012);
+};
+// (Raised, a little past the top and back: 0 to 1.)
+const riseOver = (k: number) => k <= 0 ? 0 : k >= 1 ? 1 : k < 0.7 ? step01(k, 0, 0.7) * 1.02 : 1 + 0.02 * Math.cos(Math.PI * (k - 0.7) / 0.15) * (1 - k) / 0.3;
+export function tailAt(ch: readonly Chore[], starts: readonly number[], t: number, glass: number): Tail {
+  const k: Tail = { petal: 0, tube: 0, disc: 0, stage: 0 }, up = glass ? 1 - TUBE.gap / glass : 0;
+  for (let i = 0; i < ch.length && starts[i] <= t; i++) {
+    const c = ch[i], u = share01((t - starts[i]) / c.len);
+    if (c.kind === "tailOpen") {
+      if (c.level) k.petal = 0.5 * dropBounce(u / 0.6);
+      else if (glass) { k.petal = 0.5 * dropBounce(u / 0.4); k.tube = dropBounce((u - 0.42) / 0.55); }
+      else { k.stage = step01(u, 0, 0.42); k.petal = dropBounce((u - 0.38) / 0.6); }
+    } else if (c.kind === "tailShut") {
+      if (c.level) k.petal = 0.5 * (1 - step01(u, 0.15, 0.9));
+      else if (glass) { k.tube = 1 - step01(u, 0, 0.5); k.petal = 0.5 * (1 - step01(u, 0.52, 0.95)); }
+      else { k.petal = 1 - step01(u, 0.08, 0.6); k.stage = 1 - step01(u, 0.55, 1); }
+    } else if (c.kind === "gateRide" && c.tube) {
+      if (c.dir === "down") { k.disc = u < 0.1 ? -0.012 * Math.sin(Math.PI * u / 0.1) : dropBounce((u - 0.1) / 0.66); k.tube = 1 - (1 - up) * step01(u, 0.76, 1); }
+      else { k.tube = up + (1 - up) * step01(u, 0, 0.2); k.disc = 1 - riseOver((u - 0.22) / 0.76); }
+    }
+  }
+  return k;
+}
+// How far a rider's knees give (m) on the disc, u of the way through a ride: as it sets off up, and as
+// it lands.
+export function rideKnees(c: Chore, u: number): number {
+  const bump = (a: number, b: number) => (u > a && u < b ? Math.sin(Math.PI * (u - a) / (b - a)) : 0);
+  return c.dir === "down" ? 0.05 * bump(0, 0.1) + 0.17 * bump(0.52, 0.72) + 0.06 * bump(0.7, 0.82) : 0.12 * bump(0.22, 0.5);
+}
+// Where the driver stands on the disc with `item` in hand (or only the tool, or nothing): how far back
+// from its middle, for them and the goods ahead of them to be as far from the glass all round as they
+// can; and `r`, how far out from the middle the furthest of them is.
+export function tubeStand(cargo: string, loaded: boolean): { back: number; r: number } {
+  const h = CARGO_BY_ID.get(cargo)!.handling, [l, , w] = CARGO_SHAPES[cargo]?.size ?? [0.5, 0.5, 0.5], tool = STYLE[h].tool === "handTruck", across = h === "carry" && l > 0.6 && w >= 0.3;
+  const front: [number, number][] = [[0.3, 0.33]];   // (each part's reach ahead of the driver, and half its width)
+  if (tool) front.push([HT_LEAD + 0.3, 0.27]);
+  if (loaded) front.push(tool ? [HT_LEAD + 0.06 + l, w / 2] : h === "roll" ? [0.38 + l, w / 2] : [0.24 + (across ? w : l), (across ? l : w) / 2]);
+  let best = { back: 0, r: Infinity };
+  for (let b = 0; b < 1.4; b += 0.01) {
+    const r = Math.max(Math.hypot(b + 0.33, 0.33), ...front.map(([x, z]) => Math.hypot(x - b, z)));
+    if (r < best.r) best = { back: b, r };
+  }
+  return best;
+}
+// Whether a cargo may go by the tube: carried, rolled or wheeled on the hand truck by the driver alone,
+// and clear of the glass by TUBE.spare all round. (One that is pushed is drawn out of the hold
+// backwards, and has no room to be turned there to face the way it goes. Nor the trophy, which is held up overhead, as high
+// as the glass's rim, nor the sofas that float up past it.)
+export function tubeTakes(model: TruckModel, cargo: string): boolean {
+  const L = truckLayout(model), h = CARGO_BY_ID.get(cargo)!.handling;
+  return cargo !== "trophy" && cargo !== "floatSofas" && !L.trailer && !L.flatbed && (h === "carry" || h === "handTruck" || h === "roll") && tubeStand(cargo, true).r <= TUBE.r - TUBE.spare;
 }
 
 // A trailer's swing doors, one leaf at a time. The driver lifts the leaf's lock handles, pulls it
@@ -430,13 +518,14 @@ export const STYLE: Record<Handling, TripStyle> = {
   tow: { item: "bundle", tool: null, speed: WALK },
 };
 
+const FLY_BY = new Set<Handling>(["palletJack", "handTruck", "push", "teamLift"]);   // (what a ship's crew move on the hover jack, by the tail)
 const dist3 = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // Something the driver walks round: a circle in the truck's frame (x, z, radius). (Only the walk
 // ramp, as a row of them, rampDiscs: what stands on the pavement is kept out of a kerb stop's work
 // area in the city files, tools/clearstops.ts, and walked through where it isn't.)
 interface WalkObstacle { x: number; z: number; r: number }
-const BODY_R = 0.32;   // the driver's half-width, and a load carried in front
+export const BODY_R = 0.32;   // the driver's half-width, and a load carried in front
 // The legs of a walk from a to b (on the ground) that keep clear of `obs`: where the straight line
 // meets an obstacle, step out beside it on the nearer side (or the other, if that is blocked),
 // and route each half the same way. Obstacles at either end are ignored.
@@ -1237,6 +1326,26 @@ function jackRoute(a: [number, number, number], b: [number, number, number], w: 
   return legs ? legs.map((p) => [p[0], p[2]] as [number, number]) : null;
 }
 
+// Whether a cargo goes by the sky crane, off a sled's open deck (crewcrane.ts). Its stop is one by the tube to all but
+// the crew: the ship hovers in the same place.
+export const craneTakes = (model: TruckModel, cargo: string) => truckLayout(model).flatbed && CARGO_BY_ID.get(cargo)!.handling === "flatbed";
+// The middle of each trip's load where it lies in the bed.
+function tripMiddles(L: TruckLayout, model: TruckModel, stop: Stop, slot: number, trips: number) {
+  const all = bedUnits(L, model, stop.cargo, stop.units, slot);
+  return Array.from({ length: trips }, (_, i) => {
+    const ps = all.slice(...tripUnits(L, stop, i, slot)), n = ps.length || 1;
+    return [ps.reduce((a, p) => a + p[0], 0) / n, L.floor, ps.reduce((a, p) => a + p[2], 0) / n] as [number, number, number];
+  });
+}
+// A model's layout as a ship: one with a lift gate as a truck has its tail's ramp instead.
+export function shipLayout(model: TruckModel): TruckLayout { const L = truckLayout(model); return L.loader === "liftgate" ? { ...L, loader: "ramp" } : L; }
+// Whether a ship's stop at a dock can be made by an airlock (crewfly.ts lockChores): its loads roll, there is room
+// for the driver inside the tail, and they pass through the collar. The rest it backs right up to the platform for.
+export function lockFits(L: TruckLayout, model: TruckModel, stop: Stop, slot: number): boolean {
+  const c = CARGO_BY_ID.get(stop.cargo)!;
+  return L.loader === "ramp" && c.handling !== "walkOn" && c.id !== "gorilla" && c.id !== "frog" && !!lockChores(L, stop.kind === "pickup", tripMiddles(L, model, stop, slot, tripGroups(L, stop.cargo, stop.units, slot).length), CARGO_SHAPES[c.id].size, null);
+}
+
 // Chores for a pickup or drop. (Swaps use swapChores; the driver's walk there is in world space.)
 // `rearBefore` / `rearAfter`: the back of the loads before and after this stop (bedRearX), where
 // the tool is taken from and put back.
@@ -1250,8 +1359,8 @@ function jackRoute(a: [number, number, number], b: [number, number, number], w: 
 export function planChores(model: TruckModel, stop: Stop, dockStair: number | null = null, slot0 = 0, rearBefore: number | null = null, rearAfter: number | null = null,
                     kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number; deep?: number } | null = null, boxes: WalkBox[] = [], stack: StackMode = null,
                     aboard: { cargo: string; slot: number; units: number }[] = [], jackPlan = true, pave = 0,
-                    facade: { x: number; z: number; yaw: number } | null = null, dockDoor: number | null = null, doors: "open" | "close" | null = null): Chore[] {
-  const L = truckLayout(model);
+                    facade: { x: number; z: number; yaw: number } | null = null, dockDoor: number | null = null, doors: "open" | "close" | null = null, ship: ShipStop | null = null): Chore[] {
+  const L = ship ? shipLayout(model) : truckLayout(model);
   const cargo = CARGO_BY_ID.get(stop.cargo)!;
   const st = STYLE[cargo.handling];
   const pickup = stop.kind === "pickup";
@@ -1286,7 +1395,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     const drawn = !!extra.tool || (!!extra.item && (cargo.handling === "push" || cargo.handling === "roll"));
     // (A hand truck's way past the ramp is rounded clear of its sides as it is walked: crewpath.ts.)
     const rb = rampBox;
-    let bx = rb && drawn ? [...boxes, rb] : boxes;
+    let bx = rb && (drawn || ship) ? [...boxes, rb] : boxes;
     // (Round the truck itself too: the way round anything else is never through its side.)
     if (ground) {
       // (A tractor-trailer as its trailer and its narrower cab: one box as wide as the trailer all
@@ -1298,7 +1407,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       for (const tb of tbs) if (!inTb(tb, a) && !inTb(tb, b)) bx = [...bx, tb];
     }
     // (Round the boxes; where that finds no way, round the ramp as a row of discs.)
-    return !ground ? [b] : (bx.length ? boxRoute(a, b, bx) : null) ?? (rb && drawn ? walkRoute(a, b, rampDiscs(rb)) : [b]);
+    return !ground ? [b] : (bx.length ? boxRoute(a, b, bx) : null) ?? (rb && (drawn || ship) ? walkRoute(a, b, rampDiscs(rb)) : [b]);
   };
 
   const door: [number, number, number] = [L.doorX, 0, L.doorZ];
@@ -1516,7 +1625,50 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     return b;
   };
 
-  add({ kind: "climbDown", group: "exit", len: DWELL.exit });
+  // (A spaceship's driver is in the hold already, inside its tail, and looks out as it opens.)
+  const hold: [number, number, number] = [rear + 0.5, L.floor, 0];
+  const tail = (kind: "tailOpen" | "tailShut") => add({ kind, group: kind === "tailOpen" ? "exit" : "enter", len: ship!.hover === null ? TAIL_LEN.dock : ship!.hover ? TAIL_LEN.tube : TAIL_LEN.ramp, a: hold, b: hold, face: FACE_BACK, hover: ship!.hover, ...(kind === "tailShut" ? { gesture: "wave" as const } : {}) });
+  if (ship && L.trailer) return bargeChores(L, pickup, tripMiddles(L, model, stop, slot0, trips), size, kerbDoor, kerbDoor?.deep ?? 0, st.item);
+  if (ship && !ship.hover && (dockStair !== null ? ship.lock : kerbDoor && FLY_BY.has(cargo.handling))) {
+    const mid = tripMiddles(L, model, stop, slot0, trips);
+    const flown = dockStair !== null || !kerbDoor ? lockChores(L, pickup, mid, size, st.item) : flyChores(L, pickup, mid, size, { ...kerbDoor, half: kerbDoor.half ?? 0.8 }, (kerbDoor.deep ?? 0) + 0.5, st.item, pickup ? rearBefore : rearAfter);
+    if (flown) return flown;
+  }
+  if (ship && L.flatbed) {
+    if (!kerbDoor || !craneTakes(model, stop.cargo)) throw new Error(`${stop.cargo} cannot go by the sky crane`);
+    return craneChores(L, pickup, tripMiddles(L, model, stop, slot0, trips), size, kerbDoor, kerbDoor.deep ?? 0, st.item);
+  }
+  if (ship) tail("tailOpen"); else add({ kind: "climbDown", group: "exit", len: DWELL.exit });
+  if (ship?.hover) {
+    // By the tube: each trip out over the level tail onto the disc, down, along the walkway to the
+    // front of the door and in square to it, and back. (A hand truck turns in 1.3 m short of it and a rolled cask 0.6 m and from nearer the kerb, so the load does not swing out past the door.) The driver faces the way they go on the disc,
+    // so nothing held is turned on it.
+    if (!kerbDoor || !tubeTakes(model, stop.cargo)) throw new Error(`${stop.cargo} cannot go by the tube${kerbDoor ? "" : ": no door"}`);
+    const lin = { linear: true }, G = CURB_H - ship.hover, D = G + TUBE.thick, bed = inBed(hold), t = st.tool, at: [number, number, number] = [facility[0], G, facility[2]], early = t === "handTruck" ? 1.3 : st.item === "drum" ? 0.6 : 0, turn: [number, number, number] = [facility[0] + early * Math.sign(TUBE.x - facility[0]), G, t === "handTruck" ? 0.3 : -0.5 * Math.sign(early)];
+    // (`back`: drawn out of the hold backwards, from too near the tail to be turned round there. It is turned on the walkway then, and not on the disc.)
+    const ride = (dir: "up" | "down", item: ItemKind | null, back = false) => {
+      const x = TUBE.x + (dir === "up" || back ? -1 : 1) * tubeStand(stop.cargo, !!item).back, hi: [number, number, number] = [x, L.floor, 0], lo: [number, number, number] = [x, D, 0], ex = { tool: t, item };
+      if (dir === "down") walk("load", hold, hi, item ? st.speed : WALK, { ...lin, ...ex }); else walk("load", turn, lo, item ? st.speed : WALK, ex);
+      add({ kind: "gateRide", group: "load", len: dir === "up" ? RIDE_UP : RIDE_DOWN, dir, a: dir === "up" ? lo : hi, b: dir === "up" ? hi : lo, tube: true, face: dir === "up" || back ? FACE_FRONT : FACE_BACK, ...ex });
+      if (dir === "down") walk("load", lo, turn, item ? st.speed : WALK, ex); else walk("load", hi, hold, item ? st.speed : WALK, { ...lin, ...ex });
+    };
+    const trip = (out: ItemKind | null, home: ItemKind | null, back = false) => {
+      ride("down", out, back); walk("load", turn, at, out ? st.speed : WALK, { tool: t, item: out });
+      add({ kind: "fetch", group: "load", len: fetchLen, face: faceDoor!, tool: t, ...flipIn(pickup) });
+      walk("load", at, turn, home ? st.speed : WALK, { tool: t, item: home }); ride("up", home);
+    };
+    if (pickup && store) fetchTool(hold, true);
+    for (let i = 0; i < trips; i++) {
+      if (pickup) trip(null, st.item);
+      const p = !pickup && i === 0 && store ? getToolTo(i, hold) : bed.toSpot(i, { tool: t, item: pickup ? st.item : null });
+      add({ kind: "stow", group: "load", len: 1.0, face: stowFace });
+      if (pickup && store && i === trips - 1) putToolFrom(p, hold); else bed.back(p, { tool: t, item: pickup ? null : st.item });
+      if (!pickup) trip(st.item, null, cargo.handling === "roll" && Math.abs(p[0] - hold[0]) <= BACK_LEN);
+    }
+    if (!pickup && store) fetchTool(hold, false);
+    tail("tailShut");
+    return finishChores(out, L);
+  }
   if (doors) {
     const leaf = (s: number, from: [number, number, number]) => {
       walk(doors === "open" ? "load" : "close", from, leafStand(L, s, doors === "close"), WALK);
@@ -1539,9 +1691,11 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     const round: [number, number, number][] = dockStair > 0
       ? [[L.front + 1.3, 0, door[2]], [L.front + 1.3, 0, L.hw + 0.9], [L.rear + 2.9, 0, Math.max(L.hw + 0.9, dockStair)]] : [];
     let at = door;
-    for (const q of round) { walk("load", at, q, WALK); at = q; }
-    walk("load", at, foot, WALK);
-    walk("load", foot, top, 1.1, lin);
+    if (!ship) {
+      for (const q of round) { walk("load", at, q, WALK); at = q; }
+      walk("load", at, foot, WALK);
+      walk("load", foot, top, 1.1, lin);
+    }
     if (L.trailer) {
       // The worker brings the pallets out on a forklift while the driver checks them off.
       const spot: [number, number, number] = [L.rear - 0.9, P, -2.1];
@@ -1553,13 +1707,15 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       const inside: [number, number, number] = [L.rear - DOCK_DEPTH + 0.55, P, 0.4];   // on the platform, at the open door
       const sill: [number, number, number] = [L.bedRear + 0.6, L.floor, 0];
       const ex = { ...lin, tool: st.tool };
-      walk("load", top, atRear, WALK, lin);
-      add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
+      if (!ship) {
+        walk("load", top, atRear, WALK, lin);
+        add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
+      }
       const faceIn = Math.atan2(-(inside[2] - atRear[2]), inside[0] - atRear[0]);
       const bed = inBed(sill);
       // (Each trip straight between the truck's sill and the building's door: the spot at the
       // truck's door only for opening and closing it.)
-      let here = atRear;
+      let here = ship ? hold : atRear;
       const go = (to: [number, number, number], o: Partial<Chore>) => { if (dist3(here, to) > 0.05) walk("load", here, to, WALK, o); here = to; };
       if (store && pickup) { go(sill, lin); fetchTool(sill, true); }
       for (let i = 0; i < trips; i++) {
@@ -1597,6 +1753,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
         }
       }
       if (store && !pickup) { go(sill, ex); fetchTool(sill, false); }
+      if (ship) { go(hold, lin); tail("tailShut"); return finishChores(out, L); }
       go(atRear, lin);
       add({ kind: "doorClose", group: "close", len: doorCloseLen(L, atRear[1]), face: FACE_FRONT });
       walk("close", atRear, top, WALK, lin);
@@ -1608,7 +1765,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     add({ kind: "climbUp", group: "enter", len: DWELL.enter });
     // (A load left on the pallet jack: its moves planned, as at the kerb.)
     if (jackPlan && st.tool === "palletJack" && !jackLegs(out, { L, model, stop, slot0, aboard, kerbDoor: null, size, speed: st.speed, dock: true, dockDoor }))
-      return planChores(model, stop, dockStair, slot0, rearBefore, rearAfter, kerbDoor, boxes, stack, aboard, false, pave, facade, dockDoor);
+      return planChores(model, stop, dockStair, slot0, rearBefore, rearAfter, kerbDoor, boxes, stack, aboard, false, pave, facade, dockDoor, null, ship);
     return finishChores(out, L);
   }
 
@@ -1673,9 +1830,9 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     add({ kind: "wait", group: "close", len: 3, face: Math.PI / 2, gesture: "stretch" });
     walk("close", deck, door, WALK);
   } else {
-    walk("load", door, side, WALK);
+    if (!ship) walk("load", door, side, WALK);
     const sill: [number, number, number] = [rear + 0.5, L.floor, 0];
-    const ramp = L.loader !== "liftgate";
+    const ramp = L.loader !== "liftgate", rampHW = ship ? PETAL_HW : RAMP_HW;
     let foot: [number, number, number];
     // Walk ramp: at the back, pull the ramp out from under the floor and set it down (the
     // driver ends at its foot), walk up it and open the roll-up door from the top of the ramp.
@@ -1691,7 +1848,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     const gateTop: [number, number, number] = [rear - GATE_STAND, L.floor, 0], gateLow: [number, number, number] = [rear - GATE_STAND, 0, 0];
     const gateUp: [number, number, number] = [rear - GATE_LEN + GATE_STAND, L.floor, 0];
     const grab: [number, number, number] = [rear - RAMP_HOLD, 0, 0];   // holding the stowed ramp's end
-    const onRamp: [number, number, number] = [rear - 0.45, ((L.rampRun - 0.45) / L.rampRun) * (L.floor - 0.12), 0];   // at the door, on the ramp
+    const onRamp: [number, number, number] = ship ? sill : [rear - 0.45, ((L.rampRun - 0.45) / L.rampRun) * (L.floor - 0.12), 0];   // at the door, on the ramp
     if (!ramp) {
       walk("load", side, atRear, WALK);
       add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
@@ -1700,11 +1857,15 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       foot = [rear - GATE_LEN + GATE_STAND, 0, 0];   // on the lowered platform's outer end
     } else {
       foot = [rear - L.rampRun - RAMP_HOLD, 0, 0];
-      walk("load", side, grab, WALK);
-      add({ kind: "rampOut", group: "load", len: RAMP_MOVE, face: FACE_FRONT, a: grab, b: foot });
-      rampBox = { x: rear - L.rampRun / 2, z: 0, hx: L.rampRun / 2, hz: RAMP_HW + RAMP_WHEELS, ax: 1, az: 0 };
-      walk("load", foot, onRamp, WALK);
-      add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
+      if (!ship) {
+        walk("load", side, grab, WALK);
+        add({ kind: "rampOut", group: "load", len: RAMP_MOVE, face: FACE_FRONT, a: grab, b: foot });
+      }
+      rampBox = { x: rear - L.rampRun / 2, z: 0, hx: L.rampRun / 2, hz: rampHW + (ship ? BODY_R : RAMP_WHEELS), ax: 1, az: 0 };
+      if (!ship) {
+        walk("load", foot, onRamp, WALK);
+        add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
+      }
     }
     // Still up at the door (ramp): the first trip starts from there.
     let atDoor = ramp;
@@ -1763,7 +1924,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       const mid: [number, number] = [(S[0] + O[0]) / 2, (S[1] + O[1]) / 2];
       // (The outer end on the door's side of the ramp and the truck where it slides past them.)
       const x0 = Math.min(cx, mid[0]) - w, x1 = Math.max(cx, mid[0]) + w;
-      if (x1 > foot[0] - 0.3 && ds * O[1] < RAMP_HW + w) return null;
+      if (x1 > foot[0] - 0.3 && ds * O[1] < rampHW + w) return null;
       if (x1 > L.rear - 0.3 && x0 < L.front + 0.3 && ds * O[1] < L.hw + w) return null;
       return { cx, h, ds, mid, S, O };
     })();
@@ -1823,7 +1984,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       // (The straight line: from the worker's place at step K into the doorway, never into the truck
       // or onto its ramp, with a body's width round them.)
       const n = 6, fits = Math.min(1, teamWidth / Math.max(0.1, 2 * (kerbDoor.half ?? 0.6) - 0.1));
-      const inTruck = (x: number, z: number) => x > foot[0] - BODY_R && x < L.front + BODY_R && Math.abs(z) < (x < L.rear ? RAMP_HW : L.hw) + BODY_R;
+      const inTruck = (x: number, z: number) => x > foot[0] - BODY_R && x < L.front + BODY_R && Math.abs(z) < (x < L.rear ? rampHW : L.hw) + BODY_R;
       const clearTo = (P: [number, number]) => {
         const dx = P[0] - S[0], dz = P[1] - S[1], len = Math.hypot(dx, dz);
         if ((dx * -ix + dz * -iz) / len < fits) return false;
@@ -1888,7 +2049,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       const half = kerbDoor.half ?? 0.6, fits = Math.min(1, teamWidth / Math.max(0.1, 2 * half - 0.1));
       const F: [number, number] = [teamIn[0], teamIn[2]], top: [number, number] = [L.bedRear + 0.15, 0];
       const yOn = (x: number) => L.floor * THREE.MathUtils.clamp((x - teamIn[0]) / (L.bedRear - teamIn[0]), 0, 1);
-      const inTruck = (x: number, z: number) => x > foot[0] - BODY_R && x < L.front + BODY_R && Math.abs(z) < (x < L.rear ? RAMP_HW : L.hw) + BODY_R;
+      const inTruck = (x: number, z: number) => x > foot[0] - BODY_R && x < L.front + BODY_R && Math.abs(z) < (x < L.rear ? rampHW : L.hw) + BODY_R;
       const offWall = (x: number, z: number) => (x - Dp[0]) * ox + (z - Dp[1]) * oz;
       // (Where the worker is, out or in, with the load through the doorway no further round than
       // it fits.)
@@ -1949,7 +2110,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       const Dp: [number, number] = [facility[0] + ix * 0.5, facility[2] + iz * 0.5];   // (the doorway, in the building's front)
       const half = kerbDoor.half ?? 0.6, fits = Math.min(1, teamWidth / Math.max(0.1, 2 * half - 0.1));
       const F: [number, number] = [teamIn[0], teamIn[2]], top: [number, number] = [L.bedRear + 0.15, 0], P: [number, number] = [top[0] - B, 0];
-      const inTruck = (x: number, z: number) => x > foot[0] - BODY_R && x < L.front + BODY_R && Math.abs(z) < (x < L.rear ? RAMP_HW : L.hw) + BODY_R;
+      const inTruck = (x: number, z: number) => x > foot[0] - BODY_R && x < L.front + BODY_R && Math.abs(z) < (x < L.rear ? rampHW : L.hw) + BODY_R;
       const offWall = (x: number, z: number) => (x - Dp[0]) * ox + (z - Dp[1]) * oz;
       const across = (x: number, z: number) => Math.abs((x - Dp[0]) * -oz + (z - Dp[1]) * ox);
       // (Clear of the building's front, or in its doorway.)
@@ -2051,7 +2212,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // wall), then round it to push it on: where the driver is then.
     const intoBed = (item: ItemKind | null, t: Chore["tool"] = st.tool, free = L.bedFront): [number, number, number] => {
       const speed = item ? st.speed : WALK, ex = { item, tool: t, helper: st.helper && !!item };
-      if (atDoor) { atDoor = false; walk("load", onRamp, sill, WALK, { linear: true, tool: t }); return sill; }
+      if (atDoor) { atDoor = false; if (!ship) walk("load", onRamp, sill, WALK, { linear: true, tool: t }); return sill; }
       if (!ramp) {
         const at = out[out.length - 1].b ?? gateCtl;   // (where the driver is: at the controls, after lowering it)
         if (dist3(at, foot) > 0.05) walk("load", at, foot, speed, ex);
@@ -2192,10 +2353,18 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       const lastC = out[out.length - 1];
       if (lastC.kind === "walk" && lastC.b === street && lastC.a === sill) { lastC.b = onRamp; lastC.linear = true; lastC.len = Math.max(0.4, dist3(sill, onRamp) / WALK); lastC.group = "close"; delete lastC.noTurn; }
       else walk("close", lastC.b ?? street, onRamp, WALK);   // (from where the driver is)
-      add({ kind: "doorClose", group: "close", len: doorCloseLen(L, onRamp[1]), face: FACE_FRONT });
-      walk("close", onRamp, foot, WALK);
-      add({ kind: "rampIn", group: "close", len: RAMP_MOVE, face: FACE_FRONT, a: foot, b: grab });
-      walk("close", grab, side, WALK);
+      if (ship) {
+        if (lastC.b === onRamp && lastC.a === sill) out.pop();
+        // (Waving off the worker, who walks down the ramp from the front of the hold before it is raised.)
+        if (st.helper && pickup) add({ kind: "wait", group: "close", len: 6, a: hold, face: FACE_BACK, gesture: "wave" });
+        tail("tailShut");
+      }   // (standing there already)
+      else {
+        add({ kind: "doorClose", group: "close", len: doorCloseLen(L, onRamp[1]), face: FACE_FRONT });
+        walk("close", onRamp, foot, WALK);
+        add({ kind: "rampIn", group: "close", len: RAMP_MOVE, face: FACE_FRONT, a: foot, b: grab });
+        walk("close", grab, side, WALK);
+      }
     } else {
       // (Back from the door with nothing more to bring: straight to the controls, not onto the gate.)
       const lastC = out[out.length - 1];
@@ -2206,15 +2375,15 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       add({ kind: "doorClose", group: "close", len: doorCloseLen(L, atRear[1]), face: FACE_FRONT });
       walk("close", atRear, side, WALK);
     }
-    walk("close", side, door, WALK);
+    if (!ship) walk("close", side, door, WALK);
   }
-  add({ kind: "climbUp", group: "enter", len: DWELL.enter });
+  if (!ship) add({ kind: "climbUp", group: "enter", len: DWELL.enter });
   // A pallet jack at the kerb, up and down the walk ramp: its walks planned as its own moves
   // (jackLegs), clear of the truck and the building; where any one can't
   // be, all of them as walked above (the jack left where it was walked to, not planned from).
   if (jackPlan && st.tool === "palletJack" && L.loader === "ramp" && !stack
     && !jackLegs(out, { L, model, stop, slot0, aboard, kerbDoor, size, speed: st.speed, facade }))
-    return planChores(model, stop, dockStair, slot0, rearBefore, rearAfter, kerbDoor, boxes, stack, aboard, false, pave, facade, dockDoor);
+    return planChores(model, stop, dockStair, slot0, rearBefore, rearAfter, kerbDoor, boxes, stack, aboard, false, pave, facade, dockDoor, null, ship);
   return finishChores(out, L);
 }
 
@@ -2286,6 +2455,7 @@ function roundRestingJack(out: Chore[], L: TruckLayout) {
   }
 }
 
+// (In a flown town the driver goes by the pad: crewbarge.ts padSwap.)
 // Swap: climb down from the old truck, walk to the new one (world space, see swapWalkPoint),
 // climb in.
 export function swapChores(walkLen: number): Chore[] {

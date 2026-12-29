@@ -488,24 +488,6 @@ export const TOWNS: Record<string, Town> = {
     },
     rock: true, wide: true, forecourt: [0, 1.4], gardens: true,
   },
-  "coastal-bayview": {
-    founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
-    fire: { at: [-300, -300], r: 3.6, year: 1907 },
-    booms: [
-      { from: 1922, to: 1931, zones: { houses: 0.05, flats: 0.12, shops: 0.24, backstreet: 0.14, downtown: 0.34 }, join: { flats: 0.5, shops: 0.5, downtown: 0.755, backstreet: 0.4 } },
-      { from: 1954, to: 1974, zones: { houses: 0.09, flats: 0.14, shops: 0.13, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.25, flats: 0.5, shops: 0.4, downtown: 0.75, backstreet: 0.5 } },
-      { from: 1986, to: 2022, zones: { houses: 0.08, flats: 0.12, shops: 0.13, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.1, flats: 0.45, shops: 0.4, downtown: 0.75, backstreet: 0.45 } },
-    ],
-    rows: 0.03,
-    mix: {
-      houses: { italianate: 4, queenanne: 4, cottage: 1.8, edwardian: 4, marina: 6, stuccobox: 4, infill: 5, walkup: 0.5, condos: 0.3 },
-      flats: { italianate: 4, queenanne: 2, edwardian: 6, walkup: 5, courtapts: 3, decoapts: 2, stuccobox: 4, slabapts: 2, infill: 3, condos: 4 },
-      shops: { falsefront: 4, brickshop: 4.5, taxpayer: 6, bank: 1.2, cinema: 2, decoshop: 4, garageshop: 0.6, market: 2, midoffice: 3, mixednew: 4, walkup: 1.2 },
-      backstreet: { falsefront: 1, edwardian: 3, walkup: 3, garageshop: 5, loft: 3, brickshop: 2, decoshop: 1, midoffice: 1.5, stuccobox: 2, slabapts: 0.7, infill: 2, condos: 2, mixednew: 1 },
-      downtown: { brickshop: 2, bank: 1.5, loft: 1.5, officeblock: 7, setback: 4, decoapts: 1.5, midoffice: 0.5, slabtower: 5, slabapts: 1, postmodern: 4, glasstower: 7, mixednew: 0.3 },
-    },
-    empty: { houses: ["yard", 0.02], flats: ["yard", 0.02], shops: ["yard", 0.015], backstreet: ["parkinglot", 0.02], downtown: ["parkinglot", 0.03] },
-  },
   // A mill town: the works came first and housed their own hands beside them. It boomed until 1929, lost lots to
   // clearance and car parks after the war, and has built little since.
   "brick-brickport": {

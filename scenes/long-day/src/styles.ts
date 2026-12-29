@@ -13,16 +13,17 @@ import { STYLE_VICTORIAN } from "./city-victorian/victorian-style.ts";
 import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
+import { STYLE_POST } from "./city-post/post-style.ts";
 import type { CityTheme } from "./citytheme.ts";
 import type { Season, WeatherKind } from "./climate.ts";
 import type { C } from "./palette.ts";
 
-export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair";
+export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "post";
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
-export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair";
+export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "post";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral" | "ball" | "column";
-type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel";
+type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel" | "post";
 
 export interface CityStyle {
   id: StyleId;
@@ -88,7 +89,8 @@ export type CityLook = Partial<Pick<CityStyle, "roofs" | "gables" | "awnings" | 
 export const hitched = (s: CityStyle) => s.theme?.parked === "carriage";
 // How a city's own Ryder trucks look, parked and in traffic (CityTheme.parked), as the truck's
 // looks take it (truck.ts toon, carriage, atomic and popupCard).
-export interface ParkedLook { toon: number; carriage: number; atomic: number; popup: boolean }
+// (`ship`: they are spaceships, as in a flown town, whose plan says so: longday.ts.)
+export interface ParkedLook { toon: number; carriage: number; atomic: number; popup: boolean; ship?: boolean }
 export function parkedLook(s: CityStyle): ParkedLook { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, popup: p === "card" }; }
 
 // Each style is defined in its folder, beside its cities (docs/long-day-cities.md).
@@ -104,6 +106,7 @@ export const STYLES: Record<StyleId, CityStyle> = {
   sketch: STYLE_SKETCH,
   popup: STYLE_POPUP,
   fair: STYLE_FAIR,
+  post: STYLE_POST,
 };
 
 // The themes' records, and whether a cargo is one theme's alone (citytheme.ts CityTheme.own) or a

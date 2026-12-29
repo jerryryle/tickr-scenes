@@ -187,7 +187,7 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (!st.inCity) out.outside = true;
     if (st.oneway) out.oneway = true;
     if (st.ring) out.ring = true;
-    const tags = (["elevated", "cable", "freeway", "monorail", "scenic", "lane", "boulevard"] as StreetTag[]).filter((t) => st.tags[t]);
+    const tags = (["elevated", "cable", "freeway", "monorail", "scenic", "lane"] as StreetTag[]).filter((t) => st.tags[t]);
     if (tags.length) out.tags = tags;
     const f = furniture.get(st.id);
     if (f?.length) out.furniture = f.sort((p, q) => p[2] - q[2] || (p[1] < q[1] ? -1 : 1));
@@ -218,7 +218,7 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
   const grid = plan.ground.grid;
   return { format: hill ? 2 : 1, id, name, style: plan.style.id, key: plan.seed, layout: plan.layout,
     outline: { scale: cut.scale, ...(cut.seaOff ? { seaOff: true as const } : {}) }, sea: O.data, ...(freeway ? { freeway } : {}), nodes, streets, gates, blocks,
-    ...(grid ? { field: fieldOf(grid) } : {}) };
+    ...(grid ? { field: fieldOf(grid) } : {}), ...(plan.file?.flown ? { flown: plan.file.flown } : {}) };
 }
 
 // A height field's text (ground.ts gives the code, and decodeField reads it). It throws on a
@@ -348,6 +348,7 @@ export function cityFileText(F: CityFile, header: string[]): string {
     `  layout: ${item(F.layout)}, outline: ${item(F.outline)},`,
     `  sea: ${F.sea ? item(F.sea) : "null"},`,
     ...(F.freeway ? [`  freeway: ${item(F.freeway)},`] : []),
+    ...(F.flown ? [`  flown: ${item(F.flown)},`] : []),
     list("nodes", F.nodes), list("streets", F.streets), list("gates", F.gates), list("blocks", F.blocks),
     ...(F.field ? [`  field: ${item(F.field)},`] : []),
     `};`, ``,

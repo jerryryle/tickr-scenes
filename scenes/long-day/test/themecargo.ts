@@ -62,8 +62,10 @@ function check(T: Theme) {
     const fail = (m: string) => bad(`seed ${seed} city ${j.st.city} t${j.st.cityTime.toFixed(0)}: ${m}`);
     // The freight either side.
     const fin = j.freightFor(R)?.cargo ?? "none", fout = j.freightFor(R + 1)?.cargo ?? "none";
-    if (!T.in.includes(fin)) bad(`seed ${seed}: the town (city ${R}) arrives with ${fin}, not its freight in`);
-    if (!T.out.includes(fout)) bad(`seed ${seed}: city ${R + 1} after the town arrives with ${fout}, not the town's freight out`);
+    // (None between two themed towns.)
+    const themed = (n: number) => !!j.visits.style(n).theme;
+    if (themed(R - 1) ? fin !== "none" : !T.in.includes(fin)) bad(`seed ${seed}: the town (city ${R}) arrives with ${fin}, not its freight in`);
+    if (themed(R + 1) ? fout !== "none" : !T.out.includes(fout)) bad(`seed ${seed}: city ${R + 1} after the town arrives with ${fout}, not the town's freight out`);
     // (Into a Victorian town or out of one: the seed may draw one again further on.)
     const isVic = (n: number) => j.visits.style(n).theme?.id === "victorian";
     if (vic) for (let N = 1; N < 30; N++) {

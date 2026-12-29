@@ -8,6 +8,7 @@ import { Batch, markInstances, packGeometry } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
+import { plfPerson } from "./city-post/folk.ts";
 import { FIG_STYLE } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
@@ -46,6 +47,19 @@ export class Figures {
   // the people round them stay solid (longday.ts).
   readonly bigMesh: THREE.InstancedMesh | null;
   n = 0; g = 0; b = 0;
+  // How lit by the windows and lamps about them everybody drawn is, 0 to 1: Overpost's people after dark (longday.ts). Their colours are
+  // brighter by it and a little warmer, so that a dark coat shows too. Where a lamp's light falls (`lamp`, 0 to 1.3), which their
+  // material adds by itself (atmosphere.ts applyLampLight), they are brightened and warmed little, so that they keep their colours.
+  lift = 0;
+  lamp: ((x: number, y: number, z: number) => number) | null = null;
+  private lit(color: number) {
+    const c = this.col.set(color), k = this.lift, P = this.p3;
+    if (k > 0) {
+      const by = this.lamp ? Math.min(1, this.lamp(P.x, P.y, P.z)) : 0, m = 1 + 2.2 * k * (1 - by), w = k * (1 - 0.75 * by), dark = 0.4 * w * Math.max(0, 1 - 2.5 * Math.max(c.r, c.g, c.b));
+      c.multiplyScalar(m); c.r += 0.1 * w + dark; c.g += 0.07 * w + 0.72 * dark; c.b += 0.05 * w + 0.5 * dark;
+    }
+    return c;
+  }
   readonly handL: V3 = [0, 0, 0]; readonly handR: V3 = [0, 0, 0]; readonly head: V3 = [0, 0, 0];
   readonly footL: V3 = [0, 0, 0]; readonly footR: V3 = [0, 0, 0]; readonly hipC: V3 = [0, 0, 0];
   readonly kneeL: V3 = [0, 0, 0]; readonly kneeR: V3 = [0, 0, 0];
@@ -107,7 +121,7 @@ export class Figures {
     this.q.setFromEuler(this.e.set(roll, yaw, pitch, "YXZ"));
     this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz));
     m.setMatrixAt(i, this.draped(x, z));
-    m.setColorAt(i, this.col.set(color));
+    m.setColorAt(i, this.lit(color));
     if (big) this.b++; else this.n++;
   }
   // The same, unlit (it glows): only drawn when there is a glow mesh.
@@ -128,7 +142,7 @@ export class Figures {
     this.q.setFromUnitVectors(DOWN, this.d3.set(dx / len, dy / len, dz / len));
     this.m4.compose(this.p3.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.s3.set(w, len, w));
     this.mesh.setMatrixAt(this.n, this.draped((ax + bx) / 2, (az + bz) / 2));
-    this.mesh.setColorAt(this.n++, this.col.set(color));
+    this.mesh.setColorAt(this.n++, this.lit(color));
   }
   // A stroke of ink over a limb from a to b: a bar run a cm past both ends, so its ends don't lie in
   // the limb's end faces' planes.
@@ -148,7 +162,7 @@ export class Figures {
       this.q.setFromUnitVectors(DOWN, this.d3.set(lx, ly, lz)).premultiply(this.q2);
       this.m4.compose(this.p3.set(x + dx * half, y + ly * half, z + dz * half), this.q, this.s3.set(w, len, d));
       this.mesh.setMatrixAt(this.n, this.draped(x + dx * half, z + dz * half));
-      this.mesh.setColorAt(this.n++, this.col.set(color));
+      this.mesh.setColorAt(this.n++, this.lit(color));
     }
     const e = this.end; e[0] = x + dx * len; e[1] = y + ly * len; e[2] = z + dz * len;
     return e;
@@ -164,6 +178,7 @@ export class Figures {
     if (FIG_STYLE.theme === "sketch" && b.dress !== "own") { this.skPerson(b); return; }
     if (FIG_STYLE.theme === "popup" && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
     if (FIG_STYLE.theme === "fair" && this.costumes && b.dress !== "own") { ffgPerson(this, b); return; }   // (early-1960s dress: city-fair/fair-figures.ts)
+    if (FIG_STYLE.theme === "post" && this.costumes && b.dress !== "own") { plfPerson(this, b); return; }   // (the postal town's people and robots: city-post/folk.ts)
     this.personBody(b);
   }
   // The sketch city's people (FIG_STYLE.theme === "sketch"), drawn as a pen draws passers-by: a paper torso with

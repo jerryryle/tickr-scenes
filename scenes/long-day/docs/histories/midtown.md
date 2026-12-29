@@ -194,8 +194,8 @@ department stores, bars and arcades each have a building type that their own lot
 | `pencil` | 2004 to 2023 | 18 to 32 | 0 | It is a very thin shaft over a small base, with open storeys for the wind to blow through. | It was drawn for a joined pair of lots under the limit of 32 storeys, and none stands yet. |
 | `greenglass` | 2000 to 2023 | 12 to 28 | 28 | It is glass volumes over a finned podium, with planted terraces. | The last boom built it on the largest sites. |
 
-The city also uses `church` from Ironworks, and `decoapts`, `bank`, `midoffice`, `decoshop`, `brickshop`, `officeblock`,
-`setback`, `slabtower`, `postmodern` and `glasstower` from Bayview.
+The city also uses `church` from Ironworks, and the common types (`docs/long-day-histories.md`) `decoapts`, `bank`,
+`midoffice`, `decoshop`, `brickshop`, `officeblock`, `setback`, `slabtower`, `postmodern` and `glasstower`.
 
 ## Midtown's materials and colours
 

@@ -13,7 +13,7 @@ import type { CityStyle } from "./styles.ts";
 export type FacilityId = keyof typeof FAC;
 // `whimsy`: one of the whimsy city's own trades, drawn by district only in a whimsy city, where
 // no other is drawn (facilityAt).
-export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true }
+export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true; post?: true }
 
 export const FAC = {
   // Industrial sources and receivers.
@@ -67,6 +67,8 @@ export const FAC = {
   boxWorks: { label: "Box Works", w: {}, dock: true },
   // The fair town's fairground (one to a fair town: CityPlan.worksBlock) is never drawn by district.
   fairground: { label: "Fairground", w: {}, dock: true },
+  // Overpost's Grand Sorting Hall (one to the city: CityPlan.worksBlock) is never drawn by district.
+  poSortingHall: { label: "Grand Sorting Hall", w: {}, dock: true },
   // Shops, restaurants and services.
   retail: { label: "Retail", w: { commercial: 6 } },
   bigBox: { label: "Big-Box Store", w: { commercial: 3 }, dock: true },
@@ -257,6 +259,40 @@ export const FAC = {
   frFountainCourt: { label: "Fountain Court", w: { park: 1.5 }, fair: true },
   frSculptureGarden: { label: "Sculpture Garden", w: { park: 1 }, fair: true },
   frBandshell: { label: "Bandshell", w: { park: 1 }, fair: true },
+  // Overpost's trades (docs/long-day-cities.md, "Its trades and goods"): tubes, hover vans, weather and paperwork. A flown city of the
+  // style has these and its sorting hall, and no others.
+  poTubeFitters: { label: "Tube Fitters", w: { industrial: 2.5 }, post: true },
+  poBellows: { label: "Draught Merchant", w: { industrial: 2 }, post: true },
+  poNoodleMain: { label: "Noodle Main", w: { industrial: 2 }, post: true },
+  poWeather: { label: "Weather Office", w: { industrial: 2 }, post: true },
+  poHoverRepair: { label: "Hover Repairs", w: { industrial: 2, commercial: 0.5 }, post: true },
+  poBillboards: { label: "Billboard Works", w: { industrial: 2 }, post: true },
+  poLasers: { label: "Franking Lasers", w: { industrial: 1.5 }, post: true },
+  poMoonDock: { label: "Dumb Waiter Landing", w: { industrial: 1 }, post: true },
+  poRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, post: true },
+  poRobotTailor: { label: "Robot Tailor", w: { commercial: 2 }, post: true },
+  poLadders: { label: "Ladder Shop", w: { commercial: 1.5 }, post: true },
+  poGrocer: { label: "Off-World Grocer", w: { commercial: 2.5, residential: 0.5 }, post: true },
+  poNursery: { label: "Tree Nursery", w: { commercial: 1.5 }, post: true },
+  poHaberdasher: { label: "Gravity Haberdasher", w: { commercial: 2 }, post: true },
+  poDoorShop: { label: "Front Door Shop", w: { commercial: 1.5 }, post: true },
+  poFurniture: { label: "Hover Furniture", w: { commercial: 1.5 }, post: true },
+  poLampShop: { label: "Lamp Shop", w: { commercial: 1.5 }, post: true },
+  poBoxShop: { label: "Box Shop", w: { commercial: 2 }, post: true },
+  poLaundry: { label: "Updraught Laundry", w: { commercial: 1.5, residential: 0.4 }, post: true },
+  poCafe: { label: "Tea Lounge", w: { commercial: 2, downtown: 1, residential: 0.4 }, post: true },
+  poHotel: { label: "Pigeonhole Hotel", w: { downtown: 2, commercial: 0.5 }, post: true },
+  poReturned: { label: "Returned Persons Office", w: { downtown: 2 }, post: true },
+  poWordOffice: { label: "Word Office", w: { downtown: 1.5 }, post: true },
+  poTownHall: { label: "Town Hall Annexe", w: { downtown: 1.5 }, post: true },
+  poCourt: { label: "Billboard Court", w: { downtown: 1.5 }, post: true },
+  poLibrary: { label: "Library", w: { downtown: 1.5 }, post: true },
+  poRobotHospital: { label: "Robot Hospital", w: { downtown: 1, commercial: 0.5 }, post: true },
+  poHouse: { label: "House", w: { residential: 8 }, post: true },
+  poFlats: { label: "Flats", w: { residential: 8, downtown: 1.5 }, post: true },
+  poAllotments: { label: "Tethered Allotments", w: { park: 1.5 }, post: true },
+  poRoofGarden: { label: "Roof Garden", w: { park: 1.5 }, post: true },
+  poFirstDoorstep: { label: "First Doorstep", w: { park: 1 }, post: true },
 } satisfies Record<string, FacilityDef>;
 
 const FAC_IDS = Object.keys(FAC) as FacilityId[];
@@ -264,10 +300,11 @@ export const isWhimsyFacility = (id: FacilityId) => (FAC[id] as FacilityDef).whi
 export const isInkFacility = (id: FacilityId) => (FAC[id] as FacilityDef).ink === true;
 export const isPopFacility = (id: FacilityId) => (FAC[id] as FacilityDef).pop === true;
 export const isFairFacility = (id: FacilityId) => (FAC[id] as FacilityDef).fair === true;
+export const isPostFacility = (id: FacilityId) => (FAC[id] as FacilityDef).post === true;
 // Which town a facility belongs to: the whimsy city's own trades, the sketch city's, the pop-up
-// city's, the fair town's, or every other city's.
-export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "modern";
-const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : "modern");
+// city's, the fair town's, Overpost's, or every other city's.
+export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "post" | "modern";
+const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : isPostFacility(id) ? "post" : "modern");
 export const townOfStyle = (s: CityStyle): FacilityTown => s.theme?.town ?? "modern";
 // The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
@@ -284,7 +321,7 @@ const drawTable = (town: FacilityTown): DistrictDraw => {
   }
   return out;
 };
-const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair") };
+const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair"), post: drawTable("post") };
 
 // Whether block bx,bz is one of a Main Street town's squares, a lawn round the courthouse. A city
 // that lists its contents has one where they list it; by the rules, a square is a downtown block near
@@ -534,7 +571,7 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   // Stores that take pallets by tractor-trailer have a truck yard as deep as an industrial one.
   // (The towns' landmarks have shallow van docks with their works laid out beside them: the knitting
   // works, the brewery, the printing works, the box works and the fairground.)
-  const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && fac !== "printingWorks" && fac !== "boxWorks" && fac !== "fairground" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
+  const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && fac !== "printingWorks" && fac !== "boxWorks" && fac !== "fairground" && fac !== "poSortingHall" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
   const edge = deep ? 22.5 : 12;
   const a0 = 11.5, a1 = deep ? 48.5 : 29.5;
   // Bay spacing varies by site: tight van docks to wide truck bays.
@@ -571,12 +608,12 @@ const palletDoor = (id: FacilityId) => {
   return PALLET_DOOR.has(id);
 };
 export const wideDoor = (id: FacilityId) => WIDE_DOOR.has(id) || palletDoor(id);
-export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "whTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot";
+export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "whTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot" || id === "poRyderDepot";
 // Where trucks are swapped: a city's Ryder rental lots, which in a whimsy city are its truck
 // roosts and in a sketch, pop-up or fair town its Ryder depots.
-export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "whTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot"];
+export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "whTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot", "poRyderDepot"];
 // Homes, which have no name sign and are named by their address.
-export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "whPodHouse" || id === "whTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments";
+export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "whPodHouse" || id === "whTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments" || id === "poHouse" || id === "poFlats";
 export const hasSign = (id: FacilityId) => !isHome(id);
 // The parking garage site's fixed spots (garage.ts draws the garage, route.ts drives it). The way
 // in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at

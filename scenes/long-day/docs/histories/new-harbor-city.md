@@ -190,7 +190,7 @@ Two parts of the town have builders of their own.
 | `timbertower` | 2010 to 2023 | 5 to 16 | 34 | It is honey timber posts, braces or slats over pale glass, under a green roof. | Tall timber frames were allowed from 2010. |
 | `portmodern` | 1984 to 1999 | 6 to 18 | 14 | It is pastel walls with outsize arches, shutters and stripes, and a pergola on top. | Its architects remembered the old port's arcades. |
 
-It also uses `church` from Ironworks and `cinema` from Bayview.
+It also uses `church` from Ironworks and `cinema`, which is a common type (`docs/long-day-histories.md`).
 
 ## New Harbor City's materials and colours
 

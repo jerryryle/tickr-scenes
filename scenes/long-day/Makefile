@@ -78,7 +78,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings clearsigns dress glance parkedcull view stage shot replay capture citymap draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown
+.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -124,6 +124,11 @@ camstats: | prebuild $(DEPS)
 	@$(call node-program,tools/run/camstats.ts,build/camstats)
 	@node build/camstats/camstats.mjs $(ARGS)
 
+# Frames of a flown town whose camera is far off, or where the town is not built, in render logs (tools/run/camcheck.ts).
+camcheck: | prebuild $(DEPS)
+	@$(call node-program,tools/run/camcheck.ts,build/camcheck)
+	@node build/camcheck/camcheck.mjs $(ARGS)
+
 # The comparison with another commit (tools/rows/same.ts), run with its arguments.
 same: | prebuild $(DEPS)
 	@node --no-warnings tools/rows/same.ts $(ARGS)
@@ -167,6 +172,11 @@ streets: | prebuild $(DEPS)
 storybrooklots: | prebuild $(DEPS)
 	@$(call node-program,tools/storybrooklots.ts,build/storybrooklots)
 	@node build/storybrooklots/storybrooklots.mjs
+
+# Overpost laid out by its history (tools/overposttown.ts).
+overposttown: | prebuild $(DEPS)
+	@$(call node-program,tools/overposttown.ts,build/overposttown)
+	@node build/overposttown/overposttown.mjs $(ARGS)
 
 # Fizzlebury's buildings put on its lots by its history (tools/fizztown.ts).
 fizztown: | prebuild $(DEPS)
@@ -289,6 +299,23 @@ buildings: | prebuild $(DEPS)
 	@$(call scene-dir,tools/buildings.ts,$(BUILDINGS_OUT)/scene,--define 'BD_CITY=$(CITY)' --define 'BD_TYPES=$(TYPES)' --define BD_EACH=$(EACH) --define BD_LOOK=$(LOOK) $(DEFINES))
 	@$(TICKR) render $(BUILDINGS_OUT)/scene --steps "timeout none; render $(BUILDINGS_MAX) png 1 to frames/" --out buildings > $(BUILDINGS_OUT)/log.txt 2>&1 || true
 	@node $(BUILDINGS_OUT)/tool/buildingsheet.mjs $(BUILDINGS_OUT)/log.txt $(BUILDINGS_OUT)/scene/dist/buildings/frames $(BUILDINGS_OUT)
+
+# When things happen on a journey, from its log and without drawing it (tools/when.ts).
+when: | prebuild $(DEPS)
+	@$(call node-program,tools/when.ts,build/when)
+	@node build/when/when.mjs '$(RUN)' $(if $(filter command line,$(origin SECS)),$(SECS),600) '$(FIND)'
+
+# The designers' sheet for Overpost's buildings (tools/postsheet.ts).
+POSTSHEET_OUT ?= build/postsheet
+postsheet: EACH := $(if $(filter command line,$(origin EACH)),$(EACH),2)
+postsheet: | prebuild $(DEPS)
+	@test -n "$(TYPES)" || { echo "usage: make postsheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far] [POSTSHEET_OUT=build/<yours>]" >&2; exit 2; }
+	@$(need-toolkit)
+	@rm -rf $(POSTSHEET_OUT) && mkdir -p $(POSTSHEET_OUT)/tool
+	@$(call node-program,tools/buildingsheet.ts,$(POSTSHEET_OUT)/tool)
+	@$(call scene-dir,tools/postsheet.ts,$(POSTSHEET_OUT)/scene,--define 'PS_TYPES=$(TYPES)' --define PS_EACH=$(EACH) --define PS_LOOK=$(LOOK) $(DEFINES))
+	@$(TICKR) render $(POSTSHEET_OUT)/scene --steps "timeout none; render $(shell expr $(EACH) \* $(words $(subst $(comma), ,$(TYPES)))) png 1 to frames/" --out buildings > $(POSTSHEET_OUT)/log.txt 2>&1 || true
+	@node $(POSTSHEET_OUT)/tool/buildingsheet.mjs $(POSTSHEET_OUT)/log.txt $(POSTSHEET_OUT)/scene/dist/buildings/frames $(POSTSHEET_OUT)
 
 SPEED ?= 1
 stage: | prebuild $(DEPS)

@@ -55,7 +55,7 @@ const add3 = (a: ClipV3, b: ClipV3): ClipV3 => [a[0] + b[0], a[1] + b[1], a[2] +
 const sub3 = (a: ClipV3, b: ClipV3): ClipV3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mul3 = (a: ClipV3, k: number): ClipV3 => [a[0] * k, a[1] * k, a[2] * k];
 const norm3 = (a: ClipV3): ClipV3 => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const pcClamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 function ppRot(v: ClipV3, a: ClipV3, t: number): ClipV3 {
   const c = Math.cos(t), s = Math.sin(t), x = cross3(a, v), k = dot3(a, v) * (1 - c);
   return [v[0] * c + x[0] * s + a[0] * k, v[1] * c + x[1] * s + a[1] * k, v[2] * c + x[2] * s + a[2] * k];
@@ -138,7 +138,7 @@ function posePP(p: ClipV3, n: ClipV3, A: PpAttrs, i: number, st: PpState): [Clip
     const O: ClipV3 = mech === 6 ? C : add3(C, [aPar[0], 0, aPar[1]]), axp = mul3(fw, sa);
     const g1 = sub3(mul3(axp, Math.cos(al)), mul3(d, Math.sin(al))), g20 = add3(mul3(axp, Math.cos(al)), mul3(d, Math.sin(al))), g2 = ppRot(g20, ax, th);
     const Rr = Math.sqrt(Math.cos(al) * Math.cos(al) + Math.sin(al) * Math.sin(al) * Math.sin(b) * Math.sin(b));
-    const kk = Math.atan2(Math.sin(al) * Math.sin(b), Math.cos(al)) + Math.acos(clamp(Math.cos(be) / Rr, -1, 1)), k0 = Math.acos(clamp(Math.cos(be) / Math.cos(al), -1, 1));
+    const kk = Math.atan2(Math.sin(al) * Math.sin(b), Math.cos(al)) + Math.acos(pcClamp(Math.cos(be) / Rr, -1, 1)), k0 = Math.acos(pcClamp(Math.cos(be) / Math.cos(al), -1, 1));
     const rr = add3(mul3(axp, Math.cos(kk)), mul3(sub3(mul3(up, Math.cos(b)), mul3(d, Math.sin(b))), Math.sin(kk))), r0 = add3(mul3(axp, Math.cos(k0)), mul3(up, Math.sin(k0)));
     let P: ClipV3, N: ClipV3;
     if (s < 0) {

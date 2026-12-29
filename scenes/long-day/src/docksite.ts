@@ -72,6 +72,8 @@ const boxWorks = () => landmarkDesign<BoxWorksDesign>("popup-landmark-box-works"
 // `stalls`, for the fleet to bake (fleet.ts).
 export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: District, hs: number, rnd: Rand,
                        quads: Quad[], uv: ReturnType<SignAtlas["uv"]> | null, stalls: StallPose[] = []) {
+  // (src_world/designs/post/post-dock.ts draws the whole of the Grand Sorting Hall's, whose hall is a building of its own.)
+  if (DC.fac === "poSortingHall") { DC.lampSites.push(...landmarkDesign<{ draw(g: Batch, s: Batch, L: DockLayout, at: (a: number, n: number) => [number, number]): number[] }>("post-dock").draw(g, s, L, (a, n) => frontPt(L.side, a, n))); return; }
   const side = L.side, face = FACE_OF[side], P = DOCK_PLATFORM;
   const bw = L.bays.length > 1 ? L.bays[1] - L.bays[0] : L.a1 - L.a0;
   const yardA1 = L.deep ? 51 : 31;

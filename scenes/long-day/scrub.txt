@@ -3,9 +3,12 @@
 # before scrubbing back half way, and `swap` when the trucks must change during the test. Each
 # scenario gives its visits' specs with the hour at arrival, the season and the weather, its seed
 # and its clock: otherwise they come from the machine's clock, the street life with them, and a
-# case can pass at 10:15 and fail at 9:55. What each case covers is written beside its scenario.
+# case can pass at 10:15 and fail at 9:55. What each case covers is written beside its scenario. The last
+# case names no scenario: it is a visit to Overpost at night (tools/overpostvisits.ts), where the
+# ships fly to the depot and change places over its pad.
 scenario=scrub-start scrub=20
 scenario=scrub-swap scrub=30 swap
 scenario=scrub-handover scrub=160
 scenario=scrub-whimsy scrub=40
 scenario=scrub-popup scrub=40
+overpost seed=4 hour=21 truck=flatbed at=735 clock="2026-10-14T12:00:00-07:00 America/Los_Angeles" scrub=40 swap

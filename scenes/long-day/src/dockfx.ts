@@ -62,7 +62,7 @@ export class DockFx {
       } else {
         open = 1;
         const ph = j.dwellPhase();
-        lip = ph.phase === "park" ? ease(ph.t / ph.len) : ph.phase === "enter" ? 1 - ease(ph.t / ph.len) : ph.phase === "startup" ? 0 : 1;
+        lip = dock.lock ? 0 : ph.phase === "park" ? ease(ph.t / ph.len) : ph.phase === "enter" ? 1 - ease(ph.t / ph.len) : ph.phase === "startup" ? 0 : 1;
       }
     } else if (st.mode === "drive" || doors) {
       // Waiting in the bay for the route out (dockExit), the door stays up; pulling out, it comes

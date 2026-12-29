@@ -15,14 +15,26 @@
 //   memlog=<s>       GPU and heap counters every s scene seconds
 //   glance=<n>       n moments of visit 0, each logged (tools/run/glance.ts, make glance)
 //   hold=<s>         a road sign's hold lasts s seconds, standing for the board's compile time (longday.ts)
+//   overpost[=<road in>,<road out>]   a visit to Overpost (tools/overpostvisits.ts), by those roads: r71,r41 by default.
+//                    It sets the visits, and hour is the hour the truck arrives there. seed=<n> with it is a random
+//                    visit's.
+//   deliver=<tube|ramp>,<pickup|drop>,<level>[,<cargo>[,<units>]]   (with overpost) that one delivery in place of
+//                    its fixed visit's, at a block -14, 0, 14 or 28 m over the lanes: 2 boxes by default
+//   truck=<model>    (with overpost) the truck that makes it, by its name in src/truckspec.ts: box26 by default
+//   scene[=<kind>]   log the scenes beside a flown town's route as they play, and have every one be this kind, or "off" for none and no knots of people (src/city-post/life.ts)
+//   ambush=<kind>[,<s>]  a billboard ambush of this kind (AmbushKind, src/city-post/ambush-plan.ts) wherever a flown
+//                    town's leg has room for one, from s seconds into the journey on
 //   swap             the scrub check expects the trucks to change (read by make scrub, not here)
 import type { Scenario } from "../../src/scenario.ts";
 import { parseVisitSpecs } from "../../src/visits.ts";
+import { SPECS } from "../../src/truckspec.ts";
+import type { TruckModel } from "../../src/truckspec.ts";
+import type { OvTrial } from "../overpostvisits.ts";
 import { SCENARIOS } from "../../src/scenarios.ts";
 
-export interface RunSpec { scenario: Scenario; view: string; jam: string; scrub: number; camLog: boolean; memLog: number; glance: number; hold?: number }
+export interface RunSpec { scenario: Scenario; view: string; jam: string; scrub: number; camLog: boolean; memLog: number; glance: number; hold?: number; ambush?: { kind: string; from: number }; scene?: string; overpost?: { hour: number; into?: string; out?: string; trial?: OvTrial; truck?: TruckModel } }
 
-const RUN_WORDS = new Set(["scenario", "seed", "visit", "at", "stop", "lead", "hour", "clock", "focus", "view", "jam", "scrub", "camlog", "memlog", "glance", "hold", "swap"]);
+const RUN_WORDS = new Set(["scenario", "seed", "visit", "at", "stop", "lead", "hour", "clock", "focus", "view", "jam", "scrub", "camlog", "memlog", "glance", "hold", "overpost", "deliver", "truck", "ambush", "scene", "swap"]);
 
 // The spec's words, split at spaces outside quotes and brackets; quotes round a value are dropped.
 function runWords(spec: string): string[] {
@@ -69,8 +81,23 @@ export function parseRunSpec(spec: string): RunSpec {
     else if (k === "camlog") out.camLog = true;
     else if (k === "memlog") out.memLog = runNum(k, v);
     else if (k === "glance") out.glance = runNum(k, v);
+    else if (k === "overpost") { const [into, out2] = v ? v.split(",") : []; out.overpost = { hour: 13, into, out: out2 }; }
+    else if (k === "ambush") { const [kind, from] = v.split(","); out.ambush = { kind: kind || "shot", from: from ? runNum(k, from) : 0 }; }
+    else if (k === "scene") out.scene = v ?? "";
     else if (k === "hold") out.hold = runNum(k, v);
   }
+  const trial = words.find(([k]) => k === "deliver")?.[1];
+  if (trial !== undefined) {
+    const [by, kind, level, cargo = "boxInBox", units = "2"] = trial.split(",");
+    if (!out.overpost || (by !== "tube" && by !== "ramp") || (kind !== "pickup" && kind !== "drop")) throw new Error(`run spec: deliver=${trial} (overpost deliver=<tube|ramp>,<pickup|drop>,<level>)`);
+    out.overpost.trial = { by, kind, level: runNum("deliver", level), cargo, units: runNum("deliver", units) };
+  }
+  const truck = words.find(([k]) => k === "truck")?.[1];
+  if (truck !== undefined) {
+    if (!out.overpost || !(truck in SPECS)) throw new Error(`run spec: truck=${truck} (overpost truck=<${Object.keys(SPECS).join("|")}>)`);
+    out.overpost.truck = truck as TruckModel;
+  }
+  if (out.overpost) { out.overpost.hour = sc.hour ?? 13; sc.hour = undefined; }
   // (A view circling a block or a point spawns traffic round it, unless the spec says otherwise.)
   if (sc.focus === undefined && out.view.startsWith("block:")) sc.focus = `block ${out.view.slice(6)}`;
   if (sc.focus === undefined && out.view.startsWith("at:")) sc.focus = out.view.slice(3).split(",").slice(0, 2).join(",");

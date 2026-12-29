@@ -34,7 +34,7 @@ const BEHIND = 1.5, PAST_DOOR = 2.5, NO_DOOR = 4;
 
 // The kinds of a street's listed recipes that may be moved: stock trees, lamps and bunting, the towns' own street trees, and what
 // they set on a pavement that a hand could carry (a barrel, pots, a cafe table, a drinks machine, a telephone box).
-const MOVABLE = ["tree", "lamp", "bunting", "golCypress", "golFruit", "elmTree", "wilTree", "pugFir", "bvPalm", "pviPalm", "rrkTree", "sagPlant", "smnTree", "golBarrel", "sclPots", "sclCafe", "pleVend", "pleBooth"];
+const MOVABLE = ["tree", "lamp", "bunting", "golCypress", "golFruit", "elmTree", "wilTree", "pugFir", "pviPalm", "rrkTree", "sagPlant", "smnTree", "golBarrel", "sclPots", "sclCafe", "pleVend", "pleBooth"];
 
 // (`by`: the recipe that drew it, when one is named: decor.ts PAVEMENT.tag.)
 export interface PavedItem { x: number; z: number; r: number; kind: number; by?: unknown }

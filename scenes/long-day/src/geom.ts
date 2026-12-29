@@ -55,7 +55,7 @@ export interface BatchModel { pos: Float32Array; nrm: Float32Array; col: Float32
 export const BATCH = { dry: false };
 const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 
-const FINE_FAR = 110;   // m
+const FINE_FAR = 110;   // m, unless a material's userData.fineFar has another
 export interface Bounds3 { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 const NO_VERTS = new Float32Array(0);
 // Each of a colour's 256 levels as three.js makes it linear.
@@ -337,6 +337,40 @@ export class Batch {
     this.n += 6;
   }
 
+  // A flat convex polygon with its own (u, v) at each corner, its corners anticlockwise from the side it faces. (With tile -1 it carries aux.z.)
+  poly(P: readonly (readonly number[])[], uv: readonly (readonly number[])[] | null, color: number, tile = -1) {
+    if (BATCH.dry) return;
+    this.reserve((P.length - 2) * 3);
+    this.auxUsed = true;
+    // (Newell's normal, which a corner in line with its neighbours does not spoil.)
+    let nx = 0, ny = 0, nz = 0;
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); }
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    this.paint(color);
+    const { pos, nrm, col, auxArr } = this;
+    let o = this.n * 3;
+    for (let k = 1; k + 1 < P.length; k++) for (const i of [0, k, k + 1]) {
+      pos[o] = P[i][0]; pos[o + 1] = P[i][1] + this.dy; pos[o + 2] = P[i][2]; nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz;
+      col[o] = this.c.r; col[o + 1] = this.c.g; col[o + 2] = this.c.b; auxArr[o] = uv ? uv[i][0] : 0; auxArr[o + 1] = uv ? uv[i][1] : 0; auxArr[o + 2] = tile === -1 ? this.aux.z : tile;
+      o += 3;
+    }
+    this.n += (P.length - 2) * 3;
+  }
+  // Darkens the vertices written since mark n0 by their height: times k0 at y0 and below, k1 at y1 and above, and between them in between.
+  shadeFrom(n0: number, y0: number, y1: number, k0: number, k1: number) {
+    const P = this.pos, C = this.col;
+    for (let o = n0 * 3; o < this.n * 3; o += 3) { const k = k0 + (k1 - k0) * Math.max(0, Math.min(1, (P[o + 1] - y0) / (y1 - y0))); C[o] *= k; C[o + 1] *= k; C[o + 2] *= k; }
+  }
+  // How far lamps at its foot light each tiled vertex written since mark n0: `top` (up to 15) at y0 and below, nothing at y1. The tile's number
+  // carries it in steps of 1024, which Overpost's walls read (city-post/post-walls.ts). What is plain takes the tile `plain` for it.
+  footFrom(n0: number, y0: number, y1: number, top: number, plain: number) {
+    const P = this.pos, A = this.auxArr;
+    for (let i = n0; i < this.n; i++) { const t = A[i * 3 + 2], k = Math.round(top * Math.max(0, Math.min(1, (y1 - P[i * 3 + 1]) / (y1 - y0)))); if (t >= 0) A[i * 3 + 2] = t % 1024 + 1024 * k; else if (t === -1 && k) A[i * 3 + 2] = plain + 1024 * k; }
+  }
+  // The same for a floor: each vertex by its place on it.
+  footBy(n0: number, of: (x: number, z: number) => number) {
+    for (let i = n0; i < this.n; i++) if (this.auxArr[i * 3 + 2] >= 0) this.auxArr[i * 3 + 2] = this.auxArr[i * 3 + 2] % 1024 + 1024 * Math.round(of(this.pos[i * 3], this.pos[i * 3 + 2]));
+  }
   // The vertices written since mark n0 cast no shadow: the pop-up city draws its cards' shadows from
   // the rest (city-popup/popup-cards.ts PpCards.build).
   unshaded(n0: number) {
@@ -571,6 +605,21 @@ export class Batch {
     const { pos } = this, q = r * 0.79, cy = y + this.dy, inside = (k: number) => ((pos[k] - x) / q) ** 2 + ((pos[k + 1] - cy) / (q * sy)) ** 2 + ((pos[k + 2] - z) / q) ** 2 < 1;
     this.drop(n0, (i) => inside(i) && inside(i + 3) && inside(i + 6));
   }
+  // Overpost's moving parts (city-post/moving.ts): each the vertices [from, to), in order. The triangle at `carrier` has no area and holds the
+  // part's place and the way it goes.
+  moving: { from: number; to: number; carrier: number; kind: number; amount: number; turns: number; phase: number }[] = [];
+  // Takes them out of the batch, each with its own vertices.
+  takeMoving() {
+    const M = this.moving, p = this.pos, of = (a: Float32Array, m: { from: number; to: number }) => a.slice(m.from * 3, m.to * 3);
+    if (!M.length) return [];
+    const out = M.map((m) => { const c = m.carrier * 3; return { ...m, count: m.to - m.from, at: [p[c], p[c + 1], p[c + 2]], dir: [p[c + 3] - p[c], p[c + 4] - p[c + 1], p[c + 5] - p[c + 2]], pos: of(p, m), nrm: of(this.nrm, m), col: of(this.col, m), aux: of(this.auxArr, m) }; });
+    const left = (v: number) => { let gone = 0; for (const m of M) gone += Math.max(0, Math.min(v, m.to) - m.from); return v - gone; };
+    for (const R of [this.fine, this.bare]) { let o = 0; for (let i = 0; i < R.length; i += 2) { const a = left(R[i]), b = left(R[i + 1]); if (b > a) { R[o++] = a; R[o++] = b; } } R.length = o; }
+    let k = 0;
+    this.drop(0, (i) => { while (k < M.length && i >= M[k].to * 3) k++; return k < M.length && i >= M[k].from * 3; });
+    this.moving = [];
+    return out;
+  }
   // Drops the arrays once a mesh has its own copy: a finished chunk's hooks can keep its batches in reach
   // for as long as it stands. The next piece written makes new ones (reserve).
   private letGo() { this.pos = this.nrm = this.col = this.auxArr = NO_VERTS; }
@@ -603,8 +652,8 @@ export class Batch {
     const mesh = new THREE.Mesh(g, material);
     if (this.fine.length) {
       this.fine = [];
-      const at = new THREE.Vector3(), { center, radius } = g.boundingSphere!;
-      mesh.onBeforeRender = (_r, _s, camera) => g.setDrawRange(0, at.copy(center).applyMatrix4(mesh.matrixWorld).distanceTo(camera.position) - radius > FINE_FAR ? near : Infinity);
+      const at = new THREE.Vector3(), { center, radius } = g.boundingSphere!, far = (material.userData.fineFar as number | undefined) ?? FINE_FAR;
+      mesh.onBeforeRender = (_r, _s, camera) => g.setDrawRange(0, at.copy(center).applyMatrix4(mesh.matrixWorld).distanceTo(camera.position) - radius > far ? near : Infinity);
     }
     return mesh;
   }

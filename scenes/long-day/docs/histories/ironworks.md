@@ -23,13 +23,13 @@ were kept, since their floors stood on brick side walls behind the iron.
 
 **1916 to 1930, the one great boom.** War orders and then peace filled the mills. Banks, offices and shops joined lots,
 and four older downtown lots in ten were rebuilt. In 1925 the council took over the table of heights that the insurers
-recommended, the same one Bayview uses. It allowed 23 storeys in the middle of a downtown. The tallest building of the
+recommended. It allowed 23 storeys in the middle of a downtown. The tallest building of the
 boom has 12, because the orders stopped before the money for more was found. The three-decker ended with the boom too:
 insurers and council agreed to allow no more stacks of wooden porches, which carry fire from floor to floor.
 
 **1931 to 1974, clearance.** The mills stopped growing. Families left, and old houses stood empty. The council pulled
 down the worst from 1950, to make room for car parks and modern buildings. Fewer lots found a builder than were cleared,
-so gaps are two or three times as common as in Bayview on most streets. What was built is low and plain: flats of buff
+so gaps are three to five times as common as in Midtown on most streets. What was built is low and plain: flats of buff
 brick, small offices, supermarkets and clinics.
 
 **1975 on, a small revival.** Little was built until 1990. Since then builders have put up infill houses, flats over
@@ -57,8 +57,8 @@ Three buildings in four are from before 1931.
 3. **The shops** are thin bands round those four downtowns. They had no room to spread, with works on the other side.
 4. **The houses** are in what was left: a pocket shut in by works north of the middle, and a longer strip on the east.
    They are close to the furnaces because workers walked to them.
-5. **The flats** lie within 2.6 blocks of a downtown, for the same reason as in Bayview, and along the edge of the
-   shops.
+5. **The flats** lie within 2.6 blocks of a downtown, and along the edge of the shops. That is about the distance people
+   without cars would walk to work and shops, and it is where the water mains were largest.
 6. **The back streets** are the side streets of the shopping blocks, from two blocks out. Ice houses, stables and
    machine shops needed wide doors and cheap land close to their customers.
 
@@ -124,7 +124,7 @@ rebuilt only 4 house lots in 100.
 ## How Ironworks's lots were built up
 
 House lots are 5.2 m wide in the earliest tracts and up to 7 m in the later ones, which makes the town's houses narrower
-than Bayview's. Shop lots were cut 6.6 to 9 m wide and office lots 10 to 15 m. A tract is 3.7 blocks wide, and the town
+than Midtown's. Shop lots were cut 6.6 to 9 m wide and office lots 10 to 15 m. A tract is 3.7 blocks wide, and the town
 spread by a block about every six years.
 
 Each cell gives the share of the older lots that the boom rebuilt and, in brackets, the chance that a project took the
@@ -139,12 +139,12 @@ next lot too.
 A project may put together 28 m of street, or 42 m downtown. The last boom rebuilt fewer lots than either of the others
 in every zone, so most of what the first left still stands.
 
-Empty lots are two or three times as common as in Bayview on most streets: 5 in 100 among houses and flats, 4 among
+Empty lots are three to five times as common as in Midtown on most streets: 5 in 100 among houses and flats, 4 among
 shops and 6 on back streets. An empty lot is a yard everywhere but downtown, where it is a car park.
 
 **The mills' rows** are the town's special quarter. Where half the blocks round a street of houses are industry, a mill
 built 14 fronts in 100 as one row of `companyrow`, all to one design on lots no wider than the type allows. Other
-matching rows are rarer still, at 2 house fronts in 100. Everywhere else neighbours differ as in Bayview, since most
+matching rows are rarer still, at 2 house fronts in 100. Everywhere else neighbours differ, since most
 builders put up one house at a time and an owner avoids next door's colour.
 
 ## Ironworks's buildings
@@ -167,7 +167,7 @@ Thirteen types were drawn for the town.
 | `icehouse` | 1890 to 1935 | 1 to 3 | 43 | It is a brick wall with few openings and a great wagon door. | Breweries, ice houses, stables and machine shops filled the back streets. |
 | `clinic` | 1956 to 1986 | 1 to 2 | 24 | It is brick panels and bands of window under a flat roof that reaches out over them. | Clinics, credit unions and union offices took lots cleared after the war. |
 
-The town also uses Bayview's `infill`, `falsefront`, `brickshop`, `taxpayer`, `bank`, `cinema`, `decoshop`,
+The town also uses the common types (`docs/long-day-histories.md`) `infill`, `falsefront`, `brickshop`, `taxpayer`, `bank`, `cinema`, `decoshop`,
 `garageshop`, `market`, `midoffice`, `mixednew`, `walkup`, `decoapts`, `loft`, `slabapts`, `condos`, `officeblock`,
 `setback`, `slabtower`, `postmodern` and `glasstower`.
 
@@ -180,7 +180,7 @@ The town also uses Bayview's `infill`, `falsefront`, `brickshop`, `taxpayer`, `b
    oxide red or slate blue. The dark columns and lit canopy at its foot are the city's own piece (`iroFront` in
    `src/city-brick/ironworks-dress.ts`), and no other type has them.
 3. **Painted board** covers cottages, false fronts and three-deckers. Its colours are muted, as buff, sage, grey blue
-   and brown, where Bayview's are bright. An old wooden house that was redone has pale metal siding, and a brick one has
+   and brown, where Fogcrest's are bright. An old wooden house that was redone has pale metal siding, and a brick one has
    cement stone.
 4. **Stone** is tan and brown, and appears on townhouses, two-flats, banks and churches.
 

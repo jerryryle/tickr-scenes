@@ -147,7 +147,10 @@ export interface FreightSpec { cargo: string; units: number; truck: TruckModel }
 export interface StopBatch { stops: StopSpec[]; counter?: number; noSwap?: boolean; intercity?: boolean }
 // A stop: where (`at`: a site's name, or its block as "bx,bz"), and its cargo and units (a pickup
 // or a drop), or the truck (a swap). `job`: the job it belongs to (by default the batch's counter).
-export interface StopSpec { kind: "pickup" | "drop" | "swap" | "depart"; at?: string; cargo?: string; units?: number; truck?: TruckModel; job?: number }
+export interface StopSpec { kind: "pickup" | "drop" | "swap" | "depart"; at?: string; cargo?: string; units?: number; truck?: TruckModel; job?: number; by?: StopBy }
+// How a flown town's kerb stop is made: level with the deck, by the tail ramp (the usual way), or from over
+// the walkway, down a tube.
+export type StopBy = "ramp" | "tube";
 // A journey's visits, planned city by city from the first as they are asked for: a pure function of
 // the journey seed and the specs it was given (a test's, or captureSpecs's). A journey keeps its own
 // (Journey's constructor); the functions below answer for a journey given no specs.

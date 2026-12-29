@@ -9,13 +9,13 @@ import { GOODS_SET } from "./goods.ts";
 import { DISTRICT_SET } from "./shared/districts.ts";
 import { WAREHOUSE_SET } from "./shared/warehouse.ts";
 import { YARD_SET } from "./shared/yards.ts";
-import { BOULEVARD_SET } from "./shared/boulevard.ts";
 import { ARTS_SET } from "./shared/artsquarter.ts";
 import { GATE_SET } from "./shared/stripgate.ts";
 import { ROADSIDE_SET } from "./shared/roadside.ts";
 import { WHIMSY_VEHICLES_SET } from "./themes/whimsy-vehicles.ts";
 import { VICTORIAN_VEHICLES_SET } from "./themes/victorian-vehicles.ts";
 import { FAIR_VEHICLES_SET } from "./themes/fair-vehicles.ts";
+import { POST_MOVERS_SET } from "./post/post-movers.ts";
 import { POPUP_VEHICLES_SET } from "./themes/popup-vehicles.ts";
 import { SKETCH_VEHICLES_SET } from "./themes/sketch-vehicles.ts";
 import { WHIMSY_BUILD } from "./themes/whimsy-build.ts";
@@ -23,6 +23,7 @@ import { VICTORIAN_BUILD } from "./themes/victorian-build.ts";
 import { SKETCH_BUILD } from "./themes/sketch-build.ts";
 import { POPUP_BUILD } from "./themes/popup-build.ts";
 import { FAIR_BUILD } from "./themes/fair-build.ts";
+import { POST_BUILD } from "./themes/post-build.ts";
 import { FLUMMOX_SET } from "./themes/whimsy-landmark-flummox.ts";
 import { KNITTING_WORKS_SET } from "./themes/whimsy-landmark-knitting-works.ts";
 import { STEAM_BREWERY_SET } from "./themes/victorian-landmark-steam-brewery.ts";
@@ -104,6 +105,13 @@ import { MOSSTOWER_TYPES } from "./moss/towers.ts";
 import { OASISHOUSE_TYPES } from "./oasis/houses.ts";
 import { OASISSHOP_TYPES } from "./oasis/shops.ts";
 import { OASISTOWER_TYPES } from "./oasis/towers.ts";
+import { POSTHERO_TYPES } from "./post/examples.ts";
+import { POSTHOME_TYPES } from "./post/homes.ts";
+import { POSTOFFICE_TYPES } from "./post/office.ts";
+import { POSTPUBLIC_TYPES } from "./post/public.ts";
+import { POSTSHOP_TYPES } from "./post/shops.ts";
+import { POST_DOCK_SET } from "./post/post-dock.ts";
+import { POSTWORKS_TYPES } from "./post/works.ts";
 import { RAILROW_TYPES } from "./rail/houses.ts";
 import { RAVENGRAND_TYPES } from "./raven/grand.ts";
 import { RAVENHOME_TYPES } from "./raven/homes.ts";
@@ -200,7 +208,7 @@ export const BUILDING_TYPES = together<BuildingType>([
   ROADSHOP_TYPES, ROADTOWER_TYPES, ROCKHOUSE_TYPES, ROCKSHOP_TYPES, ROCKTOWER_TYPES, METROHOUSE_TYPES, SHINGLEHOUSE_TYPES, SHINGLESHOP_TYPES,
   SHINGLETOWER_TYPES, SHOP_TYPES, SILVERHOUSE_TYPES, SILVERSHOP_TYPES, SILVERTOWER_TYPES, SPACEAGEHOUSE_TYPES, SPACEAGESHOP_TYPES, SPACEAGETOWER_TYPES,
   SPINDLEHOUSE_TYPES, SPINDLESHOP_TYPES, SPINDLETOWER_TYPES, TERMINAL_TYPES, METROTOWER_TYPES, UPTOWN_TYPES, WHITEHOUSE_TYPES, WHITESHOP_TYPES,
-  WHITETOWER_TYPES, WILLOWHOUSE_TYPES, WILLOWSHOP_TYPES, WILLOWTOWER_TYPES, CLEAR_TYPES, COMIC_TYPES, GUIDE_TYPES, PEN_TYPES, YARD_TYPES,
+  WHITETOWER_TYPES, WILLOWHOUSE_TYPES, WILLOWSHOP_TYPES, WILLOWTOWER_TYPES, CLEAR_TYPES, COMIC_TYPES, GUIDE_TYPES, PEN_TYPES, YARD_TYPES, POSTHERO_TYPES, POSTWORKS_TYPES, POSTHOME_TYPES, POSTOFFICE_TYPES, POSTPUBLIC_TYPES, POSTSHOP_TYPES,
 ], NAMES_TAKEN);
 export const HILL_TYPES = together<HillType>([
   ALPINEHILL_TYPES, CABLEHILL_TYPES, CLAYHILL_TYPES, FERRYHILL_TYPES, LOGHILL_TYPES, RAVENHILL_TYPES, ROCKHILL_TYPES, SILVERHILL_TYPES,
@@ -241,10 +249,10 @@ export const CITY_DRESSES: Record<string, CityDress> = {
 };
 const SETS: Record<string, unknown> = { 
   ...CITY_DRESSES,
-  "whimsy-build": WHIMSY_BUILD, "victorian-build": VICTORIAN_BUILD, "sketch-build": SKETCH_BUILD, "popup-build": POPUP_BUILD, "fair-build": FAIR_BUILD,
+  "whimsy-build": WHIMSY_BUILD, "victorian-build": VICTORIAN_BUILD, "sketch-build": SKETCH_BUILD, "popup-build": POPUP_BUILD, "fair-build": FAIR_BUILD, "post-build": POST_BUILD,
   "whimsy-landmark-flummox": FLUMMOX_SET, "whimsy-landmark-knitting-works": KNITTING_WORKS_SET, "victorian-landmark-steam-brewery": STEAM_BREWERY_SET, "sketch-landmark-printing-works": PRINTING_WORKS_SET, "popup-landmark-box-works": BOX_WORKS_SET, "fair-landmark-fairground": FAIRGROUND_SET,
   goods: GOODS_SET, attractions: ATTRACTION_SET, roadside: ROADSIDE_SET, warehouse: WAREHOUSE_SET,
-  "whimsy-vehicles": WHIMSY_VEHICLES_SET, "victorian-vehicles": VICTORIAN_VEHICLES_SET, "fair-vehicles": FAIR_VEHICLES_SET, "popup-vehicles": POPUP_VEHICLES_SET, "sketch-vehicles": SKETCH_VEHICLES_SET,
-  districts: DISTRICT_SET, yards: YARD_SET, boulevard: BOULEVARD_SET, artsquarter: ARTS_SET, stripgate: GATE_SET,
+  "whimsy-vehicles": WHIMSY_VEHICLES_SET, "victorian-vehicles": VICTORIAN_VEHICLES_SET, "fair-vehicles": FAIR_VEHICLES_SET, "popup-vehicles": POPUP_VEHICLES_SET, "sketch-vehicles": SKETCH_VEHICLES_SET, "post-movers": POST_MOVERS_SET, "post-dock": POST_DOCK_SET,
+  districts: DISTRICT_SET, yards: YARD_SET, artsquarter: ARTS_SET, stripgate: GATE_SET,
 };
 setDesigns((name) => (BUILDING_TYPES[name] ?? HILL_TYPES[name])?.draw ?? SETS[name]);

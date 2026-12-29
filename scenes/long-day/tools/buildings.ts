@@ -32,7 +32,7 @@ import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 // (The Makefile gives these: which city, which types or places ("*": every one), how many of each, and the look.)
-const BD_CITY: string = "coastal-bayview";
+const BD_CITY: string = "coastal-fogcrest";
 const BD_TYPES: string = "*";
 const BD_EACH: number = 5;
 const BD_LOOK: string = "std";

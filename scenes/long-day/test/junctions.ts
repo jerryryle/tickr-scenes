@@ -28,7 +28,7 @@ import { Traffic } from "../src/traffic.ts";
   };
   // (Each by where it lies: the junction there, or, where the town's outline (outline.ts) has cut it
   // away, the nearest junction of three streets or more. Node ids change with the outline.)
-  for (const [id, wx, wz] of [["popup-storybrook", -78, -578], ["metro-metropolis-heights", -651, -711], ["mainstreet-willow-creek", -651, -711], ["coastal-bayview", -651, -711], ["mainstreet-elm-grove", 369, -711], ["victorian-ravensgate", -651, -711], ["port-puget-point", -531, 429], ["port-rainier-bay", -651, -711], ["port-rainier-bay", -471, -711]] as [string, number, number][]) {
+  for (const [id, wx, wz] of [["popup-storybrook", -78, -578], ["metro-metropolis-heights", -651, -711], ["mainstreet-willow-creek", -651, -711], ["coastal-fogcrest", -651, -711], ["mainstreet-elm-grove", 369, -711], ["victorian-ravensgate", -651, -711], ["port-puget-point", -531, 429], ["port-rainier-bay", -651, -711], ["port-rainier-bay", -471, -711]] as [string, number, number][]) {
     const F = cityById(id)!, plan = new CityPlan(F.key, cityStyleOf(F));
     const n = plan.graph.nodes.filter((q) => q.arms.length >= 3).sort((p, q) => Math.hypot(p.x - wx, p.z - wz) - Math.hypot(q.x - wx, q.z - wz))[0], spot = n?.id;
     if (!n) { errs.push(`${id}: no junction near ${wx},${wz}`); continue; }

@@ -467,7 +467,7 @@ export class Dresser {
         const i = at.get(id)!, l = lines[i], tags = /, tags: (\[[^\]]*\])/.exec(l), has: string[] = tags ? JSON.parse(tags[1]) : [];
         if (has.includes("scenic")) continue;
         // (The tags in the order tools/cityfiles.ts cityFileOfPlan writes them, before the furniture.)
-        const order = ["elevated", "cable", "freeway", "monorail", "scenic", "lane", "boulevard"], next = `, tags: [${[...has, "scenic"].sort((p, q) => order.indexOf(p) - order.indexOf(q)).map((t) => JSON.stringify(t)).join(", ")}]`;
+        const order = ["elevated", "cable", "freeway", "monorail", "scenic", "lane"], next = `, tags: [${[...has, "scenic"].sort((p, q) => order.indexOf(p) - order.indexOf(q)).map((t) => JSON.stringify(t)).join(", ")}]`;
         lines[i] = tags ? l.replace(tags[0], next) : l.includes(", furniture: ") ? l.replace(", furniture: ", `${next}, furniture: `) : l.replace(/ \},?$/, (m) => next + m);
       }
     }

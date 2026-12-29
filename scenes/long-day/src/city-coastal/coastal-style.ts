@@ -4,7 +4,7 @@ import type { CityStyle } from "../styles.ts";
 import { FACADE } from "../facadetiles.ts";
 
 export const STYLE_COASTAL: CityStyle = {
-  id: "coastal", layouts: { grid: 0.15, warp: 0.45, organic: 0.4 }, names: ["Bayview", "Fogcrest", "Golden Hollow", "Seacliff", "Twin Peaks Bay"],
+  id: "coastal", layouts: { grid: 0.15, warp: 0.45, organic: 0.4 }, names: ["Fogcrest", "Golden Hollow", "Seacliff", "Twin Peaks Bay"],
   walls: {
     downtown: [0xd8d2c4, 0xc9b79a, 0xe6e1d6, 0x9aa7b0, 0xb08d6e],
     commercial: [0xe7b7a3, 0xa8d0c8, 0xf0d58c, 0xc7a6d6, 0x9fc3e0, 0xe89a7a],

@@ -13,7 +13,7 @@ const PM_HORN: [string, number][] = [["jam", 0.02], ["jam", 0.12], ["jam", 0.3],
 const PM_STANDS: [number, number][] = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 1], [2, 6], [3, 4], [3, 7], [3, 8]];
 
 // The subjects shown once, with no default views, when their shot names no camera (spec.ts).
-export const SINGLE_MODELS: string[] = ["goods", "herdwalk", "carriageclip", "carriagefleet"];
+export const SINGLE_MODELS: string[] = ["goods", "held", "herdwalk", "carriageclip", "carriagefleet"];
 export const PRESETS_MODELS: Record<string, string[]> = {
   // Each car on the lot from its front quarter, then each from its rear quarter, the whole lot, the
   // parking garage, each boat afloat, the cargo boats ashore, and the car ferry.
