@@ -67,9 +67,9 @@ const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
 const PED_DECKS = 32, PED_LEVEL = 9, PED_ELSEWHERE = 0.8, PED_HAZE = 70;
 // Where `m` metres in from a deck's edge is, from the back of a pavement (citygraph.ts facePt). The walkway is 4.2 m wide, up to the shops' fronts.
 // Its walkers keep by the shops, behind whoever stands about (city-post/life.ts), and step out round a front that stands in their way.
-// (`PED_WALLS`: m from the front that someone walks, each way; `PED_AHEAD`: s before they come to it that they begin to step out; `PED_OUT`: m in
+// (`PED_WALLS`: m from the front that someone walks, each way; `PED_AHEAD`: s before they come to it that they begin to step out, and at most how many m; `PED_OUT`: m in
 // from the deck's edge, as far out as they go, by what stands along the railing; `PED_BY`: m past the front before they step in again.)
-const PED_WALLS = [0.35, 0.55], PED_AHEAD = 1.6, PED_OUT = 2.1, PED_BY = 0.5;
+const PED_WALLS = [0.35, 0.55], PED_AHEAD = [1.6, 2.3], PED_OUT = 2.1, PED_BY = 0.5;
 const deckIn = (m: number) => DECK_FROM + m - STREET_HALF;
 const CROSS_TRUCK_T = 3;   // s: how far off, at the speed it comes, the truck must be before they step off the kerb across its way
 const BELLE = 0xf4ead8;
@@ -242,7 +242,7 @@ export class Crowd {
   private person(r: () => number, plan: CityPlan, district: string, kind: PedKind, bx: number, bz: number, side: number, a: number, dir: 1 | -1): Ped {
     const fixed = kind === "vendor" || kind === "musician", vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy" || plan.style.theme?.id === "post";
     const p: Ped = {
-      kind, bx, bz, side, a, dir, n: fixed ? -2.0 : this.lane(plan, dir, sideFace(plan.graph, bx, bz, side), a, PED_BY + 2 * PED_AHEAD),
+      kind, bx, bz, side, a, dir, n: fixed ? -2.0 : this.lane(plan, dir, sideFace(plan.graph, bx, bz, side), a, PED_BY + PED_AHEAD[1]),
       speed: kind === "jog" ? 2.8 + r() * 0.6 : kind === "chase" ? 3.0 : 1.1 + r() * 0.35, phase: r() * 10,
       state: fixed ? "wait" : "walk", crossA: 0, crossLen: 16, waitT: 0,
       shirt: kind === "jog" ? pick(r, [0xff5722, 0x00bcd4, 0xcddc39, 0xe91e63]) : pick(r, SHIRTS), pants: pick(r, PANTS), skin: pick(r, SKINS), hair: pick(r, HAIRS),
@@ -427,7 +427,7 @@ export class Crowd {
       const inIt = plan.flown && truck.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + (o.sweep ? 0.95 : 0.4));
       const blocked = !inIt && truck.some((o) => { const rx = o.x - p.x, rz = o.z - p.z, al = rx * fx + rz * fz; return al > 0 && al < o.r + 1.2 && Math.abs(rx * -fz + rz * fx) < o.r + 0.4; });
       // Round a vignette on the pavement (to whichever side of it there is room), or wait.
-      let nT = this.lane(plan, p.dir, f, p.a, PED_BY + p.speed * PED_AHEAD), held = false;
+      let nT = this.lane(plan, p.dir, f, p.a, PED_BY + Math.min(p.speed * PED_AHEAD[0], PED_AHEAD[1])), held = false;
       const fp = this.vig.blocker(p.bx, p.bz, p.side, p.a, p.dir);
       if (fp && fp[3] > nT - 0.35 && fp[2] < nT + 0.35) {
         const inner = fp[3] + 0.4, outer = fp[2] - 0.4;
