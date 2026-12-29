@@ -89,6 +89,7 @@ export function walkSwing(phase: number, run = false, whimsy = FIG_STYLE.theme =
   const k = phase * (run ? 3.2 : 4.6), w = Math.sin(k), sw = w * (run ? 0.75 : 0.5);
   return { legs: [-sw, sw], arms: [sw * 0.8, -sw * 0.8], bob: Math.abs(Math.cos(k)) * (run ? 0.08 : 0.04), jig: k };
 }
+export const SKIRT_LAP = 0.7;   // thighs raised past this (radians) are a lap, which a skirt lies over in boxes (Figures.skirt hangs it otherwise)
 // Standing about at time t: the weight shifting from foot to foot. In the whimsy city they
 // fidget too, now and then tapping a toe for a moment and bouncing on their heels, each in their own
 // time (`seed`), and their costumes swing as they do.

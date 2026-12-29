@@ -1125,7 +1125,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     // (Every part of one figure set drawn on the hill against the same drawn flat: its lift is the
     // ground under its centre.)
     const compare = (H: Figures, Fl: Figures, who: string) => {
-      for (const [a, b, n, nf] of [[H.mesh, Fl.mesh, H.n, Fl.n], [H.bigMesh, Fl.bigMesh, H.b, Fl.b], [H.glowMesh, Fl.glowMesh, H.g, Fl.g]] as const) {
+      for (const [a, b, n, nf] of [[H.mesh, Fl.mesh, H.n, Fl.n], [H.bigMesh, Fl.bigMesh, H.b, Fl.b], [H.glowMesh, Fl.glowMesh, H.g, Fl.g], [H.flareMesh, Fl.flareMesh, H.f, Fl.f]] as const) {
         if (!a || !b) continue;
         if (n !== nf) { fail(`${who}: ${n} parts drawn on the hill, ${nf} flat`); return; }
         for (let i = 0; i < n; i++) {

@@ -1,12 +1,13 @@
 // Futura's people (FIG_STYLE.theme === "fair", figure.ts Figures.person) are in early-1960s dress.
 // Men wear a suit or a sport coat over a white shirt and a narrow tie, and most suits have a
 // short-brimmed hat; on a fair day as many again are in shirtsleeves and a straw hat, and the suits
-// are summer greys and tans. Women wear a full swing skirt with a belt or a straight shift to the knee, their
+// are summer greys and tans. Women wear a full swing skirt with a belt or an A-line shift to the knee, their
 // hair up in a bouffant and now and then a pillbox hat. Boys wear shorts and girls a skirt with a bow
 // in the hair. Each one's dress and colours are picked from their own colours, as the Victorian
 // city's are (figure.ts vicPerson), so they stay theirs frame to frame and on a scrub, and the
 // colours are the fair's pastels, navy and greys. A hat colour given (hat) colours the hat.
 import type { Figures } from "../figure.ts";
+import { SKIRT_LAP } from "../bodies.ts";
 import type { Body } from "../bodies.ts";
 import { CURB_H } from "../grid.ts";
 
@@ -24,8 +25,16 @@ const FF_BELT = [0xf8f6f0, 0xe0b450, 0x26282c];
 const FF_SHORTS = [0x2f5f98, 0x8a7a5a, 0x4a4e56];
 const FF_BAND = 0x26282c;
 // How far each thigh may swing from the thighs' mean line in a skirt (radians), so that it stays
-// inside the skirt's box: a shift's straight skirt allows the shortest steps.
+// inside the skirt: a shift's narrow skirt allows the shortest steps.
 const SKIRT_STRIDE = { swing: 0.33, shift: 0.22, girl: 0.4 };
+// Each skirt's flare (Figures.skirt), in metres for an adult: from `up` above the hips to `down` below
+// them along the thighs, `deep` and `wide` at the hem. (A shift starts high inside the torso, so that its
+// sides leave the bodice at the hips in one line, with no waist. The others start just under the belt.)
+const SKIRT = {
+  swing: { up: 0.02, down: 0.56, deep: 0.7, wide: 0.76 },
+  shift: { up: 0.3, down: 0.52, deep: 0.45, wide: 0.51 },
+  girl: { up: 0.02, down: 0.36, deep: 0.6, wide: 0.66 },
+};
 const stride = ([a, b]: [number, number], lim: number): [number, number] => {
   const m = (a + b) / 2, c = (v: number) => m + Math.max(-lim, Math.min(lim, v - m));
   return [c(a), c(b)];
@@ -63,21 +72,26 @@ export function ffgPerson(F: Figures, b: Body) {
   const hyaw = yaw + (b.turn ?? 0), hp = lean + (b.nod ?? 0), hs = Math.sin(hp), hc = Math.cos(hp), hfx = Math.cos(hyaw), hfz = -Math.sin(hyaw), [hx, hy, hz] = F.head;
   const Hd = (d: number, f: number, sx: number, sy: number, sz: number, c: number, r = 0) =>
     F.box(hx + (hfx * (hs * d + hc * f) + Math.sin(hyaw) * r) * s, hy + (hc * d - hs * f) * s, hz + (hfz * (hs * d + hc * f) + Math.cos(hyaw) * r) * s, sx * s, sy * s, sz * s, hyaw, -hp, c);
-  if (woman) {
-    // The skirt over the hips and thighs, then (a swing skirt) flaring from the thighs to below the
-    // knee, its hem swaying with the stride. A shift falls straight to the knee.
-    if (dress === "shift") L(0.25, 0, 0.36, 0.52, 0.42, frock);
+  if (dress === "swing" || dress === "shift" || dress === "girl") {
+    if (m < SKIRT_LAP) {
+      // Standing or walking: one flare from the waist to the hem, swaying with the stride.
+      const K = SKIRT[dress];
+      F.skirt(s, yaw, m, K.up, K.down, K.deep, K.wide, frock, (lq[1] - lq[0]) * 0.1);
+    } else if (dress === "shift") L(0.25, 0, 0.36, 0.52, 0.42, frock);
+    else if (dress === "girl") L(0.15, 0, 0.36, 0.3, 0.44, frock);
     else {
+      // Sitting in a swing skirt: over the lap, then down from the thighs to below the knee.
       L(0.16, 0, 0.36, 0.34, 0.44, frock);
       const kx = px + fx * sm * 0.3 * s, kz = pz + fz * sm * 0.3 * s, top = py - cm * 0.3 * s, bot = Math.max((b.y ?? CURB_H) + 0.3 * s, top - 0.34 * s), H = top - bot;
-      if (H > 0.05) { const d = lq[1] - lq[0]; F.box(kx, (top + bot) / 2, kz, 0.56 * s, H, 0.62 * s, yaw, 0, frock, d * 0.08); }
-      T(0.05, 0, 0.26, 0.05, 0.38, pk(FF_BELT, 3));
+      if (H > 0.05) F.box(kx, (top + bot) / 2, kz, 0.56 * s, H, 0.62 * s, yaw, 0, frock, (lq[1] - lq[0]) * 0.08);
     }
+    if (dress === "swing") T(0.05, 0, 0.26, 0.05, 0.38, pk(FF_BELT, 3));
+  }
+  if (woman) {
     // A bouffant, and now and then a pillbox hat on it.
     Hd(0.13, -0.025, 0.25, 0.1, 0.25, b.hair); Hd(0.0, -0.08, 0.16, 0.2, 0.25, b.hair);
     if (b.hat !== undefined || k % 6 === 0) Hd(0.22, -0.01, 0.15, 0.07, 0.15, b.hat ?? frock);
   } else if (dress === "girl") {
-    L(0.15, 0, 0.36, 0.3, 0.44, frock);
     Hd(0.12, -0.1, 0.05, 0.07, 0.2, pk(FF_DRESS, 4));   // a bow in the hair
   } else if (dress === "boy") {
     L(0.1, 0, 0.27, 0.22, 0.38, pk(FF_SHORTS, 3));

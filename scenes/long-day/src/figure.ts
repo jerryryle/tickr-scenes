@@ -9,7 +9,7 @@ import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
 import { plfPerson } from "./city-post/folk.ts";
-import { FIG_STYLE } from "./bodies.ts";
+import { FIG_STYLE, SKIRT_LAP } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
 const WHIMSY_CLOTHES = [0xe8333a, 0x1fb5b0, 0x9a6cf0, 0xf2c230, 0xff7fb5, 0x5fd3a0, 0xff9a2e, 0x2b3f8a];
@@ -30,13 +30,25 @@ const V_HAT = [0x1a1a1a, 0x1a1a1a, 0x2a2622, 0x4a3a2a];
 const V_CAP = [0x4a4238, 0x3a3a3a, 0x5a4e3e, 0x2e3440];
 const V_STRAW = [0xd8c08a, 0xc8a870, 0x2a2a2a, 0xe8e0d0, 0x4a2a3a];
 const V_TRIM = [0xc0303a, 0x3a5a9a, 0xe8d8a0, 0x6a2a6a, 0xf0e8e0, 0x2a6a4a];
-const V_BOOT = 0x2a221e, V_APRON = [0xe8e4d8, 0x7a5a3a, 0xd8d2c0], V_BOBBY = 0x1a2034, V_SILVER = 0xc8ccd0;
+const V_BOOT = 0x2a221e, V_APRON = [0xe8e4d8, 0x7a5a3a, 0xd8d2c0], V_BOBBY = 0x1a2034, V_SILVER = 0xc8ccd0, V_PINAFORE = 0xf2efe6;
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 
 // The ground a hill town's street life stands on (ground.ts FaceDrape): at(x, z, out) sets out[0]
 // to the ground's height under (x, z), and out[1] and out[2] to its slope along x and along z.
 export interface Drape { at(x: number, z: number, out: V3): void }
+// A flared skirt's outline (Figures.flare), in a unit cube: how far each ring is up it and its radius,
+// from the waist down to the hem. The hips sit wider than a straight cone's, so it falls as a bell.
+const FLARE_RINGS = [[0.5, 0.27], [0.15, 0.39], [-0.5, 0.5]] as const;
+const FLARE_SIDES = 12, FLARE_PLEAT = [0xffffff, 0xe2e2e2], FLARE_UNDER = 0x8c8c8c;   // (every other side is a pleat's shaded fold)
+const FLARE_BOXES = 4;   // a set has room for a flare to this many boxes: nobody wears more than three (a skirt, a bustle and a jacket's hem), over ten boxes or more
+function flareGeometry(material: THREE.Material): THREE.BufferGeometry {
+  const b = new Batch(), at = (ring: number, i: number) => { const a = (i + 0.5) / FLARE_SIDES * Math.PI * 2, [y, r] = FLARE_RINGS[ring]; return [Math.cos(a) * r, y, -Math.sin(a) * r]; };
+  for (let k = 0; k + 1 < FLARE_RINGS.length; k++) for (let i = 0; i < FLARE_SIDES; i++) b.poly([at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1)], null, FLARE_PLEAT[i % 2]);
+  b.poly(Array.from({ length: FLARE_SIDES }, (_, i) => at(0, i)), null, FLARE_PLEAT[0]);   // (closed at the waist, which is wider than the bodice in front)
+  b.poly(Array.from({ length: FLARE_SIDES }, (_, i) => at(FLARE_RINGS.length - 1, FLARE_SIDES - 1 - i)), null, FLARE_UNDER);
+  return packGeometry(b.build(material)!.geometry);
+}
 const BIG_BOX = 1.5;   // m: bigger than any part of a person, an umbrella or a dog
 
 export class Figures {
@@ -46,7 +58,9 @@ export class Figures {
   // people) go here when there is a big material, so they can thin in the driver spotlight while
   // the people round them stay solid (longday.ts).
   readonly bigMesh: THREE.InstancedMesh | null;
-  n = 0; g = 0; b = 0;
+  // The flared skirts (flare), which a box cannot taper to. It is hidden, and costs no draw, where nobody wears one.
+  readonly flareMesh: THREE.InstancedMesh;
+  n = 0; g = 0; b = 0; f = 0;
   // How lit by the windows and lamps about them everybody drawn is, 0 to 1: Overpost's people after dark (longday.ts). Their colours are
   // brighter by it and a little warmer, so that a dark coat shows too. Where a lamp's light falls (`lamp`, 0 to 1.3), which their
   // material adds by itself (atmosphere.ts applyLampLight), they are brightened and warmed little, so that they keep their colours.
@@ -90,6 +104,11 @@ export class Figures {
     this.mesh.count = 0; this.mesh.frustumCulled = false;
     for (let i = 0; i < cap; i++) this.mesh.setColorAt(i, this.col.set(0xffffff));
     scene.add(this.mesh);
+    const flares = Math.ceil(cap / FLARE_BOXES);
+    this.flareMesh = new THREE.InstancedMesh(flareGeometry(material), material, flares);
+    this.flareMesh.count = 0; this.flareMesh.visible = false; this.flareMesh.frustumCulled = false;
+    for (let i = 0; i < flares; i++) this.flareMesh.setColorAt(i, this.col.set(0xffffff));
+    scene.add(this.flareMesh);
     if (glowCap > 0) {
       this.glowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), glowCap);
       this.glowMesh.count = 0; this.glowMesh.frustumCulled = false;
@@ -106,9 +125,10 @@ export class Figures {
 
   get cap() { return this.mesh.instanceMatrix.count; }
   room(k: number) { return this.n + k <= this.cap; }
-  begin() { this.n = 0; this.g = 0; this.b = 0; }
+  begin() { this.n = 0; this.g = 0; this.b = 0; this.f = 0; }
   end_() {
     this.mesh.count = this.n; markInstances(this.mesh);
+    this.flareMesh.count = this.f; markInstances(this.flareMesh);
     if (this.glowMesh) { this.glowMesh.count = this.g; markInstances(this.glowMesh); }
     if (this.bigMesh) { this.bigMesh.count = this.b; markInstances(this.bigMesh); }
   }
@@ -124,7 +144,22 @@ export class Figures {
     m.setColorAt(i, this.lit(color));
     if (big) this.b++; else this.n++;
   }
-  // The same, unlit (it glows): only drawn when there is a glow mesh.
+  // A flared skirt centred on (x, y, z), sx deep and sz wide at its hem and sy tall, turned as a box is.
+  flare(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, pitch: number, color: number, roll = 0) {
+    const m = this.flareMesh;
+    if (this.f >= m.instanceMatrix.count) return;
+    this.q.setFromEuler(this.e.set(roll, yaw, pitch, "YXZ"));
+    this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz));
+    m.setMatrixAt(this.f, this.draped(x, z));
+    m.setColorAt(this.f++, this.lit(color));
+  }
+  // A flare hung from the hips of the person just drawn, of size s: from `up` above them to `down` below along the thighs' mean line
+  // (m, radians forward), `deep` and `wide` at its hem and `f` forward of the line (metres, for an adult).
+  skirt(s: number, yaw: number, m: number, up: number, down: number, deep: number, wide: number, color: number, roll = 0, f = 0) {
+    const u = (down - up) / 2, sm = Math.sin(m), cm = Math.cos(m), o = (sm * u + cm * f) * s, [px, py, pz] = this.hipC;
+    this.flare(px + Math.cos(yaw) * o, py + (-cm * u + sm * f) * s, pz - Math.sin(yaw) * o, deep * s, (up + down) * s, wide * s, yaw, m, color, roll);
+  }
+  // A box, unlit (it glows): only drawn when there is a glow mesh.
   // `shade` dims its colour.
   glow(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, color: number, pitch = 0, roll = 0, shade = 1) {
     const m = this.glowMesh;
@@ -237,7 +272,12 @@ export class Figures {
     // (Over the hips along the thighs' mean line: a smock or a skirt's tiers.)
     const lq = q.legs ?? [0, 0], m = (lq[0] + lq[1]) / 2, sm = Math.sin(m), cm = Math.cos(m), [px, py, pz] = this.hipC;
     const L = (u: number, sx: number, sy: number, sz: number, c: number) => this.box(px + fx * sm * u * s, py - cm * u * s, pz + fz * sm * u * s, sx * s, sy * s, sz * s, yaw, m, c, -(b.tilt ?? 0));
-    if (dress === 0) { L(0.02, 0.3, 0.2, 0.44, top); L(0.14, 0.36, 0.1, 0.5, trim); }                       // a smock, flared at its hem
+    if (dress < 2 && m < SKIRT_LAP) {
+      // Standing or walking: a flared smock over its trim, or a bell skirt over a cream petticoat, each showing under the hem.
+      const roll = (lq[1] - lq[0]) * 0.1 - (b.tilt ?? 0), W = Math.max(1, q.bulk ?? 1);
+      if (dress === 0) { this.skirt(s, yaw, m, 0.04, 0.13, 0.46 * W, 0.6 * W, top, roll); this.skirt(s, yaw, m, 0.04, 0.2, 0.476 * W, 0.62 * W, trim, roll); }
+      else { this.skirt(s, yaw, m, 0.02, 0.35, 0.66 * W, 0.74 * W, pk(5), roll); this.skirt(s, yaw, m, 0.02, 0.39, 0.667 * W, 0.747 * W, WHIMSY_CREAM, roll); }
+    } else if (dress === 0) { L(0.02, 0.3, 0.2, 0.44, top); L(0.14, 0.36, 0.1, 0.5, trim); }                       // a smock, flared at its hem
     else if (dress === 1) { L(0.06, 0.34, 0.16, 0.44, pk(5)); L(0.22, 0.5, 0.2, 0.6, pk(5)); L(0.33, 0.52, 0.03, 0.62, WHIMSY_CREAM); }   // a bell skirt, hemmed
     // Stockings: the shin in three stripes.
     if ((h >>> 13) % 3 === 0) for (const [kn, ft] of [[this.kneeL, this.footL], [this.kneeR, this.footR]] as const) {
@@ -338,8 +378,15 @@ export class Figures {
     const Hd = (d: number, f: number, sx: number, sy: number, sz: number, c: number, r = 0) =>
       this.box(hx + (hfx * (hs * d + hc * f) + Math.sin(hyaw) * r) * s, hy + (hc * d - hs * f) * s, hz + (hfz * (hs * d + hc * f) + Math.cos(hyaw) * r) * s, sx * s, sy * s, sz * s, hyaw, -hp, c);
     if (woman || girl) {
-      if (woman) {
-        // The skirt lies over the hips and thighs, then falls from the knees to just off the
+      const hung = m < SKIRT_LAP, sway = (lq[1] - lq[0]) * 0.1;
+      if (woman && hung) {
+        // Standing or walking: one bell from the waist to just off the ground, swaying with the
+        // stride, a smaller one behind it for a bustle and a short one over it for the jacket's peplum.
+        this.skirt(s, yaw, m, 0.02, (py - (b.y ?? CURB_H) - 0.03) / s, 0.7, 0.76, gown, sway);
+        if (!own && k % 4 === 1) this.skirt(s, yaw, m, 0.06, 0.34, 0.44, 0.5, gown, sway, -0.16);
+        if (bodice !== gown) this.skirt(s, yaw, m, 0.1, 0.14, 0.52, 0.56, bodice, sway);
+      } else if (woman) {
+        // Sitting: the skirt lies over the hips and thighs, then falls from the knees to just off the
         // ground in two tiers, the lower swaying with the stride.
         L(0.24, 0, 0.38, 0.52, 0.46, gown);
         const kx = px + fx * sm * 0.48 * s, kz = pz + fz * sm * 0.48 * s, top = py - cm * 0.48 * s + 0.04 * s, bot = (b.y ?? CURB_H) + 0.03, H = top - bot;
@@ -351,8 +398,10 @@ export class Figures {
         if (!own && k % 4 === 1) T(-0.04, -0.2, 0.24, 0.24, 0.36, gown);   // a bustle
         if (bodice !== gown) T(-0.03, 0, 0.29, 0.12, 0.4, bodice);           // the jacket's peplum
       } else {
-        L(0.17, 0, 0.36, 0.36, 0.44, gown);                                  // a short skirt, and a white pinafore over it all
-        T(0.3, 0.123, 0.01, 0.36, 0.24, 0xf2efe6); L(0.17, 0.185, 0.01, 0.34, 0.3, 0xf2efe6);
+        // A short skirt, and a white pinafore over it all.
+        if (hung) { this.skirt(s, yaw, m, 0.02, 0.36, 0.58, 0.64, gown, sway); this.skirt(s, yaw, m, 0.02, 0.33, 0.56, 0.44, V_PINAFORE, sway, 0.04); }
+        else { L(0.17, 0, 0.36, 0.36, 0.44, gown); L(0.17, 0.185, 0.01, 0.34, 0.3, V_PINAFORE); }
+        T(0.3, 0.123, 0.01, 0.36, 0.24, V_PINAFORE);
         Hd(0.1, -0.11, 0.05, 0.06, 0.18, trim);                              // a ribbon in the hair
       }
       if (shawl >= 0) { T(0.51, -0.02, 0.3, 0.16, 0.46, shawl); T(0.3, -0.135, 0.03, 0.34, 0.3, shawl); }   // a shawl round the shoulders, its point down the back

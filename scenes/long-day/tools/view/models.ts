@@ -514,7 +514,7 @@ const vmFairRide: Subject = {
 // Futura's people in early-1960s dress (city-fair/fair-figures.ts): a row of adults and a row of
 // children standing, a row walking by and two sitting on a bench.
 const vmFairPeople: Subject = {
-  about: "Futura's people in early-1960s dress (fair-figures.ts): rows standing, walking and sitting, and skirted walkers and runners walking in place; cam=rows|close|close2|walk|skirts|skirtsQ",
+  about: "Futura's people in early-1960s dress (fair-figures.ts): rows standing, walking and sitting, and skirted walkers and runners walking in place; cam=rows|close|close2|walk|skirts|skirtsQ|sit",
   make(ctx) {
     const root = new THREE.Group(), g = new Batch();
     g.box(6, -0.05, 0, 30, 0.1, 12, 0xd8dde2); g.box(13.5, 0.22 + 0.15, -3.2, 1.6, 0.06, 0.45, 0xe0b450);
@@ -546,6 +546,7 @@ const vmFairPeople: Subject = {
         walk: vmView(7, 1.6, -9, 7, 0.9, -4.6, 44),
         skirts: vmView(6.8, 0.8, -6.2, 6.8, 0.7, -11, 40),
         skirtsQ: vmView(13, 1.3, -13.5, 6.5, 0.6, -11, 40),
+        sit: vmView(12, 1.4, -5.6, 13.4, 0.6, -3, 40),
       },
     };
   },
