@@ -7,13 +7,13 @@ import { makeCanvas } from "../canvas.ts";
 
 interface ScifiArt { adverts: Record<string, unknown[][]>; signs: { name: string; ops: unknown[][] }[] }
 const scifiArt = () => artItem<ScifiArt>("scifi");
-// An advert's texture. (The stamp's teeth are in its alpha, so its material needs an alphaTest of 0.5.)
+// An advert's texture. (The label's cut corners are in its alpha, so its material needs an alphaTest of 0.5.)
 const PA_W = 256, PA_H = 144;
 const PS_W = 128, PS_H = 48, PS_COLS = 4;
 
 // A painted canvas as a texture. Its pixels are uploaded as data, which takes a sixth of the time a canvas
 // does (docs/board-performance.md, "Upload textures from pixel data"). A clear pixel takes the colour
-// just inside the corner, the stamp's paper, so that the filtered edge has no dark rim.
+// just inside the corner, so that the filtered edge has no rim of another colour. (An advert's is clear there too, which is black, as its frame is dark.)
 function pixelTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void): THREE.DataTexture {
   const { g } = makeCanvas(w, h), to = new Uint8Array(w * h * 4);
   paint(g); readRows(g, w, h, 0, h, to);
@@ -23,7 +23,7 @@ function pixelTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D)
 function readRows(g: CanvasRenderingContext2D, w: number, h: number, y0: number, n: number, to: Uint8Array) {
   const from = g.getImageData(0, y0, w, n).data, whole = new Uint32Array(to.buffer);
   for (let y = 0; y < n; y++) to.set(from.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y0 - y) * w * 4);   // (the bottom row first, as WebGL has it)
-  const clear = whole[(h - 7) * w + 6] & 0xffffff;   // (the paper's colour with no alpha: alpha is a pixel's highest byte)
+  const clear = whole[(h - 7) * w + 6] & 0xffffff;   // (that colour with no alpha: alpha is a pixel's highest byte)
   for (let i = (h - y0 - n) * w; i < (h - y0) * w; i++) if (whole[i] >>> 24 === 0) whole[i] = clear;
 }
 function dataTexture(to: Uint8Array, w: number, h: number): THREE.DataTexture {
