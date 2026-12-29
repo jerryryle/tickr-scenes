@@ -9,7 +9,7 @@ import { KINGPIN_TO_AXLES } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { CLEAR_LANES, LANE_INNER, LANE_KERB } from "./route.ts";
 import type { Path, Pose } from "./route.ts";
-import { TUBE_AT, TUBE_ROOM } from "./flight.ts";
+import { SHIP_HW, TUBE_AT, TUBE_ROOM } from "./flight.ts";
 import { Journey } from "./journey.ts";
 import { JAM_HONK } from "./journey.ts";
 import type { LifeHook } from "./journey.ts";
@@ -30,6 +30,7 @@ import { hitched } from "./styles.ts";
 // moving over into its lane (one coming to a stop for a light ahead of it doesn't drop back).
 const SLOW_BESIDE = 2;
 const PARKED_NOSE = 1;   // m: how far past a parked ship's nose traffic keeps out of its lane
+const TRUCK_HW = 1.25;   // m: half the width a truck's body is taken to have as it looks for what is in its way (truckStop)
 const LAND_AFTER = 12;   // m: how far short of where a truck comes into a flown town's lanes a vehicle going its way goes on ahead of it
 const STAND_ROOM = 0.1;   // m: how near the side of a standing vehicle the truck passes (truckStop)
 const NOSE_OVER = 0.25;   // m: how far the corner of a trailer's nose may pass over a standing car (trailerGap)
@@ -315,7 +316,7 @@ export class StreetLife implements LifeHook {
   // before it (traffic.truckZoneStop).
   truckStop(j: Journey): number | null {
     const st = j.st, P = j.path;
-    this.gapHeld = false; this.heldByWaiter = false;
+    this.gapHeld = false; this.heldByWaiter = false; this.bodyHW = j.plan.flown ? SHIP_HW : TRUCK_HW;
     if (st.mode !== "drive" || !P) return null;
     // (Pulling out of a bay, where it waits for a gap in the traffic: and short of anything in its
     // way before that, all the same.)
@@ -532,10 +533,12 @@ export class StreetLife implements LifeHook {
     const ex = c.x - kx, ez = c.z - kz, u = ex * tx + ez * tz, v = Math.abs(ez * tx - ex * tz);
     return Math.hypot(Math.max(0, u - TRAILER.front, TRAILER.rear - u), Math.max(0, v - TRAILER.hw)) + (u > 0 ? NOSE_OVER : 0);
   }
-  // Whether (x, z) is within r of the truck's body standing at q (heading fx, fz; 1.25 m either side).
+  // Whether (x, z) is within r of the truck's body standing at q (heading fx, fz; bodyHW m either side,
+  // which truckStop sets: a flown town's ship is wider than the truck).
+  private bodyHW = TRUCK_HW;
   private nearBody(q: Pose, fx: number, fz: number, front: number, rear: number, x: number, z: number, r: number): boolean {
     const dx = x - q.x, dz = z - q.z, a = Math.max(rear, Math.min(front, dx * fx + dz * fz));
-    return Math.hypot(dx - fx * a, dz - fz * a) < 1.25 + r;
+    return Math.hypot(dx - fx * a, dz - fz * a) < this.bodyHW + r;
   }
   // Whether (x, z) is under the truck's body where it stands now (1.25 m either side of its middle line).
   private underTruck(x: number, z: number, front: number, rear: number, j: Journey): boolean {

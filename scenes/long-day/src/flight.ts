@@ -68,6 +68,7 @@ export const TUBE_SIDE = DECK_SIDE + TUBE_IN;   // m: how far to the right of it
 export const TUBE_DOOR = 9, RAMP_DOOR = 8.6, DECK_DOOR = 10;
 export const doorAhead = (truck: TruckModel, tube: boolean) => (tube ? TUBE_DOOR : truck === "tractor" || truck === "flatbed" ? DECK_DOOR : RAMP_DOOR);
 const HULL_H = 4.2; export const HULL_HW = 1.3;   // m: the tallest truck's height, and half its width
+export const SHIP_HW = 1.95;   // m: half the widest ship's width, its wings folded (docs/long-day-cities.md)
 
 // The lanes, as the ground traffic rides.
 export const laneGround = (y: number): Ground => ({ ...FLAT, flat: false, peak: y, at: () => y, street: () => y, streetAt: () => y, node: () => y, face: () => y, blockBase: () => y });
