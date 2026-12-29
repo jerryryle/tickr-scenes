@@ -61,7 +61,7 @@ export class StreetLife implements LifeHook {
   // (The journey's lamp glow for the vignettes, one function kept across steps: no garbage on a step.)
   private glowOf: Journey | null = null;
   private glowAt = (h: number, w: WeatherMix) => this.glowOf!.glowAt(h, w);
-  private truckPath = { path: null as unknown as Path, s: 0, v: 0, front: 0, rear: 0, yaw: 0, fw: undefined as number | undefined };
+  private truckPath = { path: null as unknown as Path, s: 0, v: 0, front: 0, rear: 0, yaw: 0, fw: undefined as number | undefined, from: 0 };
   private truckGate = { node: 0, street: 0 };
   private extents = new Map<string, ReturnType<typeof truckExtents>>();   // (per model and city style: truckExtents makes a new object each call)
   // (In the Victorian city a truck's nose is its team's: truckspec.ts truckExtents.)
@@ -277,8 +277,11 @@ export class StreetLife implements LifeHook {
     // (Driving on its path, the truck has traffic give way where their ways cross. Arriving, in
     // its last 8 s before the gate, traffic gives way at the junction inside it: the truck's first.)
     // (The objects handed on are kept and refilled: no garbage on a step, as seeks replay thousands.)
-    const tp = st.mode === "drive" && j.path && !high && !away ? this.truckPath : null;
-    if (tp) { const E = this.ext(j, st.truck); tp.path = j.path!; tp.s = st.s; tp.v = st.v; tp.front = E.front; tp.rear = E.rear; tp.yaw = j.hitchYaw; tp.fw = SPECS[st.truck].fifthWheel; }
+    // (Over or under a flown town's lanes and yet to come into them, at C[0], it has its way through the junctions
+    // from there on booked by the traffic as it comes down: booked only once among them, it had no room left to stop short of a car booked before it.)
+    const C = st.mode === "drive" && j.path?.route.climb && away ? j.path.laneSpan(st.s) : null;
+    const tp = st.mode === "drive" && j.path && !high && !away ? this.truckPath : null, tt = tp ?? (C ? this.truckPath : null);
+    if (tt) { const E = this.ext(j, st.truck); tt.path = j.path!; tt.s = st.s; tt.v = st.v; tt.front = E.front; tt.rear = E.rear; tt.yaw = j.hitchYaw; tt.fw = SPECS[st.truck].fifthWheel; tt.from = C ? C[0] : 0; }
     this.glowOf = j;
     const cast = j.visit.spec?.cast, due = cast ? this.placeCast(j, cast, cf, stopK) : null;
     this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { truckY: j.plan.flown && j.path ? j.pathY(st.s) : undefined, eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt, vigCast: due?.vigs, ticketCast: due?.ticket, pedCast: due?.peds });
@@ -293,7 +296,6 @@ export class StreetLife implements LifeHook {
     // (Coming into a flown town's lanes from over or under them: likewise, from 70 m short of where it
     // is among their traffic, from 15 m before there to 6 m past it: short of any junction, which it books as
     // it comes to it, planClimb. One where it comes in, going its way, goes on, and the truck waits for that over or under the lanes: truckStop.)
-    const C = st.mode === "drive" && j.path?.route.climb && away ? j.path.laneSpan(st.s) : null;
     if (C && st.s < C[1] && C[0] - st.s < 70) { landing = this.landing; landing.path = j.path!; landing.s0 = Math.max(st.s, C[0] - 15); landing.s1 = C[0] + 6; landing.at = C[0] - LAND_AFTER; }
     // (Pulling out of a dock bay, swinging across the street into the kerb lane: likewise, from the
     // truck to 25 m on from where it joins the lane, until it is 10 m into it.)
@@ -301,7 +303,7 @@ export class StreetLife implements LifeHook {
     // rather than have everyone stop for it; after a while waiting (OUT_NOSE), it noses out and they do.)
     const out = st.mode === "drive" && j.path ? j.path.dockOut : 0;
     if (!landing && !away && this.outWait(j) === null && out > 0 && st.s < out + 10) { landing = this.landing; landing.path = j.path!; landing.s0 = st.s; landing.s1 = out + 25; landing.at = out; }
-    this.traffic.step(j.plan, j.clockTime, prs, tf, lanes, p.h, this.crowd.obstacles, tp, gate, landing, this.crowd.crossers, this.crowd.waiters, p, due?.cars ?? null);
+    this.traffic.step(j.plan, j.clockTime, prs, tf, lanes, p.h, this.crowd.obstacles, tt, gate, landing, this.crowd.crossers, this.crowd.waiters, p, due?.cars ?? null);
     for (const i of this.traffic.castPlaced) this.castMask |= 1 << i;
     // (Held for good: the clowns, clowns.ts.)
     this.crowd.clowns.step(j, this.traffic, this.crowd, obs);
@@ -396,7 +398,7 @@ export class StreetLife implements LifeHook {
         const secs = Math.min(3, (s - st.s) / Math.max(st.v, 1));
         for (const c of cars) {
           if (Math.abs(c.x - q.x) > 40 || Math.abs(c.z - q.z) > 40) continue;
-          const a = this.traffic.aheadOf(c.owner, secs);
+          const a = this.traffic.aheadOf(c.owner, secs, true);
           if (this.nearBody(q, fx, fz, E.front, E.rear, c.x + (a?.dx ?? 0), c.z + (a?.dz ?? 0), room(c, 0.3))) { stop = Math.min(stop ?? Infinity, into[0] - 1); break; }
         }
         if (stop !== null && stop < s) break;
