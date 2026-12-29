@@ -430,7 +430,7 @@ The works ships bolts of knitting and cloud cushions, and the city after a whims
 with a load of one or the other (`freightFor` in `src/journey.ts`). The city before one brings in
 sugar, wool or empty jars (`WHIMSY_FREIGHT_IN`), picked up from facilities every other city has.
 `pickCargo` draws the whimsy's goods only when its caller asks for them, and only a whimsy
-city's job picks ask. `test/whimsycargo.ts` plays journeys through one and checks every pickup and
+city's job picks ask. `test/themecargo.ts` plays journeys through one and checks every pickup and
 drop, and `make view VIEW=wonders` shows the models.
 
 `test/whimsy.ts` checks the frequency and the works; to look at it:
@@ -486,7 +486,7 @@ Near Ravensgate the country road loses its markings, poles, pylons, turbines and
 signs are finger posts, and the oncoming traffic is horse-drawn. Its people dress for the period
 (`FIG_STYLE.theme` in `src/bodies.ts`), the crew as carters (`src/character.ts`), and it has
 vignettes of its own (a lamplighter, a chimney sweep, an organ grinder and others). It carries
-only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, sack truck or team
+only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/themecargo.ts`), by hand, sack truck or team
 lift, and the city after it gets the brewery's barrels. To look at it:
 
 ```bash
@@ -859,7 +859,7 @@ as well.
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
 the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both
-its own look and the sketch's. `test/inkcargo.ts` checks that only the sketch city's goods move
-there and that its jobs carry them whole. `test/popcargo.ts` checks that only the pop-up city's
-goods are loaded or delivered there, at its own trades and box works, and that no catalogue pop-up
-town has a facility of any other city's.
+its own look and the sketch's. `test/themecargo.ts` checks, for each themed style, that only
+its own goods are loaded or delivered in its towns and that its jobs carry them whole. For every one but
+the Victorian, it also checks that they move only at the town's own trades and works, and that no
+catalogue town has a facility of any other city's.

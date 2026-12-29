@@ -42,7 +42,7 @@ function drawn(o: any, cam: THREE.Camera): number {
 function heaviest(plan: CityPlan) {
   plan.climate = { season: "autumn", weather: "clear", snowCover: false };
   interface Piece { obj: THREE.Object3D; meshes: { o: any; ball: THREE.Sphere }[] }
-  const build = makeCityChunkBuilder(mat, plan), held = new Map<string, { obj: THREE.Object3D; pieces: Piece[] }>(), G = plan.graph;
+  const build = makeCityChunkBuilder(mat, plan, null, false), held = new Map<string, { obj: THREE.Object3D; pieces: Piece[] }>(), G = plan.graph;
   for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) {
     const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
     const obj = r.value; if (!obj) continue;
@@ -82,7 +82,7 @@ function heaviest(plan: CityPlan) {
 // (The ground lookups a hill town's own chunks make as they are built, header.)
 function countLookups(plan: CityPlan) {
   plan.climate = { season: "autumn", weather: "clear", snowCover: false };
-  const gr = plan.ground as any, build = makeCityChunkBuilder(mat, plan);
+  const gr = plan.ground as any, build = makeCityChunkBuilder(mat, plan, null, false);
   let calls = 0, chunks = 0, all = 0, worst = 0, worstAt = "", field = 0, fieldAt = "";
   for (const k of GROUND_FNS) { const f = gr[k]; gr[k] = function (...a: unknown[]) { calls++; return f.apply(this, a); }; }
   for (let cx = CITY_LO; cx <= CITY_HI; cx++) for (let cz = CITY_LO; cz <= CITY_HI; cz++) {

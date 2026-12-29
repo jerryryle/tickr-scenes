@@ -2,7 +2,8 @@
 // came out, as JSON on one line: the check that a change to the designs, their kits or the row tables draws the
 // same buildings (test/rows.ts), and how long drawing takes.
 //
-//   node draw.mjs <city id> hash [autumn|snow]   each building's type, its triangles and a hash of all it drew
+//   node draw.mjs <city id> hash [autumn|snow] [<n>]   each building's type, its triangles and a hash of all it drew
+//                                                (n: no more than n of each type, spread through the city)
 //   (built without src_world/designs/all.ts it draws from the tables, whose asset is in the folder ROWS_DIR, or build/world)
 //   node draw.mjs <city id> time [<n>]           the least ms of several goes: each building, and each block's together, of one block in n
 import "../../src/city.ts";
@@ -25,7 +26,7 @@ import { cityById } from "../../src/visits.ts";
 import { unpackWorld } from "../../src/worlddata.ts";
 
 {
-  const proc = (globalThis as any).process, [id, mode = "hash", season = "summer"] = proc.argv.slice(2) as string[];
+  const proc = (globalThis as any).process, [id, mode = "hash", season = "summer", most] = proc.argv.slice(2) as string[];
   if (!hasDesigns()) useRows(PACKED_DESIGNS, new Uint8Array(proc.getBuiltinModule("node:fs").readFileSync(`${proc.env.ROWS_DIR ?? "build/world"}/${PACKED_DESIGNS.asset}`)));
   const F = cityById(id); if (!F) throw new Error(`no city ${id}`);
   const climate = { season: season === "snow" ? "winter" : season, weather: season === "snow" ? "snow" : "clear", snowCover: season === "snow" } as Climate;
@@ -46,7 +47,13 @@ import { unpackWorld } from "../../src/worlddata.ts";
       h.update(JSON.stringify([s.n, g.n, s.fine, s.bare, s.auxUsed, after, PLACED.frames, PLACED.foot, PLACED.masses, DC.roofs, DC.tankRoofs, WALLS.at]));
       return [type(R), s.n / 3, h.digest("hex")];
     };
-    proc.stdout.write(JSON.stringify(all.map(hashOf)) + "\n");
+    const count = new Map<string, number>(), seen = new Map<string, number>(), cap = most ? +most : Infinity;
+    for (const R of all) count.set(type(R), (count.get(type(R)) ?? 0) + 1);
+    const picked = all.filter((R) => {
+      const n = count.get(type(R))!, i = seen.get(type(R)) ?? 0; seen.set(type(R), i + 1);
+      return n <= cap || Math.floor(i * cap / n) !== Math.floor((i - 1) * cap / n);
+    });
+    proc.stdout.write(JSON.stringify(picked.map(hashOf)) + "\n");
   } else if (!all.length) proc.stdout.write('{"buildings":0}\n');
   else {
     const goes = 6, least = (n: number, one: (i: number) => void) => { const ms = new Float64Array(n).fill(Infinity); for (let k = 0; k < goes; k++) for (let i = 0; i < n; i++) { clear(); const t = performance.now(); one(i); ms[i] = Math.min(ms[i], performance.now() - t); } return ms; };

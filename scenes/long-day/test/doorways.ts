@@ -3,6 +3,8 @@
 // The passage is as wide as the way (or as the door, where there is none) and 2.05 m high over what they walk on.
 // Nor is a door that a flatbed's forklift uses up any steps.
 // And no building's own walls, bays or posts stand across its entrance, whether crews use it or not.
+// And every door stands in a wall, so that none is left on its own on a lawn or a pavement: it fails when the wall behind it
+// is more than 0.3 m back at any of the probe's three rays across its width (tools/doorprobe.ts doorWalls).
 // An optional argument, part of a city's id, limits the check to the cities whose ids contain it. A second, "all", takes in the
 // doors flush with their wall as well as those with a way in.
 import * as THREE from "three@0.187.0";
@@ -11,6 +13,7 @@ import { CityPlan } from "../src/cityplan.ts";
 import { catalogue } from "../src/world.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { doorSill } from "../src/doors.ts";
+import { doorWalls } from "../tools/doorprobe.ts";
 import { wayHeight } from "../src/doorway.ts";
 import { CARGO } from "../src/cargo.ts";
 import { facilityAt } from "../src/facilities.ts";
@@ -28,7 +31,7 @@ const [only, all] = [proc.argv[2] as string | undefined, proc.argv[3] === "all"]
 const HIGH = 2.05, STEP = 0.1, FROM = 0.18;   // (FROM: past the door's own leaves and frame)
 // (Where a flatbed's forklift comes out of the door, which must be on the ground.)
 const FORKLIFT = new Set(CARGO.filter((c) => c.truck === "flatbed").flatMap((c) => [...c.from, ...c.to]));
-let doors = 0, entrances = 0;
+let doors = 0, entrances = 0, walled = 0;
 const errs: string[] = [];
 const tri = new THREE.Triangle(), box = new THREE.Box3();
 // Whether what a building draws covers its own entrance (streetdoors.ts Entry), as rays straight in from the street at nine points of its
@@ -54,9 +57,14 @@ for (const C of catalogue()) {
   for (const [id, rows] of plan.contents?.blocks ?? []) for (const r of rows) if (r.k === "bldg") covered(C.id, id, r);
   for (const B of plan.graph.blocks) {
     if (!B.inCity) continue;
-    const ds = kerbDoors(plan, B.kx, B.kz).filter((d) => d && d.y === undefined && (all || d.look || d.way));
-    if (!ds.length) continue;
+    const every = kerbDoors(plan, B.kx, B.kz), ds = every.filter((d) => d && d.y === undefined && (all || d.look || d.way));
+    if (!every.some((d) => d)) continue;
     const tx = Math.floor(B.cx / BLOCK), tz = Math.floor(B.cz / BLOCK), P = cityBatches(plan, tx, tz, null).solid.view().pos;
+    doorWalls(every, tx, tz, P).forEach((w, side) => {
+      if (w === null) return;
+      walled++;
+      if (w > 0.3) errs.push(`${C.id} block ${B.kx},${B.kz} (${facilityAt(plan, B.kx, B.kz)}) side ${side}: the door at a=${every[side]!.a.toFixed(2)} has ${w === Infinity ? "no wall" : `its wall ${w.toFixed(2)} m`} behind it`);
+    });
     for (const d of ds) if (d) {
       doors++;
       if (d.way?.rise && FORKLIFT.has(facilityAt(plan, B.kx, B.kz))) errs.push(`${C.id} block ${B.kx},${B.kz} (${facilityAt(plan, B.kx, B.kz)}) side ${d.side}: a forklift's door is up steps`);
@@ -82,5 +90,5 @@ for (const C of catalogue()) {
     }
   }
 }
-console.log(`doorways: the way in to ${doors} doors and ${entrances} buildings' own entrances checked, ${errs.length} blocked`);
+console.log(`doorways: the way in to ${doors} doors, ${entrances} buildings' own entrances and the wall behind ${walled} doors checked, ${errs.length} problems`);
 if (errs.length) { for (const e of errs.slice(0, 40)) console.error(e); proc.exit(1); }

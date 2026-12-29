@@ -1,14 +1,15 @@
 // Test: what is drawn from the row tables (src/rows.ts, docs/building-tables.md) is what the designs draw. Three tools
 // are built twice, with the designs as they are written and with the tables that the packer made of them, as in the
 // scene, and all they draw must come out the same from both:
-//   1. tools/rows/draw.ts draws every street building of every city, a few cities under snow too.
+//   1. tools/rows/draw.ts draws the street buildings of every city, at most EACH of a type in a city, a few cities under snow
+//      too. (make same ARGS="--rows ..." compares every one.)
 //   2. tools/rows/chunks.ts draws whole chunks and dressings, for the cities in WHOLE: the themed ones and two others.
 //   3. tools/rows/models.ts draws the goods, the themed cities' vehicles and what stands by the country roads.
 //
 // Then the packer must refuse the code that would do something else as rows, an error in a design must give the
 // design's number, and tables written by hand to reach the engine's compiler, or a prototype, must all be refused.
 //
-//   make run TEST=rows [ARGS="port-ferryport ..."]     (the buildings and chunks of the cities named)
+//   make run TEST=rows [ARGS="port-ferryport ..."]     (all the buildings and the chunks of the cities named)
 import { inflate } from "../src/inflate.ts";
 import { ROW, ROW_MATH, ROW_PAIR } from "../src/rowcodes.ts";
 import { openRows, RowTable, rowBump, rowDesign, rowSet } from "../src/rows.ts";
@@ -17,7 +18,7 @@ import { worldHeads } from "../src/worlddata.ts";
 
 const proc = (globalThis as any).process, load = (m: string) => proc.getBuiltinModule(m);
 const { execFile } = load("node:child_process"), fs = load("node:fs"), os = load("node:os"), zlib = load("node:zlib");
-const DIR = "build/test/rows", SNOWY = ["metro-empire-point", "metro-grand-central", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
+const DIR = "build/test/rows", EACH = 20, SNOWY = ["metro-empire-point", "metro-grand-central", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
 const WHOLE = ["whimsy-fizzlebury", "victorian-ravensgate", "fair-futura", "popup-storybrook", "sketch-inkwell", "metro-new-harbor-city", "port-puget-point"];
 let failed = false;
 const fail = (s: string) => { failed = true; console.error(s); };
@@ -38,7 +39,7 @@ const run = (cmd: string, args: string[], env = {}): Promise<string> => new Prom
   const drawn: Record<string, number> = { draw: 0, chunks: 0, models: 0 };
   const work = async () => {
     for (let job; (job = jobs.shift());) {
-      const [tool, id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/${tool}/draw.mjs`, id, "hash", season])))).map((s) => JSON.parse(s) as [string, number, string][]);
+      const [tool, id, season] = job, [a, b] = (await Promise.all(["code", "rows"].map((d) => run("node", [`${DIR}/${d}/${tool}/draw.mjs`, id, "hash", season, ...(tool === "draw" && !named.length ? [String(EACH)] : [])])))).map((s) => JSON.parse(s) as [string, number, string][]);
       const off = new Map<string, number>(); a.forEach((x, i) => { if (x[2] !== b[i]?.[2]) off.set(x[0], (off.get(x[0]) ?? 0) + 1); });
       drawn[tool] += a.length;
       if (a.length !== b.length) fail(`${tool} ${id}, ${season}: ${a.length} drawn from the code and ${b.length} from the tables`);

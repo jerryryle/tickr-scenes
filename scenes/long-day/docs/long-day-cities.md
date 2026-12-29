@@ -1294,7 +1294,7 @@ on the streets.
    and a load on wheels or on its own legs goes up a metal ramp, which a crew mate brings out of the door and lays over the
    steps while the driver opens the truck, and takes back in after the last load (`rampAt` in `src/doorway.ts`). A flatbed's
    forklift only uses a door on the ground. `test/doorways.ts` checks that
-   nothing stands in the way in. A business that takes pallets keeps wide doors level with the
+   nothing stands in the way in, and that every door stands in a wall. A business that takes pallets keeps wide doors level with the
    pavement. A corner building's service door, on its side wall, is the one that street's deliveries use
    (`sideDoorSpot` in `src/citykit.ts`), unless a front door there is nearer the truck.
 6. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every
@@ -2221,9 +2221,8 @@ to its moves and clear of every pole.
 the truck and traffic get from every node to every other, and every site's kerb is drivable),
 reads back as written with its contents, and has an id matching its style and name.
 `test/contents.ts` checks that a city drawn from its listed recipes is the city the rules draw,
-chunk by chunk and triangle for triangle (to 2 cm), for a flat city of each style that has one.
-The rules never drew a hill town's contents, so the Victorian style, whose only city is
-Ravensgate, goes unchecked there. `test/roads.ts`
+chunk by chunk and triangle for triangle (to 2 cm). Only the drafting tools still use the rules, so it
+checks one flat city, Midtown, unless others are named. The rules never drew a hill town's contents. `test/roads.ts`
 checks every road map, and `test/world.ts` the world graph and the planner.
 
 ## The sketch city's trades
@@ -2234,7 +2233,7 @@ city's, in the way the whimsy towns have theirs. The trades are the facilities i
 makers, the stationer, the bindery and the other trades of drawing and printing, with a bakery, a
 grocer and the town's own houses, flats and Ryder depot. Every trade is a kerb stop, so the
 works' dock is the town's only site. Its goods are `INK_CARGO` in `src/cargo.ts`, and
-`test/inkcargo.ts` checks that only those move there.
+`test/themecargo.ts` checks that only those move there.
 
 Inkwell was drafted from scratch onto Tumbledown Tuft's five roads (r12, r35, r51, r69 and r83),
 whose maps were then drafted again; it is the a end of every one of them. Its look is described in
@@ -2265,7 +2264,7 @@ and three parks. Every trade is a kerb stop, so the works' dock is the town's on
 Its goods are `POP_TOWN` in `src/cargo.ts`, and every job there draws from them alone. The works
 sends its flat-packed boxes on as freight to the next city, and the city before Storybrook brings
 in reels of board, bales of tissue paper or bolts of canvas (`POP_FREIGHT_IN`, `freightFor` in
-`src/journey.ts`). `test/popcargo.ts` checks that only those goods move there.
+`src/journey.ts`). `test/themecargo.ts` checks that only those goods move there.
 
 Storybrook was drafted with `tools/draftcities.ts` onto Wumbleton's five roads (r10, r31, r52, r66
 and r85), whose maps were then drafted again; it is the a end of every one of them. Its streets
@@ -2286,7 +2285,7 @@ four big works have docks; every other trade is a kerb stop.
 Its goods are `FAIR_TOWN` in `src/cargo.ts`, and every job there draws from them alone. The
 fairground sends crates of fair souvenirs on as freight to the next city, and the city before
 Futura brings in drums of plastic pellets, sheets of aluminium or crates of vacuum tubes
-(`FAIR_FREIGHT_IN`, `freightFor` in `src/journey.ts`). `test/faircargo.ts` checks that only those
+(`FAIR_FREIGHT_IN`, `freightFor` in `src/journey.ts`). `test/themecargo.ts` checks that only those
 goods move there.
 
 Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan, so it keeps

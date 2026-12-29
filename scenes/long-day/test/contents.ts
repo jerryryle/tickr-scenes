@@ -1,6 +1,6 @@
 // A city's contents (docs/long-day-cities.md, "City contents"): a city drawn from its listed recipes
-// is the city its rules draw. Each city named (by default the first flat city of each style that
-// has one: the rules never drew a hill town's) is built chunk by
+// is the city its rules draw. The scene draws every city from its contents, and only the drafting tools still use
+// the rules, so one flat city is checked unless others are named (the rules never drew a hill town's). Each is built chunk by
 // chunk by its rules with the recipes recorded (contents.ts CONTENTS), then again from a file that
 // lists those recipes and nothing else, through the same rows a contents file holds; every chunk
 // must draw the same triangles, to the centimetre and in colour. (Each chunk is kept as a digest
@@ -21,14 +21,13 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
 {
   const proc = (globalThis as any).process, errs: string[] = [];
   const want: string[] = proc.argv.slice(2);
-  const flat = catalogue().filter((F) => F.format !== 2);
-  const ids = want.length ? want : [...new Set(flat.map((F) => F.style))].map((st) => flat.find((F) => F.style === st)!.id);
+  const ids = want.length ? want : ["metro-midtown"];
   const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
   type Tri = { key: string; p: number[] };
   // A chunk's triangles, each handed to `each` as its material's letter, its corners and its colour
   // (0 to 255 a channel; none for a line).
   const eachTri = (plan: CityPlan, cx: number, cz: number, each: (m: string, p: number[], c: number[]) => void) => {
-    const gen = makeCityChunkBuilder(mats as any, plan)(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
+    const gen = makeCityChunkBuilder(mats as any, plan, null, false)(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
     (r.value as THREE.Group).traverse((o: any) => {
       if (!o.geometry) return;
       // (The sketch city's ink, line segments: each its two ends, in either order, drawn in any order.)
@@ -44,7 +43,6 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
         return;
       }
       const m = o.material === mats.ground ? "g" : o.material === mats.solid ? "s" : o.material === mats.lamp ? "l" : "o", P = o.geometry.getAttribute("position").array, CA = o.geometry.getAttribute("color");
-      // (Colours are read through the attribute: a packed chunk's are 16-bit fractions, geom.ts packSteps.)
       const ix = o.geometry.index?.array, n = ix ? ix.length : P.length / 3;
       for (let t = 0; t + 2 < n; t += 3) {
         const p: number[] = [], c: number[] = [];
