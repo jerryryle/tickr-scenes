@@ -1,6 +1,7 @@
 // Overpost's skyline: more of the town in the mist, in its own outlines. They are stamps on edge, pipe organs, villages on stalks, twisted towers,
 // bell-roofed lofts and a few plain blocks to rest the eye.
 import type { Batch } from "../geom.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 
 // `glow` takes its lit windows, which show after dark.
 export function scifiSkyline(b: Batch, glow: Batch, rnd: () => number, R: number, haze: (k: number, far: number) => number) {
@@ -27,7 +28,7 @@ export function scifiSkyline(b: Batch, glow: Batch, rnd: () => number, R: number
     } else { box(0, h * 0.3, w, h * 0.6); box(w * 0.2, h * 0.68, w * 0.5, h * 0.2); }
     for (let k = 0; k < 5; k++) {
       const [px, pz] = on((rnd() - 0.5) * w * 0.45), y = h * (0.2 + 0.55 * rnd()), g = 1.7, dx = -Math.sin(a) * g, dz = Math.cos(a) * g, qx = px - Math.cos(a) * 16, qz = pz - Math.sin(a) * 16;
-      glow.poly([[qx - dx, y - g, qz - dz], [qx + dx, y - g, qz + dz], [qx + dx, y + g, qz + dz], [qx - dx, y + g, qz - dz]], null, k % 4 ? 0x8a5a24 : 0xa04a30);
+      glow.poly([[qx - dx, y - g, qz - dz], [qx + dx, y - g, qz + dz], [qx + dx, y + g, qz + dz], [qx - dx, y + g, qz - dz]], null, k % 4 ? PO_LOOK.windows[0] : PO_LOOK.neonA);
     }
     b.shadeFrom(n0, 0, h, 1.16, 0.96);   // (paler where it stands in the mist)
   }

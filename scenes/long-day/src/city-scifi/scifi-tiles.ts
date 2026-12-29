@@ -1,3 +1,4 @@
+import { PO_LOOK } from "./scifi-palette.ts";
 // What a wall of Overpost can wear: the numbers of its patterns and of the colours of their trim. A wall's
 // tile is a pattern with a trim (poTile). scifi-walls.ts paints the patterns and draws them. A pattern's frames take the trim's colour half mixed
 // into the wall's, and its neon takes the trim's own colour and shines in it after dark.
@@ -29,7 +30,7 @@ export const PO_ICON = { ...PO_ICON_NOW, hat: 2, key: 3, umbrella: 5, ladder: 6,
 // Sixteen is the most a tile's number has room for. The four neons stand where rose, mint, apricot and green were, and hull and hullDark where stone and tan were.
 const PO_TRIM_NOW = { cream: 0, brass: 1, ink: 2, red: 3, saffron: 4, teal: 5, brick: 6, plum: 7, neonC: 8, white: 9, hull: 10, dark: 11, neonD: 12, neonB: 13, neonA: 14, hullDark: 15 } as const;
 export const PO_TRIM = { ...PO_TRIM_NOW, apricot: 8, stone: 10, green: 12, mint: 13, rose: 14, tan: 15 } as const;   // (the last six are retired names)
-export const PO_TRIM_COLOURS = [0xf0dfb8, 0xc99a3b, 0x27406b, 0xe4572e, 0xf2b632, 0x3f7f86, 0xc2483a, 0x7a3550, 0xffa01e, 0xfff6e0, 0x8f97a8, 0x2a2433, 0x9dff3c, 0x22e6ea, 0xff2f92, 0x3b4258];
+export const PO_TRIM_COLOURS = PO_LOOK.trims;
 // The old paint on the doors, shutters and shops' boards under the decks.
-export const PO_PAINTS = [0x4f8a84, 0xb04a38, 0xcf9e42, 0x7e9458, 0xdcbf90, 0x54708f];
+export const PO_PAINTS = PO_LOOK.paints;
 export const poTile = (pattern: number, trim: number = 0) => pattern + 64 * trim;

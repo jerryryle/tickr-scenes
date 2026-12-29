@@ -20,6 +20,7 @@ import { hash3, mulberry32 } from "../rng.ts";
 import { AMB_LEAD, AMB_V, ambRise } from "./ambush-plan.ts";
 import type { AmbushKind, AmbushPlan } from "./ambush-plan.ts";
 import { Batch, markInstances } from "../geom.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 import { scifiAdvertNames, scifiAdvertTexture } from "./scifi-signs.ts";
 
 // ---- its beats ---------------------------------------------------------------------------------
@@ -109,7 +110,7 @@ const ambTurn = (p: AmbushPlan, t: number) => (p.kind === "sorry" ? ambPop(t - A
 // ---- the billboard -----------------------------------------------------------------------------
 // It is drawn in its own frame: its picture faces -x, y is up and z to a reader's right.
 const AMB_SIGN_ROCKET_Z = 4.1;
-const AMB_DARK = 0x1a1c26, AMB_BODY = 0x4c5262, AMB_PALE = 0xb8bfcc, AMB_RED = 0xff2a48, AMB_LAMP = 0xffb03a;
+const AMB_DARK = PO_LOOK.dark, AMB_BODY = PO_LOOK.c.iron, AMB_PALE = PO_LOOK.c.white, AMB_RED = 0xff2a48, AMB_LAMP = 0xffb03a;
 type AmbRole = "" | "flap";
 
 // A mesh of parts, whose points are worked out afresh for a part that has moved.
@@ -304,10 +305,10 @@ class AmbGlow {
 
 // The other ship: a stubby courier.
 function ambCourier(b: Batch) {
-  b.pod("ambCourier", [[0, 0], [0.12, 0.55], [0.35, 0.95], [0.7, 1], [0.92, 0.8], [1, 0.55]], 0, 1.6, 0, 8.4, 3.2, 3.0, 0x1f8f9c, 14);
+  b.pod("ambCourier", [[0, 0], [0.12, 0.55], [0.35, 0.95], [0.7, 1], [0.92, 0.8], [1, 0.55]], 0, 1.6, 0, 8.4, 3.2, 3.0, PO_LOOK.hulls[0], 14);
   b.box(1.9, 2.25, 0, 1.5, 0.9, 1.9, AMB_DARK); b.box(-0.4, 1.0, 0, 5.4, 0.5, 3.1, AMB_BODY);
   for (const s of [-1, 1]) { b.box(-1.2, 1.3, s * 2.3, 1.7, 0.18, 1.9, AMB_BODY); b.cyl(-1.4, 1.35, s * 3.2, 0.5, 2.7, AMB_DARK, 10, 0, Math.PI / 2); b.cyl(-0.5, 1.35, s * 3.2, 0.53, 0.3, AMB_LAMP, 10, 0, Math.PI / 2); }
-  b.cyl(1.4, 3.6, 0, 0.36, 2.6, AMB_DARK, 10, 0, Math.PI / 2); for (const x of [1.5, 2.0]) b.cyl(x, 3.6, 0, 0.4, 0.2, 0x5affe0, 10, 0, Math.PI / 2); b.cyl(0.6, 3.1, 0, 0.3, 0.9, AMB_PALE, 8);
+  b.cyl(1.4, 3.6, 0, 0.36, 2.6, AMB_DARK, 10, 0, Math.PI / 2); for (const x of [1.5, 2.0]) b.cyl(x, 3.6, 0, 0.4, 0.2, PO_LOOK.neonB, 10, 0, Math.PI / 2); b.cyl(0.6, 3.1, 0, 0.3, 0.9, AMB_PALE, 8);
 }
 
 // ---- the whole of it ---------------------------------------------------------------------------

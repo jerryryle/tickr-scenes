@@ -6,6 +6,7 @@
 import type { Batch } from "../../../src/geom.ts";
 import type { Drawer, Recipe } from "../../../src/contents.ts";
 import { PK } from "../../../src/cityprobes.ts";
+import { PO_LOOK } from "../../../src/city-scifi/scifi-palette.ts";
 import { PO, PO_PAINTS, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
 import { DC, pavementObstacle } from "../../../src/decor.ts";
 import { DECK_CORNER, DECK_FROM } from "../../../src/flight.ts";
@@ -22,11 +23,11 @@ const PD_MID = 39, PD_W = 60 - 2 * DECK_FROM;
 const PD_SIDE = [4, 0, 6, 2], PD_HALF = 30;
 // The looks of a deck's edge: its band's colour, its pattern and trim, and its paving's two colours.
 const PD_LOOKS: [number, number, number, number][] = [
-  [PO_C.red, poTile(PO.AIRMAIL, PO_TRIM.cream), 0xe2cda0, PO_TRIM.cream], [PO_C.teal, poTile(PO.ZIGZAG, PO_TRIM.cream), 0xd9b98c, PO_TRIM.cream],
-  [PO_C.saffron, poTile(PO.ZIGZAG, PO_TRIM.brick), 0xe6d2a4, PO_TRIM.tan], [PO_C.plum, poTile(PO.STRIPE, PO_TRIM.apricot), 0xd6b48c, PO_TRIM.cream], [PO_C.ink, poTile(PO.STRIPE, PO_TRIM.saffron), 0xdcc498, PO_TRIM.cream],
+  [PO_C.teal, PO.BLANK, PO_LOOK.paves[0], PO_TRIM.stone], [PO_C.ink, PO.BLANK, PO_LOOK.paves[1], PO_TRIM.stone],
+  [PO_C.saffron, poTile(PO.STRIPE, PO_TRIM.dark), PO_LOOK.paves[2], PO_TRIM.stone], [PO_C.plum, PO.BLANK, PO_LOOK.paves[3], PO_TRIM.stone], [PO_C.brick, PO.BLANK, PO_LOOK.paves[4], PO_TRIM.stone],
 ];
 // The old layers' walls, dulled by their years.
-const PD_OLD = [0xb8664a, 0xb08c5c, 0x9e6a58, 0x70907f, 0xc49a62, 0xa4543e];
+const PD_OLD = PO_LOOK.old;
 
 const pdDeck: Drawer = (R: Recipe, _g: Batch, s: Batch) => {
   const down = R.down as number, look = R.look as number, gaps = R.gaps as number[][], doors = R.doors as number[][], yard = (R.yard ?? null) as number[] | null, M = (k: number) => hash2(look, k, 0x51, 0x77);
@@ -41,7 +42,7 @@ const pdDeck: Drawer = (R: Recipe, _g: Batch, s: Batch) => {
       for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, F = [P[i], P[j], Q[j], Q[i]]; s.poly(F.map(([x, z]) => [x, T + 0.012, z]), F.map(([x, z]) => [x / PO_BAY, -z / PO_BAY]), pave, tile); }
       s.footBy(n0, (x, z) => Math.max(Math.abs(x), Math.abs(z)) < PD_FRONT + 0.1 ? 15 : 8);
     }
-    poWalls(s, E, E, T - 0.4, yard ? 0 : T - PD_UNDER, cream, PO.BLANK); poWalls(s, poGrow(E, -0.12), poGrow(E, -0.12), T - 1.7, T - 0.4, band, pattern, 1.3, 1.3); poWalls(s, E, E, T - 2, T - 1.7, cream, PO.BLANK); poWalls(s, I, E, T - 3.6, T - 2, poDark(PO_C.kraft, 0.55), PO.BLANK);
+    poWalls(s, E, E, T - 0.4, yard ? 0 : T - PD_UNDER, cream, PO.BLANK); poWalls(s, poGrow(E, -0.12), poGrow(E, -0.12), T - 1.7, T - 0.4, band, pattern, 1.3, 1.3); poLit(s, "always", () => poWalls(s, E, E, T - 2, T - 1.7, PO_LOOK.lips[Math.round((R.level as number) / 14) % 4], -7)); poWalls(s, I, E, T - 3.6, T - 2, poDark(PO_C.ink, 0.8), PO.BLANK);
     for (let q = 0; q < 4; q++) pdSide(s, E, q, T, [...gaps, ...(yard ? [yard] : [])].filter((g) => g[0] === q), doors.filter((d) => d[0] === q).map((d) => d[1]), (k) => M(20 + q * 20 + k), band);
     pdLayers(s, I, -down, T - 3.4, M);
   });
@@ -74,8 +75,8 @@ const pdSide = (s: Batch, E: PoRing, q: number, y: number, gaps: number[][], doo
   for (const x of [-half + 1.2, half - 1.2]) put(x, -1.05, 0.35, PK.lamp, () => { const [px, pz] = at(x, -1.6); pdLamp(s); DC.lampSites.push(PD_MID + px, y + 4.1, PD_MID + pz); });
   const x1 = -9 + M(1) * 5, x2 = 5 + M(2) * 5;
   put(x1, -1.1, 0.9, PK.bench, () => poFine(s, () => pdBench(s, band))); put(x1 + 2.3, -1.05, 0.5, PK.mailbox, () => poFine(s, () => pdPillar(s)));
-  if (M(3) < 0.6) put(x2, -1.2, 0.9, PK.tree, () => poTubTree(s, 0, 0, 0, 3.4, PO_C.cream, M(4) < 0.5 ? PO_C.leaf : 0x8aa84c)); else put(x2, -1.15, 1.6, PK.tree, () => poFine(s, () => pdBed(s, M(4))));
-  if (M(5) < 0.45) put(x2 + 3.4, -1.1, 0.7, PK.trash, () => poFine(s, () => { poParcel(s, 0, 0, 0, 1, PO_C.kraft, M(6)); poParcel(s, 0.1, 0.7, 0, 0.7, 0xd8b080, M(7) * 2); }));
+  if (M(3) < 0.6) put(x2, -1.2, 0.9, PK.tree, () => poTubTree(s, 0, 0, 0, 3.4, PO_C.cream, M(4) < 0.5 ? PO_C.leaf : PO_LOOK.grown)); else put(x2, -1.15, 1.6, PK.tree, () => poFine(s, () => pdBed(s, M(4))));
+  if (M(5) < 0.45) put(x2 + 3.4, -1.1, 0.7, PK.trash, () => poFine(s, () => { poParcel(s, 0, 0, 0, 1, PO_C.kraft, M(6)); poParcel(s, 0.1, 0.7, 0, 0.7, PO_C.stone, M(7) * 2); }));
 };
 const pdRail = (s: Batch, a: number, b: number) => {
   const m = (a + b) / 2, w = b - a, n = Math.max(1, Math.round(w / 2));
@@ -91,14 +92,14 @@ const pdBed = (s: Batch, u: number) => { s.boxOpen(3, 0, 0.3, 0, 2.8, 0.6, 0.9, 
 
 // The shops that moved up in 1903 and left their names on the wall (names on the signs' sheet).
 const PD_GONE = ["stampsons", "tailor", "ground", "grocer", "tun", "ladders", "belljar", "doorstep", "hotel", "gravity"];
-const PD_WASH = [0xe9dcc0, 0xc8604a, 0x7fa39a, 0xd9ac58, 0x8494a8];
+const PD_WASH = PO_LOOK.traffic;
 // Two flats where people still live: a balcony each with its plants, and a line of washing from one to the other.
 const pdHomes = (s: Batch, M: (k: number) => number) => {
   for (const [k, x] of [-4.8, 4.8].entries()) { s.box(x, 4.2, 0.55, 2.8, 1, 1.1, PO_PAINTS[Math.floor(M(k) * PO_PAINTS.length)]); s.ico(x + M(4 + k) - 0.5, 4.85, 0.6, 0.5, M(6 + k) < 0.5 ? PO_C.leaf : PO_C.apricot, 0.8, x); }
   poBeam(s, [-3.4, 6.7, 0.7], [3.4, 6.7, 0.7], 0.07, PO_C.cream);
   for (let j = 0; j < 6; j++) { const w = 0.6 + 0.35 * M(12 + j), d = 0.9 + 0.8 * M(20 + j); poPanel(s, -2.8 + j * 1.1, 6.7 - d, w, d, PD_WASH[Math.floor(M(28 + j) * PD_WASH.length)], -1, 0.7); }
 };
-const pdPigeon = (s: Batch, x: number, k: number) => { const q = k % 2 ? 0.2 : -0.2; s.boxOpen(3, x, 0.3, 0.6, 0.55, 0.32, 0.32, k % 2 ? 0x9aa0a8 : 0x7c8794); s.boxOpen(3, x + q, 0.58, 0.6, 0.2, 0.28, 0.2, 0x5f6f86); };
+const pdPigeon = (s: Batch, x: number, k: number) => { const q = k % 2 ? 0.2 : -0.2; s.boxOpen(3, x, 0.3, 0.6, 0.55, 0.32, 0.32, k % 2 ? PO_C.brass : PO_C.stone); s.boxOpen(3, x + q, 0.58, 0.6, 0.2, 0.28, 0.2, PO_C.ink); };
 
 // The smallest size from k up for the layer under layer A, as a share of `top`, at which its walls keep 5 cm from the plane of A's ledge (1.15 m out).
 // `last`: the old town's walls, which are as wide as `top`, keep clear of its own ledge too.
@@ -112,27 +113,27 @@ const pdLayers = (s: Batch, top: PoRing, y0: number, y1: number, M: (k: number) 
   let R: PoRing = poScale(top, 0.97);
   for (let i = 0; i < n; i++) {
     const hi = y1 - i * h, lo = hi - h, wall = PD_OLD[Math.floor(M(200 + i) * PD_OLD.length)], street = lo + 3.6, kind = Math.floor(M(210 + i) * 3), trim = i % 2 ? PO_TRIM.stone : PO_TRIM.tan, A = R, m0 = s.mark();
-    poWalls(s, A, A, lo, street, wall, poTile(i % 3 === 1 ? PO.BOARDED : PO.WALLED, trim), 4.2, 3.6); poWalls(s, A, A, street, hi, poMix(wall, 0xc4a478, 0.3), poTile(PO.OLD, trim), 3.2, 3.2);
+    poWalls(s, A, A, lo, street, wall, poTile(i % 3 === 1 ? PO.BOARDED : PO.WALLED, trim), 4.2, 3.6); poWalls(s, A, A, street, hi, poMix(wall, PO_LOOK.metal, 0.2), poTile(PO.OLD, trim), 3.2, 3.2);
     s.footFrom(m0, lo, hi + h, 13, PO.BLANK);   // (lit from the streets below)
     // (Each layer stands on the lip of the pavement it had.)
-    const next = poScale(top, pdClear(top, A, 0.9 + 0.13 * M(220 + i), i === n - 2)); poLedge(s, poGrow(A, 0.05), lo - 0.5, 1.1, 0.55, poMix(wall, 0xd8c8a0, 0.55)); poLid(s, poGrow(A, 0.05), lo - 0.5, 0x4a3c34, true); poLid(s, next, lo - 0.45, 0x8a7a60);
+    const next = poScale(top, pdClear(top, A, 0.9 + 0.13 * M(220 + i), i === n - 2)); poLedge(s, poGrow(A, 0.05), lo - 0.5, 1.1, 0.55, poMix(wall, PO_LOOK.metal, 0.4)); poLid(s, poGrow(A, 0.05), lo - 0.5, PO_C.dark, true); poLid(s, next, lo - 0.45, poDark(PO_LOOK.pave, 0.6));
     // (What was left on the old walls.)
-    const side = Math.floor(M(230 + i) * 4) * 2, big = Math.min(16, (h - 4.2) * 8 / 3), name = (k: number) => PD_GONE[Math.floor((M(261) + i * 0.29 + k * 0.5) * PD_GONE.length) % PD_GONE.length], up = poMix(wall, 0xc4a478, 0.3);
+    const side = Math.floor(M(230 + i) * 4) * 2, big = Math.min(16, (h - 4.2) * 8 / 3), name = (k: number) => PD_GONE[Math.floor((M(261) + i * 0.29 + k * 0.5) * PD_GONE.length) % PD_GONE.length], up = poMix(wall, PO_LOOK.metal, 0.2);
     poOn(s, A, side, lo, (M(270 + i) - 0.5) * 14, () => poOldSign(s, 0, 3.7, big, name(0), up));
     if (M(280 + i) < 0.6) poOn(s, A, (side + 4) % 8, lo, 7.5, () => poOldSign(s, 0, 3.7, big, name(1), up));
     poFine(s, () => { poOn(s, A, (side + 2) % 8, lo, -6, () => pdHomes(s, (j) => M(300 + i * 40 + j))); if (i % 2) poOn(s, A, side, lo, 0, () => { for (let j = 0; j < 3; j++) pdPigeon(s, -9 + j * 1.1 + M(290 + i + j) * 0.4, j); }); });
     poOn(s, A, (side + 4) % 8, lo, -7, () => { if (kind === 0) poRoundel(s, 0, 5.6, 1.7, PO_C.brick, PO_C.stone); else if (kind === 1) { s.boxOpen(5, 0, 5.4, 0.1, 5, 3, 0.2, poDark(PO_C.teal, 0.75)); poLit(s, "own", () => poPanel(s, 0, 4.1, 4.4, 2.6, PO_C.saffron, -1, 0.25)); poIcon(s, M(250 + i) < 0.5 ? "umbrella" : "fish", 0, 4.1, 2.6, poDark(PO_C.teal, 0.75), PO_TRIM.saffron, 0.29); } else poFlapDoor(s, 0, 4.2, 2.2, 2.4, PO_C.brick, PO_C.stone); });
-    poFine(s, () => { poOn(s, A, (side + 2) % 8, lo, 7, () => { poRiser(s, 0, 0.2, h - 0.6, 0.35, PO_C.brick, 0); poRiser(s, 1.2, 0.2, h * 0.7, 0.22, PO_C.teal, 0); }); poOn(s, A, (side + 4) % 8, lo, -6, () => poLit(s, "dim", () => { for (const x of [-4, 5]) s.box(x, 3.9, 0.25, 0.3, 0.4, 0.4, 0xd8a860); })); });
+    poFine(s, () => { poOn(s, A, (side + 2) % 8, lo, 7, () => { poRiser(s, 0, 0.2, h - 0.6, 0.35, PO_C.brick, 0); poRiser(s, 1.2, 0.2, h * 0.7, 0.22, PO_C.teal, 0); }); poOn(s, A, (side + 4) % 8, lo, -6, () => poLit(s, "dim", () => { for (const x of [-4, 5]) s.box(x, 3.9, 0.25, 0.3, 0.4, 0.4, PO_LOOK.glow); })); });
     R = next;
   }
   // The struts that carry the deck, three to a side.
   for (const i of [0, 2, 4, 6]) poOn(s, poScale(top, 0.97), i, y1, 0, () => poFine(s, () => { for (const x of [-11, 0, 11]) poBracket(s, x, 0.1, 1.7, 3.4, 0.7, PO_C.brick); }));
   // The old town: shops still lit along a pavement, and its lamps.
   const yb = y0 + 6, m1 = s.mark();
-  poWalls(s, top, top, y0, y0 + 3.8, 0x8a5a48, poTile(PO.SHOP, PO_TRIM.tan), 4.4, 3.8); poWalls(s, top, top, y0 + 3.8, yb, 0x8a5a48, PO.BRICK); poLid(s, top, yb, 0x6a5c50); poLedge(s, top, y0 + 3.7, 0.9, 0.5, 0xa89060);
+  poWalls(s, top, top, y0, y0 + 3.8, PO_LOOK.old[3], poTile(PO.SHOP, PO_TRIM.tan), 4.4, 3.8); poWalls(s, top, top, y0 + 3.8, yb, PO_LOOK.old[3], PO.BRICK); poLid(s, top, yb, PO_LOOK.grime); poLedge(s, top, y0 + 3.7, 0.9, 0.5, PO_LOOK.metal);
   s.footFrom(m1, y0, y0 + 9, 15, PO.BLANK); s.shadeFrom(n0, y0, y1, 0.62, 0.95);
-  const W = poRect(PD_W, PD_W, 4); poLid(s, W, y0 + 0.12, 0x9a8a70);
-  for (const i of [0, 2, 4, 6]) poOn(s, W, i, y0, 0, () => { for (const x of [-12, 4]) { s.boxFaces(0b110011, x, 2.2, -0.8, 0.22, 4.4, 0.22, PO_C.iron); poLit(s, "lamp", () => { s.ico(x, 4.7, -0.8, 0.62, PO_C.lamp); }); poLit(s, "own", () => poLid(s, poGon(10, 4.6, x, -0.4, 0, 3), 0.16, 0x9a6c34)); } });
+  const W = poRect(PD_W, PD_W, 4); poLid(s, W, y0 + 0.12, poDark(PO_LOOK.pave, 0.7));
+  for (const i of [0, 2, 4, 6]) poOn(s, W, i, y0, 0, () => { for (const x of [-12, 4]) { s.boxFaces(0b110011, x, 2.2, -0.8, 0.22, 4.4, 0.22, PO_C.iron); poLit(s, "lamp", () => { s.ico(x, 4.7, -0.8, 0.62, PO_C.lamp); }); poLit(s, "own", () => poLid(s, poGon(10, 4.6, x, -0.4, 0, 3), 0.16, poDark(PO_LOOK.glow, 0.6))); } });
 };
 
 // A small ring of lamps that floats over the middle of a junction, PD_OVER m over the height y its traffic flies at: it takes the place of signals.
@@ -141,6 +142,6 @@ const pdRing: Drawer = (R: Recipe, _g: Batch, s: Batch) => {
   const x = R.x as number, y = R.y as number, z = R.z as number, r = (R.r as number) * 0.4, N = 8, at = (i: number): [number, number, number] => { const g = i / N * Math.PI * 2; return [x + Math.cos(g) * r, y + PD_OVER, z + Math.sin(g) * r]; };
   s.skin(Array.from({ length: N + 1 }, (_, i) => at(i)), () => 0.09, () => PO_C.brass, 4);
   // (Every other lamp is a red one: the four ways in.)
-  for (let i = 0; i < N; i++) { const p = at(i), red = i % 2 === 0; s.aux.set(0, 0, -7); s.ico(p[0], p[1], p[2], red ? 0.42 : 0.28, red ? 0xff5a30 : 0xffd890); s.aux.set(0, 0, -1); }
+  for (let i = 0; i < N; i++) { const p = at(i), red = i % 2 === 0; s.aux.set(0, 0, -7); s.ico(p[0], p[1], p[2], red ? 0.42 : 0.28, red ? PO_LOOK.neonA : PO_LOOK.neonB); s.aux.set(0, 0, -1); }
 };
 export const SCIFI_DRAWS: Partial<Record<string, Drawer>> = { scifiDeck: pdDeck, scifiRing: pdRing };

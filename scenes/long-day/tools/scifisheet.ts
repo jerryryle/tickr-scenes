@@ -15,6 +15,7 @@ import { captureCanvasClass } from "../src/canvas.ts";
 import { scifiSignTexture } from "../src/city-scifi/scifi-signs.ts";
 import { PO_GLINT, PO_SIGNS, scifiMaterials } from "../src/city-scifi/scifi-walls.ts";
 import { PO_SHADE, PO_SHADE_K, scifiAirAt } from "../src/city-scifi/scifi-air.ts";
+import { PO_LOOK } from "../src/city-scifi/scifi-palette.ts";
 import { STYLE_SCIFI } from "../src/city-scifi/scifi-style.ts";
 import { setCityStyle } from "../src/palette.ts";
 import { PO_LAYERS, poTile } from "../src/city-scifi/scifi-tiles.ts";
@@ -26,11 +27,8 @@ import { WORLD_ASSET } from "../build/world/world-packed.ts";
 const PS_TYPES: string = "*";
 const PS_EACH: number = 2;
 const PS_LOOK: string = "std";
-// PALETTE=town is the town's own walls (scifi-style.ts), and PALETTE=hull a cooler set that stands in for a palette still to be chosen.
-const PS_PALETTE: string = "town";
-const PS_OWN = PS_PALETTE === "town";
-const PS_TILES = PS_OWN ? STYLE_SCIFI.walls.downtown as number[] : [0x4f6f9a, 0xc8583c, 0x3b8f90, 0x7b5aa6, 0x7f8aa3, 0xd98f3a, 0x45507a], PS_ROOFS = PS_OWN ? STYLE_SCIFI.roofs as number[] : [0x4a5470, 0x6b4a7c, 0x35607a, 0x7d4650], PS_FOV = PS_LOOK === "far" ? 3 : 24;
-
+// (SHEET_UP: m, a deck's height over the old streets, whose light the walls take after dark.)
+const PS_TILES = [0xe4572e, 0xf2b632, 0x3f7f86, 0xe88a4a, 0x27406b, 0xc2483a, 0x7a3550], PS_ROOFS = [0x3f7f86, 0x7a3550, 0xc2483a, 0x27406b], SHEET_UP = 56, PS_FOV = PS_LOOK === "far" ? 3 : 24;
 const psPatterns = (s: Batch, c: number) => { for (let i = 0; i < PO_LAYERS; i++) poAt(s, 30, 0, 0, Math.PI, () => { const x = (i % 8 - 3.5) * 6.2, y = Math.floor(i / 8) * 7.8 + 0.5; poPanel(s, x, y, 5.6, 7.2, c, poTile(i, [14, 13, 8, 12][i % 4]), 0.1); }); };
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
@@ -40,32 +38,32 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   const list = want.flatMap((type, n) => Array.from({ length: PS_EACH }, (_, i): Building => {
     const T = BUILDING_TYPES[type === "deck" || type === "patterns" ? "poHeroGreat" : type]; if (!T) throw new Error(`scifisheet: no type "${type}"`);
     const k = n + i * 3, w = T.width[1], q = PS_EACH > 1 ? i / (PS_EACH - 1) : 0.5;
-    return { side: 0, a0: 30 - w / 2, a1: 30 + w / 2, n0: 0, d: T.depth[1], type, year: 50, floors: Math.round(T.floors[0] + (T.floors[1] - T.floors[0]) * q), model: 11 + i * 17 + n, mat: "tile", wall: PS_TILES[k % PS_TILES.length], trim: PS_OWN ? 0xf0dfb8 : 0xc4cad6, accent: PS_TILES[(k + 2) % PS_TILES.length], roof: PS_ROOFS[k % PS_ROOFS.length], door: 30 + (i % 2 ? w * 0.12 : 0), flank: ["gap", "gap"], shop: 1, done: [] };
+    return { side: 0, a0: 30 - w / 2, a1: 30 + w / 2, n0: 0, d: T.depth[1], type, year: 50, floors: Math.round(T.floors[0] + (T.floors[1] - T.floors[0]) * q), model: 11 + i * 17 + n, mat: "tile", wall: PS_TILES[k % PS_TILES.length], trim: 0xf0dfb8, accent: PS_TILES[(k + 2) % PS_TILES.length], roof: PS_ROOFS[k % PS_ROOFS.length], door: 30 + (i % 2 ? w * 0.12 : 0), flank: ["gap", "gap"], shop: 1, done: [] };
   }));
-  const drawOne = (b: Building) => { const s = new Batch(); if (b.type === "patterns") { psPatterns(s, b.wall); return s; } if (b.type === "deck") { SCIFI_DRAWS.scifiDeck!({ d: "scifiDeck", down: 42, look: b.model, gaps: [], doors: [] } as never, new Batch(), s, mulberry32(b.model)); return s; } drawBuilding(b, new Batch(), s, mulberry32(b.model)); return s; };
+  const drawOne = (b: Building) => { const s = new Batch(); if (b.type === "patterns") { psPatterns(s, b.wall); return s; } if (b.type === "deck") { SCIFI_DRAWS.scifiDeck!({ d: "scifiDeck", level: 14, down: 42, look: b.model, gaps: [], doors: [] } as never, new Batch(), s, mulberry32(b.model)); return s; } drawBuilding(b, new Batch(), s, mulberry32(b.model)); return s; };
   let r: THREE.WebGLRenderer, now = -1, box = new THREE.Box3();
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(PS_FOV, 1, PS_LOOK === "far" ? 20 : 1, 3000), sun = new THREE.DirectionalLight(0xffffff, 2), hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 2), root = new THREE.Group();
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0xdcc8a0 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: PO_LOOK.pave }));
   return {
     setup() {
       const gl = sys.gl({ antialias: true });
       r = new THREE.WebGLRenderer({ canvas: gl.canvas as any, context: gl }); r.setSize(sys.width, sys.height, false); r.setScissorTest(true);
-      ground.rotation.x = -Math.PI / 2; ground.position.y = 0.13; scene.add(sun, hemi, root, ground);
+      ground.rotation.x = -Math.PI / 2; ground.position.y = 0.13 + SHEET_UP; scene.add(sun, hemi, root, ground);
     },
     render(c2d, f) {
       captureCanvasClass(c2d); PO_SIGNS.value = scifiSignTexture();
       const i = Math.min(list.length - 1, Math.floor(f.t + 1e-6)), b = list[i];
       if (i !== now) {
-        now = i; root.clear(); ground.position.y = b.type === "deck" ? -41.9 : 0.13;   // (a deck has its older layers under it)
-        const s = drawOne(b), n = s.mark() / 3, far = n - ((s as any).fine as number[]).reduce((t, v, i) => t + (i % 2 ? v : -v), 0) / 3, m = s.build(scifiMaterials().ground)!; root.add(m); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!;
+        now = i; root.clear(); ground.position.y = b.type === "deck" ? SHEET_UP - 41.9 : SHEET_UP + 0.13;   // (a deck has its older layers under it)
+        const s = drawOne(b), n = s.mark() / 3, far = n - ((s as any).fine as number[]).reduce((t, v, i) => t + (i % 2 ? v : -v), 0) / 3, m = s.build(scifiMaterials().ground)!; m.geometry.translate(0, SHEET_UP, 0); root.add(m); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!;
         sys.log(`building: ${String(i).padStart(3, "0")} ${b.type} 0/${b.model} m${b.model} f${b.floors} ${(b.a1 - b.a0).toFixed(1)}x${b.d.toFixed(1)} ${n} triangles, ${far} from afar`);
       }
       const mid = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2, back = R / Math.tan(PS_FOV / 2 * Math.PI / 180) * (PS_LOOK === "close" ? 0.42 : 0.94), w = sys.width / 3;
-      if (PS_LOOK === "close") mid.y = Math.min(mid.y, 9);
+      if (PS_LOOK === "close") mid.y = Math.min(mid.y, 9 + SHEET_UP);
       const high = PS_LOOK === "high" ? 1.4 : 0, F = -1;   // (side 0 has its street at its low z)
       ([[-0.75, high || 0.12, 1, 0.62], [0.7, high || 0.75, -1, 0.62], [0.6, high || 0.3, 1, -0.4]] as const).forEach(([u, up, v, e], k) => {
         const dir = new THREE.Vector3(u, up, v * F).normalize();
-        cam.position.copy(mid).addScaledVector(dir, back); cam.position.y = Math.max(cam.position.y, 3); cam.lookAt(mid); cam.updateProjectionMatrix();
+        cam.position.copy(mid).addScaledVector(dir, back); cam.position.y = Math.max(cam.position.y, 3 + SHEET_UP); cam.lookAt(mid); cam.updateProjectionMatrix();
         const L = scifiAirAt(e, 0), dark = e < 0 ? 1 : 0;
         sun.position.set(u * 1.6, 0.9, v * F * 0.5); sun.color.copy(L.sun); sun.intensity = L.sunK; hemi.color.copy(L.up); hemi.groundColor.copy(L.down); hemi.intensity = L.hemiK;
         NIGHT_GLOW.value = dark; PO_SHADE.value.copy(L.shade); PO_SHADE_K.value = 0.2 - 0.14 * dark; PO_GLINT.value.copy(L.low);

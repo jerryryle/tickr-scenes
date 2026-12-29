@@ -14,15 +14,16 @@ import type { Figures } from "../figure.ts";
 import type { Body } from "../bodies.ts";
 import { CURB_H } from "../grid.ts";
 import { plNow } from "./clock.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 
 export type PlRobot = "pillar" | "cabinet" | "stamp" | "sorter" | "scales" | "strider" | "sack" | "longneck";
 export type PlDress = "clerk" | "postie" | "shopper" | "carrier" | "matron" | "child";
 export type PlFolk = PlDress | PlRobot;
 export const PL_ROBOTS: PlRobot[] = ["pillar", "cabinet", "stamp", "sorter", "scales", "strider", "sack", "longneck"];
 export const PL_DRESSES: PlDress[] = ["clerk", "postie", "shopper", "carrier", "matron", "child"];
-export const PLC = { red: 0xe4572e, saffron: 0xf2b632, ink: 0x27406b, teal: 0x3f7f86, brick: 0xc2483a, plum: 0x7a3550, apricot: 0xe88a4a, cream: 0xf6e8c8, brass: 0xc99a3b, kraft: 0xb98650, dark: 0x1c2236, wood: 0x8a5632, sage: 0x8fae7c, lilac: 0xa58cc0 };
+export const PLC = { ...PO_LOOK.c, cream: PO_LOOK.c.white, sage: PO_LOOK.leaf };
 const PLF_COATS = [PLC.red, PLC.saffron, PLC.teal, PLC.apricot, PLC.plum, PLC.brick, PLC.ink];
-const PLF_TROUSERS = [0x4a3a48, 0x5a4a3a, 0x2f3f58, 0x6a5a48];
+const PLF_TROUSERS = PO_LOOK.trousers;
 const PLF_PAPER = [PLC.kraft, 0xd9b27a, PLC.cream, 0x9fb8b0];
 const PLF_HEAD = 1.35;
 const PLF_ODD = 6;   // (one in this many is no person)
