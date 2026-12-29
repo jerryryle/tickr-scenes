@@ -2365,7 +2365,7 @@ most (`flown.grade`).
 Overpost has its own trades and the Grand Sorting Hall, and no facility of any other city's, in the way Futura has
 its own. The trades are the facilities in `src/facilities.ts` whose ids start with `po` (each marked `scifi`). They
 serve a city that lives in the air by post, such as the tube fitters, the noodle main, the haberdasher who sells gravity
-and the workshop for franking lasers. The rest are its houses, flats, parks and Ryder depot. The town hall, the library and
+and the workshop for refusal lasers. The rest are its houses, flats, parks and Ryder depot. The town hall, the library and
 others that there are only a few of are placed by `OP_FEW` in `tools/overposttown.ts`. Their names are in
 `src/city-scifi/scifi-city.ts`, and a trade with a painted sign always goes by the sign's name. Every trade
 has its name on a board over its door, at the height in `src/city-scifi/name-boards.ts`. The board is the trade's painted
