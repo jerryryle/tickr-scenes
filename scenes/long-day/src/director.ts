@@ -1,5 +1,6 @@
 // Camera director (concept doc, "Camera behaviors"). The journey's state decides the beat:
-//   drive    on the road in town: follow car, high follow, lead car, side tracking; each setup
+//   drive    in a flown town, one follow behind the ship, which moves aside for tubes, decks and
+//            towers (dodgeStep). On the road in town: follow car, high follow, lead car, side tracking; each setup
 //            runs 12-40 s and the camera glides from one to the next (no cut)
 //   country  the same coverage out of town, with a rising aerial reveal for the landscape; it
 //            carries on through the gates without a cut
@@ -14,7 +15,9 @@
 //            They come at most once every ROADSIDE_GAP seconds, except that an attraction, its sign
 //            and a set piece the truck stops at are always filmed
 //   arrive   (half the dock stops) into the cab: back through the windshield, or the passenger seat
-//   curb     with a name sign: from up the street, opening on the sign and the kerb where the
+//   curb     in a flown town, one camera for the whole stop (townPlan): it opens on the name over the
+//            door as the ship comes into the frame, widens as the ship nears its stop, and stays
+//            for the work and until the ship has left. Elsewhere, with a name sign: from up the street, opening on the sign and the kerb where the
 //            truck stops, cut to as it drives in, then zooming out with it; else across the street,
 //            panning with the truck
 //   backup   from the yard, panning with the truck as it backs in, settling on the bay with the
@@ -56,17 +59,17 @@ import type { OccluderBox } from "./occlusion.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { Truck } from "./truck.ts";
 import { truckExtents, truckLayout } from "./truckspec.ts";
-import { craneView } from "./crewcrane.ts";
-import { bargeAt, bargeView, padSwapAt } from "./crewbarge.ts";
-import { lockRoot } from "./crewfly.ts";
+import { craneAt } from "./crewcrane.ts";
+import { bargeView, padSwapAt } from "./crewbarge.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
 import type { Path, Pose } from "./route.ts";
 import type { Steps } from "./slices.ts";
-import { ANTICS, deckAcross, hullOnPath, stillHull, townMiddle } from "./flight.ts";
+import { ANTICS, HOVER, deckAcross, hullOnPath, stillHull, townMiddle } from "./flight.ts";
 import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns, TWO_WAY_SIGNS } from "./country.ts";
 import { FW_BELOW, FW_OFF_D } from "./freewaygeom.ts";
 import type { RoadSign } from "./country.ts";
+import { NAME_BOARD } from "./city-post/name-boards.ts";
 import { bladeSignA } from "./citykit.ts";
 import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
 import { JAM_SHOT, Journey, SWAP_RAMP } from "./journey.ts";
@@ -93,7 +96,6 @@ interface DirectorInput {
   other: Truck | null;       // the spare (before a swap's hand-over) or the parked old truck
   gag?: THREE.Vector3 | null; // where a humorous load is right now (Crew.gagPoint)
   driver?: THREE.Vector3 | null;   // the driver's chest while out of the seat
-  hold?: boolean;            // something else has the picture, or is about to: no cut from one of the drive's shots to another
   dt: number;
 }
 
@@ -127,16 +129,16 @@ const PASS_LEAD = 78;        // m short of the attraction's middle the shot may 
 const PASS_MAX_FOV = 36, PASS_ATT_ROWS = 30, PASS_TRUCK_ROWS = 14;   // (the lens's widest; rows 10 m of the attraction and the truck far off take up at least)
 const PASS_CAMS = [80, 66, 54, 42, 30, -40, -52, -66].flatMap((s) => [10, 15, 21].flatMap((n) => [3, 5, 8].map((y) => [s, n, y] as const)));
 const LOAD_VARIANTS = ["side", "rear"] as const;
-const LOCK_VARIANTS = ["lockRight", "lockLeft"] as const;   // at an airlock (crewfly.ts): abeam of its collar, low, from either side
+// A kerb stop in a flown town has one camera, across the street from the facility's door (townStop). It is cut to as the
+// ship's nose comes into its first frame, which is the name over the door and the door. It widens as the ship draws up to take in the
+// ship's tail, holds that for the whole of the work, and watches the ship leave. TOWN_CAMS has the places tried: metres on from the door, or from the ship's tail if that is further back, along
+// the ship's way, metres left of that way, and metres over the deck.
+const TOWN_FROM = 45, TOWN_READ = 16;   // (TOWN_FROM: m before the stop it is planned at. TOWN_READ: the least rows for a name board in the first frame.)
+const TOWN_CAMS = [-4, -7, -1, -10, 3, 7, -14].flatMap((a) => [11, 13, 9, 15, 6.5].flatMap((l) => [5.4, 6.8, 4.2, 8.5].map((y) => [a, l, y] as const)));
+const TOWN_WORK = 8.5;   // m: how tall a frame follows the work at a stop too tall for one frame, by tube or crane
+const TOWN_GONE = 15;    // m: how far the ship flies off from a stop before the camera sets off after it
 const DOCK_VARIANTS = ["dock", "side"] as const;   // backed into a dock: the bay from the yard, or the truck's street side
 const LOAD_ALT_AFTER = 45;   // a load longer than this (s) gets one cut to a second angle, half way
-// A spaceship's stop, by its tail ramp ("low" is out over the street, just over its deck), and by its tube:
-// all of them outside, far enough off for the ship's tail, the whole tube and the door on the deck.
-// Both have two along the street, which see the town down it: from behind the tail ("canyon"), and from ahead of the nose.
-const SHIP_VARIANTS = ["side", "low", "high", "canyon", "ahead"] as const, TUBE_VARIANTS = ["tube", "tubeLow", "tubeHigh", "canyon", "ahead"] as const;
-// They take turns, the clearest first and one along the street second: as the crew turn to something else, once a shot
-// has been up for SHIP_SHOT s. One that sees SHIP_WORSE less of the work than the clearest has no turn.
-const SHIP_SHOT = 11, SHIP_WORSE = 0.35;
 // Other masters on the work, for when the usual ones look through too much (occlusion.ts), with how
 // much less they are liked: high over the street side, from ahead of the cab, the truck's other side.
 const LOAD_EXTRA: [string, number][] = [["high", 0.08], ["front", 0.1], ["right", 0.12]];
@@ -178,29 +180,26 @@ const CLOWN_NEAR = 7;   // m: the truck's nose this near the camera along their 
 // under it. [m back from the truck's middle, m to its right, m up from the route there, lens, and how
 // far off the frame's middle it goes to let the town in beside it, seen from its edge or outside it]. The
 // follow draws in by AIR_TURN of its way behind it through a corner, whose towers it would look through.
-// "low" is close behind, with the towers up both sides, and "nose" looks ahead from the ship's nose. "under" and "deck"
-// are fixed spots by its way, which it flies past: one down in the canyon, looking up at it, and one on a deck's walkway.
-const AIR = { chase: [-17.5, -3, 4.2, 36, 0.4], high: [-21, -4, 7, 40, 0.25], lead: [18, -3.4, 3, 36, 0.25], track: [1.5, -9.2, 1.2, 52, 0.12], low: [-13, -2.4, 1.2, 50, 0.3], nose: [6.5, 0, 2.6, 58, 0], under: [0, 0, 0, 40, 0], deck: [0, 0, 0, 40, 0] } as const;
-const SHOTS = Object.keys({ chase: 0, high: 0, lead: 0, track: 0, aerial: 0, low: 0, nose: 0, under: 0, deck: 0 } satisfies Record<RoadShot, 0>) as RoadShot[];
-const AIR_SY: Partial<Record<RoadShot, number>> = { chase: -0.12, high: -0.32, low: -0.3 };   // (where up the frame the truck goes from behind: low, with the horizon in the upper third)
-const AIR_LEN: [number, number] = [4.5, 8];   // s: how long a setup runs over the town, whose next is a cut to it
+const AIR = { chase: [-17.5, -3, 4.2, 36, 0.4], high: [-21, -4, 7, 40, 0.25], lead: [18, -3.4, 3, 36, 0.25], track: [1.5, -9.2, 1.2, 52, 0.12] } as const;
+const AIR_SY: Partial<Record<RoadShot, number>> = { chase: -0.12, high: -0.32 };   // (where up the frame the truck goes from behind: low, with the horizon in the upper third)
+// Over the town the follow is one shot for the whole flight. Where a tube, a deck or a tower would come between it and the ship, or against
+// it, within AIR_LOOK s, it moves to the first of these that stays clear: [share of its way back, m up].
+const AIR_DODGE: [number, number][] = [[1, 4.2], [1, 6.4], [1, 2.2], [0.8, 4.2], [0.8, 2], [0.62, 3.6], [0.62, 1.8], [0.62, 6], [0.45, 2.8]];
+const AIR_LOOK = 2.2, AIR_EASE = 2.2;   // s; and how fast it moves there (spring omega)
 const WALL_NEAR = 8, WALL_COLS = [-0.83, -0.5, -0.17, 0.17, 0.5, 0.83];   // m, and across the frame: no wall is so near in more than one of these
-const FLY_AHEAD = [22, 30, 38], FLY_TALL = 14;   // m: how far ahead of the truck a fixed spot may be, and the frame's height at the truck
 const AIR_TURN = 0.3, AIR_CLEAR = 1.2, AIR_HIDDEN = 0.45;   // (m a camera keeps from decks, towers and tubes there, and how much may stand before the truck: a lamp post, and no more)
-const AIR_BRIEF = 1;                       // s: no setup is up for less
-const AIR_HOLD = 4;                        // s: a setup is kept at least this long, unless the truck is lost from it
-const AIR_LOOK = 1.2, AIR_PICK = 7, AIR_GOOD = 3;   // s: how far ahead a setup has to stay clear to go on, how far ahead one is judged when it is picked, and how long one has to be clear for to be cut to for a better view
-const TOWN_IN = 90, TOWN_OUT = 130, TOWN_FAR = 230;   // m: from the gate to its first block, from its last block to the gate, and how far out the town comes into view
+const AIR_SOON = 2.5;                      // s: a climb's shot is held till the stop's, where that comes this soon after
+const TOWN_OUT = 130, TOWN_FAR = 230;   // m: from its last block to the gate, and how far out the town comes into view
 // A climb's shot: CLIMB_HALF m of the route each way from the climb's middle, CLIMB_TALL m of frame at the truck.
-// (After a stop its shot follows the stop's own, held for CLIMB_AFTER_DEPART s, where it is due within CLIMB_SOON m.)
-const CLIMB_HALF = 48, CLIMB_TALL = 10.5, CLIMB_MIN = 45, CLIMB_AFTER_DEPART = 4.2, CLIMB_SOON = 45, CLIMB_AHEAD = 60, CLIMB_PIECES = 3;
+// (After a stop its shot follows the stop's own, once the ship is TOWN_GONE m off, where it is due within CLIMB_SOON m.)
+const CLIMB_HALF = 48, CLIMB_TALL = 10.5, CLIMB_MIN = 45, CLIMB_SOON = 45, CLIMB_AHEAD = 60, CLIMB_PIECES = 3;
 // The truck is never farther than CLIMB_FAR m from that shot: the town is built round the truck, so a camera left farther behind sees the haze close in.
 const CLIMB_FAR = 65;
 interface ClimbShot { pos: THREE.Vector3; from: number; to: number }
 // The road coverage, and how long each setup runs (seconds, min and max).
-type RoadShot = "chase" | "high" | "lead" | "track" | "aerial" | "low" | "nose" | "under" | "deck";   // (from "low" on, in a flown town only)
+type RoadShot = "chase" | "high" | "lead" | "track" | "aerial";
 const ROAD_LEN: Record<RoadShot, [number, number]> = {
-  chase: [25, 40], high: [20, 30], lead: [14, 20], track: [12, 18], aerial: [16, 16], low: AIR_LEN, nose: AIR_LEN, under: AIR_LEN, deck: AIR_LEN,
+  chase: [25, 40], high: [20, 30], lead: [14, 20], track: [12, 18], aerial: [16, 16],
 };
 
 const smoother = (x: number) => { const t = THREE.MathUtils.clamp(x, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -298,23 +297,23 @@ export class Director {
   private camRel = new THREE.Vector3(); private lookRel = new THREE.Vector3();   // (the camera's own offsets on the last tick, and those of a point 14 m ahead of it: keepRel)
   private lastRig = new THREE.Vector3(); private haveRig = false; private blendA1 = 0;   // the rig's last target, relative to the truck
   // The load coverage's current setup and its spot (a cut when it changes).
-  private byTube = false; private byRamp = false; private byLock = false;   // (a spaceship's kerb stop: which of the two ways its crew work)
+  private byLock = false;   // (at an airlock)
   private loadShot = ""; private loadPos = new THREE.Vector3(); private loadLook = new THREE.Vector3();
-  private shipShots: string[] = []; private shipShot = 0; private shipCut = 0;   // (a spaceship's stop: its shots in turn, the one that is up, and when it came up, s into the beat)
-  private loadScored: (readonly [string, number])[] = [];
+  // A flown town's stop (townStop): its camera, its first frame and its frame for the work, and how far along the way the ship is when it is cut to.
+  private townKey = -1; private townOk = false; private townPos = new THREE.Vector3(); private townOpen = new THREE.Vector3(); private townLook = new THREE.Vector3();
+  private townTele = FOV; private townFov = FOV; private townCut = 0; private townEnd = 0; private townTight = FOV; private townDoor = new THREE.Vector3();
+  private dodge = 1; private dodgeV = 0; private dodgeUp = AIR.chase[2] as number; private dodgeUpV = 0;   // (where the follow is in AIR_DODGE's terms)
   private loadAlt = ""; private loadMaster = "side"; private loadAltDone = false; private loadSegChore = -1;
   private holdPos = new THREE.Vector3(); private pushPos = new THREE.Vector3(); private holdFov = FOV;
   private backSpot = new THREE.Vector3();
   private jamPos = new THREE.Vector3(); private jamLook = new THREE.Vector3();   // (the jam's shot)
   private worksPos = new THREE.Vector3(); private worksLook = new THREE.Vector3();   // (these hold the knitting works' or the steam brewery's shot)
-  private flyPos = new THREE.Vector3(); private flyNext = { under: new THREE.Vector3(), deck: new THREE.Vector3() };
-   // (the fixed spot in use, and those found for the next: flySpots)
   private climbKey = -1; private climbOk = false; private climbPos = new THREE.Vector3(); private climbFrom = 0; private climbTo = 0;   // (climbSteps')
   private clownPos = new THREE.Vector3(); private clownLook = new THREE.Vector3(); private clownId = -1; private clownH = 0; private clownDone = -1;   // (the clowns' shot, and the lot it was set up on)
   // The world moved by (dx, dz) under the camera (longday.ts: the next city takes over out on the
   // road): move with it, so nothing on screen changes.
   rebase(dx: number, dz: number) {
-    for (const v of [this.flyPos, this.pos, this.anchorPos, this.anchorLook, this.signPos, this.signLook, this.loadPos, this.loadLook, this.backSpot, this.holdPos, this.pushPos, this.curbSignPos, this.curbCam, this.curbAim, this.curbOpen, this.backLook, this.backDocked, this.jamPos, this.jamLook, this.clownPos, this.clownLook, this.climbPos]) { v.x += dx; v.z += dz; }
+    for (const v of [this.townPos, this.townOpen, this.townLook, this.townDoor, this.pos, this.anchorPos, this.anchorLook, this.signPos, this.signLook, this.loadPos, this.loadLook, this.backSpot, this.holdPos, this.pushPos, this.curbSignPos, this.curbCam, this.curbAim, this.curbOpen, this.backLook, this.backDocked, this.jamPos, this.jamLook, this.clownPos, this.clownLook, this.climbPos]) { v.x += dx; v.z += dz; }
   }
   // The director's whole state and the camera's (longday.ts: preview snapshots and part-ticks).
   // (`into`: an earlier save, filled again in place.)
@@ -370,6 +369,7 @@ export class Director {
       case "depart": return this.departed(j) < 1e8 ? this.departed(j) : 0;
       case "arrive": return j.path ? Math.max(0, (ARRIVE_DIST - (st.stopS - st.s)) / Math.max(st.v, 2)) : 0;
       case "curb": {
+        if (j.plan.flown) return 0;
         if (this.curbPlan(j)) return st.mode === "dwell" ? CURB_SIGN_LEAD + 2 + st.modeTime : Math.max(0, CURB_SIGN_LEAD - this.curbLead(j));
         return st.mode === "dwell" ? CURB_DIST / 3 + st.modeTime : j.path ? Math.max(0, (CURB_DIST - (st.stopS - st.s)) / Math.max(st.v, 1.5)) : 0;
       }
@@ -444,7 +444,8 @@ export class Director {
       if (j.dwellPhase().phase === "park" && stop?.site) return j.isDockStop(stop) ? "backup" : "curb";
       return stop?.kind === "swap" ? "swap" : "load";
     }
-    if (this.climbing(j)) return "climb";
+    if (this.climbing(j) || (this.beat === "climb" && this.started && this.climbPos.distanceTo(inp.truck.root.position) < CLIMB_FAR && this.stopSoon(j, AIR_SOON) && !this.stopSoon(j, 0))) return "climb";
+    if (j.plan.flown && this.stopSoon(j, 0)) return "curb";
     if (this.departed(j) < DEPART_LEN) return "depart";
     if (stop && stop.kind !== "depart" && j.path) {
       const d = st.stopS - st.s;
@@ -453,7 +454,7 @@ export class Director {
       // (whimsy-landmark-knitting-works.ts, victorian-landmark-steam-brewery.ts).
       if (d < WORKS_DIST && !j.plan.flown && j.isDockStop(stop) && stop.site && j.plan.blockOf(stop.site.bx, stop.site.bz)?.id === j.plan.worksBlock && j.plan.worksBlock >= 0) return "works";
       // (With a name sign to open on: only once the truck is about to drive into its frame.)
-      if (!j.isDockStop(stop) && (d < CURB_SIGN_DIST && this.curbPlan(j) ? this.curbLead(j) <= CURB_SIGN_LEAD : d < CURB_DIST)) return "curb";
+      if (!j.plan.flown && !j.isDockStop(stop) && (d < CURB_SIGN_DIST && this.curbPlan(j) ? this.curbLead(j) <= CURB_SIGN_LEAD : d < CURB_DIST)) return "curb";
       // (Only before a dock: at the kerb the curb shot would follow within seconds.)
       // (Nor in a flown town: a spaceship has no cab to go into.)
       if (d < ARRIVE_DIST && !j.plan.flown && j.isDockStop(stop) && hash3(st.stopsDone + (j.visit.index - st.city) * 1000, 3, j.visit.index, this.visitSeed, 0xa77) < ARRIVE_SHARE) return "arrive";
@@ -540,27 +541,21 @@ export class Director {
         // closer; otherwise one cut to the setup that sees it best. A long load gets one cut to
         // the next best, half way.
         this.holdPos.copy(this.anchorPos); this.holdFov = this.cam.fov;
-        const tail = j.chores[0]?.hover; this.byTube = !!tail; this.byRamp = tail === 0; this.byLock = j.chores[0]?.fly?.on === "lock";
-        const ranked = this.pickLoadAngle(inp, this.pick("load", this.loadAngles(), n), this.started && !this.byTube && !this.byRamp && !this.byLock);
+        this.byLock = j.chores[0]?.fly?.on === "lock";
+        const ranked = this.pickLoadAngle(inp, this.pick("load", this.loadAngles(), n), this.started && !j.plan.flown);
         this.loadMaster = ranked[0]; this.loadAlt = ranked.find((v) => v !== "hold" && v !== ranked[0]) ?? "";
         this.loadAltDone = false; this.loadSegChore = -1;
-        this.shipShots = []; this.shipShot = 0; this.shipCut = 0;
-        if (this.byTube || this.byRamp) {
-          const seen = ranked.filter((v) => this.loadScored.find(([w]) => w === v)![1] < this.loadScored.find(([w]) => w === ranked[0])![1] + SHIP_WORSE);
-          const along = seen.find((v, i) => i > 0 && (v === "canyon" || v === "ahead"));
-          this.shipShots = [seen[0], ...(along ? [along] : []), ...seen.slice(1).filter((v) => v !== along)];
-        }
-        // (An airlock: from the side as the collar comes out, from inside the bay as things roll by, and from the side again.)
-        if (this.byLock) this.shipShots = ["lockRight", "lockIn", "lockRight"];
+        if (this.byLock) { this.loadMaster = "lockRight"; this.loadAlt = ""; }
         if (this.loadMaster === "hold") this.pushIn(inp);
         this.variant = this.loadMaster;
-        this.gag = st.doors !== "close" && !!stop && CARGO_BY_ID.get(stop.cargo)?.tier === "humorous";
+        this.gag = !j.plan.flown && st.doors !== "close" && !!stop && CARGO_BY_ID.get(stop.cargo)?.tier === "humorous";
         this.gagStart = -1; this.loadShot = "";
         break;
       }
       case "swap": this.variant = "walk"; this.atDock = false; this.loadShot = ""; break;
       case "depart": this.variant = "hold"; this.road = ""; this.departHold = this.started; break;
       case "curb": {
+        if (j.plan.flown && this.townStop(j)) { this.variant = "stop"; this.anchorPos.copy(this.townPos); this.anchorLook.copy(this.townLook); this.curbSign = false; break; }
         // With a name sign: from up the street on the far side, opening on the sign and the kerb.
         this.curbSign = this.curbPlan(j);
         if (this.curbSign) { this.anchorPos.copy(this.curbCam); this.anchorLook.copy(this.curbAim); break; }
@@ -611,6 +606,7 @@ export class Director {
     this.air = smoother(j.flight().over / 20);
     this.time = j.st.simTime + j.frac;   // journey time: shots follow the journey, not the frame count
     this.visitSeed = j.visit.jobs;
+    if (j.plan.flown) this.dodgeStep(j, dt);
     truck.root.updateMatrixWorld(true);
     inp.other?.root.updateMatrixWorld(true);
     // The rigs' heading: the truck's, smoothed (about half a second behind through a corner).
@@ -800,6 +796,13 @@ export class Director {
       }
 
       case "curb": {
+        if (this.variant === "stop") {
+          // On the name and the door, then out as the ship draws up, in step with it.
+          const left = st.mode === "dwell" ? 0 : this.townEnd - st.s, u = smoother(1 - (left - 1) / Math.max(1, this.townEnd - this.townCut - 1));
+          s.pos.copy(this.townPos); s.look.lerpVectors(this.townOpen, this.townLook, u); s.cutaway = false;
+          s.fov = THREE.MathUtils.lerp(this.townTele, this.townFov, u);
+          return s;
+        }
         // Locked off across the street; the operator pans with the truck as it pulls in and stops.
         s.pos.copy(this.anchorPos);
         this.at(s.look, ex.center, 1.5, 0);
@@ -888,10 +891,11 @@ export class Director {
         if (!this.road) {
           // (Held while the truck pulls just out of a bay to close its swing doors, journey.ts
           // doorsAt: the rigs behind it would stand at the building.)
-          const c = j.plan.flown ? j.path?.route.climb : undefined, hold = c && !this.atDock && c.s1 - c.s0 >= CLIMB_MIN && (c.s0 + c.s1) / 2 - CLIMB_HALF < CLIMB_SOON ? CLIMB_AFTER_DEPART : DEPART_HOLD;
+          // (In a flown town, until the ship is TOWN_GONE m off.)
+          const watch = j.plan.flown ? st.mode === "drive" && st.s < TOWN_GONE : t < DEPART_HOLD;
           // (Not come back to after the shot of a climb, which cuts to the road's own.)
           const climbed = this.climbOk && this.climbKey === st.city * 100000 + st.stopsDone && st.s >= this.climbTo;
-          if ((t < hold && !climbed || this.climbSoon(j, 2) || st.doorsAt !== undefined) && this.departHold) {
+          if ((watch && !climbed || this.climbSoon(j, 2) || st.doorsAt !== undefined) && this.departHold) {
             s.pos.copy(this.anchorPos); this.at(s.look, ex.center, 1.5, 0);
             s.pan = 2.4; s.cutaway = false; s.fov = this.cam.fov;
             return s;
@@ -912,7 +916,7 @@ export class Director {
   // the vertical lens in degrees. With `read`, never so wide that the lettering of the sign at
   // `read.at` (`read.h` high) drops under READ_ROWS rows: then the frame is centred on the sign's
   // own corners `read.pts` instead, as wide as still reads.
-  private frameFit(cam: THREE.Vector3, pts: THREE.Vector3[], look: THREE.Vector3, read: { at: THREE.Vector3; h: number; pts: THREE.Vector3[] } | null, margin = 1.15): number {
+  private frameFit(cam: THREE.Vector3, pts: THREE.Vector3[], look: THREE.Vector3, read: { at: THREE.Vector3; h: number; pts: THREE.Vector3[] } | null, margin = 1.15, widest = 50): number {
     const fit = (ps: THREE.Vector3[]) => {
       const fwd = new THREE.Vector3();
       for (const p of ps) fwd.add(p);
@@ -950,7 +954,7 @@ export class Director {
       }
     }
     look.copy(cam).addScaledVector(f.fwd, 20);
-    return THREE.MathUtils.clamp(Math.atan(f.tan) * 360 / Math.PI, 2.5, 50);
+    return THREE.MathUtils.clamp(Math.atan(f.tan) * 360 / Math.PI, 2.5, widest);
   }
   private up = new THREE.Vector3(0, 1, 0);
   private roll = 0;   // (the camera's own, radians)
@@ -1160,6 +1164,54 @@ export class Director {
     if (key !== this.curbKey) { this.curbKey = key; this.curbOk = this.curbSignSpot(j); }
     return this.curbOk;
   }
+  // The one camera of a flown town's kerb stop, planned once for each (TOWN_CAMS): of the places clear of walls that see the name, the door, the
+  // ship's tail and what is between them, the one that sees the most of them, squarest to the name. False where there is none.
+  private townStop(j: Journey): boolean {
+    const st = j.st, key = st.city * 100000 + st.stopsDone;
+    if (key !== this.townKey) { if (!j.path || !st.stops[0]?.site) return false; this.townKey = key; this.townOk = this.townPlan(j, j.path); j.path.eval(st.s, this.pose2); }
+    return this.townOk;
+  }
+  private townPlan(j: Journey, path: Path): boolean {
+    const st = j.st, stop = st.stops[0], blk = j.plan.blockOf(stop.site!.bx, stop.site!.bz), ex = this.ext(st.truck), lay = truckLayout(st.truck), decks = j.plan.decks;
+    const P = path.eval(st.stopS, { x: 0, z: 0, h: 0, k: 0 }), fx = Math.cos(P.h), fz = -Math.sin(P.h), rx = Math.sin(P.h), rz = Math.cos(P.h), y1 = j.pathY(st.stopS);
+    const ship = (x: number, y: number, z = 0) => new THREE.Vector3(P.x + fx * x + rx * z, y1 + y, P.z + fz * x + rz * z);
+    const d = blk && (j.plan.fileDoors(blk.id) ?? []).find((q) => blk.sides[q.side] === path.endEdge);
+    if (!blk || !d) return false;
+    // (The door's own frame: along the ship's way, up, and out over the street.)
+    const D = j.plan.graph.facePt(blk.sides[d.side], d.a, d.n), y0 = decks.blockBase(blk.id) + CURB_H, by = (a: number, y: number, out: number) => new THREE.Vector3(D.x + fx * a - rx * out, y0 + y, D.z + fz * a - rz * out);
+    const N = NAME_BOARD, named = hasSign(stop.site!.fac as never), name = by(0, N.y + N.h / 2, N.out), box = (w: number, a: number, b: number, out: number) => [-w, w].flatMap((q) => [a, b].map((y) => by(q, y, out)));
+    const door = box(1.6, 0, 3, 0), board = named ? box(N.w / 2, N.y, N.y + N.h, N.out) : [], tail = [0.2, 3.4].flatMap((y) => [lay.bedRear - 1, lay.bedRear + 5].map((x) => ship(x, y)));
+    const first = [...(named ? board : box(3.6, 0, 5, 0)), ...door], all = [...board, ...door, ...tail], sees = [by(0, 1.6, 0.3), ship(lay.bedRear - 0.3, 1.8), ship(lay.bedRear - 2, 0.9, 3), ...(named ? [name] : [])];
+    const hull = [{ x: P.x, z: P.z, h: P.h, ax0: ex.rear, ax1: ex.front, hw: 1.3, top: y1 + 3.8 }], hovers = y1 - y0 > 3;   // (one that hovers hides nothing on the deck)
+    const c = new THREE.Vector3(), look = new THREE.Vector3(); let best = -Infinity;
+    for (const [a, l, y] of TOWN_CAMS) {
+      const along = Math.min((D.x - P.x) * fx + (D.z - P.z) * fz, lay.bedRear) + a;
+      c.set(P.x + fx * along - rx * l, y0 + y, P.z + fz * along - rz * l);
+      if (OCCLUSION.clearance(c, 1.6) < 1.6 || deckAcross(decks, c, c, 1.6)) continue;
+      let sc = 0;
+      for (const p of sees) sc -= 3 * (deckAcross(decks, c, p) ? 1 : OCCLUSION.blocked(c, p, hovers ? [] : hull, p === name ? 1.9 : 0.6));
+      const face = l / Math.hypot((c.x - D.x) * fx + (c.z - D.z) * fz, l), fov = this.frameFit(c, all, look, null, 1.12, 62);
+      sc += 1.5 * face - Math.max(0, fov - 40) / 8 - Math.abs(a + 4) * 0.03 - Math.abs(y - 5.4) * 0.08;
+      if (sc <= best) continue;
+      best = sc; this.townPos.copy(c);
+    }
+    if (best < -4) return false;
+    c.copy(this.townPos); this.townDoor.copy(by(0, 1.6, 0.3));
+    this.townFov = this.frameFit(c, all, this.townLook, null, 1.12, 62);
+    this.townTele = Math.min(this.townFov, this.frameFit(c, first, this.townOpen, null, 1.3));
+    if (named) this.townTele = Math.min(this.townTele, Math.atan(N.h * 128 / TOWN_READ / 2 / c.distanceTo(name)) * 360 / Math.PI);
+    this.townTight = Math.min(this.townFov, Math.atan(TOWN_WORK / 2 / c.distanceTo(this.townDoor)) * 360 / Math.PI);
+    // Where the ship's nose comes into the first frame.
+    const fwd = this.townOpen.clone().sub(c).normalize(), right = new THREE.Vector3().crossVectors(fwd, this.up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd), tan = Math.tan(this.townTele * Math.PI / 360), q = new THREE.Vector3();
+    this.townEnd = st.stopS; this.townCut = st.stopS - 8;
+    for (let s = Math.max(0, st.stopS - TOWN_FROM); s < st.stopS - 8; s += 0.5) {
+      const p = path.eval(Math.min(path.length, s + ex.front - 0.6), this.pose); q.set(p.x, j.pathY(s) + 1.8, p.z);
+      const hid = deckAcross(decks, c, q) || OCCLUSION.blocked(c, q, [], 1) > AIR_HIDDEN; q.sub(c);
+      const z = q.dot(fwd);
+      if (!hid && z > 1 && Math.abs(q.dot(right) / z) < tan * this.cam.aspect * 0.97 && Math.abs(q.dot(up) / z) < tan * 0.85) { this.townCut = s; break; }
+    }
+    return true;
+  }
   // Seconds until the truck drives into the name sign's frame: at its speed, or braking evenly to
   // a stop at the kerb if that takes longer.
   private curbLead(j: Journey): number {
@@ -1196,8 +1248,7 @@ export class Director {
   private roadOptions(inp: DirectorInput): RoadShot[] {
     const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model);
     if (this.air > 0) {
-      const all = [...this.airOptions(j), ...this.flySpots(j)], secs = all.map((o) => this.airClear(j, o, AIR_PICK)), best = Math.max(...secs);
-      return all.filter((_, i) => secs[i] >= best);
+      return [this.airShot(j)];
     }
     const out: RoadShot[] = this.hungAhead(j, "high", HUNG_S) ? ["chase"] : ["chase", "high"];
     if (st.mode === "drive" && j.path) {
@@ -1239,42 +1290,20 @@ export class Director {
   // How far the truck is up into the air, 0 (on the ground, and in every other town) to 1, and the
   // rigs with it from the road's to the air's (AIR).
   private air = 0;
-  // The setups that suit where a flying truck is: towards the town as it comes to it and back at it
-  // as it leaves, so there is a city in the frame, and any of them in it.
-  private airOptions(j: Journey): RoadShot[] {
+  // The one that suits where a flying truck is: the follow, towards the town as it comes to it and all through it, and back at the town
+  // from ahead of it as it leaves, so there is a city in the frame.
+  private airShot(j: Journey): RoadShot {
     const st = j.st, r = j.country, P = j.path;
-    if (r) return !r.inp.toLanes || r.inp.fromLanes && j.countryS < r.gateS / 2 ? ["lead", "track"] : r.gateS - j.countryS > TOWN_FAR ? ["lead", "track"] : ["chase"];
-    if (!P) return ["chase"];
-    if (st.stopsDone === st.city * 1000 && st.s < TOWN_IN) return ["chase", "high"];
-    if (st.stops[0]?.kind === "depart" && P.length - st.s < TOWN_OUT) return ["lead", "track"];
-    const out: RoadShot[] = ["chase", "low", "high", "lead", "nose"];
-    if (!this.turnWithin(j, -8, Math.max(st.v, 4) * 5 + 10)) out.push("track");
-    return out;
-  }
-  // The fixed spots that see the truck fly by, from now till it is past them: down in the canyon beside its way, or on the
-  // walkway of a deck near its height, on either side of the street.
-  private flySpots(j: Journey): ("under" | "deck")[] {
-    const st = j.st, P = j.path, ex = this.ext(st.truck), p = this.v4, out: ("under" | "deck")[] = [];
-    if (!P || st.mode !== "drive" || st.v < 6 || !j.plan.flown) return out;
-    const sees = () => {
-      if (OCCLUSION.clearance(p, AIR_CLEAR) < AIR_CLEAR || deckAcross(j.plan.decks, p, p, 0.6)) return false;
-      for (const d of [0, 10, 20, 30, 40]) if (!this.onRoute(j, ex.center + d, 0, 1.8, this.sightC) || this.airHidden(j, p, this.sightC) > AIR_HIDDEN) return false;
-      return true;
-    };
-    for (const kind of ["under", "deck"] as const) spots: for (const d of FLY_AHEAD) for (const lat of kind === "under" ? [-6.5, -9] : [5.6, -19.6]) {
-      if (!this.onRoute(j, ex.center + d, lat, kind === "under" ? -7 : 0, p)) continue;
-      if (kind === "deck") { const y = j.plan.decks.at(p.x, p.z), dy = y - p.y; if (dy > 5 || dy < -9) continue; p.y = y + 1.9; }
-      if (sees()) { this.flyNext[kind].copy(p); out.push(kind); break spots; }
-    }
-    return out;
+    if (r) return !r.inp.toLanes || r.inp.fromLanes && j.countryS < r.gateS / 2 || r.gateS - j.countryS > TOWN_FAR ? "lead" : "chase";
+    return P && st.stops[0]?.kind === "depart" && P.length - st.s < TOWN_OUT ? "lead" : "chase";
   }
   // Where setup `kind` stands when the truck is `d` m further along its route: false off the route.
   private airHull = stillHull();
-  private airRig(j: Journey, kind: RoadShot, d: number, out: THREE.Vector3): boolean {
-    if (kind === "under" || kind === "deck") { out.copy(kind === this.road ? this.flyPos : this.flyNext[kind]); return true; }
-    const [back, lat, up] = AIR[kind === "aerial" ? "chase" : kind], ex = this.ext(j.st.truck), P = j.path;
+  private airRig(j: Journey, kind: RoadShot, d: number, out: THREE.Vector3, near = this.dodge, high = this.dodgeUp): boolean {
+    const [back, lat, up0] = AIR[kind === "aerial" ? "chase" : kind], ex = this.ext(j.st.truck), P = j.path;
+    const up = kind === "chase" ? high : up0;
     let k = 1, wide = 0;
-    if (P && j.st.mode === "drive" && kind !== "track" && kind !== "nose") {
+    if (P && j.st.mode === "drive" && kind !== "track") {
       // (Left behind by a pull-away or a kick, or caught up from ahead, and swung wide of a turn: flight.ts ANTICS.)
       const H = hullOnPath(this.airHull, P, j.st.s - (1 - j.alpha) * j.lastStep + d, Math.max(j.st.v, d ? HUNG_V : 0), !P.route.dock);
       k = 1 + (kind === "lead" ? -0.6 : 1) * ANTICS.lag * H.spring;
@@ -1284,6 +1313,8 @@ export class Director {
       const s = j.st.s - (1 - j.alpha) * j.lastStep + ex.center + d, t = Math.sin(wrapAngle(P.peek(s, this.pose).h - P.peek(s + back, this.pose).h) / 2);
       k *= 1 - AIR_TURN * Math.min(1, 2 * t * t);
     }
+    // (Drawn in, it stays clear of a long ship's tail.)
+    if (kind === "chase") k = Math.max(k * near, Math.min(1, ((ex.front - ex.rear) / 2 + 4.5) / -back));
     const ds = ex.center + back * k;
     if (this.onRoute(j, ds + d, lat + wide, up, out, !this.atDock)) return true;
     // (Out on the road, at the height of its climb there.)
@@ -1291,10 +1322,13 @@ export class Director {
     this.atRef(out, ex.center, ds - ex.center, up + dy, lat + wide);
     return !!r;
   }
-  // Whether the truck has flown well past the fixed spot in use.
-  private flyPast(j: Journey) {
-    const c = this.at(this.v5, this.ext(j.st.truck).center, 0, 0), dx = c.x - this.flyPos.x, dz = c.z - this.flyPos.z;
-    return dx * this.F.x + dz * this.F.z > 34;
+  // Moves the follow where it stays clear for the next AIR_LOOK s (AIR_DODGE), or else for the longest.
+  private dodgeStep(j: Journey, dt: number) {
+    if (j.st.mode !== "drive" || !j.path || !this.started) { this.dodge = 1; this.dodgeUp = AIR.chase[2]; this.dodgeV = this.dodgeUpV = 0; return; }
+    let to = AIR_DODGE[0], most = -1;
+    for (const q of AIR_DODGE) { const c = this.airClear(j, "chase", AIR_LOOK, q); if (c > most) { most = c; to = q; } if (c >= AIR_LOOK) break; }
+    [this.dodge, this.dodgeV] = springStep(this.dodge, this.dodgeV, to[0], AIR_EASE, dt);
+    [this.dodgeUp, this.dodgeUpV] = springStep(this.dodgeUp, this.dodgeUpV, to[1], AIR_EASE, dt);
   }
   // How far the camera's aim is behind a flying truck that kicks up, drops or turns: off the frame's middle by `k` of ANTICS.whip.
   private late(inp: DirectorInput, s: Shot, k: number) {
@@ -1326,15 +1360,13 @@ export class Director {
     }
     return n > 1;
   }
-  // How much of the line from p to the truck's middle c is hidden there (0 to 1).
-  private airHidden(j: Journey, p: THREE.Vector3, c: THREE.Vector3) { return deckAcross(j.plan.decks, p, c) ? 1 : OCCLUSION.blocked(p, c, [], 3); }
   // How many of the next `secs` seconds' driving setup `kind` stays clear for.
-  private airClear(j: Journey, kind: RoadShot, secs: number, from = 0): number {
+  private airClear(j: Journey, kind: RoadShot, secs: number, at: [number, number] = [1, AIR.chase[2]]): number {
     if (j.st.mode !== "drive" || !j.path) return secs;
     const ex = this.ext(j.st.truck), v = Math.max(j.st.v, HUNG_V);
-    for (let t = from; t <= secs; t += 0.25) {
+    for (let t = 0; t <= secs; t += 0.25) {
       if (ex.center + t * v + j.st.s > j.path.length) return secs;
-      if (!this.airRig(j, kind, t * v, this.hungP) || !this.onRoute(j, ex.center + t * v, 0, 1.8, this.sightC) || this.airSpoiled(j, this.hungP, this.sightC) || (t % 1 === 0 && this.walled(j, this.hungP, this.sightC, AIR[kind === "aerial" ? "chase" : kind][3]))) return t;
+      if (!this.airRig(j, kind, t * v, this.hungP, at[0], at[1]) || !this.onRoute(j, ex.center + t * v, 0, 1.8, this.sightC) || this.airSpoiled(j, this.hungP, this.sightC) || (t % 1 === 0 && this.walled(j, this.hungP, this.sightC, AIR[kind === "aerial" ? "chase" : kind][3]))) return t;
     }
     return secs;
   }
@@ -1345,7 +1377,7 @@ export class Director {
     if (!j.plan.flown || !c || c.s1 - c.s0 < CLIMB_MIN) return false;
     const key = st.city * 100000 + st.stopsDone;
     if (key !== this.climbKey) {
-      if (st.s < c.s0 || this.departed(j) < CLIMB_AFTER_DEPART) { if (st.s > c.s0 - CLIMB_AHEAD) this.climbAhead(j); return false; }
+      if (st.s < c.s0 || st.s < TOWN_GONE) { if (st.s > c.s0 - CLIMB_AHEAD) this.climbAhead(j); return false; }
       this.climbKey = key; const C = this.climbAhead(j, true); this.climbOk = !!C;
       if (C) { this.climbPos.copy(C.pos); this.climbFrom = C.from; this.climbTo = C.to; }
     }
@@ -1358,11 +1390,11 @@ export class Director {
     const C = this.climbAhead(j, true);
     return !!C && st.s < C.from && to >= C.from;
   }
-  // Whether another shot takes over from the road's within AIR_BRIEF s, as the truck climbs or draws up at a kerb: over a flown town no cut is made so soon before it.
-  private shotSoon(j: Journey): boolean {
-    const st = j.st, stop = st.stops[0], d = st.stopS - st.s;
-    if (st.mode !== "drive" || !j.path) return false;
-    return this.climbSoon(j, AIR_BRIEF) || !!stop && stop.kind !== "depart" && !j.isDockStop(stop) && (d < CURB_SIGN_DIST && this.curbPlan(j) ? this.curbLead(j) <= CURB_SIGN_LEAD + AIR_BRIEF : d < CURB_DIST + st.v * AIR_BRIEF);
+  // Whether the shot of the stop ahead in a flown town is due within `secs`.
+  private stopSoon(j: Journey, secs: number): boolean {
+    const st = j.st, stop = st.stops[0];
+    return !!j.plan.flown && st.mode === "drive" && !!j.path && !!stop?.site && stop.kind !== "depart" && stop.kind !== "swap" && !j.isDockStop(stop)
+      && st.stopS - st.s < TOWN_FROM + st.v * secs && this.townStop(j) && st.s >= this.townCut - Math.max(st.v, 1) * secs;
   }
   // The shot of the climb on the way to the next stop, planned CLIMB_PIECES spots a frame from CLIMB_AHEAD m before the climb, so that no
   // frame has all of it to do and the town is built round it by then. What is left when it is asked for is done then. (It hangs on the way alone, not on where
@@ -1413,34 +1445,23 @@ export class Director {
 
   // Start a road setup (`kind`, or the next in the rotation), gliding there over `blend` seconds
   // from where the camera is now (0: a cut). The next comes from `from`.
-  // Which of the times between cuts over a flown town t is in: each begins AIR_LEN's span after the last, by the clock.
-  private airSlot(t: number) {
-    const mid = (AIR_LEN[0] + AIR_LEN[1]) / 2, n = Math.floor(t / mid), from = (n + (AIR_LEN[1] - AIR_LEN[0]) / 2 / mid * hash2(n, 11, this.seed)) * mid;
-    return t < from ? n - 1 : n;
-  }
-  private townAir(j: Journey) { return this.air >= 1 && !j.country && !!j.plan.flown; }
   private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0, from?: RoadShot[]) {
     const j = inp.journey, st = j.st;
     const prev = this.road;
     this.roadCount++;
     if (!kind) {
       // Weighted rotation, the follow most often; never the same setup twice running.
-      const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5, low: 3.5, nose: 1, under: 2.5, deck: 3 };
-      if (this.townAir(j)) { W.chase = 2; W.high = 1; W.track = 3; }
+      const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5 };
       let pool = (from ?? this.roadOptions(inp)).filter((o) => o !== prev);
-      if (!pool.length) pool = this.air > 0 ? [prev || "lead"] : [this.hungAhead(j, "high", HUNG_S) ? "chase" : "high"];
+      if (!pool.length) pool = this.air > 0 ? [this.airShot(j)] : [this.hungAhead(j, "high", HUNG_S) ? "chase" : "high"];
       let sum = 0; for (const o of pool) sum += W[o];
       let r = hash3(this.roadCount, 5, st.city, this.seed, 0x7d1) * sum;
       kind = pool[pool.length - 1];
       for (const o of pool) { r -= W[o]; if (r < 0) { kind = o; break; } }
-      // (Over a flown town by the clock, each setup on a draw of its own: whenever the filming began, it soon takes the same ones.)
-      const draw = (o: RoadShot) => Math.pow(hash3(Math.floor(this.time), SHOTS.indexOf(o), st.city, this.seed, 0x51d), 1 / W[o]);
-      if (this.townAir(j)) kind = pool.reduce((a, b) => (draw(b) > draw(a) ? b : a));
     }
-    if (kind === "under" || kind === "deck") this.flyPos.copy(this.flyNext[kind]);
     this.road = kind;
     this.roadStart = this.time;
-    const [a, b] = this.townAir(j) ? AIR_LEN : ROAD_LEN[kind];
+    const [a, b] = ROAD_LEN[kind];
     this.roadLen = a + (b - a) * hash2(this.roadCount, 11, this.seed);
     // (The glide's length is settled on its first frame, once it is known how far round the truck
     // it has to swing: see roadCoverage.)
@@ -1466,45 +1487,27 @@ export class Director {
 
   private roadCoverage(inp: DirectorInput, s: Shot): Shot {
     const j = inp.journey, st = j.st, truck = inp.truck, ex = this.ext(truck.model);
-    const L = ex.front - ex.rear;
     // Time for a new setup? Its length is up, or the road no longer suits it (side tracking at a
     // turn, the lead car near the stop): glide on to the next one. (Not on the clock while the truck
     // stands or crawls, at a light or in traffic: the camera has no reason to go anywhere then, so
     // it holds the shot it has till the truck is under way again.)
     let cut = false;
-    // (Flying, a setup has been up for less than AIR_BRIEF s, or will be once another shot takes over: it stays, for a cut then would show as a flash.)
-    const brief = this.air > 0 && !!this.road && (this.time - this.roadStart < AIR_BRIEF || this.shotSoon(j));
-    if (this.air > 0 && this.road && st.mode !== "dwell" && !brief) {
-      // (Flying, it cuts where the setup it has is about to meet something, or no longer suits.)
-      const fixed = this.road === "under" || this.road === "deck", suits = this.airOptions(j), left = this.airClear(j, this.road, AIR_LOOK);
-      if ((!suits.includes(this.road) && !fixed || left < AIR_LOOK) && (left === 0 || this.time - this.roadStart > AIR_HOLD)) {
-        const to = this.roadOptions(inp).filter((o) => o !== this.road);
-        if (to.length && this.airClear(j, to[0], AIR_PICK) > (left < AIR_LOOK ? left + 1 : AIR_GOOD)) { this.startRoad(inp, null, 0, to); cut = true; }
-      }
-    }
     if (!this.road) { this.startRoad(inp, null); cut = true; }
-    else if (!cut && !brief) {
+    // (Flying, there is one that suits, and it glides over to it.)
+    else if (this.air > 0) { if (this.airShot(j) !== this.road && !(this.blendLen !== 0 && this.time - this.blendStart < Math.abs(this.blendLen))) this.startRoad(inp, this.airShot(j), GLIDE); }
+    else {
       const e = this.time - this.roadStart;
-      const clocked = this.townAir(j);
-      let done = (clocked ? e >= AIR_LEN[0] - 1 && this.airSlot(this.time) !== this.airSlot(this.roadStart) : e >= this.roadLen) && Math.abs(st.v) > ROAD_MOVING;
+      let done = e >= this.roadLen && Math.abs(st.v) > ROAD_MOVING;
       if (this.road === "track" && this.turnWithin(j, -4, Math.max(st.v, 3) * 3 + 10)) done = true;
       if (this.road !== "chase" && this.road !== "lead" && this.tunnelAhead(j)) done = true;
-      // (Over the town each change is a cut, on its time or on a turn, and a fixed spot is left once the truck is well past it.)
-      if (this.townAir(j) && st.mode === "drive") {
-        if (e >= AIR_LEN[0] && this.turnWithin(j, 0, 5)) done = true;
-        if ((this.road === "under" || this.road === "deck") && this.flyPast(j)) done = true;
-        if (done && !inp.hold) { const to = this.roadOptions(inp).filter((o) => o !== this.road); if (to.length) { this.startRoad(inp, null, 0, to); cut = true; } done = false; }
-      }
       const fw = this.freewayPhase(j);
       if ((fw === "up" && this.road !== "high" && this.road !== "aerial") || (fw === "under" && this.road !== "chase")) done = true;
       if (this.road === "lead" && st.mode === "drive" && j.path && st.s + ex.front + 10 > j.path.length - 2) done = true;
       if (!j.plan.ground.flat && this.road && this.slopeBars(j).includes(this.road) && this.roadOptions(inp).length) done = true;
-      // (Something hanging over the street ahead: down behind the truck before it goes under, as under a freeway. A flying truck's camera has cut above where it had to.)
-      const hung = !cut && !this.air && (this.road === "high" || this.road === "track") && this.hungAhead(j, this.road, GLIDE + 1);
+      // (Something hanging over the street ahead: down behind the truck before it goes under, as under a freeway.)
+      const hung = (this.road === "high" || this.road === "track") && this.hungAhead(j, this.road, GLIDE + 1);
       if ((done || hung) && !(this.blendLen !== 0 && this.time - this.blendStart < Math.abs(this.blendLen))) {
-        // (From a fixed spot, left behind as the truck flies out of town, a cut: a glide would lose the truck.)
-        if (this.road === "under" || this.road === "deck") cut = true;
-        this.startRoad(inp, hung ? "chase" : null, cut ? 0 : GLIDE);
+        this.startRoad(inp, hung ? "chase" : null, GLIDE);
       }
     }
     this.variant = this.road;
@@ -1513,7 +1516,7 @@ export class Director {
     // In a hill town a rig whose spot stands over raised ground would film the lot's edge, its
     // grass and its trees from beside or above the truck (raisedAt): a cut to a setup clear of it,
     // where there is one. So too a rig in what hangs over the street, or looking at its top.
-    const clear = !cut && !brief && this.spoiled(j, s.pos, ex) ? this.roadOptions(inp).filter((o) => { if (o === this.road) return false; this.rigShot(inp, o, 0, this.optShot); return !this.spoiled(j, o === "under" || o === "deck" ? this.flyNext[o] : this.optShot.pos, ex); }) : [];
+    const clear = !cut && !this.air && this.spoiled(j, s.pos, ex) ? this.roadOptions(inp).filter((o) => { if (o === this.road) return false; this.rigShot(inp, o, 0, this.optShot); return !this.spoiled(j, this.optShot.pos, ex); }) : [];
     if (clear.length) {
       this.startRoad(inp, null, 0, clear); cut = true;
       this.variant = this.road; e = 0; u = 0;
@@ -1596,7 +1599,6 @@ export class Director {
     const C = this.at(this.v3, ex.center, 1.5, 0);
     let onRoute = true;
     switch (kind) {
-      case "low":   // (drawn in to its place over the town below)
       case "chase": {
         // Follow car: low behind and a little left, the truck in the lower middle, the road ahead
         // above it; a slow push in over the shot.
@@ -1638,18 +1640,6 @@ export class Director {
       }
     }
     if (this.air > 0 && kind !== "aerial") {
-      if (kind === "under" || kind === "deck") {
-        s.pos.copy(this.flyPos); this.at(s.look, ex.center, 1.9, 0); s.look.y += Math.sin(inp.truck.root.rotation.z) * ex.center; s.sx = 0; s.sy = 0;
-        s.fov = THREE.MathUtils.clamp(Math.atan(FLY_TALL / 2 / s.pos.distanceTo(s.look)) * 360 / Math.PI, 14, 62);
-        this.late(inp, s, 0.6);
-        return true;
-      }
-      if (kind === "nose") {
-        const on = this.airRig(j, kind, 0, s.pos);
-        if (!this.onRoute(j, ex.center + 45, 0, -1.5, s.look)) this.at(s.look, ex.center + 45, 0, 0);
-        s.sx = 0; s.sy = 0; s.fov = AIR.nose[3]; s.cutaway = false;
-        return on;
-      }
       const A = AIR[kind], on = this.airRig(j, kind, 0, this.v5), k = this.air;
       s.pos.lerp(this.v5, k);
       this.at(this.v5, ex.center, 1.9, 0); this.v5.y += Math.sin(inp.truck.root.rotation.z) * ex.center;
@@ -1707,28 +1697,14 @@ export class Director {
   private loadCoverage(inp: DirectorInput, ph: ReturnType<Journey["dwellPhase"]>, s: Shot): Shot {
     const truck = inp.truck, ex = this.ext(truck.model);
     let key = this.loadAltDone ? this.loadAlt : this.loadMaster;
-    if (this.shipShots.length > 1) {
-      const ci = ph.chore ? inp.journey.chores.indexOf(ph.chore) : -1;
-      if (ph.phase === "load" && this.loadSegChore >= 0 && ci !== this.loadSegChore && this.beatTime - this.shipCut >= (this.byLock ? 5.5 : SHIP_SHOT)) { this.shipShot = (this.shipShot + 1) % this.shipShots.length; this.shipCut = this.beatTime; }
-      this.loadSegChore = ci; key = this.shipShots[this.shipShot];
-    } else if (ph.phase === "load" && !this.loadAltDone && this.loadAlt && ph.len > LOAD_ALT_AFTER) {
+    if (inp.journey.plan.flown && !this.atDock && this.townStop(inp.journey)) return this.townWork(inp, ph, s);
+    if (ph.phase === "load" && !this.loadAltDone && this.loadAlt && ph.len > LOAD_ALT_AFTER) {
       const ci = ph.chore ? inp.journey.chores.indexOf(ph.chore) : -1;
       if (this.loadSegChore >= 0 && ci !== this.loadSegChore && (ph.chore?.kind === "walk" || ph.chore?.kind === "fetch") && ph.t > ph.len * 0.45 && ph.len - ph.t > 12) { this.loadAltDone = true; key = this.loadAlt; }
       this.loadSegChore = ci;
     }
-    // (The first ride with goods, in close: beside the glass, going down or up with the disc.)
-    if (this.byTube && inp.driver && ph.chore && ph.chore === inp.journey.chores.find((c) => c.tube && c.item)) {
-      const T = inp.journey.tail!, lay = truckLayout(truck.model), y = lay.floor + (CURB_H - T.hover - lay.floor) * T.disc;
-      this.at(s.pos, TUBE.x - 3.2, y + 1.9, -6.6); this.at(s.look, TUBE.x, y + 1.0, 0);
-      s.fov = 34; s.pan = 12; s.cutaway = false; s.cut = this.loadShot !== "ride";
-      this.loadShot = "ride"; this.variant = "ride"; this.anchorPos.copy(this.loadPos);
-      return s;
-    }
-    // (A sky crane's stop, crewcrane.ts: near the sled's deck as each load is taken up, and by the walkway as it comes down.)
-    const crane = ph.chore?.fly?.crane, first = inp.journey.chores[0]?.fly?.crane;
-    if (crane) key = craneView(crane.plan, crane.t0 + ph.ct); else if (first) key = craneView(first.plan, ph.phase === "park" ? 0 : first.plan.long);
-    const barge = ph.chore?.fly?.barge ?? (inp.journey.chores[0]?.fly?.barge && { plan: inp.journey.chores[0].fly.barge.plan, t0: ph.phase === "park" ? 0 : inp.journey.chores[0].fly.barge.plan.long });
-    if (barge) key = bargeView(barge.plan, barge.t0 + ph.ct);
+    // (By barge at the Sorting Hall's dock.)
+    if (inp.journey.chores[0]?.fly?.barge) key = "bargeTail";
     if (key !== this.loadShot) {
       this.loadCam(key, truck, this.loadPos, this.loadLook);
       s.cut = this.loadShot !== "" || key !== "hold";
@@ -1738,17 +1714,42 @@ export class Director {
     if (key === "hold") s.pos.lerp(this.pushPos, smoother((this.beatTime - 1.5) / 7));
     // Frame between the setup's centre of interest and the driver; the truck once it starts up.
     if (ph.phase === "startup") this.at(s.look, ex.center + 1, 1.5, 0);
-    else { s.look.copy(this.loadLook); if (inp.driver && !this.byLock && !crane && !barge) s.look.lerp(inp.driver, this.byTube ? 0.2 : 0.5); }
-    if (key === "bargeBot") { const b = bargeAt(barge!.plan, barge!.t0 + ph.ct).bots[0]; if (b) this.at(s.look, b.x, b.y + 0.9, b.z); }
+    else { s.look.copy(this.loadLook); if (inp.driver && !this.byLock && key !== "bargeTail") s.look.lerp(inp.driver, 0.5); }
     s.pan = 2.2; s.cutaway = false;
     // (Held, the lens eases from however the arrival left it to a working width as the camera moves in.)
-    s.fov = key === "hold" ? this.holdFov + (34 - this.holdFov) * smoother((this.beatTime - 1.5) / 7) : key === "rear" ? 34 : key === "lockIn" ? 58 : this.byLock ? 48 : key.startsWith("crane") || key.startsWith("barge") ? 44 : this.byTube ? 42 : 36;
+    s.fov = key === "hold" ? this.holdFov + (34 - this.holdFov) * smoother((this.beatTime - 1.5) / 7) : key === "rear" ? 34 : this.byLock ? 48 : key === "bargeTail" ? 44 : 36;
     this.anchorPos.copy(s.pos);   // (where depart starts from)
     this.variant = key;
     return s;
   }
 
-  private loadAngles(): readonly string[] { return this.byLock ? LOCK_VARIANTS : this.atDock ? DOCK_VARIANTS : this.byTube ? TUBE_VARIANTS : this.byRamp ? SHIP_VARIANTS : LOAD_VARIANTS; }
+  // The work at a flown town's kerb stop, from the stop's one camera (townStop). All of it is in one frame where that is small enough.
+  // Else the operator closes in as the crew start, and pans with what they are at: down the tube and back, or with the crane's load.
+  private townWork(inp: DirectorInput, ph: ReturnType<Journey["dwellPhase"]>, s: Shot): Shot {
+    const j = inp.journey, lay = truckLayout(inp.truck.model), first = j.chores[0]?.fly, B = first?.barge, now = (p: { long: number }, c: { t0: number } | undefined) => (c ? c.t0 + ph.ct : ph.phase === "park" ? 0 : p.long);
+    s.cutaway = false; this.variant = "stop"; this.loadShot = "stop";
+    // (By barge the driver and the clerk meet at the ship's nose to sign for it, a ship's length from the door: a cut there and one back.)
+    if (B && bargeView(B.plan, now(B.plan, ph.chore?.fly?.barge)) === "bargeNose") {
+      this.loadCam("bargeNose", inp.truck, s.pos, s.look); s.fov = 44; s.cut = !this.townAway; this.townAway = true; this.variant = "bargeNose";
+      return s;
+    }
+    s.cut = this.townAway; this.townAway = false;
+    s.pos.copy(this.townPos); s.look.copy(this.townLook); s.fov = this.townFov;
+    this.anchorPos.copy(s.pos);   // (where depart starts from)
+    if (this.townTight < this.townFov - 1) {
+      const k = ph.phase === "startup" ? 1 - smoother(ph.t / 2) : smoother(this.beatTime / 2.5), C = first?.crane, at = this.v3.copy(this.townDoor);
+      const N = C ? craneAt(C.plan, now(C.plan, ph.chore?.fly?.crane)) : null;
+      if (N) { const q = N.loads[0] ?? N.worker; if (q) this.at(at, q.x, "y" in q ? q.y + 0.5 : CURB_H - HOVER + 1, q.z); else this.at(at, N.driver.x, lay.floor + 1, N.driver.z); }
+      else if (j.tail?.hover) { const T = j.tail; if (inp.driver) at.copy(inp.driver); else this.at(at, TUBE.x, lay.floor + (CURB_H - T.hover - lay.floor) * T.disc + 1, 0); }
+      // (Kept on the way from the ship's tail to the door.)
+      s.look.lerp(at, 0.75 * k); s.fov = THREE.MathUtils.lerp(this.townFov, this.townTight, k);
+      s.pan = 1.8;
+    }
+    return s;
+  }
+  private townAway = false;
+
+  private loadAngles(): readonly string[] { return this.atDock ? DOCK_VARIANTS : LOAD_VARIANTS; }
 
   // The held camera's slow move in towards the work: two-thirds of the way, no nearer than 9 m,
   // and only to a spot clear of walls (else it stays put).
@@ -1798,20 +1799,9 @@ export class Director {
       case "high": this.at(pos, back + 3 + dock, 8, -10); this.at(look, back - 0.5 + dock, 0.8, 0); return;
       case "front": this.at(pos, ex.front + 6, 2.8, -6.5); this.at(look, back + 1, 1.2, -0.5); return;
       case "right": this.at(pos, back + 1.5 + dock, 3.2, 11); this.at(look, back + dock, 1.4, 0); return;
-      case "low": this.at(pos, back - 7, 0.7, -9.5); this.at(look, back + 1, 0.9, 0); return;
-      case "tube": this.at(pos, TUBE.x - 6, -1.2, -15.5); this.at(look, TUBE.x - 0.8, -2.2, 0); return;
-      case "tubeLow": this.at(pos, TUBE.x - 12, -5.6, -11); this.at(look, TUBE.x + 0.4, -2.2, 0); return;
-      case "tubeHigh": this.at(pos, TUBE.x - 11.5, 3.2, -9.2); this.at(look, TUBE.x - 0.4, -3.0, 0); return;
-      case "lockLeft": this.at(pos, lay.bedRear - 0.4, 2.2, -8.2); this.at(look, lay.bedRear - 1.4, 2.0, 0); return;
       case "lockRight": this.at(pos, lay.bedRear - 0.6, 2.3, 6.4); this.at(look, lay.bedRear - 1.5, 2.1, 0); return;
-      case "lockIn": this.at(pos, lockRoot(lay) - 0.35, 3.25, -0.85); this.at(look, lay.bedRear + 2.5, 1.5, 0.35); return;   // (in the bay's mouth, looking out through the collar at the hold)
-      case "craneDeck": this.at(pos, lay.bedRear - 3.6, 5.6, -9.4); this.at(look, lay.bedRear + 2.2, 2.6, 0); return;
       case "bargeTail": this.at(pos, lay.bedRear - 9.5, 4.6, -3.6); this.at(look, lay.bedRear + 1.6, 1.7, 2.0); return;
-      case "bargeBot": this.at(pos, lay.bedRear - 6.2, 2.5, -0.6); this.at(look, lay.bedRear - 1, 1.6, 2.8); return;
       case "bargeNose": this.at(pos, 10.6, 1.9, -6.0); this.at(look, 7.6, 0.6, 0.2); return;
-      case "craneLow": this.at(pos, TUBE.x - 9, -4.6, -9); this.at(look, TUBE.x - 0.9, -2.3, 0.4); return;
-      case "canyon": this.at(pos, lay.bedRear - 15, this.byTube ? 2.5 : 5.5, -7); this.at(look, lay.bedRear + 3, this.byTube ? -1.5 : 1.2, 1.5); return;
-      case "ahead": this.at(pos, ex.front + 9, this.byTube ? 1 : 4.5, -7.5); this.at(look, lay.bedRear - 1, this.byTube ? -1.8 : 1.2, 1); return;
       // The bay from the yard: a three-quarter view of the dock face, the stairs and the truck's end.
       case "dock": this.at(pos, lay.bedRear + 9, 3.2, -8.5); this.at(look, lay.bedRear - 0.5, 1.8, -1.5); return;
     }
@@ -1851,9 +1841,8 @@ export class Director {
     // Holding the camera that filmed the truck in saves a cut, so it wins unless it sees clearly
     // less (or stands too far off: the driver would be a speck).
     const holdFar = Math.hypot(this.holdPos.x - this.T.x, this.holdPos.z - this.T.z) > 32 ? 0.5 : 0;
-    const order: [string, number][] = [...(canHold ? [["hold", -0.12 + holdFar] as [string, number]] : []), [usual, 0], ...usuals.filter((v) => v !== usual).map((v) => [v, 0.02] as [string, number]), ...(this.byTube || this.byRamp || this.byLock ? [] : LOAD_EXTRA)];
+    const order: [string, number][] = [...(canHold ? [["hold", -0.12 + holdFar] as [string, number]] : []), [usual, 0], ...usuals.filter((v) => v !== usual).map((v) => [v, 0.02] as [string, number]), ...(inp.journey.plan.flown ? [] : LOAD_EXTRA)];
     const scored = order.map(([v, pen]) => [v, score(v) + pen] as const);
-    this.loadScored = scored;
     this.loadScores = scored.map(([v, sc]) => `${v[0]}${sc.toFixed(2)}`).join(" ");
     return [...scored].sort((a, b) => a[1] - b[1]).map((x) => x[0]);
   }
@@ -1916,7 +1905,7 @@ export class Director {
     const dt = inp.dt, b = this.beat;
     let target: THREE.Vector3 | null = null;
     const maxLift = 4;
-    if ((b === "load" || b === "swap") && inp.driver && !(b === "load" && (this.byTube || this.byRamp))) target = inp.driver;
+    if ((b === "load" || b === "swap") && inp.driver && !(b === "load" && inp.journey.plan.flown)) target = inp.driver;
     if (!target || s.cut || !this.started) { this.liftTarget = 0; this.occT = this.clearT = 0; if (s.cut || !target) this.lift = 0; }
     else {
       this.probeT -= dt;

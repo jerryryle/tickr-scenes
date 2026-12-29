@@ -11,7 +11,7 @@
 // each run of them begins. It fails if there are any of 1 to 4.
 const ccProc = (globalThis as any).process, ccFs = ccProc.getBuiltinModule("node:fs");
 const CC_HZ = 30, FAR_M = 60, BUILT_M = 100, HAZE_K = 0.75, SHORT_S = 0.5, CUT_M = 5;
-const CC_STANDS = ["under", "deck", "climb"];   // (the director's shots, by the last word of their names)
+const CC_STANDS = ["climb"];   // (the director's shots, by the last word of their names)
 
 interface CcTick { k: number; cam: number[]; ship: number[]; shot: string; built: number; fog: number; by: string }
 function ccRead(file: string): CcTick[] {

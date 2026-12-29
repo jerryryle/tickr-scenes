@@ -3,8 +3,8 @@
 // all that tools/flownplay.ts checks holds (its 1 to 6), and, of the scene drawn from it:
 // 7. Filmed as the scene films it, from the road up to the road down, the camera is never within
 //    CAM_CLEAR of a tube, deck or tower, and while the truck flies (and the camera is not in its cab)
-//    it is never out of the frame for OUT seconds, nor wholly hidden for LOST, and HALF of its length
-//    shows but for less than HALF_S at a time. (A close shot may leave out an end of it.) No shot is up for less
+//    it is never out of the frame for OUT seconds (OUT_CURB as a stop's shot opens on the name over the door), nor wholly hidden for LOST, and HALF of its length
+//    shows but for less than HALF_S at a time. (A close shot may leave out an end of it, and so may a stop's as the ship comes into it.) No shot is up for less
 //    than BRIEF, and in town the camera is never FAR m from the truck: the town is built round the truck, so the
 //    haze would close in on such a camera. (It is planned at CLIMB_FAR, 65 m, in director.ts.) The town's file gives towers and tubes as plain boxes, which reach past what is drawn, so the
 //    camera is in something, or the truck hidden, only where the map of the drawn walls (occlusion.ts) says so too.
@@ -30,7 +30,7 @@ import { BLOCK } from "../src/grid.ts";
 import { OCCLUSION } from "../src/occlusion.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 
-const CAM_CLEAR = 0.3, IN_FRAME = 0.7, LOST = 1, OUT = 0.5, HALF = 0.5, HALF_S = 1, BRIEF = 0.7, FAR = 70, CUT_M = 2, DRAWN_CLEAR = 0.1, MOVED = 0.5, JOLT = 0.12;
+const CAM_CLEAR = 0.3, IN_FRAME = 0.7, LOST = 1, OUT = 0.5, OUT_CURB = 1, HALF = 0.5, HALF_S = 1, BRIEF = 0.7, FAR = 70, CUT_M = 2, DRAWN_CLEAR = 0.1, MOVED = 0.5, JOLT = 0.12;
 const proc = (globalThis as any).process, LAND = 42;
 const seed = proc.argv[3], hour = Number(proc.argv[2] ?? 13), truck0 = (proc.argv[4] ?? "box26") as TruckModel;
 const setup = () => flownSetup(overpostVisits({ hour, truck: truck0, jobs: seed === undefined ? undefined : Number(seed) }));
@@ -134,11 +134,10 @@ let worstT = 0;
       if (!hid) seen++;
     }
     const f = framed / hull.length;
-    if (name === "nose") { lost = out = half = walled = 0; continue; }   // (it looks ahead from the ship, which is not in the frame)
     if (f < least) { least = f; leastT = t; }
     if (f < IN_FRAME) poor++;
-    if ((out = framed ? 0 : out + TICK) > OUT) fail("out", `${mmss(t)} no part of the truck is in the frame for ${OUT} s (${name})`, t);
-    if ((half = along.size < 7 * HALF ? half + TICK : 0) >= HALF_S) fail("partly", `${mmss(t)} ${along.size} sevenths of the truck's length are in the frame, for ${HALF_S} s (${name})`, t);
+    if ((out = framed ? 0 : out + TICK) > (name === "curb" ? OUT_CURB : OUT)) fail("out", `${mmss(t)} no part of the truck is in the frame for ${out.toFixed(1)} s (${name})`, t);
+    if ((half = name !== "curb" && along.size < 7 * HALF ? half + TICK : 0) >= HALF_S) fail("partly", `${mmss(t)} ${along.size} sevenths of the truck's length are in the frame, for ${HALF_S} s (${name})`, t);
     lost = seen ? 0 : lost + TICK;
     // (Not in a stop's own shot, held as the truck leaves: it stands in the dock beside its wall.
     // Nor where all of the truck is in plain view beside the wall.)

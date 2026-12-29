@@ -5,8 +5,8 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel, SHUTTER } from "./doors.ts";
-import type { KerbDoor } from "./doors.ts";
+import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel, paintedLeaf, SHUTTER } from "./doors.ts";
+import type { KerbDoor, PaintedLeaf } from "./doors.ts";
 import type { DoorWay, RampPose } from "./doorway.ts";
 import { shade } from "./colour.ts";
 import { applySketchTone } from "./sketch.ts";
@@ -104,16 +104,18 @@ export class DockFx {
 // entranceDoor): the dark doorway, and each leaf as it is seen swung in, a narrowing strip of it
 // on its hinge side (the walls are solid, so it is drawn in the doorway). A door with two leaves
 // (doors.ts kerbDoorLeaves) has them hinged at either side. A leaf's window (doors.ts doorWindow) sits in its middle, so it
-// is drawn there on the strip, narrowed as the strip is.
+// is drawn there on the strip, narrowed as the strip is. A door that its building paints itself (doors.ts PaintedLeaf)
+// swings as painted, narrowed the same way.
 export class FrontDoorFx {
   private hole: THREE.Mesh;
   private leaves: THREE.Mesh[];
   private windows: { root: THREE.Group; ring: THREE.Mesh; round: THREE.Mesh; square: THREE.Mesh }[];
   // The ramp over a door's steps, for what goes in on wheels or on its own legs (doorway.ts wayPlank), brought out by the crew mate.
   private plank: THREE.Mesh;
+  private painted: THREE.Mesh | null = null; private paintedOf: PaintedLeaf | null = null;
   private pmat = new THREE.MeshLambertMaterial({ color: 0x7a2b22 });
   private ringMat = new THREE.MeshLambertMaterial(); private glassMat = new THREE.MeshLambertMaterial();
-  constructor(scene: THREE.Scene) {
+  constructor(private scene: THREE.Scene) {
     this.hole = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x15161a }));
     this.leaves = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.pmat));
     for (const m of [this.pmat, this.ringMat, this.glassMat]) applySketchTone(m);   // (The sketch city draws them flat in paper or ink, as it draws the movers.)
@@ -135,6 +137,21 @@ export class FrontDoorFx {
     this.plank.rotation.set(Math.atan2(drop, run), Math.atan2(d.nx, d.nz), 0, "YXZ");
     this.plank.scale.set(2 * Math.min(w.half, d.half) - 0.08, 0.03, len);
   }
+  // The painted leaf, `part` of its width showing from its hinge at (hx, hz), (tx, tz) along the wall and just out from the shut one.
+  private swingPainted(L: PaintedLeaf, d: KerbDoor, hx: number, hz: number, tx: number, tz: number, part: number) {
+    if (!this.painted || this.paintedOf !== L) {
+      if (this.painted) { this.scene.remove(this.painted); this.painted.geometry.dispose(); }
+      const g = new THREE.BufferGeometry();
+      for (const [k, a] of [["position", L.pos], ["normal", L.nrm], ["color", L.col], ["aAux", L.aux]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+      this.painted = new THREE.Mesh(g, L.material); this.painted.position.set(L.ox, 0, L.oz); this.painted.frustumCulled = false; this.paintedOf = L; this.scene.add(this.painted);
+    }
+    const P = this.painted.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = L.pos[i * 3], z = L.pos[i * 3 + 2], off = ((x + L.ox - hx) * tx + (z + L.oz - hz) * tz) * (part - 1);
+      P.setX(i, x + tx * off + d.nx * 0.04); P.setZ(i, z + tz * off + d.nz * 0.04);
+    }
+    P.needsUpdate = true; this.painted.visible = true;
+  }
   shown = false;   // whether the door was drawn open (swung in) at the last update
   update(j: Journey, worker: THREE.Object3D | null, forkOpen = 0) {
     const d = j.st.mode === "dwell" ? j.kerbDoor : null;
@@ -149,8 +166,10 @@ export class FrontDoorFx {
     this.hole.visible = show;
     const style = j.plan?.style, sketch = style?.theme?.id === "sketch";   // (The style is the stop's city's, which the stage's plan also gives: stage.ts.)
     const two = !!d && kerbDoorLeaves(d, sketch) === 2;
-    this.leaves[0].visible = show; this.leaves[1].visible = show && two;
-    const win = show ? doorWindow(d, style?.theme?.id === "whimsy", sketch) : null;
+    const own = d && show ? paintedLeaf(d) : undefined;
+    if (this.painted) this.painted.visible = !!own;
+    this.leaves[0].visible = show && !own; this.leaves[1].visible = show && two && !own;
+    const win = show && !own ? doorWindow(d, style?.theme?.id === "whimsy", sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     const ramp = d ? j.doorRamp : null;
     this.plank.visible = !!ramp && ramp.foot[0] > -0.05;
@@ -163,6 +182,7 @@ export class FrontDoorFx {
     // Swung in by up to ~80 degrees: from outside a leaf covers its width cos(angle), in shade. (The
     // sketch city's leaf stays unshaded: its tone turns a shaded paper grey.)
     const LW = two ? d.half : W, lw = Math.max(0.04, LW * Math.cos(1.4 * ease(open)));
+    if (own) { this.swingPainted(own, d, d.x - tx * d.half, d.z - tz * d.half, tx, tz, lw / LW); return; }
     // (A shutter rolls up instead, its foot rising.)
     if (d.look === SHUTTER) {
       const h = Math.max(0.12, H * (1 - ease(open))), leaf = this.leaves[0];

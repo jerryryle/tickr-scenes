@@ -26,6 +26,7 @@ const POST_PUBLIC = new Set<FacilityId>(["poReturned", "poWordOffice", "poTownHa
 
 export const POST_CITY: CityTheme = {
   id: "post", landmark: "poSortingHall", town: "post", squareWorks: true,
+  boards: ["#1d3a5f", "#6e2440", "#1d4a50", "#7d2a1c", "#2c2438"],
   names: {
     works: "Grand Sorting Hall", own: POST_NAMES, ownOdds: 1,
     people: POST_PEOPLE, places: POST_PLACES, streets: POST_STREETS,

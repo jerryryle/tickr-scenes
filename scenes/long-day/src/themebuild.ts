@@ -120,6 +120,9 @@ export interface ThemeBuild {
   // ---- its facilities' doors (city.ts, doors.ts) ----
   // Over a facility's front door at (x, z), from y0 to y1: its emblem or hanging sign.
   emblem?(solid: Batch, fac: FacilityId, x: number, z: number, y0: number, y1: number): void;
+  // Hangs its own name board there, facing `yaw`, in place of a signwriter's: whether the name is painted on it, and else where its lettering
+  // goes, from the door (city.ts).
+  nameBoard?: { hang(solid: Batch, fac: FacilityId, x: number, z: number, y0: number, yaw: number): boolean; at: { up: number; out: number; w: number } };
   // A front door drawn its own way (doors.ts entranceDoor): true when drawn, or when it has none.
   kerbDoor?(s: Batch, d: KerbDoor): boolean;
 

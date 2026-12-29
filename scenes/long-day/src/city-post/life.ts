@@ -16,7 +16,6 @@
 // use (crowdview.ts), whose own vignettes are not played here.
 import * as THREE from "three@0.187.0";
 import type { Body } from "../bodies.ts";
-import { OCCLUSION } from "../occlusion.ts";
 import { walkSwing } from "../bodies.ts";
 import type { Figures } from "../figure.ts";
 import { DECK_CORNER, DECK_FROM, frontAt } from "../flight.ts";
@@ -34,8 +33,8 @@ import { PLC, PLF_ACT, plfCart, plfDraw, plfHorn, plfLetter, plfParcel } from ".
 import type { PlFolk } from "./folk.ts";
 
 export type PlsKind = "sneeze" | "posts" | "queue" | "duckling" | "spheres" | "tower" | "lift" | "sneaky";
-export interface PlsPlan { kind: PlsKind; x: number; y: number; z: number; h: number; k: number; s: number; seed: number; stop?: number; tube?: boolean; view?: PlsView }
-interface PlsView { x: number; y: number; z: number; lx: number; ly: number; lz: number }   // (`h`: the way a viewer's right is; `k`: its size; `s`: where on the route the ship is at its turn, or -1 at a stop)
+export interface PlsPlan { kind: PlsKind; x: number; y: number; z: number; h: number; k: number; s: number; seed: number; stop?: number; tube?: boolean }
+// (`h`: the way a viewer's right is; `k`: its size; `s`: where on the route the ship is at its turn, or -1 at a stop)
 type Pls3 = [number, number, number];
 type Pls2 = [number, number];
 
@@ -299,12 +298,9 @@ const PLS_YARD = 8;                // m: from there to a dock's yard, on the two
 const PLS_DOOR = 4.8, PLS_DOOR_AT = -9.5;   // m: how much of the walkway on each side of a stop's door is the crew's, and where the door is from the ship's rear axle
 const PLS_SEEN = 95, PLS_GONE = 22;   // m: how far ahead of the ship its cast come out, and how far behind they go
 const PLS_STOP_AT = 5, PLS_LEFT_AT = 3;   // s into a stop that its scene begins: at a ramp the cameras are on the crew, so there it is s after the ship leaves
-const PLS_ROOM = 6, PLS_BY = 3.5;   // m: the room that a camera standing on a deck has about it, and one that flies by
+const PLS_BY = 3.5;   // m: the room that a camera has about it as it flies by
 const PLS_BIG = 1.25;              // how much larger than the crowd a scene's cast is
 const PLS_TURN = 18, PLS_BEFORE = 2;   // m: a corner's scene from the middle of its junction, and how far before the bend begins the ship is as it turns
-const PLS_VIEW = [13, 4, 2.8];   // m: a corner's camera beyond its scene, from the middle of the street towards it, and over its deck
-const PLS_HIDDEN = 0.6;   // how much may stand between that camera and its scene: a lamp post
-const PLS_SHOT = [-3.4, 3.4], PLS_FOV = 42;   // s: when that camera has the picture, from the scene's turn
 const PLS_CLEAR = DECK_FROM + DECK_CORNER + 5;   // m: from the middle of a junction to the middle of a stage
 // A test render's: every scene is this one ("off" draws no scenes and no knots), and what plays is logged.
 export const PLS_TEST: { kind: PlsKind | "off" | null; log: ((s: string) => void) | null } = { kind: null, log: null };
@@ -367,14 +363,10 @@ function plsCorners(j: Journey, P: Path, seed: number, leg: number, taken: Set<P
     const N = G.nodes.reduce((a, b) => (Math.hypot(b.x - p.x - fx * 12, b.z - p.z - fz * 12) < Math.hypot(a.x - p.x - fx * 12, a.z - p.z - fz * 12) ? b : a));
     const x = N.x + gx * PLS_TURN + fx * (DECK_FROM + PLS_IN), z = N.z + gz * PLS_TURN + fz * (DECK_FROM + PLS_IN), up = D.at(x, z) - P.yAt(T.s);
     if (!G.blockNear(x, z, 5) || up > 3 || up < -7) continue;
-    // (Its camera stands over the street beyond it, between the lanes: the scene is to one side, and the ship comes round the corner on the other.)
-    const right = gx * -fz + gz * fx > 0, along = PLS_TURN + PLS_VIEW[0], over = right ? PLS_VIEW[1] : -PLS_VIEW[1], cx = N.x + gx * along + fx * over, cz = N.z + gz * along + fz * over, cy = D.at(x, z) + PLS_VIEW[2];
-    const mid = right ? 4 : 6, view: PlsView = { x: cx, y: cy, z: cz, lx: N.x + gx * 8 + fx * mid, ly: cy - 1.4, lz: N.z + gz * 8 + fz * mid };
     for (const kind of plsHand(seed, leg)) {
       if (taken.has(kind) || !PLS_ASHORE.includes(kind) || plsTooTall(P, kind, x, z)) continue;
-      const p1 = plsFit(j, { view, kind, x, z, y: D.at(x, z) + CURB_H, h: Math.atan2(-fx, -fz), k: PLS_BIG, s: T.s - PLS_BEFORE, seed: Math.floor(hash3(leg, out.length, 5, seed, 0x5ce) * 1e9) }, gx, gz, 8);
-      // (Its camera goes along the deck with it.)
-      if (p1) { const mx = p1.x - x, mz = p1.z - z; out.push({ ...p1, view: { ...view, x: cx + mx, z: cz + mz, lx: view.lx + mx, lz: view.lz + mz } }); if (!PLS_TEST.kind) taken.add(kind); break; }
+      const p1 = plsFit(j, { kind, x, z, y: D.at(x, z) + CURB_H, h: Math.atan2(-fx, -fz), k: PLS_BIG, s: T.s - PLS_BEFORE, seed: Math.floor(hash3(leg, out.length, 5, seed, 0x5ce) * 1e9) }, gx, gz, 8);
+      if (p1) { out.push(p1); if (!PLS_TEST.kind) taken.add(kind); break; }
     }
   }
   return out;
@@ -453,9 +445,8 @@ function plsStop(j: Journey, P: Path, seed: number, stop: number, left: boolean)
 }
 
 export class RouteScenes {
-  private cam!: THREE.PerspectiveCamera; private room = PLS_BY;
+  private cam!: THREE.PerspectiveCamera;
   private stage: PlsStage; private path: Path | null = null; private passes: PlsPlan[] = []; private next: PlsPlan | null = null; private last: PlsPlan | null = null; private times: Float32Array = new Float32Array(1); private knots: PlsGroup[] = []; private said = "";
-  private shot: PlsPlan | null = null; private open = false;   // the corner whose camera has the picture, and whether it sees
   constructor(F: Figures) { this.stage = new PlsStage(F); }
   // What plays on the route the ship is on. Answers whether there is one.
   private plan(j: Journey): boolean {
@@ -473,28 +464,6 @@ export class RouteScenes {
       if (PLS_TEST.log) for (const p of [...this.passes, this.next, this.last]) if (p) PLS_TEST.log(`scene ${p.kind} ${p.s < 0 ? "at the stop" : `at ${p.s.toFixed(0)} of ${P.length.toFixed(0)} m, about ${(this.time(p.s) - this.time(st.s)).toFixed(0)} s on`}`);
     }
     return true;
-  }
-  // Whether a corner's camera has the picture, or had it or will within `by` seconds: the director makes no cut of its own then.
-  filming(j: Journey, by: number): boolean {
-    if (!this.plan(j) || j.st.mode !== "drive") return false;
-    const t = this.time(j.st.s - (1 - j.alpha) * j.lastStep);
-    return this.passes.some((p) => p.view && t - this.time(p.s) > PLS_SHOT[0] - by && t - this.time(p.s) < PLS_SHOT[1] + by);
-  }
-  // The camera at a corner's scene, in place of the director's while it plays (longday.ts, as an ambush's), where nothing stands in its way. Whether it does.
-  camera(j: Journey, cam: THREE.PerspectiveCamera): boolean {
-    if (!this.plan(j) || j.st.mode !== "drive" || j.st.ambush) return false;
-    const s = j.st.s - (1 - j.alpha) * j.lastStep;
-    for (const p of this.passes) {
-      const V = p.view, t = this.time(s) - this.time(p.s);
-      if (!V || t < PLS_SHOT[0] || t > PLS_SHOT[1]) { if (this.shot === p) this.shot = null; continue; }
-      if (this.shot !== p) { this.shot = p; const at = new THREE.Vector3(V.x, V.y, V.z), on = new THREE.Vector3(p.x, p.y + 1.5, p.z); this.open = OCCLUSION.clearance(at, 1) >= 1 && OCCLUSION.blocked(at, on, [], 3) < PLS_HIDDEN; PLS_TEST.log?.(`scene ${p.kind} camera ${this.open ? "clear" : "blocked"} ${OCCLUSION.clearance(at, 1).toFixed(1)} ${OCCLUSION.blocked(at, on, [], 3).toFixed(2)}`); }
-      if (!this.open) return false;
-      const x = V.lx - V.x, y = V.ly - V.y, z = V.lz - V.z;
-      cam.position.set(V.x, V.y, V.z); cam.rotation.set(Math.atan2(y, Math.hypot(x, z)), Math.atan2(-x, -z), 0, "YXZ");
-      cam.fov = PLS_FOV; cam.near = 0.5; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      return true;
-    }
-    return false;
   }
   // Each scene there is as the journey stands now, with how far into it that is.
   private playing(j: Journey, f: (p: PlsPlan, t: number) => void) {
@@ -515,12 +484,11 @@ export class RouteScenes {
       for (let i = 0; i < n; i++) { const q = this.stage.set(p).at(a + (b - a) * (i + 0.5) / n, 0, 0.4); SCENE_LAMPS.push(q[0], p.y + (S.tall || p.kind === "tower" ? 9 : 5), q[2]); }
     });
   }
-  // Draw what plays as the journey stands now. `stands`: the camera is one that stands on a deck. (After the crowd, whose own vignettes are off in a flown town.)
-  draw(j: Journey, cam: THREE.PerspectiveCamera, stands = false) {
+  // Draw what plays as the journey stands now. (After the crowd, whose own vignettes are off in a flown town.)
+  draw(j: Journey, cam: THREE.PerspectiveCamera) {
     this.cam = cam;
     if (!this.plan(j)) return;
     const F = this.stage.F, T = plNow();
-    this.room = stands ? PLS_ROOM : PLS_BY;
     F.begin(); F.drape = null;
     this.playing(j, (p, t) => this.play(p, t, T));
     const X = j.pose.x, Z = j.pose.z;
@@ -529,7 +497,7 @@ export class RouteScenes {
   }
   private time(s: number) { const A = this.times, i = Math.min(A.length - 2, Math.max(0, Math.floor(s))); return plsMix(A[i], A[i + 1], pls01(s - i)); }
   // Whether a camera would be among them: whoever stands there is away while it is.
-  private crowded(p: PlsPlan) { const c = this.cam.position; return Math.abs(c.y - p.y - 1.5) < 2.5 && Math.hypot(c.x - p.x, c.z - p.z) < this.room; }
+  private crowded(p: PlsPlan) { const c = this.cam.position; return Math.abs(c.y - p.y - 1.5) < 2.5 && Math.hypot(c.x - p.x, c.z - p.z) < PLS_BY; }
   private play(p: PlsPlan, t: number, T: number) {
     if (this.crowded(p)) return;
     PLS_SCENES[p.kind].play(this.stage.set(p), t, T);

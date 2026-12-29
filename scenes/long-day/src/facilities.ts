@@ -479,6 +479,7 @@ export function dockSign(L: DockLayout, fac: FacilityId): DockSign {
     case "printingWorks": return { a: mid, n: L.wall - 0.13, y: 9.4, w: L.a1 - L.a0 - 3.6, h: 1.04 };   // (on the hall's front, under the gable)
     case "knittingWorks": return { a: mid, n: L.wall + 0.17, y: 13, w: 9.2, h: 1.15 };   // (on the hall's gable, under the barrel roof's front)
     case "steamBrewery": return { a: mid, n: L.wall - 0.23, y: head + 1.4, w: 7.6, h: 0.95 };   // (It hangs in front of the pilasters and the stone band, which stand out up to 0.16 from the wall, and above the lamps.)
+    case "poSortingHall": return { a: mid, n: L.wall - 1.02, y: 10.75, w: 13.6, h: 1.7 };   // (standing on the ledge over its doors)
     case "boxWorks": return { a: mid, n: L.wall - 0.15, y: head + 1.6, w: 9.1, h: 1.04 };   // (over the roof, on its sticks)
   }
   return L.deep ? { a: 30, n: L.wall - 0.13, y: DOCK_PLATFORM + 5.7, w: 9.6, h: 1.2 } : { a: 39, n: 1.87, y: CURB_H + 5.5, w: 9.2, h: 1.15 };

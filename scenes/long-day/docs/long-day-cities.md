@@ -2330,8 +2330,11 @@ most (`flown.grade`).
 6. **The hull acts.** It crouches before a climb, kicks up its nose, banks, and rocks as it hovers. `ANTICS` in
    `src/flight.ts` holds how much. Only the drawn hull moves this way, and its place, its doors and the crew's ground do
    not.
-7. **The cameras** have setups of their own there (`AIR` in `src/director.ts`): close behind, ahead of the nose, down in
-   the canyon, on a deck's walkway, and one shot of each long climb from a fixed spot.
+7. **The camera** cuts only when something happens: a long climb or dive, an ambush, or a stop. In between it is one
+   follow behind the ship, which glides aside for tubes, decks and towers (`dodgeStep` in `src/director.ts`). A kerb stop
+   has one camera for its whole length (`townPlan`). It opens on the name over the door as the ship comes in, holds
+   through the work and watches the ship leave. At a tube or crane stop it pans with the crew, and it cuts to the nose
+   and back when a barge comes there.
 
 ### Its theme
 
@@ -2361,7 +2364,9 @@ its own. The trades are the facilities in `src/facilities.ts` whose ids start wi
 serve a city that lives in the air by post, such as the tube fitters, the noodle main, the haberdasher who sells gravity
 and the workshop for franking lasers. The rest are its houses, flats, parks and Ryder depot. The town hall, the library and
 others that there are only a few of are placed by `OP_FEW` in `tools/overposttown.ts`. Their names are in
-`src/city-post/post-city.ts`, and a trade with a painted sign always goes by the sign's name. Every trade is a kerb stop, so
+`src/city-post/post-city.ts`, and a trade with a painted sign always goes by the sign's name. Every trade
+has its name on a board over its door, at the height in `src/city-post/name-boards.ts`. The board is the trade's painted
+sign if it has one, and gilt letters if not (`src_world/designs/post/boards.ts`). Every trade is a kerb stop, so
 the hall's dock is the town's only site.
 
 Its goods are `POST_TOWN` in `src/cargo.ts`, and every job there draws from them alone. `src_world/designs/post/goods.ts`
