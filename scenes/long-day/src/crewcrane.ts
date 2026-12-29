@@ -17,6 +17,7 @@ export interface CranePlan {
   push: CraneWay; round: CraneWay; walk: CraneWay;   // the load's way from under the beam in at the door, the worker's round to push it, and the driver's from the pod to the tail
 }
 export const CRANE = { up: 3.35, lift: 0.35, arm: 0.2, hatch: { z: -0.86, half: 0.4, h: 2.02, x: 5.225 } };   // m: how high the arch's underside is over the deck, how far a load is lifted off it, and the door in the back of the pod
+const CRANE_SHUT = 0.8;   // s: how long the facility's door takes to shut behind a load
 const CRANE_V = 1.9, CRANE_PUSH = 1.25, CRANE_WALK = 1.4, CRANE_RISE = 2.4, CRANE_FALL = 4.2;   // m/s for loads along the deck, on the walkway and people; s for the arch to stand up and a load to go down
 
 // A way along straight lines with its corners rounded, by the distance along it.
@@ -68,7 +69,7 @@ export function craneChores(L: TruckLayout, pickup: boolean, trips: [number, num
     P.trips.push({ at, go, grab, out, set, end: set + 0.5 + push.long / CRANE_PUSH + 0.6, from: set - come });
   }
   const last = P.trips[P.trips.length - 1], off = last.set + 1.4;
-  P.long = Math.max(off + walk.long / CRANE_WALK + 0.9, last.end + 0.4, last.set + 1.2 + CRANE_RISE);   // (the driver goes back in while the last load is pushed to the door)
+  P.long = Math.max(off + walk.long / CRANE_WALK + 0.9, last.end + CRANE_SHUT, last.set + 1.2 + CRANE_RISE);   // (the driver goes back in while the last load is pushed to the door, and the door has shut behind it)
   // (The bed shows a load gone, or there, at a `stow`: crew.ts bedView.)
   const ch: Chore[] = [], a: [number, number, number] = [walk.pts[1].x, L.floor, walk.pts[1].z];
   const still = { x: a[0], y: L.floor, z: a[2], h: Math.PI };
@@ -115,6 +116,8 @@ export function craneAt(P: CranePlan, now: number): CraneNow {
   });
   // The worker: out and round behind the load, then pushing it in. (Backwards: pulling it out, and round and in.)
   for (const q of P.trips) {
+    // (The door opens before the worker comes out and shuts after they are in, so it moves while they are out of sight.)
+    N.door = Math.max(N.door, craneEase(t, q.from - 0.7, q.from) * (1 - craneEase(t, q.from + 2.4, q.from + 3.2)), craneEase(t, q.end - 5.4, q.end - 4.6) * (1 - craneEase(t, q.end, q.end + CRANE_SHUT)));
     if (t < q.from || t > q.end) continue;
     const gap = P.size[0] / 2 + 0.5;
     if (t < q.set + 0.5) {
@@ -125,9 +128,7 @@ export function craneAt(P: CranePlan, now: number): CraneNow {
       const d = P.push.long * cranePush((t - q.set - 0.5) / (q.end - q.set - 0.5)), p = craneOn(P.push, d), yaw = d < 0.2 ? turned : p.yaw;
       N.worker = { x: p.x - Math.cos(yaw) * gap, z: p.z + Math.sin(yaw) * gap, yaw, gone: P.round.long + d, push: 1, look: 0 };
     }
-    N.door = Math.max(N.door, craneEase(t, q.from - 0.7, q.from) * (1 - craneEase(t, q.from + 2.4, q.from + 3.2)), craneEase(t, q.end - 5.4, q.end - 4.6));
   }
-  for (const q of P.trips) if (t > q.end && t < q.end + 0.8) N.door = 1 - craneEase(t, q.end, q.end + 0.8);
   // The driver: out of the pod to the tail, waving each load down, and back in.
   const long = P.walk.long, t1 = 0.9 + long / CRANE_WALK, back = P.long - 0.9 - long / CRANE_WALK, d = long * (cranePush((t - 0.9) / (t1 - 0.9)) - cranePush((t - back) / (P.long - 0.9 - back))), p = craneOn(P.walk, d);
   const homeward = t > back ? craneEase(t, back - 0.4, back + 0.5) : craneEase(t, back - 0.4, back + 0.5), out = homeward > 0 ? homeward : 1 - craneEase(t, t1 - 0.3, t1 + 0.5);

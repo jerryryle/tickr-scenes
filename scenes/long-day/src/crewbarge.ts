@@ -54,7 +54,7 @@ export interface BargePlan {
 }
 const BG_V = 3.8, BG_A = 3.2, BG_GAP = 2.1, BG_HIGH = 1.75, BG_LOW = 0.28, BG_OVER = 0.45, BG_LANE = 3.2, BG_QUICK = 1.5;   // m/s, m/s2; m: between robots, a load's height over the walkway and at the door, how far over the loads an empty robot flies in, and how far out their way along the walkway is; and how many times as fast the clerk is
 const BG_NOSE = { pad: 7.7, clerk: 9.0, y: 0.35 };                          // m: where the driver and the clerk meet, ahead of the tug
-const BG_OUT = PAD.sink + PAD.down, BG_ROUND = 2.6;                                 // s: the driver under the ship, and from there round to its nose
+const BG_OUT = PAD.sink + PAD.down, BG_ROUND = 2.6, BG_DOOR = 0.6;                  // s: the driver under the ship, and from there round to its nose; and how long the facility's door takes to open or shut
 // How far something has gone `t` seconds after it sets off, and how long it takes to go `d` and stop there.
 const bgRun = (t: number) => (t <= 0 ? 0 : t < BG_V / BG_A ? 0.5 * BG_A * t * t : BG_V * (t - 0.5 * BG_V / BG_A));
 const bgLong = (d: number) => d / BG_V + BG_V / BG_A;
@@ -67,7 +67,7 @@ export function bargeChores(L: TruckLayout, pickup: boolean, trips: [number, num
   const P: BargePlan = { back: pickup, long: 0, size, floor: L.floor, way, tail: at0 + L.bedRear, mouth: door ? inn - door.z - 0.5 : 0, dock: !door, trips: [], clerk: null };
   // In, the deepest first, one behind another. Out, the rearmost first, each once there is room behind the one before.
   const n = order.length, ds = order.map((p) => at0 + p[0]);
-  const into = ds.map((_, i) => 0.5 + (n - 1 - i) * BG_GAP / BG_V), all = Math.max(...ds.map((d, i) => into[i] + bgLong(d))) + 0.7;
+  const into = ds.map((_, i) => (door ? BG_DOOR + 0.3 : 0.5) + (n - 1 - i) * BG_GAP / BG_V), all = Math.max(...ds.map((d, i) => into[i] + bgLong(d))) + 0.7;
   const go: number[] = [];
   ds.forEach((d, i) => { let t = all; for (let j = 0; j < i; j++) t = Math.max(t, go[j] + 0.46, go[j] + (BG_GAP - (d - ds[j])) / BG_V); go.push(t); });
   order.forEach((at, i) => P.trips.push({ at, d: ds[i], into: into[i], go: go[i] }));
@@ -101,11 +101,12 @@ export function bargeAt(P: BargePlan, now: number): BargeNow {
     const out = BG_HIGH + (deck - BG_HIGH) * padEase(d, P.tail - 2.6, P.tail - 0.9);
     return CURB_H + BG_LOW + (out - CURB_H - BG_LOW) * padEase(d, P.mouth + 2.8, P.mouth + 6.2);   // (down before the door's awning)
   };
-  const open = (d: number) => { if (!P.dock) N.door = Math.max(N.door, 1 - padEase(Math.abs(d - P.mouth), 1.6, 3.2)); };
+  // (The door is as far open as one who is `d` along the way needs. It opens before they set off at `a` and shuts after they are in at `b`.)
+  const open = (d: number, a: number, b: number) => { if (!P.dock) N.door = Math.max(N.door, (1 - padEase(Math.abs(Math.max(d, 0) - P.mouth), 1.6, 3.2)) * padEase(t, a - BG_DOOR, a) * (1 - padEase(t, b, b + BG_DOOR))); };
   P.trips.forEach((q, i) => {
     const loaded = t >= q.go, d = loaded ? q.d - bgRun(t - q.go) : bgTo(t - q.into, q.d);
+    open(d, q.into, q.go + q.d / BG_V + 0.5 * BG_V / BG_A);
     if (t < q.into || d < 0.05) return;
-    open(d);
     const p = craneOn(P.way, d), z = p.z + q.at[2] * padEase(d, P.tail - 1.5, P.tail - 0.2);
     // (An empty one flies in over the loads and comes down on its own.)
     const near = loaded ? 0 : padEase(d, P.tail - 2.2, P.tail - 0.6) * (1 - padEase(t - q.into, bgLong(q.d) - 0.3, bgLong(q.d) + 0.4));
@@ -115,9 +116,10 @@ export function bargeAt(P: BargePlan, now: number): BargeNow {
     N.bots.push({ x: p.x, y, z, yaw: (d > P.tail - 0.4 ? 0 : p.yaw) + turn, lean: 0.12 * slow, load: loaded && t > q.go + 0.012 ? (P.back ? P.trips.length - 1 - i : i) : -1 });
   });
   if (P.clerk) {
-    const C = P.clerk, t1 = 0.2, t2 = P.long - 0.4, q = BG_QUICK, T = bgLong(C.long) / q, go = bgTo((t - t1) * q, C.long) - bgTo((t - t2 + T) * q, C.long), p = craneOn(C, go), away = t > P.long / 2 !== P.back ? Math.PI : 0;
+    const C = P.clerk, t1 = BG_DOOR, t2 = P.long - BG_DOOR, q = BG_QUICK, T = bgLong(C.long) / q, go = bgTo((t - t1) * q, C.long) - bgTo((t - t2 + T) * q, C.long), p = craneOn(C, go), away = t > P.long / 2 !== P.back ? Math.PI : 0;
     const there = padEase(go, C.long - 2.2, C.long - 0.3);
-    if (go > 0.05) { open(go); N.clerk = { x: p.x, z: p.z, y: CURB_H + 1.35 + 3.8 * padEase(go, P.mouth + 2.1, P.mouth + 4) * (1 - padEase(go, C.long - 1.9, C.long)), yaw: bgSwing(p.yaw + away, Math.PI, there) }; }
+    open(go, t1, t2);
+    if (go > 0.05) { N.clerk = { x: p.x, z: p.z, y: CURB_H + 1.35 + 3.8 * padEase(go, P.mouth + 2.1, P.mouth + 4) * (1 - padEase(go, C.long - 1.9, C.long)), yaw: bgSwing(p.yaw + away, Math.PI, there) }; }
     // The driver, out and back by the same way.
     const s = Math.min(t, P.long - t), D = padDown("tractor", s), u = padEase(s, BG_OUT, BG_OUT + BG_ROUND * 0.62), v = padEase(s, BG_OUT + BG_ROUND * 0.5, BG_OUT + BG_ROUND), x0 = padHole("tractor").x;
     N.pad = { x: x0 + (BG_NOSE.pad - x0) * u, y: D.y + (BG_NOSE.y - D.y) * v, z: 0, sink: D.sink, beam: D.sink * (1 - u) };

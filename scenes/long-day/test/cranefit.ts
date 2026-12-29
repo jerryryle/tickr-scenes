@@ -30,6 +30,7 @@ for (const c of CARGO.filter((q) => q.handling === "flatbed" && q.from.every((f)
       if (v > 5) once("fast", `the load goes ${v.toFixed(1)} m/s ${at}`);
       if (was && Math.abs(Math.atan2(Math.sin(p.yaw - was.yaw), Math.cos(p.yaw - was.yaw))) > 0.15) once("spin", `the load turns in a step ${at}`);
     }
+    if (Math.abs(N.door - (last?.door ?? 0)) > 0.15) once("door", `the door goes from ${(last?.door ?? 0).toFixed(2)} to ${N.door.toFixed(2)} in a step ${at}`);
     if (N.worker && N.driver.x < CL.bedRear) once("off", "the driver off the sled");
     if (last) {
       const vd = Math.hypot(N.driver.x - last.driver.x, N.driver.z - last.driver.z) / CSTEP, vw = N.worker && last.worker ? Math.hypot(N.worker.x - last.worker.x, N.worker.z - last.worker.z) / CSTEP : 0;
@@ -42,6 +43,7 @@ for (const c of CARGO.filter((q) => q.handling === "flatbed" && q.from.every((f)
     }
     last = N;
   }
+  if (last!.door > 0.15) once("shut", `the door is still ${last!.door.toFixed(2)} open at the end`);
 }
 for (const m of craneBad.values()) console.log("FAIL", m);
 console.log(`${cranePosed} moments of the sky crane, ${craneBad.size} failures (the tube's place is ${TUBE_AT} m along)`);
