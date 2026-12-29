@@ -138,6 +138,9 @@ make cityseeds           # three seeds a season -> build/cityseeds/cityseeds.md
 make cityseeds SEEDS=5
 ```
 
+`make` also writes the table to `build/world/maps/cityseeds.md`, beside the maps, whenever the built
+scene changes.
+
 A board's run is reproduced from the one line the scene logs as it starts: its seed, the journey
 time it starts at, the board's local clock then with its UTC offset and time zone, and any setting
 off its default. The street life follows the clock's local hour, so the same seed started at

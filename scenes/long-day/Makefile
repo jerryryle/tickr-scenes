@@ -68,6 +68,7 @@
 #   make cityseeds [SEEDS=3]   a Markdown table of seeds that start in each city, for each season, with
 #                              the weather each brings, shown and written to
 #                              build/cityseeds/cityseeds.md (tools/cityseeds.ts)
+#                              (a build that changes the scene writes one to build/world/maps/cityseeds.md)
 #   make maps [ARGS="<city id> ..."]
 #                              write each catalogue city's layered SVG map into
 #                              build/world/maps/ again (tools/maps.ts), TEST_JOBS at a time; a build
@@ -391,8 +392,18 @@ citymap: | prebuild $(DEPS)
 	@echo "long-day city maps -> scenes/long-day/build/citymap/"
 
 # Seeds that start in each catalogue city, as a Markdown table (tools/cityseeds.ts).
+# $(call city-seeds,out.md)
 SEEDS ?= 3
+city-seeds = $(call node-program,tools/cityseeds.ts,build/cityseeds) && node build/cityseeds/cityseeds.mjs $(SEEDS) > $(1)
 cityseeds: | prebuild $(DEPS)
-	@$(call node-program,tools/cityseeds.ts,build/cityseeds)
-	@node build/cityseeds/cityseeds.mjs $(SEEDS) > build/cityseeds/cityseeds.md
+	@$(call city-seeds,build/cityseeds/cityseeds.md)
 	@cat build/cityseeds/cityseeds.md
+
+# A build writes the table beside the maps too, after a scene.ts that changed: it is replaced only
+# when its content changes, and it names the world asset by a hash of the cities. (The table goes in
+# maps/ because a file directly in PACKED would be packed as an asset.)
+CITY_SEEDS := build/world/maps/cityseeds.md
+all: $(CITY_SEEDS)
+$(CITY_SEEDS): $(OUT)/scene.ts tools/cityseeds.ts | prebuild $(DEPS)
+	@$(call city-seeds,$@)
+	@echo "long-day city seeds -> scenes/long-day/$@"
