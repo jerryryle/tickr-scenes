@@ -2238,7 +2238,8 @@ and three parks. Every trade is a kerb stop, so the works' dock is the town's on
 Its goods are `POP_TOWN` in `src/cargo.ts`, and every job there draws from them alone. The works
 sends its flat-packed boxes on as freight to the next city, and the city before Storybrook brings
 in reels of board, bales of tissue paper or bolts of canvas (`POP_FREIGHT_IN`, `freightFor` in
-`src/journey.ts`). `test/themecargo.ts` checks that only those goods move there.
+`src/journey.ts`). `test/themecargo.ts` checks that only those goods, and another themed city's exports,
+move there.
 
 Storybrook was drafted with `tools/draftcities.ts` onto Wumbleton's five roads (r10, r31, r52, r66
 and r85), whose maps were then drafted again; it is the a end of every one of them. Its streets
@@ -2260,7 +2261,7 @@ Its goods are `FAIR_TOWN` in `src/cargo.ts`, and every job there draws from them
 fairground sends crates of fair souvenirs on as freight to the next city, and the city before
 Futura brings in drums of plastic pellets, sheets of aluminium or crates of vacuum tubes
 (`FAIR_FREIGHT_IN`, `freightFor` in `src/journey.ts`). `test/themecargo.ts` checks that only those
-goods move there.
+goods, and another themed city's exports, move there.
 
 Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan, so it keeps
 that town's five roads (r19, r27, r49, r64 and r87), whose maps were then drafted again, and its
@@ -2367,6 +2368,11 @@ Its goods are `POST_TOWN` in `src/cargo.ts`, and every job there draws from them
 draws them. The hall sends capital letters, and boxes that contain slightly larger boxes, on as freight to the next city.
 The city before Overpost brings in squares of real ground, lengths of tube glass or balls of parcel string
 (`POST_FREIGHT_IN`, `freightFor` in `src/journey.ts`).
+
+Every city can take every other city's exports, whether or not a road joins the two now. When a road leads from one
+themed city to another, the truck carries the first one's exports. The shops, homes and eating places that take them
+are `SHOPS`, `HOMES` and `TABLES` in `src/cargo.ts`, and a new themed city adds its own to those lists.
+`test/trade.ts` checks every pair.
 
 ### Its vehicles
 

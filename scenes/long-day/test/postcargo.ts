@@ -40,10 +40,9 @@ for (const seed of SEEDS) {
   const fail = (m: string) => fails.push(`seed ${seed} city ${j.st.city} t${j.st.cityTime.toFixed(0)}: ${m}`);
   // The freight either side.
   const fin = j.freightFor(R)?.cargo ?? "none", fout = j.freightFor(R + 1)?.cargo ?? "none";
-  // (None between two themed towns.)
-  const own = (n: number) => !!j.visits.style(n).theme;
-  if (own(R - 1) ? fin !== "none" : !POST_FREIGHT_IN.includes(fin)) fails.push(`seed ${seed}: the Overpost (city ${R}) arrives with ${fin}, not its freight in`);
-  if (own(R + 1) ? fout !== "none" : !POST_FREIGHT.includes(fout)) fails.push(`seed ${seed}: city ${R + 1} after the Overpost arrives with ${fout}, not the sorting hall's`);
+  // (From a themed town, what that town sends on.)
+  if (!(j.visits.style(R - 1).theme?.freight.out ?? POST_FREIGHT_IN).includes(fin)) fails.push(`seed ${seed}: the Overpost (city ${R}) arrives with ${fin}, not its freight in`);
+  if (!POST_FREIGHT.includes(fout)) fails.push(`seed ${seed}: city ${R + 1} after the Overpost arrives with ${fout}, not the sorting hall's`);
   j.seekTo(j.nominalStart(R - 1));
   // (The pickup whose dwell is under way, and what was loaded when it began: it loads part way through.)
   let begun = null as { stop: unknown; loaded: number } | null;
@@ -53,7 +52,7 @@ for (const seed of SEEDS) {
     j.step(); steps++;
     const st = j.st, here = st.city === R;
     if (st.loaded - st.unloaded !== j.aboardUnits) fail(`ledger ${st.loaded}-${st.unloaded} != ${j.aboardUnits}`);
-    if (here) for (const a of st.aboard) if (!POST_CARGO.has(a.cargo)) { fail(`${a.cargo} aboard`); break; }
+    if (here) for (const a of st.aboard) if (!POST_CARGO.has(a.cargo) && a.cargo !== fin) { fail(`${a.cargo} aboard`); break; }
     // (A pickup begun loads all its units.)
     if (dwell && s0?.kind === "pickup" && st.stops[0] !== s0 && st.city === R && begun?.stop === s0) {
       if (st.loaded - begun.loaded !== s0.units) fail(`pickup of ${s0.units} ${s0.cargo} at ${s0.site?.name} loaded ${st.loaded - begun.loaded}`);
@@ -64,7 +63,7 @@ for (const seed of SEEDS) {
       const key = `${st.city}/${s.job}/${s.kind}/${s.site?.name}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const c = CARGO_BY_ID.get(s.cargo)!, own = POST_CARGO.has(s.cargo);
+      const c = CARGO_BY_ID.get(s.cargo)!, own = POST_CARGO.has(s.cargo) || (here && s.job === 0 && s.cargo === fin);
       if (here) {
         if (!own) { fail(`${s.kind} of ${s.cargo} at ${s.site?.name}`); continue; }
         kinds.add(s.cargo);

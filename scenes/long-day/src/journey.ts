@@ -532,7 +532,7 @@ export class Journey {
     if (freight) {
       const c = CARGO_BY_ID.get(freight.cargo)!;
       const [gbx, gbz] = this.gateBlock();
-      const dsts = this.findNear(c.to, gbx, gbz, 8, new Set(), 1);
+      const dsts = this.findNear(c.to, gbx, gbz, 40, new Set(), 1);   // (the nearest, however far in)
       if (dsts.length) {
         st.aboard.push({ job: 0, cargo: c.id, units: freight.units, slotsPerUnit: c.slots, dest: siteKey(dsts[0]), slot: 0 });
         st.stops.push({ kind: "drop", site: dsts[0], job: 0, cargo: c.id, units: freight.units });
@@ -565,9 +565,10 @@ export class Journey {
   // brought one of cargo.ts WHIMSY_FREIGHT_IN, which come from facilities every other city has.
   // A Victorian city is the same with its steam brewery's ale and stout, and is itself brought one
   // of the period goods that come from facilities every city has (cargo.ts VIC_FREIGHT_IN), so
-  // nothing modern arrives there. A sketch city likewise sends on its printing works' comics and
+  // nothing modern arrives there from a city with no theme. A sketch city likewise sends on its printing works' comics and
   // newspapers, and is brought one of cargo.ts INK_FREIGHT_IN. A pop-up city sends on its box
-  // works' flat-packed boxes, and is brought one of cargo.ts POP_FREIGHT_IN.
+  // works' flat-packed boxes, and is brought one of cargo.ts POP_FREIGHT_IN. From one themed city to
+  // another go the first one's exports, which every city takes (cargo.ts SHOPS, HOMES, TABLES).
   freightFor(N: number): { cargo: string; units: number; truck: TruckModel } | null {
     // (A visit's spec may give it.)
     const given = this.visits.of(N).spec?.freight;
@@ -575,10 +576,8 @@ export class Journey {
     if (N <= 0) return null;
     const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !themeOwned(c.id));
     const pick = (ids: string[], k: number) => CARGO_BY_ID.get(ids[Math.floor(hash2(N, k, this.cfg.seed, 0xf8e) * ids.length)])!;
-    // (Between two themed cities the truck goes empty: neither trades in the other's goods.)
     const to = this.visits.style(N).theme, from = this.visits.style(N - 1).theme;
-    if (to && from) return null;
-    const c = to ? pick(to.freight.in, to.freight.inSalt) : from ? pick(from.freight.out, from.freight.outSalt) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
+    const c = from ? pick(from.freight.out, from.freight.outSalt) : to ? pick(to.freight.in, to.freight.inSalt) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
     const truck: TruckModel = c.truck === "box16" && hash2(N, 3, this.cfg.seed, 0xf8e) < 0.5 ? "box26" : c.truck;
     const units = Math.min(c.units[1], Math.max(c.units[0], Math.round(c.units[0] + (c.units[1] - c.units[0]) * hash2(N, 4, this.cfg.seed, 0xf8e))),
       Math.floor(TRUCK_SLOTS[truck] / c.slots), maxHandUnits(c.id));   // it may be picked up by hand
@@ -931,7 +930,7 @@ export class Journey {
     const [bx, bz] = this.truckBlock();
     const final = () => {
       // Final pickup: the next city's freight, in the truck it needs; then leave.
-      let job = this.freightFor(st.city + 1) ? this.makeJob(bx, bz, true) : null;
+      let job = this.makeJob(bx, bz, true);
       // Only if there is time for it and the drive out of town after it (a short stay may not).
       if (job) {
         const last = job[job.length - 1].site!;
