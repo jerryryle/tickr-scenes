@@ -1,44 +1,52 @@
-// Overpost's kit: what its buildings are made of. The city is what a post office grew into, so its walls are glazed tile, its windows
-// pigeonholes and portholes, and its fittings brass, string and stamps.
+// Overpost's kit: what its buildings are made of. The city is a freight port a thousand years on, so its walls are pressed hull, its
+// windows are ports, capsules and ribbons, and its fittings are pods, collars, fins, dishes, reactors and neon.
 //
 // GUIDE FOR DESIGNERS
 //
 // 1. A building is a type in a table `<NAME>_TYPES` (at the foot of scifi/examples.ts there is one to copy), listed in designs/all.ts.
 //    Its `draw` is `(b, _g, s) => poLot(b, s, (L) => { ... })`. In L's frame x runs along the front, +z points OUT to the street the
-//    building fronts, y 0 is the top of the deck, and (0, 0) is the middle of the lot. The front wall stands at z = L.d / 2.
+//    building fronts, y 0 is the top of the deck, and (0, 0) is the middle of the lot. The front of the lot is at z = L.d / 2.
 // 2. Lots (w by d): great 33.2 x 33.2, slab 33.2 x 16, small 16 x 16. The floors are 3.6 m (PO_FLOOR). L.h is the height asked for.
 //    From 5 m up a building may reach out over the walkway by up to 3 m, but never within 6 m to either side of a door (L.door) under
-//    14 m up, where a ship hovers. Every side is seen from a ship, and so is the roof: design them all.
-// 3. A **ring** is a footprint: poRect(w, d, cut), poRound(w, d, r), poGon(sides, r). Shape it with poScale(R, k, turn), poGrow(R, e) and
-//    poMove(R, dx, dz). Walls go from one ring to another with as many corners, so a wall may taper, lean, twist or overhang:
-//      poBlock(s, lo, hi, y0, y1, colour, poTile(PO.SASH, PO_TRIM.cream), roofColour)     walls and a lid
-//      poWalls(...)  walls alone     poLid(s, R, y, colour)  a flat top     poLedge(s, R, y, out, high, colour)  a ledge round it
-//      poBand(s, R, y, high, PO_C.red, poTile(PO.AIRMAIL))  a painted band     poHoleWall(...)  a slab with a round hole through it
-// 4. Windows are painted by the wall's tile: poTile(pattern, trim) with the patterns of PO and trims of PO_TRIM (src/city-scifi/scifi-tiles.ts).
-//    They come whole, one to about 2.8 m (pass `bay` and `floor` for others), and light up by themselves after dark.
-//    Keep big walls quiet: windows on two or three sides or in strips, and plain PO.GLAZE elsewhere, so that the outline and one or two large
-//    features lead. A quiet wall beside a busy one gives depth.
-// 5. Pieces for a wall are drawn in a frame of their own on it: poOn(s, ring, side, y, along, () => { ... }) or poAt(s, x, y, z, yaw, ...).
-//    There x runs right, y up and z out of the wall. Side 0 of a ring is its front, or for a ring with cut corners sides 0, 2, 4 and 6
-//    are its front, right, back and left. poSignBoard(s, x, y, w, name) is a painted sign of scifi-adverts.ts SCIFI_SIGNS. All the pieces below that take (s, x, y, ...) are drawn in such a frame.
-// 6. Every building draws its own delivery entrance: poEntrance(s, L.door, 0, ...) in the front wall's frame, and more on other sides or higher
-//    up if it wants. It is a solid wall 4.6 m wide with a door 1.6 x 2.6 m, and nothing may stand in front of it.
-// 7. Teeth, shops, railings, brackets and flowers leave themselves out from afar. Budget: 1,500 triangles a building on average, 600 of them left from afar. A wall's side is 2, a ledge's 6, a box 12, a pipe's length 12.
-//    Wrap small things in poFine(s, () => { ... }), and they are left out past 110 m. Spend on the outline first.
-// 8. Colours: L.c is the main tile, L.trim the trim's colour, L.c2 the second colour, L.roof the roof's. PO_C has them by name. Brass is
-//    for small fittings. L.M(k) is a number from 0 to 1 that differs from one model of the type to the next. Use it for choices.
-// 9. Walls: a plain stretch over 8 m wide is given one large piece by poLot itself (an old advert, a stamp, a ladder or a pipe), so leave it
-//    plain and do not fill it.
-// 10. Look at it: make scifisheet TYPES=poHeroGreat,poHeroSlab puts each type on a picture by day, from behind and above, and at night, with its
-//    triangles near and far in the log. A design file holds only imports, types, functions and constants: no `new`, `switch`, `class`,
+//    14 m up, where a ship hovers. L.shut(q) says which sides face a neighbour 1.2 m away, where nothing may stand out. Every side is
+//    seen from a ship, and so are the roof and the underside of whatever hangs: design them all.
+// 3. The OUTLINE comes first. It should be known as science fiction in black silhouette, be lumpy rather than symmetrical, and show that it grew
+//    in stages: an old plain shaft, collars on it, and newer parts hung from them. It is a building whose trade shows in its machinery. It is
+//    never a giant object, and it has no pitched roof, arch, awning, pennant, brick or clock face.
+// 4. Round parts are turned: poTurn(s, x, z, y, [[radius, height, colour, tile], ...]) goes up the outside from step to step, and poShape has
+//    ready outlines. poSaucer, poCollar, poPod, poFin, poGlassDome, poRingHouse, poCore, poPad, poDish, poAntennas and poStalk are the parts.
+//    Flat parts go from one ring to another: poRect(w, d, cut), poRound(w, d, r), poGon(sides, r), shaped by poScale(R, k, turn), poGrow(R, e)
+//    and poMove(R, dx, dz), then poWalls, poBlock and poLid.
+// 5. The foot holds the delivery entrance and the shops, and there are three: poFoot (a plinth with a row of shops), poFootDrum (a lit drum with a
+//    porch) and poFootLegs (a deck on four raked legs over an open floor). Take the one that your plan names, so that a street mixes them, or draw
+//    your own with poEntrance(s, L.door, 0, ...) in the front wall's frame. The entrance is a solid wall 4.6 m wide with a door 1.6 x 2.6 m,
+//    and nothing may stand in front of it.
+// 6. Windows are painted by the wall's tile: poTile(pattern, trim) with the patterns of PO and trims of PO_TRIM (src/city-scifi/scifi-tiles.ts).
+//    They come whole, one to about 2.8 m (pass `bay` and `floor` for others), and light up by themselves after dark. HULL, RIBS, BLANK and VENT have
+//    none. A pattern's neon lines take the trim's colour, so CONDUIT, CIRCUIT, HABITAT, SHOP and DOOR want L.neonT, and the others PO_TRIM.hull.
+//    Give the windows to one or two parts of the building and leave the others plain.
+// 7. Pieces for a wall are drawn in a frame of their own on it: poOn(s, ring, side, y, along, () => { ... }), poAt(s, x, y, z, yaw, ...) or, on a
+//    turned part, poRoundAt(s, x, z, r, y, yaw, ...). There x runs right, y up and z out of the wall. Side 0 of a ring is its front, or for a ring
+//    with cut corners sides 0, 2, 4 and 6 are its front, right, back and left.
+// 8. Neon: one building has one colour, L.neon (as a trim, L.neonT). Landing pads alone are always neonC. One line of it is the main one, on the
+//    building's widest edge, and is at least 1 m high (poNeonRing's t is half of that), so that it is still seen 100 m off. The rest are few and
+//    thin. poLit(s, how, ...) lights other things: "lamp" and "own" after dark, "always" by day too, which is for reactors and warning lights.
+// 9. Colours: L.c is the main hull, L.c2 the second, L.roof the roof's, L.trim the trim's. PO_C has the bare hull in three depths, steel, dome glass
+//    and the neons. Use the names and never a number. L.M(k) is a number from 0 to 1 that differs from one model of the type to the next.
+// 10. Budget: 1,500 triangles a building on average, and 600 of them from afar. A turned step is 2 n for n sides (12 for a big part, 10 or 8 for a
+//    small one), a wall's side 2, a box 12, a saucer 10 n, a pod 18. Wrap what is small in poFine(s, () => { ... }), and it is left out past
+//    110 m. The parts that make the outline stay out of poFine.
+// 11. poLot gives a flat plain wall over 8 m wide one large piece by itself (a neon picture, a cargo hatch, a conduit or a vent), so leave it plain.
+// 12. Look at it: make scifisheet TYPES=poHeroGreat,poHeroSlab puts each type on a picture by day, from behind and above, and at night, with its
+//    triangles near and far in list.txt. A design file holds only imports, types, functions and constants: no `new`, `switch`, `class`,
 //    regular expressions or `try` (docs/building-tables.md), and no name may be used twice in the whole scene, so give yours a prefix.
 //
 //   const pxTeaHouse = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-//     const R = poRect(L.w - 2, L.d - 2, 2.5), top = poScale(R, 0.8);
-//     poBlock(s, R, R, 0, PO_FLOOR, L.c2, PO.GLAZE, L.roof);
-//     poWalls(s, R, top, PO_FLOOR, L.h, L.c, poTile(PO.PORT, PO_TRIM.cream));
-//     poHip(s, top, L.h, 4, 0.3, L.roof); poLedge(s, top, L.h - 0.3, 0.6, 0.6, L.trim);
-//     poOn(s, R, 0, 0, 0, () => { poEntrance(s, L.door, 0, L.c2, L.trim); poShop(s, 7, 0, 4, 3, 5, L.c, L.accent); });
+//     const y1 = 8, m = L.M(1) < 0.5 ? 1 : -1;
+//     poFootLegs(s, L, y1);
+//     poTurn(s, 0, 0, y1, [[3, 0, L.c2, PO.HULL], [2.4, L.h - y1 - 7, L.c2, poTile(PO.CONDUIT, L.neonT)]], 8);
+//     poSaucer(s, m * 1.6, 0, L.h - 8, 7.4, 7, 2.6, L.c, poTile(PO.PORT, PO_TRIM.hull), L.neon);
+//     poAntennas(s, 0, L.h - 1.2, 0, 6, PO_C.steel, m);
 //   });
 import type { Batch } from "../../../src/geom.ts";
 import { BLOCK, CURB_H } from "../../../src/grid.ts";

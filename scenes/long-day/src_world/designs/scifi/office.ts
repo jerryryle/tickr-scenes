@@ -166,8 +166,8 @@ const pooQuill = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   poFine(s, () => { for (const i of [1, 7]) poOn(s, B, i, y0 + 7.2, 0, () => poBalcony(s, 0, 0, 4.5, 1.8, L.trim)); poParcel(s, 12, y0, 13.6, 2.4, PO_C.kraft, 0.4); });
 });
 
-// The Wrong Turning, great: the office at the junction where the deeds went astray in 1902. Three departments have been stacked where the tube came out, each
-// in its own idea of the middle, and the tube still winds round them and goes in at the wrong floor.
+// The Wrong Turning, great: two crews laid a freight tube from opposite ends in 2712, and each believed its own plan. Three departments have been stacked
+// beside it since, each in its own idea of the middle, and the tube winds round them and stops in the open air. It is still listed as opening shortly.
 const pooWrong = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = PO_FLOOR * 2, H = L.h - y1, m = L.M(1) < 0.5 ? 1 : -1, a = L.M(4) * 6.28, win = (k: number) => poTile(k, PO_TRIM.hull), at = (g: number, r: number): [number, number] => [Math.sin(g) * r, Math.cos(g) * r];
   poFootLegs(s, L, y1);
@@ -180,9 +180,10 @@ const pooWrong = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   });
   poTurn(s, 0, 0, y1, [[3.4, 0, PO_C.hullDark, PO.HULL], [3, H * 0.9, PO_C.hullDark, PO.HULL]], 6);
   // The tube.
-  const N = 13, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6 - Math.max(0, q - 0.86) * 60, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
+  const N = 13, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
   poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? 0x3aa6b4 : 0x2f8794), 4));
   T.forEach((p, i) => { if (i % 4 === 1 && i < N) poFine(s, () => { const u = T[i - 1], v = T[i + 1]; s.skin([-0.12, 0.12].map((k) => [p[0] + (v[0] - u[0]) * k, p[1] + (v[1] - u[1]) * k, p[2] + (v[2] - u[2]) * k]), () => 1.75, () => PO_C.hull, 6); poBeam(s, p, [p[0] * 0.5, p[1] - 1.5, p[2] * 0.5], 0.5, PO_C.hullMid); }); });
+  poLit(s, "always", () => s.box(T[N][0], T[N][1], T[N][2], 1.2, 1.2, 1.2, PO_C.warn));
   const [ax, az] = at(P[2][6], P[2][3]); poAntennas(s, ax, L.h + H * 0.03, az, H * 0.14 + 4, PO_C.steel, m);
   const [px, pz] = at(P[1][6], P[1][3]); poRoundAt(s, px, pz, 9, y1 + H * 0.52, P[1][6] + 0.5, () => poNameBoard(s, "LOST", 0, 0, 2.6, PO_C.neonC, L.neon, 0.9));
 });

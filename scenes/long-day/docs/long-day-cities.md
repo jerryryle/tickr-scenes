@@ -2346,8 +2346,8 @@ most (`flown.grade`).
    `works.ts`, the dock in `scifi-dock.ts`, what is public in `public.ts` and shops and offices in `shops.ts`. `examples.ts` has three more.
    They share one kit, `scifi.ts` in that folder and `src/kit/scifi.ts`, and the guide for designers is at the top of the
    first. `make scifisheet TYPES=<types>` renders them one at a time.
-3. **The walls** are one material (`scifi-walls.ts`), which paints glazed tile, windows and shop signs from numbered
-   patterns (`scifi-tiles.ts`). Parts that move, such as a clock's hands or a chimney's smoke, are moved by a shader
+3. **The walls** are one material (`scifi-walls.ts`), which paints hull plate, windows, neon and shop signs from
+   numbered patterns (`scifi-tiles.ts`). Parts that move, such as a radar's dish or a condenser's vapour, are moved by a shader
    (`moving.ts`).
 4. **The air** (`scifi-air.ts`) is the light of each hour and the cream mist that fills the streets from below. Both come
    and go with the road into town. `scifi-skyline.ts` draws the towers in the distance.

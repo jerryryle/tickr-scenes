@@ -56,7 +56,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       captureCanvasClass(c2d); PO_SIGNS.value = scifiSignTexture();
       const i = Math.min(list.length - 1, Math.floor(f.t + 1e-6)), b = list[i];
       if (i !== now) {
-        now = i; root.clear();
+        now = i; root.clear(); ground.position.y = b.type === "deck" ? -41.9 : 0.13;   // (a deck has its older layers under it)
         const s = drawOne(b), n = s.mark() / 3, far = n - ((s as any).fine as number[]).reduce((t, v, i) => t + (i % 2 ? v : -v), 0) / 3, m = s.build(scifiMaterials().ground)!; root.add(m); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!;
         sys.log(`building: ${String(i).padStart(3, "0")} ${b.type} 0/${b.model} m${b.model} f${b.floors} ${(b.a1 - b.a0).toFixed(1)}x${b.d.toFixed(1)} ${n} triangles, ${far} from afar`);
       }

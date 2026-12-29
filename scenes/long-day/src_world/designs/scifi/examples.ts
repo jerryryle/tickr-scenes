@@ -26,7 +26,7 @@ const phGreat = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   poAt(s, tx, yp, tz, Math.atan2(px - tx, pz - tz), () => { poPad(s, 0, 0, out, 5, PO_C.hull, PO_C.neonC, 1.6); s.box(0, -0.9, out / 2, 1.8, 1.5, out, PO_C.hullMid); poFine(s, () => poBeam(s, [0, -7, 4], [0, -1.6, out * 0.72], 0.9, PO_C.hullMid)); });
   poRoundAt(s, tx, tz, 4.7, y1 + 3.5, m * 0.2, () => poBladeSign(s, "POST", 0, 0, Math.max(2, Math.min(3.4, (ya - y1) / 6)), L.neon));
 });
-// The Cancelling Ring, on a slab: a tower whose upper floors are bent into a ring with a reactor hung in the middle of it, and a round lift tower beside it
+// The Seal House, on a slab: a tower whose upper floors are bent into a ring with a reactor hung in the middle of it, and a round lift tower beside it
 // with a saucer on top. Post goes in at one side of the ring and comes out of the other cancelled.
 const phSlab = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const F = PO_FLOOR, y1 = F * 1.5, m = L.M(1) < 0.5 ? 1 : -1, x = -m * 4.6, r = 10.8, yc = L.h - r, y2 = yc - r * 0.86, win = poTile(PO.RIBBON, PO_TRIM.hull), lo: PoRing = poRect(13, 8.6, 1.6, x), hi: PoRing = poRect(17, 9.6, 1.6, x);
@@ -46,7 +46,7 @@ const phSlab = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   for (const q of [0.34, 0.7]) { const y = Math.round((y1 + (y2 - y1) * q) / F) * F; s.box(x + m * 9, y, 0, 6, 2.8, 3, PO_C.hullMid); poNeonBar(s, x + m * 9, y - 1.1, 5, 0.6, L.neon, 1.56); }
   poOn(s, lo, 4, y1 + 3 + F * 2, 0, () => poBalcony(s, 0, 0, 9, 2.4, PO_C.hull, PO_C.steel, false, L.neon));
 });
-// The Short Stack, on a small lot: saucers let one at a time, each bolted to the mast wherever its tenant liked, with a dish on top that all of them share.
+// The Unclaimed Pods, on a small lot: saucers bolted to one mast by somebody who meant to come back for them, and let since. All of them share the dish on top.
 const phSmall = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = 8, H = L.h, n = L.floors > 12 ? 4 : 3, each = (H - y1 - 4) / n, m = L.M(1) < 0.5 ? 1 : -1, C = [L.c, L.c2, PO_C.hull, L.c];
   poFootLegs(s, L, y1);
