@@ -2332,9 +2332,11 @@ most (`flown.grade`).
    not.
 7. **The camera** cuts only when something happens: a long climb or dive, an ambush, or a stop. In between it is one
    follow behind the ship, which glides aside for tubes, decks and towers (`dodgeStep` in `src/director.ts`). A kerb stop
-   has one camera for its whole length (`townPlan`). It opens on the name over the door as the ship comes in, holds
+   has one camera for its whole length (`townPlan`), apart from the cargo's close-up. It opens on the name over the door as the ship comes in, holds
    through the work and watches the ship leave. At a tube or crane stop it pans with the crew, and it cuts to the nose
    and back when a barge comes there.
+   The cargo's close-up plays here as in every city (`planClose` in `src/director.ts`). It is on one trip of a stop at
+   most, and some stops have none.
 
 ### Its theme
 

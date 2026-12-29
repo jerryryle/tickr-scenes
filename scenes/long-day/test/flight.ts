@@ -109,7 +109,7 @@ let worstT = 0;
       }
       for (const [n, v] of Object.entries({ bank: H.bank, pitch: H.pitch, heave: H.heave, stretch: H.stretch })) if (Math.abs(v) > Math.abs(most[n]?.[0] ?? 0)) most[n] = [v, t];
     }
-    director.update({ journey: c, truck, other: null, dt: TICK, gag: null, driver: null });
+    director.update({ journey: c, truck, other: null, dt: TICK, driver: null });
     if (H.over < 1) continue;
     ticks++;
     const name = director.beat === "drive" || director.beat === "country" || director.beat === "depart" ? director.variant : director.beat;

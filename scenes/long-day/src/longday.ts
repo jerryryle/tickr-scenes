@@ -508,7 +508,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   }
 
   function placeCamera(dt: number) {
-    director.update({ journey, truck, other, dt, gag: crew.gagPoint, driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
+    director.update({ journey, truck, other, dt, cargo: crew.cargo, way: crew.wayAt, fork: crew.forkAt, driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
     // (While an ambush has the camera it is outside the ship, though the director's own shot may be the driver's view.)
     const filmed = ambushes.camera(engine.camera), inside = director.interior && !filmed;
     if (testCam?.frame(dt)) return;   // (a test render's camera: tools/run/views.ts)
