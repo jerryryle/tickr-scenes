@@ -20,7 +20,11 @@
 // whenever this writes a new world. This does nothing when no input is newer than the newest one
 // the last pack recorded, and otherwise reads every input afresh.
 //
-//   node tools/pack.ts
+//   node tools/pack.ts [--stats]
+//
+// With --stats, it also writes the world's statistics (tools/worldstats.ts) to
+// build/world/maps/worldstats.md when that file is missing, or older than the packed world or the tool
+// that works them out.
 //
 // (Plain Node: the city files, contents files, road maps and pack.ts are TypeScript that Node runs
 // as it is.)
@@ -31,6 +35,7 @@ import { pathToFileURL } from "node:url";
 import { packBytes, unpackBytes } from "../src/pack.ts";
 import { artRecorder, recordArt } from "./artrec.ts";
 import { packDesigns } from "./rows/designs.ts";
+import { worldStats } from "./worldstats.ts";
 
 const sceneDir = path.resolve(import.meta.dirname, ".."), src = path.join(sceneDir, "src_world");
 const assetDir = path.join(sceneDir, "build", "world"), outFile = path.join(assetDir, "world-packed.ts");
@@ -55,6 +60,8 @@ const lastAsset = /WORLD_ASSET = "([^"]+)"/.exec(last)?.[1];
 const newest = Math.max(...inputs.map((f) => fs.statSync(f).mtimeMs));
 const lastNewest = Number(/^\/\/ Newest input: (\d+(?:\.\d+)?)$/m.exec(last)?.[1] ?? NaN);
 const stale = !last.startsWith(`${listed}\n`) || !lastAsset || !fs.existsSync(path.join(assetDir, lastAsset)) || !(newest <= lastNewest);
+// (An input's one export. Node keeps a module it has imported, so the statistics read no file again.)
+const exported = async (f: string) => Object.values(await import(pathToFileURL(f).href))[0] as Record<string, unknown>;
 if (stale) {
   const index: Record<"heads" | "layouts" | "contents" | "roads" | "art", Record<string, [number, number]>> = { heads: {}, layouts: {}, contents: {}, roads: {}, art: {} };
   const heads: Record<string, unknown> = {}, roadHeads: Record<string, unknown> = {}, items: [keyof typeof index, string, string, string][] = [], chunks: Uint8Array[] = [];
@@ -68,7 +75,6 @@ if (stale) {
     if (unpackBytes(p) !== json) throw new Error(`${f}: did not unpack as it was packed`);
     index[kind][id] = [at, p.length]; chunks.push(p); at += p.length; raw += json.length;
   };
-  const exported = async (f: string) => Object.values(await import(pathToFileURL(f).href))[0] as Record<string, unknown>;
   for (const c of cities) {
     const { nodes, streets, blocks, field, ...head } = await exported(c.file);
     if (head.id !== c.id) throw new Error(`${c.file}: its id is ${head.id}, not ${c.id}`);
@@ -127,5 +133,18 @@ if (stale) {
   fs.writeFileSync(tmp, lines.join("\n"));
   fs.renameSync(tmp, outFile);
   console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' heads, layouts and contents and ${roads.length} roads' heads and maps, and the 2D art, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
+}
+if (process.argv.includes("--stats")) {
+  const statsFile = path.join(assetDir, "maps", "worldstats.md"), mtime = (f: string) => fs.statSync(f).mtimeMs;
+  if (!fs.existsSync(statsFile) || mtime(statsFile) < Math.max(mtime(outFile), mtime(path.join(sceneDir, "tools", "worldstats.ts")))) {
+    const files: any[] = [], maps: any[] = [];
+    for (const c of cities) files.push({ file: await exported(c.file), contents: fs.existsSync(c.contents) ? await exported(c.contents) : null });
+    for (const r of roads) maps.push(await exported(r.file));
+    fs.mkdirSync(path.dirname(statsFile), { recursive: true });
+    const tmp = `${statsFile}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, worldStats(files, maps));
+    fs.renameSync(tmp, statsFile);
+    console.error(`long-day world statistics -> ${path.relative(process.cwd(), statsFile)}`);
+  }
 }
 packDesigns();

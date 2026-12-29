@@ -138,7 +138,7 @@ make cityseeds           # three seeds a season -> build/cityseeds/cityseeds.md
 make cityseeds SEEDS=5
 ```
 
-`make` also writes the table to `build/world/maps/cityseeds.md`, beside the maps, whenever the built
+`make` also writes the table of seeds to `build/world/maps/cityseeds.md`, beside the maps, whenever the built
 scene changes.
 
 A board's run is reproduced from the one line the scene logs as it starts: its seed, the journey
@@ -173,7 +173,11 @@ beside it (`src/contents.ts`; docs/long-day-cities.md, "City contents"). The sce
 and road packed in one binary asset and unpacks one only while it uses it: `tools/pack.ts` packs
 them into `build/world/` before every build (docs/long-day-cities.md, "How the scene carries the
 cities"). The maps are build output, too big to commit, and nothing reads them back. `make maps`
-draws them again after a change to how they are drawn:
+draws them again after a change to how they are drawn. The packer writes the world's statistics beside
+them, in `build/world/maps/worldstats.md` (`tools/worldstats.ts`): how many cities, buildings, streets,
+trees and more the files list, in all and city by city. It does so only when run with `--stats`, as
+the Makefile runs it. The triangles in each city are counted by drawing all of it, which no build does:
+`make citytriangles` counts them (`tools/citytriangles.ts`).
 
 ```bash
 make maps   # every city's and road's map; ARGS="metro-midtown r40" for some
