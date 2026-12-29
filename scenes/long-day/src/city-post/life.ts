@@ -291,6 +291,7 @@ const PLS_SHARE = 0.9;             // of the places there is room for, how many 
 const PLS_NEAR = 15;               // m: how far ahead of the ship's rear axle a scene is as it turns
 const PLS_IN = 2.02, PLS_IN_KNOT = 1.6;   // m: the middle of a stage in from its deck's edge, and a knot's: walkers go by between it and the shops (crowd.ts)
 const PLS_SHOPS = 3.7, PLS_PASS = 0.5, PLS_TRY = 0.5, PLS_KNOT_WIDE = 2.3;   // m: how far in from the deck's edge the shops are behind a stage, for how far on each side of it, the steps it is moved in to find that, and half a knot's width
+const PLS_STEP = 2;                // m: how much more room than that there is on each side of a scene, in which walkers step out round a front or in again (crowd.ts)
 const PLS_LAMPS = 6;               // m: between the lamps along a scene
 const PLS_REACH = 18;              // m: from the middle of a deck to where its cut corners begin to narrow the walkway
 const PLS_ALOFT = 70;               // m: from a stop to a scene that is `tall`
@@ -344,7 +345,7 @@ function plsFit<T extends PlsPlan>(j: Journey, p: T, fx: number, fz: number, mos
   const near = Math.min(hi - r, Math.max(lo - l, at)) - at;
   for (let k = 0; k < 2 * (hi - lo) / PLS_TRY; k++) {
     const by = near + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * PLS_TRY, x = p.x + fx * by, z = p.z + fz * by;
-    if (Math.abs(by) <= most && at + by + l >= lo - 1e-6 && at + by + r <= hi + 1e-6 && plsRoom(j, B, Math.sin(p.h), Math.cos(p.h), x, z, fx, fz, l, r)) return { ...p, x, z };
+    if (Math.abs(by) <= most && at + by + l >= lo - 1e-6 && at + by + r <= hi + 1e-6 && plsRoom(j, B, Math.sin(p.h), Math.cos(p.h), x, z, fx, fz, l - PLS_STEP, r + PLS_STEP)) return { ...p, x, z };
   }
   return null;
 }
