@@ -26,21 +26,21 @@ const PO_PALETTES: Record<string, ScpCore> = {
     pale: 0xb9d2b4, metal: 0x8791aa, dark: 0x1f1c3a, pave: 0x9fb096, leaf: 0x7fb83e, grime: 0x3a4a52,
     neonA: 0xff4fa8, neonB: 0x3ff0d8, neonC: 0xc8ff4a, glow: 0x8fd83a, windows: [0xf2f58a, 0xffc45c, 0x4ff0d8, 0xff6ab0],
     day: [0x3c9880, 0xdaea8c, 0xb8d486, 0xfff2bc, 3.1, 0xdcecd8, 0x8f90a0, 2.1, 0x1e2650],
-    dusk: [0x3f5a7c, 0xf0bc5a, 0x8c8c6c, 0xffb464, 3.3, 0xa8b4d8, 0x8a8a58, 1.7, 0x2a1e4a],
+    dusk: [0x2c5478, 0xb4e06c, 0x74b880, 0xffd08c, 3.3, 0xa8b4d8, 0x8a8a58, 1.7, 0x2a1e4a],
     night: [0x0b1328, 0x2a4c42, 0x1c363e, 0x88c4d8, 0.7, 0x5c68a8, 0x4c6c40, 0.95, 0x141432],
   },
   furnace: {
-    idea: "The city as one working machine: copper, gunmetal and ochre plate in orange haze, with cyan light.",
-    hulls: [0xa05c34, 0x4c6a7a, 0x967244], hullDark: 0x35302f, accentA: 0x2fb4c4, accentB: 0xf0a828,
-    pale: 0xc6b59c, metal: 0x80878c, dark: 0x201d1f, pave: 0xa08e78, leaf: 0x7f8a4a, grime: 0x3c3634,
+    idea: "The city as one working machine: gunmetal and copper plate in orange haze, with cyan light.",
+    hulls: [0x466878, 0x9a5834, 0x56707e], hullDark: 0x35302f, accentA: 0x2fb4c4, accentB: 0xf0a828,
+    pale: 0xc6b59c, metal: 0x80878c, dark: 0x201d1f, pave: 0xa08e78, leaf: 0x7f8a4a, grime: 0x2c3842,
     neonA: 0x38e4ff, neonB: 0xffa42e, neonC: 0xe4fff8, glow: 0xff7426, windows: [0xffb050, 0x9af0ff, 0xff7c36, 0xe8ffff],
-    day: [0x5c8c9c, 0xf8c27c, 0xdf9a5a, 0xffe4b8, 3.1, 0xe8dcd0, 0xa07860, 2.0, 0x2a2438],
-    dusk: [0x5c3c4c, 0xff8e42, 0xa85c40, 0xffa058, 3.4, 0xb09cb8, 0xb06a48, 1.6, 0x2e1a28],
+    day: [0x5c8c9c, 0xffdca8, 0xf8c488, 0xffe4b8, 3.1, 0xe8dcd0, 0xa07860, 2.0, 0x2a2438],
+    dusk: [0x4a4468, 0xff9a54, 0x94607c, 0xffa868, 3.4, 0x94aad0, 0xb06a48, 1.6, 0x2e1a28],
     night: [0x120f12, 0x58301e, 0x36201a, 0x9ab8d0, 0.7, 0x5c6c88, 0x8a4c2a, 0.95, 0x1a1420],
   },
   ultraviolet: {
     idea: "A city that never goes to bed: indigo hulls, with magenta and lime signs, under a violet sky.",
-    hulls: [0x4448a0, 0x6c4aa6, 0x4a62b4], hullDark: 0x221c50, accentA: 0xa4dc2c, accentB: 0xf050b8,
+    hulls: [0x52568e, 0x6a5890, 0x586896], hullDark: 0x221c50, accentA: 0xa4dc2c, accentB: 0xf050b8,
     pale: 0xb4b0e0, metal: 0x7c82b8, dark: 0x17123a, pave: 0x9690c0, leaf: 0x5fb890, grime: 0x34305c,
     neonA: 0xff3ec8, neonB: 0xb8ff3a, neonC: 0x4aa0ff, glow: 0xff2ea0, windows: [0xffc8ec, 0x8ad0ff, 0xff60c8, 0xc8ff60],
     day: [0x4a58d4, 0xdac4f4, 0xb4a0e4, 0xfff0e8, 3.1, 0xdcdcff, 0xa088c0, 2.1, 0x281c68],
@@ -53,7 +53,7 @@ const PO_PALETTES: Record<string, ScpCore> = {
     pale: 0xb8cac8, metal: 0x8e9ea6, dark: 0x18222a, pave: 0x8a9a9c, leaf: 0x5f8a6c, grime: 0x33414a,
     neonA: 0x86ffe0, neonB: 0xff7a28, neonC: 0xe8fbff, glow: 0x3fc4c0, windows: [0xe4fff2, 0xffb878, 0x86f0e0, 0xff8a40],
     day: [0x86aeba, 0xe6f0ec, 0xd0e0de, 0xfff6e8, 2.9, 0xe0eef4, 0x8c9ca0, 2.1, 0x1c2c40],
-    dusk: [0x3e586e, 0xf2b496, 0x8a949e, 0xffb890, 3.0, 0xa0b4c8, 0x9a8078, 1.7, 0x202a40],
+    dusk: [0x2c4478, 0x94c0f4, 0x6c9ce0, 0xffd8c0, 3.0, 0xa8c4dc, 0x9a8078, 1.7, 0x202a40],
     night: [0x060d16, 0x1c3a48, 0x142c38, 0x98c0e0, 0.7, 0x54708c, 0x34686c, 0.95, 0x0e1a26],
   },
 };
@@ -69,6 +69,7 @@ function scpLook(P: ScpCore) {
   };
   return {
     ...P, c, lamp,
+    haze: scpMix(P.day[0], P.day[1], 0.6),   // the day haze that the skyline is painted against (atmosphere.ts scifiLight)
     // In the order of scifi-tiles.ts PO_TRIM: cream, brass, ink, red, saffron, teal, brick, plum, apricot, white, stone, dark, green, mint, rose, tan.
     trims: [c.cream, c.brass, c.ink, c.red, c.saffron, c.teal, c.brick, c.plum, c.apricot, white, stone, c.dark, c.green, c.mint, c.lilac, cargo],
     // The contents files name each building's paint by the number it was drafted with (tools/overposttown.ts OP_TILES): one entry here for each of those, in their order.

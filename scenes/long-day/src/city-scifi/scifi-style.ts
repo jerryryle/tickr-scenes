@@ -16,5 +16,5 @@ export const STYLE_SCIFI: CityStyle = {
   core: 2.4, towerScale: 1.0, maxShopFloors: 3, industrial: 0.3,
   towerTiles: [FACADE.OFFICE], upperTiles: [FACADE.APARTMENT],
   houses: "row", neon: 0, billboards: 0, ghostSigns: 0, waterTanks: 0, fireEscapes: false,
-  backdrop: "scifi", backdropColor: PO_LOOK.hulls[2], sky: PO_LOOK.day[0],
+  backdrop: "scifi", backdropColor: PO_LOOK.hulls[2], sky: PO_LOOK.haze,
 };

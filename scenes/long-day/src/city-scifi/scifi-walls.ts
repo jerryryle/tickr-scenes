@@ -180,7 +180,7 @@ const vec3 PO_ROOMS[4] = vec3[](${PO_LOOK.windows.map(scpGlsl).join(", ")}), PO_
     float r1 = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), r2 = fract(r1 * 57.31 + 0.13);
     vec2 inb = fract(vScifiUv);
     float band = 1.0 - smoothstep(0.10, 0.16, abs(inb.x + inb.y * 0.6 - 0.35 - 0.9 * r2));
-    vec3 glass = mix(${scpGlsl(PO_LOOK.glass)}, vColor.rgb * vec3(0.30, 0.36, 0.46) + uGlint * 0.05, 1.0 - uNight) * (0.75 + 0.6 * r2) + uGlint * band * 0.07 * step(0.45, r1) * (1.0 - poFar);
+    vec3 glass = mix(${scpGlsl(PO_LOOK.glass)}, vColor.rgb * vec3(0.09, 0.12, 0.17) + uGlint * 0.01, 1.0 - uNight) * (0.75 + 0.6 * r2) + uGlint * band * 0.05 * step(0.45, r1) * (1.0 - poFar);
     diffuseColor.rgb = vColor.rgb * poT.r + vScifiTrim * poT.g + ${scpGlsl(PO_LOOK.metal)} * poT.a + glass * poGlass;
     // (Under the decks each old door keeps the paint it had, and so does each shop's board, most windows have shutters and a box of flowers, and somebody is in behind one in four.)
     float home = 1.0;
@@ -220,20 +220,20 @@ const vec3 PO_ROOMS[4] = vec3[](${PO_LOOK.windows.map(scpGlsl).join(", ")}), PO_
   // (After dark light rises from the canyon: strong at the old streets, gone 20 m over the lanes, and most on what faces down.)
   { float rise = 1.0 - smoothstep(0.0, 62.0, vScifiAt.y); poGlow += (diffuseColor.rgb * 1.3 + 0.02) * PO_RISING * (uNight * rise * rise * (0.75 - 0.45 * dot(normalize(vNormal), viewMatrix[1].xyz))); }`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-  // (Glaze: a wall seen along its length takes the sky's colour, and so does glass, sooner.)
+  // (Glaze: a wall seen along its length takes the sky's colour, and glass a little more of it.)
   { float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-    totalEmissiveRadiance += poWall * uGlint * (edge * edge * edge * (0.10 + 0.35 * poGlass)) * (1.0 - 0.8 * uNight); }`)
+    totalEmissiveRadiance += poWall * uGlint * (edge * edge * edge * (0.10 + 0.12 * poGlass)) * (1.0 - 0.8 * uNight); }`)
       // (The air's own light in the shade: a little of its tint, and more of the wall's own colour, so that glaze stays clean there.)
       .replace("#include <opaque_fragment>", `{ vec3 sunlit = reflectedLight.directDiffuse; float dim = 1.0 - smoothstep(0.0, 0.35, max(sunlit.r, max(sunlit.g, sunlit.b)));
     // (The old layers' shade takes the sky's low edge by day.)
     float aged = (1.0 - uNight) * max(step(${PO.OLD - 1}.5, vScifiTile) * step(vScifiTile, ${PO.BOARDED}.5), step(vScifiTile, -8.5));
-    outgoingLight += (mix(uShade, dot(uShade, vec3(0.33)) * 1.3 * uGlint, 0.85 * aged) + diffuseColor.rgb * uShadeK * (1.0 + 0.8 * aged)) * dim;
+    outgoingLight += (mix(uShade, dot(uShade, vec3(0.33)) * 1.3 * uGlint, 0.85 * aged) + diffuseColor.rgb * uShadeK * (1.0 + 0.8 * aged)) * dim * (1.0 - 0.6 * poGlass * (1.0 - uNight));
     // (Where lamps' pools add up after dark, paving goes no brighter than its own colour, and a wall to about half of that.)
     if (vScifiTile > -1.5) { vec3 most = diffuseColor.rgb * mix(0.55, 0.95, smoothstep(0.5, 0.9, abs(dot(normalize(vNormal), viewMatrix[1].xyz)))); outgoingLight = mix(outgoingLight, min(outgoingLight, most), uNight * (1.0 - poGlass)); }
     outgoingLight += poGlow; }
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "scifi-walls-v18";
+  mat.customProgramCacheKey = () => "scifi-walls-v19";
   return mat;
 }
 // The city's materials: `solid` for all that stands, cut away in front of the ship, the same without the cutaway for what is nowhere
