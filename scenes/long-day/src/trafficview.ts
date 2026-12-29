@@ -12,6 +12,7 @@ import { eachStream, hoverRigs, streamsOf } from "./city-post/hover.ts";
 import type { Flyer } from "./city-post/skirmish.ts";
 import { RIDER_KINDS, riderRigs } from "./city-post/riders.ts";
 import { tubeGuests } from "./city-post/tubes.ts";
+import type { TubeGuest } from "./city-post/tubes.ts";
 import type { TubePlace } from "./city-post/tubes.ts";
 import { TubeView, tubeFrame } from "./city-post/tubeview.ts";
 import type { CityPlan } from "./cityplan.ts";
@@ -50,6 +51,7 @@ interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; fa
 
 const RIG_PARTS = 24;    // a rig's most parts: a horse-drawn one's (victorian-vehicles.ts)
 const AIR_PARTS = 4;     // a flown town's rig's most parts (city-post/)
+const AIR_ROW = AIR_PARTS * 3 + 1;   // texels in a row of airPoses: the parts' poses, and how much of a tube's rider is drawn (drawAir)
 const RIG_MID = 1.5;     // m
 const RIG_SWING = 1;     // m a rig's parts may swing out past where they stand at rest
 const AIR_COARSE = 2.4;  // how much coarser a flown town's far vehicles and riders are than others, there being so many of them
@@ -66,7 +68,8 @@ export const RIG_LIT = `#include <emissivemap_fragment>
 // (vLampTag: atmosphere.ts applyLampGlow).
 //
 // In a flown town (`mist` is 1) what is far off goes over to the mist's colour, so that no vehicle is a dark speck on the
-// sky. The tubes' collars, whose row is 0, keep theirs.
+// sky. The tubes' collars, whose row is 0, keep theirs. The last texel of a tube's rider is 1 and how far behind and ahead
+// of its middle it is drawn (tubes.ts TubeGuest): what is further is drawn flat there, behind the back of a socket.
 function applyRigParts(mat: THREE.Material, poses: { value: THREE.DataTexture }, mist: { value: number }) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
@@ -90,6 +93,7 @@ vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
   objectNormal = vec3(dot(rig0.xyz, objectNormal), dot(rig1.xyz, objectNormal), dot(rig2.xyz, objectNormal));`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
   { vec4 p = vec4(transformed, 1.0); transformed = vec3(dot(rig0, p), dot(rig1, p), dot(rig2, p)); }
+  if (uAirMist > 0.5) { vec4 cut = texelFetch(uRigPoses, ivec2(${AIR_ROW - 1}, int(aRow)), 0); if (cut.x > 0.5) transformed.x = clamp(transformed.x, -cut.y, cut.z); }
   vAirMist = aRow < 0.5 ? 0.0 : uAirMist;`);
     shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", RIG_LIT)
       .replace("#include <common>", "#include <common>\nvarying float vAirMist;")
@@ -98,7 +102,7 @@ vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, vAirMist * smoothstep(40.0, 140.0, vFogDepth));
 #endif`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|rigparts-v4";
+  mat.customProgramCacheKey = () => prevKey() + "|rigparts-v5";
 }
 
 // The most of a rig's kind there are at once.
@@ -162,9 +166,9 @@ export class TrafficView {
       if (air.has(spec.id)) { k.air = true; k.row = airRows; airRows += rigCap(spec); } else if (k.rig) rows += rigCap(spec);
       this.kinds.push(k); this.byKind.set(spec.id, k);
     }
-    const table = (parts: number, rows: number) => new THREE.DataTexture(new Float32Array(parts * 12 * rows), parts * 3, rows, THREE.RGBAFormat, THREE.FloatType);
-    this.rigPoses = table(RIG_PARTS, rows); this.airPoses = table(AIR_PARTS, airRows);
-    (this.airPoses.image.data as Float32Array).set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]); (this.airPoses.image.data as Float32Array).copyWithin(AIR_PARTS * 12, 0, 12);
+    const table = (texels: number, rows: number) => new THREE.DataTexture(new Float32Array(texels * 4 * rows), texels, rows, THREE.RGBAFormat, THREE.FloatType);
+    this.rigPoses = table(RIG_PARTS * 3, rows); this.airPoses = table(AIR_ROW, airRows);
+    (this.airPoses.image.data as Float32Array).set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]); (this.airPoses.image.data as Float32Array).copyWithin(AIR_ROW * 4, 0, 12);
     this.rigPoses.needsUpdate = this.airPoses.needsUpdate = true; this.poses = { value: this.rigPoses };
     applyRigParts(rigMaterial, this.poses, this.mist);
     const rb = new Batch(); rb.box(0, 0, 0, 1, 1, 1, 0xffffff);
@@ -244,7 +248,7 @@ export class TrafficView {
   }
   private plainM = new THREE.Matrix4();
   // (`off`: how far it is from the camera, in a flown town.)
-  private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number, coarse = false, off = 0) {
+  private drawRig(k: ViewKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number, coarse = false, off = 0, guest: TubeGuest | null = null) {
     const whole = this.rigMeshOf(k), far = k.far!, cap = whole.instanceMatrix.count, mesh = coarse ? far : whole;
     if (k.plain && off > FAR_PLAIN) {
       if (off > AIR_HAZE || k.plain.count >= cap) return;
@@ -253,12 +257,13 @@ export class TrafficView {
       return;
     }
     if (whole.count + far.count >= cap) return;
-    const i = mesh.count++, row = k.row + (coarse ? cap - 1 - i : i), P = k.air ? AIR_PARTS : RIG_PARTS, D = (k.air ? this.airPoses : this.rigPoses).image.data as Float32Array, n = k.rig!.parts.length;
+    const i = mesh.count++, row = k.row + (coarse ? cap - 1 - i : i), R = k.air ? AIR_ROW * 4 : RIG_PARTS * 12, D = (k.air ? this.airPoses : this.rigPoses).image.data as Float32Array, n = k.rig!.parts.length;
     k.rig!.pose(s, this.rigPose);
-    for (let part = 0, o = row * P * 12; part < n; part++) {
+    for (let part = 0, o = row * R; part < n; part++) {
       const e = this.rigPose[part].elements;
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) D[o++] = e[c * 4 + r];
     }
+    if (guest) { const o = (row + 1) * R - 4; D[o] = 1; D[o + 1] = guest.back; D[o + 2] = guest.front; }
     mesh.setMatrixAt(i, base); mesh.setColorAt(i, this.col.set(color));
   }
 
@@ -288,9 +293,8 @@ export class TrafficView {
       if (d > RIDER_FAR || this.outOfView(camera, q.x, q.y, q.z, 0, 1.5)) return;
       const k = this.byKind.get(g.id)!, m = tubeFrame(q, this.airM);
       if (g.flip) m.multiply(this.flipped);
-      if (g.size < 1) m.scale(this.v3.setScalar(g.size));
       const tints = k.spec.colors!;
-      this.drawRig(k, m, { odo: 0, v: 0, t, seed: g.seed }, tints[Math.floor(g.seed * 7) % tints.length], coarseAt(camera, d));
+      this.drawRig(k, m, { odo: 0, v: 0, t, seed: g.seed }, tints[Math.floor(g.seed * 7) % tints.length], coarseAt(camera, d), 0, g);
     }));
   }
 

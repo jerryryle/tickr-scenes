@@ -19,6 +19,7 @@ export interface TubeRun { at: [x: number, y: number, z: number][]; ends?: [from
 export const GLASS_R = 1.42, PIPE_R = 0.4;
 // The distance from the middle to the outside of the collars, half the length of the drum over a joint, and to the outside of the socket in a wall.
 export const COLLAR_R = 1.6, PIPE_COLLAR_R = 0.48, JOINT_HALF = 2.2, SOCKET_R = 1.9;
+export const SOCKET_BACK = 0.2;   // how far into a socket its dark back is, as a share of the socket's length
 export const RIDER_CLEAR = 0.1;   // m: nothing in a tube comes nearer to its glass (test/tuberiders.ts)
 const TUBE_BEND = 9, PIPE_BEND = 6;     // m: how gently they turn
 const RING_ANGLE = 0.16, RING_LEN = 24;   // the most a length of glass turns (radians), and how long it is at most (m)
@@ -35,7 +36,7 @@ export class TubeLine {
   readonly length: number;
   readonly pieces: TubePiece[] = [];
   readonly rings: number[] = [];     // where along it the glass has its corners (m)
-  readonly mouths: [number, number]; // how far from each end a rider is out of sight: in its socket, or in the joint
+  readonly mouths: [number, number]; // how far from each end the socket or the joint reaches
   private readonly from: number;
   readonly mid: TubeP3; readonly reach: number;   // a ball round all of it
   constructor(readonly run: TubeRun, lift = 0) {
@@ -123,9 +124,10 @@ const EMPTY = 0.15;          // the share of places nobody is in
 const RIDER_GAP = 21, PIPE_GAP = 13;        // m from one place to the next
 export const RIDER_V = 5, PIPE_V = 9;       // m/s
 const WAIT_EVERY = 31, WAIT = 3.4;   // s from one stand to the next, and how much time each takes up
-const RIDER_FADE = 2.8;   // m: how far from a socket a rider begins to shrink, over half a second of its way and further than half the longest one's length
-// (`size` is less than 1 for a rider who goes into the dark of a socket or comes out of it, and so never passes its back in sight.)
-export interface TubeGuest { id: string; s: number; size: number; flip: boolean; seed: number }
+export const RIDER_HALF = 1.2, POST_HALF = 0.5;   // m: more than the longest of them reaches from its middle, in a tube and in a letter pipe (test/tuberiders.ts)
+const BACK_HIDES = 0.4;   // m: how far past a socket's back a rider's body is drawn, so that the end of it doesn't show in front of the back in a bend
+// (`back` and `front` are how far behind and ahead of its middle a rider is drawn, in m: less than its length where it goes through the back of a socket.)
+export interface TubeGuest { id: string; s: number; back: number; front: number; flip: boolean; seed: number }
 
 // How far a tube's riders have come by time t (m).
 function tubeFlow(line: TubeLine, id: number, t: number): number {
@@ -139,14 +141,19 @@ function riderDrawn(odds: [string, number][], r: number): string {
   for (const [id, w] of odds) if ((k -= w) < 0) return id;
   return odds[0][0];
 }
-// How big a rider is at s along a tube: smaller by each end, where it goes into the light of the socket.
-export const riderSize = (line: TubeLine, s: number) => Math.min(1, (s - line.mouths[0]) / RIDER_FADE, (line.length - line.mouths[1] - s) / RIDER_FADE);
+// Where the backs of a tube's sockets are along it. A rider goes through a back at its full size, and what is past it isn't
+// drawn, since some of the walls that tubes go into are thinner than a rider is long. An end without a socket is
+// in the middle of a joint's drum, which hides a rider whose own middle is there: its back is put half a rider further on.
+function tubeBacks(line: TubeLine, half: number): [first: number, last: number] {
+  const E = line.run.ends, back = (socket: number) => socket ? socket * (1 - SOCKET_BACK) : half;
+  return [back(E ? E[1] : 0), line.length - back(E ? E[3] : 0)];
+}
 // Who is in tube `id` at time t, each given to `put`. (The one object is used for all of them.)
-const tubeGuest: TubeGuest = { id: "", s: 0, size: 1, flip: false, seed: 0 };
+const tubeGuest: TubeGuest = { id: "", s: 0, back: 0, front: 0, flip: false, seed: 0 };
 export function tubeGuests(line: TubeLine, id: number, t: number, put: (g: TubeGuest) => void) {
-  const post = !!line.run.post, gap = post ? PIPE_GAP : RIDER_GAP, came = tubeFlow(line, id, t), tail = QUEUE_FIRST + QUEUE_NEXT * QUEUE.length;
-  const show = (who: string, s: number, seed: number, flip: boolean) => { const size = riderSize(line, s); if (size < 0.05) return; tubeGuest.size = size; tubeGuest.id = who; tubeGuest.s = s; tubeGuest.seed = seed; tubeGuest.flip = flip; put(tubeGuest); };
-  for (let n = Math.floor((came - line.length - tail) / gap); n <= came / gap; n++) {
+  const post = !!line.run.post, gap = post ? PIPE_GAP : RIDER_GAP, came = tubeFlow(line, id, t), half = post ? POST_HALF : RIDER_HALF, [first, last] = tubeBacks(line, half), from = first - half, to = last + half, tail = QUEUE_FIRST + QUEUE_NEXT * QUEUE.length;
+  const show = (who: string, s: number, seed: number, flip: boolean) => { if (s < from || s > to) return; tubeGuest.back = s - first + BACK_HIDES; tubeGuest.front = last - s + BACK_HIDES; tubeGuest.id = who; tubeGuest.s = s; tubeGuest.seed = seed; tubeGuest.flip = flip; put(tubeGuest); };
+  for (let n = Math.floor((came - to - tail) / gap); n <= (came - from) / gap; n++) {
     const h = (k: number) => hash2(n, id, 0x7be + k);
     if (h(0) < EMPTY) continue;
     const s = came - (n + 0.35 * h(1)) * gap, who = riderDrawn(post ? POST_ODDS : RIDER_ODDS, h(2)), seed = 1000 * h(3);
