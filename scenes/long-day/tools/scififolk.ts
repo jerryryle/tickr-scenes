@@ -13,6 +13,7 @@ import { plSetClock } from "../src/city-scifi/clock.ts";
 import { plBreathe, plHammer, plMovingMesh, plPuff, plSlide, plSwing, plTurn, plWave } from "../src/city-scifi/moving.ts";
 import { PLS_KNOTS, PLS_SCENES, PlsStage } from "../src/city-scifi/life.ts";
 import type { PlsKind } from "../src/city-scifi/life.ts";
+import { PO_LOOK } from "../src/city-scifi/scifi-palette.ts";
 import { NIGHT_GLOW } from "../src/nightlight.ts";
 
 const FOLK_MODE: string = "line";
@@ -26,11 +27,11 @@ export default function createScene({ sys }: SceneInputs): Scene {
     setup() {
       const gl = sys.gl({ antialias: true });
       r = new THREE.WebGLRenderer({ canvas: gl.canvas as any, context: gl }); r.setSize(sys.width, sys.height, false);
-      const sun = new THREE.DirectionalLight(N ? 0x8898e8 : 0xffecc4, N ? 0.7 : 3.1); sun.position.set(-20, 30, 26);
-      scene.add(sun, new THREE.HemisphereLight(N ? 0x6464a8 : 0xdcecf4, N ? 0x5c3c38 : 0xb8a090, N ? 0.95 : 2.1)); scene.background = new THREE.Color(N ? 0x2c2c54 : 0xcfe0c0); NIGHT_GLOW.value = FOLK_NIGHT;
+      const [, low, , sunC, sunK, up, down, hemiK] = N ? PO_LOOK.night : PO_LOOK.day, sun = new THREE.DirectionalLight(sunC, sunK); sun.position.set(-20, 30, 26);
+      scene.add(sun, new THREE.HemisphereLight(up, down, hemiK)); scene.background = new THREE.Color(low); NIGHT_GLOW.value = FOLK_NIGHT;
       const b = new Batch(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-      b.box(0, 0.05, 0, 120, 0.12, 12, 0xd8c39a); b.box(0, 6, -4.5, 120, 12, 1, 0xe2cfa4); for (let i = -9; i < 10; i++) b.box(i * 6, 1.8, -3.98, 2.4, 2.2, 0.1, [0x3f7f86, 0x7a3550, 0xc2483a][(i + 9) % 3]);
-      scene.add(b.build(mat)!); F = new Figures(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), 2400); FIG_STYLE.theme = "scifi";
+      b.box(0, 0.05, 0, 120, 0.12, 12, PO_LOOK.pave); b.box(0, 6, -4.5, 120, 12, 1, PO_LOOK.pale); for (let i = -9; i < 10; i++) b.box(i * 6, 1.8, -3.98, 2.4, 2.2, 0.1, PO_LOOK.hulls[(i + 9) % 3]);
+      scene.add(b.build(mat)!); F = new Figures(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), 2400); FIG_STYLE.theme = "scifi"; F.lift = FOLK_NIGHT;
       if (FOLK_MODE === "parts") {
         const s = new Batch(), P = 0xe4572e, B = 0xc99a3b, C = 0xf6e8c8, K = 0x27406b;
         s.box(-13, 3, 0, 2.4, 2.4, 0.3, C); plTurn(s, [-13, 3, 0.2], "z", -6, () => s.box(-13, 3.4, 0.2, 0.2, 1, 0.1, K), 0, 12);
