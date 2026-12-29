@@ -104,6 +104,14 @@ export function truckLayout(m: TruckModel) {
   };
 }
 export type TruckLayout = ReturnType<typeof truckLayout>;
+// How long a ship's tail is, from its hinge at the hold's floor: it shuts the hold up to its top (m; 0 on an open deck).
+export const tailLong = (bed: { floor: number; top: number }) => bed.top - bed.floor;
+// A model's layout as a ship. One with a lift gate as a truck has its tail's ramp instead, and the ramp of each that
+// has a hold is its tail, which does not stretch: its run is what a tail of that length covers from the hold's floor to the deck.
+export function shipLayout(m: TruckModel): TruckLayout {
+  const L = truckLayout(m), bed = L.trailer ? TRAILER : SPECS[m].cargo, long = bed ? tailLong(bed) : 0;
+  return { ...L, loader: L.loader === "liftgate" ? "ramp" : L.loader, rampRun: long > L.floor ? Math.sqrt(long * long - L.floor * L.floor) : L.rampRun };
+}
 // The lift gate's platform, from the bed's back to its outer end when out (m): deep enough for the
 // driver and a loaded hand truck ahead of them (a penguin's crate on it too) to ride it together.
 // Its last GATE_FLAP is a flip-over end, hinged to the deck and folded under it when stowed, so the

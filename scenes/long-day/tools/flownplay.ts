@@ -16,7 +16,7 @@
 import { readConfig } from "../src/env.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { CLEAR_LANES } from "../src/route.ts";
-import { HOVER, HULL_HW, hangGap } from "../src/flight.ts";
+import { HOVER, HULL_HW, SHIP_HW, hangGap } from "../src/flight.ts";
 import type { Stop } from "../src/journey.ts";
 import { newJourney } from "../src/simrun.ts";
 import { flyShip } from "../src/ship.ts";
@@ -29,7 +29,6 @@ import { fileOf } from "../src/cityplan.ts";
 import { catalogue } from "../src/world.ts";
 import { OV_ID, OV_SEED, inOverpost } from "./overpostvisits.ts";
 
-export const SHIP_HW = 1.95;   // m: half the widest ship's width, its wings folded (docs/long-day-cities.md)
 // The drawn ships' outlines for the vehicles beside them, as measured (m): from `nose` ahead of the rear axle on, it is NOSE_HW each side
 // of its middle, and with its wings spread it is `wing[2]` each side between `wing[0]` and `wing[1]`,
 // WING_Y over its wheels: one that dives has them under a vehicle before its hull is clear of it.
@@ -37,6 +36,7 @@ const NOSE_HW = 1.4, WING_Y = [1.5, 3.4], SHIP_LINE: Record<TruckModel, { nose: 
   box16: { nose: 4, wing: [-2, 0, 2.7] }, box26: { nose: 5, wing: [-3, 0, 2.95] }, reefer: { nose: 5, wing: [-3, 0, 2.95] },
   flatbed: { nose: 8, wing: [5, 8, 2.7] }, tractor: { nose: 5, wing: [2, 4, 2.3] },
 };
+const BARGE_HW = 1.05;   // m: half a ptBarge's width from 1.6 m up, where the wings pass it: its hull is wider, 1.2 m, lower down
 const DECK_CLEAR = 0.2;
 // m, in height: a climb is planned HANGING_CLEAR (1 m) from what hangs, at each whole metre of its way. Between those, in a turn and with
 // a trailer's length on the curve of a dive, it can come nearer for a moment to what is up to a metre to its side: 0.56 m for two steps in
@@ -119,8 +119,8 @@ export function playFlown(setup: ReturnType<typeof flownSetup>, say: ((line: str
     const fx = Math.cos(j.pose.h), fz = -Math.sin(j.pose.h);
     if (Math.abs(y) < CLEAR_LANES) for (const c of (life.traffic as unknown as { cars: Vehicle[] }).cars) {
       if (Math.hypot(c.x - j.pose.x, c.z - j.pose.z) > 30) continue;
-      const body = (hw: number, a = E.rear, b = E.front) => boxGap(j.pose.x + fx * (a + b) / 2, j.pose.z + fz * (a + b) / 2, j.pose.h, (b - a) / 2, hw, c.x, c.z, c.h, c.kind.len / 2, c.kind.width / 2);
-      const q = body(HULL_HW), L = SHIP_LINE[st.truck], ship = Math.min(body(SHIP_HW, E.rear, L.nose), body(NOSE_HW, L.nose), flyShip(shipAs, j).wings > 0.5 && y + WING_Y[1] > 0 && y + WING_Y[0] < CLEAR_LANES ? body(L.wing[2], L.wing[0], L.wing[1]) : Infinity);
+      const body = (hw: number, a = E.rear, b = E.front, carHW = c.kind.width / 2) => boxGap(j.pose.x + fx * (a + b) / 2, j.pose.z + fz * (a + b) / 2, j.pose.h, (b - a) / 2, hw, c.x, c.z, c.h, c.kind.len / 2, carHW);
+      const q = body(HULL_HW), L = SHIP_LINE[st.truck], ship = Math.min(body(SHIP_HW, E.rear, L.nose), body(NOSE_HW, L.nose), flyShip(shipAs, j).wings > 0.5 && y + WING_Y[1] > 0 && y + WING_Y[0] < CLEAR_LANES ? body(L.wing[2], L.wing[0], L.wing[1], c.kind.id === "ptBarge" ? BARGE_HW : undefined) : Infinity);
       if (q < out.car) out.car = q;
       if (ship < out.shipCar) { out.shipCar = ship; out.shipCarOf = `${c.kind.id} at ${mmss(t)} (${st.mode})`; }
       if (ship < 0) fail(`${mmss(t)} a ${c.kind.id} is ${(-ship).toFixed(2)} m inside the ship (${st.mode})`, "ship");

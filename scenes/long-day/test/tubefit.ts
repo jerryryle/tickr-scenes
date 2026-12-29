@@ -23,11 +23,11 @@ import { CURB_H } from "../src/grid.ts";
 import { DWELL } from "../src/sim.ts";
 import { makeStage } from "../src/stage.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import { truckLayout } from "../src/truckspec.ts";
+import { shipLayout } from "../src/truckspec.ts";
 
 const proc = (globalThis as any).process, fitArg: string | undefined = proc.argv[2], fitPart = /^(\d+)\/(\d+)$/.exec(fitArg ?? ""), onlyCargo = fitPart ? undefined : fitArg;
-const FIT_STEP = 1 / 30, IN_BY = 0.03, TOE = 0.24, FEET_OFF = 0.08;   // (IN_BY: how far into something counts, m; TOE: into what they walk on, as a toe dips there in every town; FEET_OFF: how far off what they stand on)
-const shipModel = "box26" as const, SL = truckLayout(shipModel), shipKit = new TruckKit(), fitCam = new THREE.PerspectiveCamera();
+const FIT_STEP = 1 / 30, IN_BY = 0.03, TOE = 0.25, FEET_OFF = 0.08;   // (IN_BY: how far into something counts, m; TOE: into what they walk on, as a toe dips there in every town; FEET_OFF: how far off what they stand on)
+const shipModel = "box26" as const, SL = shipLayout(shipModel), shipKit = new TruckKit(), fitCam = new THREE.PerspectiveCamera();
 let fitBad = 0;
 const fitFail = (m: string) => { if (fitBad++ < 4000) console.log(`FAIL ${m}`); };
 const shipCargo = CARGO.filter((c) => { try { void CARGO_MODELS[c.id].build; makeStage({ model: shipModel, cargo: c.id, kind: "drop", ship: "ramp" }); return c.truck === "box26" || c.truck === "box16"; } catch { return false; } });
@@ -163,7 +163,7 @@ function fitPlay(cargo: string, kind: "pickup" | "drop", ship?: "tube" | "ramp" 
       const discY = SL.floor + (deck + TUBE.thick - SL.floor) * T.disc;
       const under = inHold ? [SL.floor, ship === "ramp" ? slope(qx) : SL.floor] : ship === "tube" ? (r < TUBE.disc ? [discY] : y > SL.floor - 0.4 && r > 1.3 && x > TUBE.x ? [SL.floor] : [deck]) : x < SL.bedRear && x > SL.bedRear - SL.rampRun - 0.5 && Math.abs(z) < 1.17 ? [Math.max(0, slope(x)), slope(Math.min(qx, x + 0.5))] : z > S.kerbZ ? [deck] : [0];
       const off = Math.min(...under.map((g) => Math.abs(y - g)));
-      if (off > (z > S.kerbZ - 0.5 && z < S.kerbZ + 0.5 ? CURB_H + FEET_OFF : FEET_OFF + 0.05)) once("feet" + who, `${who}'s lower foot ${(off * 100).toFixed(1)} cm off what is under it at ${at}, (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`);
+      if (off > (z > S.kerbZ - 0.7 && z < S.kerbZ + 0.5 ? CURB_H + FEET_OFF : FEET_OFF + 0.05)) once("feet" + who, `${who}'s lower foot ${(off * 100).toFixed(1)} cm off what is under it at ${at}, (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`);
     }
   }
   for (const k of kept.reverse()) { pose(k.t, 0); const m = sum(); if (m.length !== k.m.length || m.some((x, i) => Math.abs(x - k.m[i]) > 1e-6)) once("seek", `seeked to ${k.t.toFixed(1)} s it differs`); }

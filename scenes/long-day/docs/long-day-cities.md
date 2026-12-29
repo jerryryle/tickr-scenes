@@ -2391,7 +2391,9 @@ are `SHOPS`, `HOMES` and `TABLES` in `src/cargo.ts`, and a new themed city adds 
 
 A stop is made in one of six ways, and `StopBy` in `src/visits.ts` names the two that a visit's spec can ask for.
 
-1. **By the ramp.** The ship hovers level with the deck and lets its tail down on the walkway.
+1. **By the ramp.** The ship hovers level with the deck and lets its tail down on a landing stage that
+   slides out from the walkway. The tail keeps its length, so the ship parks with its hinge that far from the stage
+   (`shipLayout` in `src/truckspec.ts`, `doorAhead` in `src/flight.ts`).
 2. **By the hover jack.** What is too heavy to carry goes at a ramp stop on a floating pallet jack. The driver rides it out
    of the tail, round over the street and in at the door (`src/crewfly.ts`).
 3. **By the tube.** The ship hovers 7 m over the deck (`HOVER`) and lets down a straight glass tube, and the driver rides a

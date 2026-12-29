@@ -143,7 +143,7 @@ export class Traffic {
   // The truck's own path and where it is on it (its rear axle), and how far its body reaches
   // ahead of and behind that, its trailer's angle and kingpin (a tractor's): it books junctions on
   // its way as any car (truckBook), its body's sweep through them.
-  private truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null = null;
+  private truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number; from?: number } | null = null;   // (from: where it comes into a flown town's lanes, still over or under them)
   // The truck arriving at the town's gate: the junction inside it, and the gate street.
   private truckGate: { node: number; street: number } | null = null;
   // The truck's way where it lands off a freeway exit ramp, sampled every 1.5 m (x, z pairs).
@@ -151,7 +151,7 @@ export class Traffic {
   private landingAt = 0;   // (where on the way the ramp meets the street)
   private landingS: number[] = [];
   private mailPath: Path | null = null;   // (the way itself, for air mail coming into a flown town's lanes: flight.ts)
-  step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], truckHeading: number, peds: Obstacle[], truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null = null, truckGate: { node: number; street: number } | null = null, landing: { path: Path; s0: number; s1: number; at: number } | null = null, crossers: number[] = [], waiters: number[] = [], eye: { x: number; z: number; h: number } | null = null, cast: CarPlace[] | null = null) {
+  step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], truckHeading: number, peds: Obstacle[], truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number; from?: number } | null = null, truckGate: { node: number; street: number } | null = null, landing: { path: Path; s0: number; s1: number; at: number } | null = null, crossers: number[] = [], waiters: number[] = [], eye: { x: number; z: number; h: number } | null = null, cast: CarPlace[] | null = null) {
     this.truckPath = truckPath; this.truckGate = truckGate; this.crossers = crossers; this.waiters = waiters; this.eye = eye;
     // (Its body at each place on that way, from rear to nose along its heading every 1.5 m: pulling
     // out of a bay or off a ramp, its nose swings wide of the way its rear wheels take. landingS:
@@ -544,7 +544,7 @@ export class Traffic {
     tc.bk = this.truckBk;
     // (Gone through its node: off it. Then the next node on its way within 60 m.)
     if (tc.bk && this.relOf(tc) > tc.bk.end) tc.bk = null;
-    const n0 = tc.bk ? T.path.nodes.find((x) => x.node === tc.bk!.node && x.from === tc.bk!.from) : T.path.nodes.find((x) => x.sOut + len / 2 + 2 > mid && x.sLine - (T.s + T.front) < 60);
+    const n0 = tc.bk ? T.path.nodes.find((x) => x.node === tc.bk!.node && x.from === tc.bk!.from) : T.path.nodes.find((x) => x.sOut + len / 2 + 2 > mid && x.sOut > (T.from ?? 0) && x.sLine - (T.s + T.front) < 60);
     if (!n0) { this.truckBk = tc.bk = null; this.truckStillT = 0; return; }
     // (With the nodes on past it whose lines are inside it, booked with it: else it would come to
     // their lines still booked through this one, too late to stop at them or book in turn.)
@@ -834,12 +834,13 @@ export class Traffic {
   halfWidth(id: number | undefined): number { return (id === undefined ? undefined : this.byId.get(id))?.kind.width! / 2 || Infinity; }
   // How far car `id` will have moved `secs` from now, on along its way at its speed (with the lane
   // changes and turns its path has, its dodge as it is), and its heading then; null if there is
-  // none or it is standing.
+  // none or it is standing. (`on`: past the end of its path, on along the next one, where its lane change may be.)
   private aheadP: Pose = { x: 0, z: 0, h: 0, k: 0 };
-  aheadOf(id: number | undefined, secs: number): { dx: number; dz: number; h: number } | null {
+  aheadOf(id: number | undefined, secs: number, on = false): { dx: number; dz: number; h: number } | null {
     const c = id === undefined ? undefined : this.byId.get(id);
     if (!c || c.v < 0.5) return null;
-    const q = c.path.peek(Math.min(c.path.length, c.s + c.v * secs), this.aheadP);
+    const far = c.s + c.v * secs, past = far - c.path.length;
+    const q = on && c.next && past > 0 ? c.next.peek(Math.min(c.next.length, past), this.aheadP) : c.path.peek(Math.min(c.path.length, far), this.aheadP);
     return { dx: q.x + Math.sin(q.h) * c.dodge - c.x, dz: q.z + Math.cos(q.h) * c.dodge - c.z, h: q.h };
   }
   // Whether car `id` stands waiting on the truck: where its junction booking has it wait for the
