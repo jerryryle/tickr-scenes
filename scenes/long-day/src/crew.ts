@@ -1558,7 +1558,7 @@ export class Crew {
     if (rest) return false;
     load.group.updateMatrixWorld(true);
     const inv = this.m4.copy(load.group.matrixWorld).invert(), head = this.driver.headNode;
-    head.updateMatrixWorld(true);
+    head.updateWorldMatrix(true, true);   // (the body under it too, as posed now)
     for (const [hx, hy] of HEAD_POINTS) {
       this.v.set(hx, hy, 0).applyMatrix4(head.matrixWorld).y -= this.headDrop;
       if (box.containsPoint(this.v.applyMatrix4(inv))) return true;
