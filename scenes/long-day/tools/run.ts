@@ -19,7 +19,7 @@
 // coordinates, each looking at its point, 8 s from each to the next), "chase" (12 m behind the
 // truck, 4 m to its left and 5.5 m up, looking 30 m past its nose), "exhaust" (following the
 // truck, on its exhaust's first mouth as the puffs leave it), "orbit" or "street" (a tour of
-// the nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn", "dockSide", "top"
+// the nearest downtown); at a stop "rear", "tail" (a flown truck's tail and the top of its tube, from behind), "door", "yard", "dock", "dockIn", "dockSide", "top"
 // and "siteEdge", "frontdoor" (a kerb stop's front door, from the kerb beyond the truck's back), and "crewSide", "crewBack", "crewFront", "crewQ" (close on the driver on foot
 // with a long lens); "elevated" (panning along the first elevated line out over its
 // ramp to the country; "elevatedHigh" from higher up), "elevatedStreet" (east along the street

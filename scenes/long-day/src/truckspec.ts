@@ -106,6 +106,11 @@ export function truckLayout(m: TruckModel) {
 export type TruckLayout = ReturnType<typeof truckLayout>;
 // How long a ship's tail is, from its hinge at the hold's floor: it shuts the hold up to its top (m; 0 on an open deck).
 export const tailLong = (bed: { floor: number; top: number }) => bed.top - bed.floor;
+// How far a ship's tail has turned about its hinge (rad), from upright, `petal` 0, to level, 0.5 and over.
+export const petalTurn = (petal: number) => { const u = Math.min(1, Math.max(0, petal * 2)); return Math.PI / 2 * u * u * (3 - 2 * u); };
+// How far out from its hinge the middle of its opening is (m), `iris` of the way from a plain leaf `long` metres long to
+// the ring round a tube whose axis is `axis` out.
+export const irisOut = (long: number, axis: number, iris: number) => { const mid = Math.min(axis, 0.63 * long); return mid + (axis - mid) * iris; };
 // A model's layout as a ship. One with a lift gate as a truck has its tail's ramp instead, and the ramp of each that
 // has a hold is its tail, which does not stretch: its run is what a tail of that length covers from the hold's floor to the deck.
 export function shipLayout(m: TruckModel): TruckLayout {

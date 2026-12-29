@@ -1417,9 +1417,9 @@ export class Journey {
     return { ...tailAt(this.chores, this.choreStart, this.st.modeTime - DWELL.park, tubeLen(truckLayout(this.st.truck), c.hover!)), hover: c.hover! };
   }
   // (And as ship.ts draws it.)
-  shipCrew(): { petal: number; tube: number; tubeLen: number } {
+  shipCrew(): { petal: number; iris: number; tube: number; tubeLen: number } {
     const T = this.tail;
-    return { petal: T?.petal ?? 0, tube: T?.tube ?? 0, tubeLen: T ? tubeLen(truckLayout(this.st.truck), T.hover) : 0 };
+    return { petal: T?.petal ?? 0, iris: T?.iris ?? 0, tube: T?.tube ?? 0, tubeLen: T ? tubeLen(truckLayout(this.st.truck), T.hover) : 0 };
   }
 
   // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver

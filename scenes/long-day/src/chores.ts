@@ -91,9 +91,10 @@ export interface ShipStop { hover: number | null; lock?: boolean }   // (lock: a
 export const tubeLen = (L: TruckLayout, hover: number) => (hover ? L.floor + hover - CURB_H : 0);
 const TAIL_LEN = { ramp: 4.2, tube: 4.6, dock: 2.2 }, RIDE_DOWN = 4.8, RIDE_UP = 5.2;   // s
 // Where everything of the tail is, `t` seconds after the first chore begins: `petal` 0 shut, 0.5
-// level, 1 let down; `tube` the share of the glass that is let down; `disc` 0 up at the hold's floor,
+// level, 1 let down; `iris` how far the level tail has opened from a plain leaf into the ring round the tube (it goes
+// a little past 1 and back); `tube` the share of the glass that is let down; `disc` 0 up at the hold's floor,
 // 1 down on the deck; `stage` the share of the landing stage that is out.
-export interface Tail { petal: number; tube: number; disc: number; stage: number }
+export interface Tail { petal: number; iris: number; tube: number; disc: number; stage: number }
 const share01 = (x: number) => Math.min(1, Math.max(0, x)), step01 = (x: number, a: number, b: number) => { const k = share01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // (Dropped, bouncing twice as it lands: 0 to 1, never past it.)
 const dropBounce = (k: number) => {
@@ -104,16 +105,16 @@ const dropBounce = (k: number) => {
 // (Raised, a little past the top and back: 0 to 1.)
 const riseOver = (k: number) => k <= 0 ? 0 : k >= 1 ? 1 : k < 0.7 ? step01(k, 0, 0.7) * 1.02 : 1 + 0.02 * Math.cos(Math.PI * (k - 0.7) / 0.15) * (1 - k) / 0.3;
 export function tailAt(ch: readonly Chore[], starts: readonly number[], t: number, glass: number): Tail {
-  const k: Tail = { petal: 0, tube: 0, disc: 0, stage: 0 }, up = glass ? 1 - TUBE.gap / glass : 0;
+  const k: Tail = { petal: 0, iris: 0, tube: 0, disc: 0, stage: 0 }, up = glass ? 1 - TUBE.gap / glass : 0;
   for (let i = 0; i < ch.length && starts[i] <= t; i++) {
     const c = ch[i], u = share01((t - starts[i]) / c.len);
     if (c.kind === "tailOpen") {
       if (c.level) k.petal = 0.5 * dropBounce(u / 0.6);
-      else if (glass) { k.petal = 0.5 * dropBounce(u / 0.4); k.tube = dropBounce((u - 0.42) / 0.55); }
+      else if (glass) { k.petal = 0.5 * dropBounce(u / 0.3); k.iris = riseOver((u - 0.29) / 0.22); k.tube = step01(u, 0.46, 0.98); }
       else { k.stage = step01(u, 0, 0.42); k.petal = dropBounce((u - 0.38) / 0.6); }
     } else if (c.kind === "tailShut") {
       if (c.level) k.petal = 0.5 * (1 - step01(u, 0.15, 0.9));
-      else if (glass) { k.tube = 1 - step01(u, 0, 0.5); k.petal = 0.5 * (1 - step01(u, 0.52, 0.95)); }
+      else if (glass) { k.tube = 1 - step01(u, 0, 0.46); k.iris = 1 - step01(u, 0.43, 0.61); k.petal = 0.5 * (1 - step01(u, 0.55, 0.96)); }
       else { k.petal = 1 - step01(u, 0.08, 0.6); k.stage = 1 - step01(u, 0.55, 1); }
     } else if (c.kind === "gateRide" && c.tube) {
       if (c.dir === "down") { k.disc = u < 0.1 ? -0.012 * Math.sin(Math.PI * u / 0.1) : dropBounce((u - 0.1) / 0.66); k.tube = 1 - (1 - up) * step01(u, 0.76, 1); }
