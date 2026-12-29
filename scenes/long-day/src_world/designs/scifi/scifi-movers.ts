@@ -3,6 +3,7 @@
 //
 // A vehicle faces +x with its origin on the lane under its middle, and hangs over it. A rider faces +x with its
 // origin on the tube's middle line, and keeps inside the glass less its margin (tubes.ts, test/tuberiders.ts).
+import { PO_LOOK } from "../../../src/city-scifi/scifi-palette.ts";
 import { Batch } from "../../../src/geom.ts";
 import { headLamp, tailLamp } from "../../../src/cars.ts";
 import type { VehicleParts } from "../../../src/designs.ts";
@@ -10,8 +11,8 @@ import type { VehicleParts } from "../../../src/designs.ts";
 // (All in one closure, so that its names are its own when the modules are joined.)
 export const SCIFI_MOVERS_SET: VehicleParts = { parts: () => {
   type Build = (b: Batch) => void;
-  const PAINT = 0xffffff, VERMILION = 0xe4572e, SAFFRON = 0xf2b632, INK = 0x27406b, TEAL = 0x3f7f86, PLUM = 0x7a3550, APRICOT = 0xe88a4a, CREAM = 0xf0dfb8;
-  const BRASS = 0xc99a3b, PAPER = 0xfff6e0, DARK = 0x232733, PANE = 0x35505c, SKIN = 0xe6b48c, SKIN2 = 0xa06a44, HAIR = 0x3a261c, KRAFT = 0xb98a56, STRING = 0x7a5230, AMBER = 0xffb84a;
+  const PAINT = 0xffffff, { red: VERMILION, saffron: SAFFRON, ink: INK, teal: TEAL, plum: PLUM, apricot: APRICOT, cream: CREAM, brass: BRASS, white: PAPER, dark: DARK, kraft: KRAFT, wood: STRING } = PO_LOOK.c;
+  const PANE = PO_LOOK.hullDark, SKIN = 0xe6b48c, SKIN2 = 0xa06a44, HAIR = 0x3a261c, AMBER = PO_LOOK.neonB;   // (AMBER: the light in a hover pad)
   // The tags for the night (trafficview.ts applyRigParts): LIT shines in its own colour, and WARM is a lit window.
   const LIT = -8, WARM = -9, LAMPLIT = -10;
   let plain = -1;
@@ -27,7 +28,7 @@ export const SCIFI_MOVERS_SET: VehicleParts = { parts: () => {
       const c = Math.min(cut, w * 0.7, (y1 - y0) * 0.4), m = Math.min(y1 - c, Math.max(y0 + c, belt));
       return [[0, y0], [w - c, y0], [w, y0 + c], [w, m], [w, y1 - c], [w - c, y1], [0, y1]].map(([z, y]) => [x, y, z]);
     };
-    const R = secs.map(ring), col = [0x5c6f96, low, low, high, top, top];
+    const R = secs.map(ring), col = [PO_LOOK.hullDark, low, low, high, top, top];
     const face = (p: number[], q: number[], r: number[], c: number, out: [number, number, number]) => { for (const s of [1, -1]) b.tri(p[0], p[1], s * p[2], q[0], q[1], s * q[2], r[0], r[1], s * r[2], c, [out[0], out[1], s * out[2]]); };
     for (let i = 0; i + 1 < R.length; i++) for (let k = 0; k < 6; k++) {
       const p = R[i][k], q = R[i][k + 1], p2 = R[i + 1][k], q2 = R[i + 1][k + 1], o: [number, number, number] = [0, k === 0 ? -1 : k === 5 ? 1 : k === 1 ? -0.7 : k === 4 ? 0.7 : 0, k === 0 || k === 5 ? 0.01 : 1];

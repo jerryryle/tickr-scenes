@@ -2,15 +2,16 @@
 // fills its canyons from below (applyScifiMist). Both are nothing at all elsewhere: the mist's strength is 0.
 import * as THREE from "three@0.187.0";
 import { NIGHT_GLOW } from "../nightlight.ts";
+import { PO_LOOK, scpGlsl } from "./scifi-palette.ts";
 
 // One hour's air: the sky's top and its low edge, the mist, the sun, and the light from above and from below. The shade is cool and the
 // sun warm, so a tower has a bright side and a shaded one. `shade` is the colour the walls' shaded sides are lifted towards, so none goes black.
 export interface ScifiAir { top: THREE.Color; low: THREE.Color; mist: THREE.Color; sun: THREE.Color; sunK: number; up: THREE.Color; down: THREE.Color; hemiK: number; shade: THREE.Color }
 const paAir = (top: number, low: number, mist: number, sun: number, sunK: number, up: number, down: number, hemiK: number, shade: number): ScifiAir =>
   ({ top: new THREE.Color(top), low: new THREE.Color(low), mist: new THREE.Color(mist), sun: new THREE.Color(sun), sunK, up: new THREE.Color(up), down: new THREE.Color(down), hemiK, shade: new THREE.Color(shade) });
-const PA_DAY = paAir(0x74bcae, 0xe8eec4, 0xdfe6c6, 0xffecc4, 3.1, 0xdcecf4, 0xb8a090, 2.1, 0x24284a);
-const PA_DUSK = paAir(0x6b4a6e, 0xf2a066, 0x9a6a90, 0xffb070, 3.4, 0xb4a4d8, 0xb07a78, 1.7, 0x301c40);
-const PA_NIGHT = paAir(0x10122a, 0x4a2f58, 0x2c2c54, 0x8898e8, 0.7, 0x6464a8, 0x74483c, 0.95, 0x17122e);
+const PA_DAY = paAir(...PO_LOOK.day);
+const PA_DUSK = paAir(...PO_LOOK.dusk);
+const PA_NIGHT = paAir(...PO_LOOK.night);
 const paNow = paAir(0, 0, 0, 0, 0, 0, 0, 0, 0), paGrey = new THREE.Color();
 const paMix = (o: ScifiAir, b: ScifiAir, t: number) => { for (const k of ["top", "low", "mist", "sun", "up", "down", "shade"] as const) o[k].lerp(b[k], t); o.sunK += (b.sunK - o.sunK) * t; o.hemiK += (b.hemiK - o.hemiK) * t; };
 // The air at the sun's elevation e (its sine) under so much cloud. The record is the same one each time.
@@ -25,7 +26,7 @@ export function scifiAirAt(e: number, cloud: number): ScifiAir {
 // The mist: x is its strength (0: none), it is full at the height y over the land and gone at z, and near things stay clear out to w m. It lies in
 // banks that drift, thinner between them, so that the old town's roofs show through. The banks keep their places in the journey's coordinates
 // (PO_BANKS: the world's offset from those, and how far the banks have drifted).
-const PO_MIST = { value: new THREE.Vector4(0, -12, 27, 20) }, PO_MIST_COLOUR = { value: new THREE.Color() }, PO_MIST_GLOW = { value: new THREE.Color(0xb06a30) }, PO_BANKS = { value: new THREE.Vector3() };
+const PO_MIST = { value: new THREE.Vector4(0, -12, 27, 20) }, PO_MIST_COLOUR = { value: new THREE.Color() }, PO_MIST_GLOW = { value: new THREE.Color(PO_LOOK.glow).multiplyScalar(0.5) }, PO_BANKS = { value: new THREE.Vector3() };
 const PA_DRIFT = 0.035, PA_WAVE = Math.PI * 2 / 0.01;   // the banks' pace (radians a second), and a length in m that all their waves go into a whole number of times
 export function setScifiMist(strength: number, near: number, colour: THREE.Color, offset: readonly number[], t: number) {
   PO_MIST.value.x = strength; PO_MIST.value.w = near; PO_MIST_COLOUR.value.copy(colour);
@@ -58,7 +59,7 @@ export function applyScifiMist(mat: THREE.Material, flat = false) {
 
 // Has a ship's material take the town's shade as its walls do, and after dark the light of the decks' lamps on its lower half. `k` is how far the town
 // reaches (0 elsewhere, where nothing changes).
-export const PO_SHADE = { value: new THREE.Color(0x24284a) };   // what shaded sides are lifted towards
+export const PO_SHADE = { value: new THREE.Color(PO_LOOK.day[8]) };   // what shaded sides are lifted towards
 export const PO_SHADE_K = { value: 0.2 };                        // and how much of their own colour they keep there
 export const PO_SHIP = { value: 0 };
 export function applyScifiShade(mat: THREE.Material) {
@@ -69,7 +70,7 @@ export function applyScifiShade(mat: THREE.Material) {
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uShade; uniform float uShadeK, uScifiShip" + (sh.fragmentShader.includes("uniform float uScifiNight") ? ";" : ", uScifiNight;"))
       .replace("#include <opaque_fragment>", `if (uScifiShip > 0.0) { vec3 sunlit = reflectedLight.directDiffuse; float dim = 1.0 - smoothstep(0.0, 0.35, max(sunlit.r, max(sunlit.g, sunlit.b)));
     float below = 0.5 - 0.5 * dot(normalize(vNormal), viewMatrix[1].xyz);
-    outgoingLight += uScifiShip * ((uShade * 1.5 + diffuseColor.rgb * uShadeK) * dim + diffuseColor.rgb * vec3(1.0, 0.60, 0.28) * (0.42 * uScifiNight * below)); }\n#include <opaque_fragment>`);
+    outgoingLight += uScifiShip * ((uShade * 1.5 + diffuseColor.rgb * uShadeK) * dim + diffuseColor.rgb * ${scpGlsl(PO_LOOK.glow)} * (0.42 * uScifiNight * below)); }\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|scifishade-v1";
+  mat.customProgramCacheKey = () => prevKey() + "|scifishade-v2";
 }

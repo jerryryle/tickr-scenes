@@ -43,6 +43,7 @@
 import type { Batch } from "../../../src/geom.ts";
 import { BLOCK, CURB_H } from "../../../src/grid.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
+import { PO_LOOK } from "../../../src/city-scifi/scifi-palette.ts";
 import type { PO_ICON } from "../../../src/city-scifi/scifi-tiles.ts";
 import { PO_BAY, PO_FLOOR, poAt, poBareWalls, poBeam, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poOn, poPanel, poPipe, poRect, poRound, poScale, poSide, poStar, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
@@ -50,8 +51,7 @@ import { hash2 } from "../../../src/rng.ts";
 import { FRONT_NODE, FWD, frontPt } from "../../../src/shapes.ts";
 import type { Building } from "../../../src/streetbuild.ts";
 
-export const PO_C = { red: 0xe4572e, saffron: 0xf2b632, ink: 0x27406b, teal: 0x3f7f86, brick: 0xc2483a, plum: 0x7a3550, apricot: 0xe88a4a, cream: 0xf0dfb8, brass: 0xc99a3b,
-  green: 0x5f8a52, mint: 0xa8d0b8, kraft: 0xc89a6a, stone: 0xb5a07c, iron: 0x3a3a48, dark: 0x2a2433, lamp: 0xffe0a0, leaf: 0x6f9a4a, wax: 0xa8242c };
+export const PO_C = PO_LOOK.c;
 
 // What a great plain wall is given (poBareWalls finds them): one large thing, a stretch w by h m being free for it. `kind` is an old advert painted
 // on the wall and faded, a stamp, a ladder to a hatch, or a pipe with sorting boxes on it.

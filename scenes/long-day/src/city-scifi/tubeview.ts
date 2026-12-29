@@ -6,8 +6,9 @@ import { Batch, packGeometry } from "../geom.ts";
 import { LAMPS_ON } from "../nightlight.ts";
 import { COLLAR_R, GLASS_R, JOINT_HALF, PIPE_COLLAR_R, PIPE_R, SOCKET_BACK, SOCKET_R, TubeLine, tubeJoints } from "./tubes.ts";
 import type { TubePlace, TubeRun } from "./tubes.ts";
+import { PO_LOOK, scpGlsl } from "./scifi-palette.ts";
 
-const COLLAR_RED = 0xe4572e, COLLAR_CREAM = 0xfff0cc, COLLAR_BRASS = 0xc99a3b, SOCKET_DARK = 0x1d1626, SOCKET_RIM = 0xffe6b0;
+const COLLAR_RED = PO_LOOK.neonA, COLLAR_CREAM = PO_LOOK.lamp, COLLAR_BRASS = PO_LOOK.metal, SOCKET_DARK = PO_LOOK.dark, SOCKET_RIM = PO_LOOK.lamp;
 const COLLAR_LAMPLIT = -10;          // (and of what the lamps light)
 const COLLAR_WARM = -9;              // (and of a window's warm light)
 const COLLAR_LIT = -8;               // (the tag of what shines in its own colour after dark: trafficview.ts applyRigParts)
@@ -36,8 +37,8 @@ function tubeGlass(): THREE.MeshBasicMaterial {
   float edgeOn = 1.0 - abs(dot(normalize(tubeUp * normal.y + tubeRight * normal.z), normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz)));
   float rim = color.a > 0.4 ? 0.0 : smoothstep(0.35, 0.95, edgeOn);
   vColor.a = min(0.95, color.a + 0.08 + 0.6 * rim);
-  vColor.rgb = mix(color.rgb, vec3(0.1, 0.3, 0.33), rim);
-  vColor.rgb = mix(vColor.rgb, mix(color.rgb * vec3(0.72, 0.5, 0.28), vec3(0.95, 0.55, 0.24), rim), uTubeNight);`);
+  vColor.rgb = mix(color.rgb, ${scpGlsl(PO_LOOK.hullDark)}, rim);
+  vColor.rgb = mix(vColor.rgb, mix(color.rgb * ${scpGlsl(PO_LOOK.neonB)} * 0.6, ${scpGlsl(PO_LOOK.neonB)}, rim), uTubeNight);`);
   };
   m.customProgramCacheKey = () => "tubeglass-v3";
   return m;

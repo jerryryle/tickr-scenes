@@ -3,9 +3,10 @@
 import * as THREE from "three@0.187.0";
 import { Batch, speck } from "../geom.ts";
 import { hash2 } from "../rng.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 import { scifiAdvertNames, scifiAdvertTexture } from "./scifi-signs.ts";
 
-const PBL_KRAFT = 0xc99a5e, PBL_STRING = 0xf0dfb8, PBL_RED = 0xe4572e, PBL_CREAM = 0xf0dfb8, PBL_INK = 0x27406b, PBL_BRASS = 0xc99a3b;
+const PBL_KRAFT = PO_LOOK.c.kraft, PBL_STRING = PO_LOOK.pale, PBL_RED = PO_LOOK.accentA, PBL_CREAM = PO_LOOK.hulls[1], PBL_INK = PO_LOOK.hullDark, PBL_BRASS = PO_LOOK.metal;
 const PBL_L = 13, PBL_H = 7.6, PBL_W = 6.4;   // m: the parcel
 export const PBL_OVER = 56;                 // m over the lanes: the parcel's underside, over the tubes and the streams
 export const PBL_BOX = { half: 6.3, low: -1.5, high: 22.5 };   // m: the room it takes up round its line

@@ -20,6 +20,7 @@ import { hash3, mulberry32 } from "../rng.ts";
 import { AMB_LEAD, AMB_V, ambRise } from "./ambush-plan.ts";
 import type { AmbushKind, AmbushPlan } from "./ambush-plan.ts";
 import { Batch, markInstances } from "../geom.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 import { scifiAdvertNames, scifiAdvertTexture } from "./scifi-signs.ts";
 
 // ---- its beats ---------------------------------------------------------------------------------
@@ -109,7 +110,7 @@ const ambTurn = (p: AmbushPlan, t: number) => (p.kind === "sorry" ? ambPop(t - A
 // ---- the billboard -----------------------------------------------------------------------------
 // It is drawn in its own frame: its picture faces -x, y is up and z to a reader's right.
 const AMB_SIGN_ROCKET_Z = 4.1;
-const AMB_NAVY = 0x27406b, AMB_CREAM = 0xfff2d4, AMB_BRASS = 0xc99a3b, AMB_RED = 0xe4572e, AMB_DARK = 0x1c2236;
+const AMB_NAVY = PO_LOOK.hullDark, AMB_CREAM = PO_LOOK.c.white, AMB_BRASS = PO_LOOK.metal, AMB_RED = PO_LOOK.accentA, AMB_DARK = PO_LOOK.dark;
 type AmbRole = "" | "flap";
 
 // A mesh of parts, whose points are worked out afresh for a part that has moved.
@@ -300,7 +301,7 @@ class AmbGlow {
 
 // The other ship: a stubby courier.
 function ambCourier(b: Batch) {
-  b.pod("ambCourier", [[0, 0], [0.12, 0.55], [0.35, 0.95], [0.7, 1], [0.92, 0.8], [1, 0.55]], 0, 1.6, 0, 8.4, 3.2, 3.0, 0x3f7f86, 14);
+  b.pod("ambCourier", [[0, 0], [0.12, 0.55], [0.35, 0.95], [0.7, 1], [0.92, 0.8], [1, 0.55]], 0, 1.6, 0, 8.4, 3.2, 3.0, PO_LOOK.hulls[0], 14);
   b.box(1.9, 2.25, 0, 1.5, 0.9, 1.9, AMB_DARK); b.box(-0.4, 1.0, 0, 5.4, 0.5, 3.1, AMB_CREAM);
   for (const s of [-1, 1]) { b.box(-1.2, 1.3, s * 2.3, 1.7, 0.18, 1.9, AMB_RED); b.cyl(-1.4, 1.35, s * 3.2, 0.5, 2.7, AMB_BRASS, 10, 0, Math.PI / 2); }
   b.cyl(1.4, 3.6, 0, 0.36, 2.6, AMB_BRASS, 10, 0, Math.PI / 2); b.cyl(0.6, 3.1, 0, 0.3, 0.9, 0x8a8f98, 8);

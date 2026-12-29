@@ -14,6 +14,7 @@ import { applyLampLight } from "../atmosphere.ts";
 import { NIGHT_GLOW } from "../nightlight.ts";
 import { mulberry32 } from "../rng.ts";
 import { applyScifiMist, PO_SHADE, PO_SHADE_K } from "./scifi-air.ts";
+import { PO_LOOK, scpGlsl } from "./scifi-palette.ts";
 import { PO, PO_LAYERS, PO_PAINTS, PO_TRIM_COLOURS } from "./scifi-tiles.ts";
 
 const PW_N = 128, PW_C = 64;   // texels: a layer, and the cell of one bay and floor
@@ -122,7 +123,7 @@ function* pwIcons(on: (i: number) => PwLayer, at: (i: number) => number[]): Gene
 // How often a room of each window pattern is lit after dark, and how brightly it shows its light by day.
 const pwLit = (i: number) => (i === PO.SHOP ? [1, 0.5] : i === PO.PIGEON ? [0.72, 0.04] : i === PO.LOUVRE ? [0.5, 0] : i === PO.OLD ? [0.58, 0.7] : i === PO.WALLED || i === PO.BOARDED || i === PO.FLAP ? [0, 0] : [0.5, 0]);
 // The colour of the sky in the glass and on the glaze (scifi-air.ts sets it with the hour).
-export const PO_GLINT = { value: new THREE.Color(0xdff0d8) };
+export const PO_GLINT = { value: new THREE.Color(PO_LOOK.day[1]) };
 // The painted signs' sheet (scifi-signs.ts scifiSignTexture), a plain cream pixel until the theme has it painted (scifi-theme.ts).
 export const PO_SIGNS = { value: (() => { const t = new THREE.DataTexture(new Uint8Array([240, 223, 184, 255]), 1, 1); t.needsUpdate = true; return t; })() };
 let pwTexture: THREE.DataArrayTexture | null = null, pwWork: ReturnType<typeof pwPaint> | null = null, pwData: Uint8Array | null = null;
@@ -167,7 +168,8 @@ const vec2 PO_LIT[${PO_LAYERS}] = vec2[](${Array.from({ length: PO_LAYERS }, (_,
 precision highp sampler2DArray;
 varying vec2 vScifiUv; flat varying float vScifiTile; flat varying vec3 vScifiTrim; flat varying vec3 vScifiRoom; varying float vScifiFoot;
 uniform sampler2DArray uScifi; uniform sampler2D uSigns; const vec3 PO_PAINTS[6] = vec3[](${PO_PAINTS.map((h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; }).join(", ")});
-uniform float uNight; uniform vec3 uGlint, uShade; uniform float uShadeK;`)
+uniform float uNight; uniform vec3 uGlint, uShade; uniform float uShadeK;
+const vec3 PO_ROOMS[4] = vec3[](${PO_LOOK.windows.map(scpGlsl).join(", ")}), PO_LIPS[4] = vec3[](${PO_LOOK.lips.map(scpGlsl).join(", ")}), PO_RISING = ${scpGlsl(PO_LOOK.glow)}, PO_LAMP = ${scpGlsl(PO_LOOK.lamp)};`)
       .replace("#include <color_fragment>", `
   float poWall = step(-0.5, vScifiTile), poGlass = 0.0; vec3 poGlow = vec3(0.0);   // (poGlow: light of its own that the cap on lamps' light leaves alone)
   vec4 poT = texture(uScifi, vec3(vScifiUv * 0.5, max(vScifiTile, 0.0)));
@@ -178,8 +180,8 @@ uniform float uNight; uniform vec3 uGlint, uShade; uniform float uShadeK;`)
     float r1 = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), r2 = fract(r1 * 57.31 + 0.13);
     vec2 inb = fract(vScifiUv);
     float band = 1.0 - smoothstep(0.10, 0.16, abs(inb.x + inb.y * 0.6 - 0.35 - 0.9 * r2));
-    vec3 glass = mix(vec3(0.020, 0.032, 0.060), vColor.rgb * vec3(0.30, 0.36, 0.46) + uGlint * 0.05, 1.0 - uNight) * (0.75 + 0.6 * r2) + uGlint * band * 0.07 * step(0.45, r1) * (1.0 - poFar);
-    diffuseColor.rgb = vColor.rgb * poT.r + vScifiTrim * poT.g + vec3(0.584, 0.323, 0.044) * poT.a + glass * poGlass;
+    vec3 glass = mix(${scpGlsl(PO_LOOK.glass)}, vColor.rgb * vec3(0.30, 0.36, 0.46) + uGlint * 0.05, 1.0 - uNight) * (0.75 + 0.6 * r2) + uGlint * band * 0.07 * step(0.45, r1) * (1.0 - poFar);
+    diffuseColor.rgb = vColor.rgb * poT.r + vScifiTrim * poT.g + ${scpGlsl(PO_LOOK.metal)} * poT.a + glass * poGlass;
     // (Under the decks each old door keeps the paint it had, and so does each shop's board, most windows have shutters and a box of flowers, and somebody is in behind one in four.)
     float home = 1.0;
     if (vScifiTile > ${PO.OLD - 1}.5 && vScifiTile < ${PO.BOARDED}.5) {
@@ -188,48 +190,50 @@ uniform float uNight; uniform vec3 uGlint, uShade; uniform float uShadeK;`)
         home = step(0.76, r1); float crisp = 1.0 - smoothstep(0.03, 0.09, max(length(dFdx(vScifiUv)), length(dFdy(vScifiUv))));   // (gone before a flower is smaller than a pixel)
         diffuseColor.rgb = mix(diffuseColor.rgb, paint * 0.9, (1.0 - 0.6 * poFar) * step(0.262, q.x) * step(q.x, 0.40) * step(0.19, inb.y) * step(inb.y, 0.81) * step(0.55, fract(r2 * 13.0)));
         vec2 leaf = floor(inb * vec2(13.0, 15.0)); float bud = fract(sin(dot(leaf + cell, vec2(41.3, 17.7))) * 9341.7);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.16, 0.26, 0.09), mix(vec3(0.72, 0.20, 0.10), vec3(0.80, 0.48, 0.12), step(0.5, fract(r1 * 7.0))), mix(0.3, step(0.6, bud), crisp)), step(q.x, 0.27) * step(0.085, inb.y) * step(inb.y, 0.215) * step(0.45, fract(r1 * 29.0)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(${scpGlsl(PO_LOOK.grown)}, mix(${scpGlsl(PO_LOOK.accentA)}, ${scpGlsl(PO_LOOK.accentB)}, step(0.5, fract(r1 * 7.0))), mix(0.3, step(0.6, bud), crisp)), step(q.x, 0.27) * step(0.085, inb.y) * step(inb.y, 0.215) * step(0.45, fract(r1 * 29.0)));
       } else if (vScifiTile < ${PO.WALLED}.5) {
         float in1 = step(q.x, 0.22) * max(step(inb.y, 0.61), step(length(vec2(q.x, inb.y - 0.61)), 0.22)); diffuseColor.rgb += (paint * 1.35 - vColor.rgb) * poT.r * in1;
       } else diffuseColor.rgb = mix(diffuseColor.rgb, paint * poT.g, step(0.77, inb.y) * step(0.1, poT.g));
     }
-    // (Mostly amber and butter, now and then a mint or a rosy room.)
-    vec3 lamp = r2 < 0.45 ? vec3(1.0, 0.56, 0.16) : r2 < 0.78 ? vec3(1.0, 0.72, 0.34) : r2 < 0.9 ? vec3(1.0, 0.36, 0.14) : vec3(0.42, 0.80, 0.62);
+    vec3 lamp = PO_ROOMS[r2 < 0.45 ? 0 : r2 < 0.78 ? 1 : r2 < 0.9 ? 2 : 3];
     float on = mix(step(1.0 - vScifiRoom.x, r1), vScifiRoom.x, poFar) * (vScifiRoom.x > 0.6 ? 1.5 : 0.85);
     totalEmissiveRadiance += lamp * poT.b * (uNight * on * (0.75 + 0.5 * fract(r2 * 7.0)) + (1.0 - uNight) * vScifiRoom.y * home * 0.9);
     // (After dark a lamp burns over about half of the old doors, and lights the bricks round it, and here and there an old shop's board is still lit.)
     if (vScifiTile > ${PO.WALLED - 1}.5 && vScifiTile < ${PO.BOARDED}.5) {
       vec2 off = (inb - vec2(0.5, 0.80)) * vec2(4.2, 3.6); off.y *= off.y > 0.0 ? 2.4 : 0.75; float door = step(vScifiTile, ${PO.WALLED}.5), d2 = dot(off, off);
-      poGlow += uNight * door * step(0.35, r1) * (diffuseColor.rgb * vec3(1.0, 0.60, 0.25) * 1.7 * exp(-d2 * 0.7) + vec3(1.0, 0.72, 0.34) * (1.0 - smoothstep(0.03, 0.08, d2)));
-      poGlow += uNight * (1.0 - door) * step(0.6, r1) * (poT.g * vec3(1.0, 0.66, 0.30) * step(0.77, inb.y) + diffuseColor.rgb * vec3(1.0, 0.62, 0.27) * 0.9 * smoothstep(0.1, 0.77, inb.y));
+      poGlow += uNight * door * step(0.35, r1) * (diffuseColor.rgb * PO_ROOMS[1] * 1.7 * exp(-d2 * 0.7) + PO_ROOMS[1] * (1.0 - smoothstep(0.03, 0.08, d2)));
+      poGlow += uNight * (1.0 - door) * step(0.6, r1) * (poT.g * PO_LIPS[2] * step(0.77, inb.y) + diffuseColor.rgb * PO_LIPS[2] * 0.9 * smoothstep(0.1, 0.77, inb.y));
     }
-    // (And the lamps on its deck light a wall's foot.)
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.60, 0.25) * (0.75 * uNight * vScifiFoot * vScifiFoot);
+    // (And the neon of its deck lights a wall's foot, each of the four levels in a colour of its own, 14 m apart from 42 m up.)
+    vec3 neon = PO_LIPS[int(clamp(floor((vScifiAt.y - 40.0) / 14.0), 0.0, 3.0))];
+    poGlow += (diffuseColor.rgb * mix(PO_LAMP, neon, 0.6) * 0.7 + neon * 0.03) * (uNight * vScifiFoot * vScifiFoot);
   } else {
     diffuseColor.rgb *= vColor.rgb;
     // (A shop's name painted on the bricks in 1903, before it moved up: what is left of the paint shows the brick through it.)
-    if (vScifiTile < -8.5) { vec3 sign = texture2D(uSigns, vScifiUv).rgb; float worn = texture(uScifi, vec3(vScifiUv * vec2(10.0, 6.0), ${PO.BRICK}.0)).r; sign = mix(sign, vec3(dot(sign, vec3(0.3, 0.6, 0.1))), 0.25); diffuseColor.rgb = mix(diffuseColor.rgb, sign * vec3(0.86, 0.78, 0.66), 0.45 + 0.4 * worn) * (0.35 + 0.65 * worn); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.60, 0.25) * 0.22 * uNight; }
+    if (vScifiTile < -8.5) { vec3 sign = texture2D(uSigns, vScifiUv).rgb; float worn = texture(uScifi, vec3(vScifiUv * vec2(10.0, 6.0), ${PO.BRICK}.0)).r; sign = mix(sign, vec3(dot(sign, vec3(0.3, 0.6, 0.1))), 0.25); diffuseColor.rgb = mix(diffuseColor.rgb, sign * 0.78, 0.45 + 0.4 * worn) * (0.35 + 0.65 * worn); totalEmissiveRadiance += diffuseColor.rgb * PO_ROOMS[1] * 0.22 * uNight; }
     else if (vScifiTile < -7.5) { vec3 sign = texture2D(uSigns, vScifiUv).rgb; diffuseColor.rgb = sign; totalEmissiveRadiance += sign * (0.12 + 0.8 * uNight); }
     else if (vScifiTile < -6.5) totalEmissiveRadiance += diffuseColor.rgb * (0.55 + 0.75 * uNight);
     else if (vScifiTile < -5.5) totalEmissiveRadiance += diffuseColor.rgb * uNight;
-    else if (vScifiTile < -4.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.66, 0.2) * 1.05;
-    else if (vScifiTile < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.80, 0.45) * 1.3;
-  }`)
+    else if (vScifiTile < -4.5) totalEmissiveRadiance += uNight * PO_ROOMS[1] * 1.05;
+    else if (vScifiTile < -1.5) totalEmissiveRadiance += uNight * PO_LAMP * 1.3;
+  }
+  // (After dark light rises from the canyon: strong at the old streets, gone 20 m over the lanes, and most on what faces down.)
+  { float rise = 1.0 - smoothstep(0.0, 62.0, vScifiAt.y); poGlow += (diffuseColor.rgb * 1.3 + 0.02) * PO_RISING * (uNight * rise * rise * (0.75 - 0.45 * dot(normalize(vNormal), viewMatrix[1].xyz))); }`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   // (Glaze: a wall seen along its length takes the sky's colour, and so does glass, sooner.)
   { float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
     totalEmissiveRadiance += poWall * uGlint * (edge * edge * edge * (0.10 + 0.35 * poGlass)) * (1.0 - 0.8 * uNight); }`)
       // (The air's own light in the shade: a little of its tint, and more of the wall's own colour, so that glaze stays clean there.)
       .replace("#include <opaque_fragment>", `{ vec3 sunlit = reflectedLight.directDiffuse; float dim = 1.0 - smoothstep(0.0, 0.35, max(sunlit.r, max(sunlit.g, sunlit.b)));
-    // (The old layers' shade is warm by day, lit off the streets below them.)
+    // (The old layers' shade takes the sky's low edge by day.)
     float aged = (1.0 - uNight) * max(step(${PO.OLD - 1}.5, vScifiTile) * step(vScifiTile, ${PO.BOARDED}.5), step(vScifiTile, -8.5));
-    outgoingLight += (mix(uShade, dot(uShade, vec3(0.33)) * vec3(1.55, 0.98, 0.55), 0.85 * aged) + diffuseColor.rgb * uShadeK * (1.0 + 0.8 * aged)) * dim;
-    // (Where lamps' pools add up after dark, paving goes no brighter than a warm cream, and a wall to about half of that.)
-    if (vScifiTile > -1.5) { vec3 most = diffuseColor.rgb * vec3(1.0, 0.86, 0.62) * mix(0.55, 0.95, smoothstep(0.5, 0.9, abs(dot(normalize(vNormal), viewMatrix[1].xyz)))); outgoingLight = mix(outgoingLight, min(outgoingLight, most), uNight * (1.0 - poGlass)); }
+    outgoingLight += (mix(uShade, dot(uShade, vec3(0.33)) * 1.3 * uGlint, 0.85 * aged) + diffuseColor.rgb * uShadeK * (1.0 + 0.8 * aged)) * dim;
+    // (Where lamps' pools add up after dark, paving goes no brighter than its own colour, and a wall to about half of that.)
+    if (vScifiTile > -1.5) { vec3 most = diffuseColor.rgb * mix(0.55, 0.95, smoothstep(0.5, 0.9, abs(dot(normalize(vNormal), viewMatrix[1].xyz)))); outgoingLight = mix(outgoingLight, min(outgoingLight, most), uNight * (1.0 - poGlass)); }
     outgoingLight += poGlow; }
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "scifi-walls-v17";
+  mat.customProgramCacheKey = () => "scifi-walls-v18";
   return mat;
 }
 // The city's materials: `solid` for all that stands, cut away in front of the ship, the same without the cutaway for what is nowhere
