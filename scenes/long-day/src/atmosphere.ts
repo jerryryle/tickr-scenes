@@ -8,7 +8,7 @@
 // The weather (climate.ts) comes from the city, blended across the country drive: cloud greys
 // the sky and flattens the light, fog pulls the haze in, rain and snow fall around the camera
 // (stateless: every drop's position is a function of t), and storms flash.
-import type { PostAir } from "./city-post/post-air.ts";
+import type { ScifiAir } from "./city-scifi/scifi-air.ts";
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32 } from "./rng.ts";
 import { markInstances } from "./geom.ts";
@@ -19,7 +19,7 @@ import type { WeatherMix } from "./climate.ts";
 import { Backdrop, hazeColor, fogSkyline, skylineGlowNight } from "./backdrop.ts";
 import { Clouds } from "./clouds.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
-import { STYLE_POST } from "./city-post/post-style.ts";
+import { STYLE_SCIFI } from "./city-scifi/scifi-style.ts";
 import { pbkGlowMat, pbkFog, PBK_FOG_DAY, PBK_FOG_NIGHT, PBK_FOG_NEAR, PBK_FOG_FAR, PBK_FOG_PULL } from "./city-popup/popup-backdrop.ts";
 import { LAMPS_ON, NIGHT_GLOW, SCENE_LAMPS } from "./nightlight.ts";
 import type { Ground } from "./ground.ts";
@@ -546,16 +546,16 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     if (this.elevation <= -0.02) engine.sun.intensity *= 1 - 0.6 * k;   // (the moon, not the sun at dusk)
   }
 
-  // Overpost's light (city-post/post-air.ts), by `w`, how much of the land is the city's: its own sky, haze, sun and shade at every hour.
+  // Overpost's light (city-scifi/scifi-air.ts), by `w`, how much of the land is the city's: its own sky, haze, sun and shade at every hour.
   // The haze begins close by, but behind the ship (`clear` m off), so that each street of towers is paler than the one before it, and the backdrop's own colours give way to it.
-  postLight(w: number, engine: Engine, backdrop: Backdrop, air: PostAir, clear: number) {
+  scifiLight(w: number, engine: Engine, backdrop: Backdrop, air: ScifiAir, clear: number) {
     if (w <= 0) return;
     this.clouds.fade(1 - 0.5 * w);
     engine.sky.lerp(air.top, w); this.zenith.value.lerp(air.top, w); this.horizon.value.lerp(air.low, w);
     engine.fog.color.lerp(this.tmp.copy(air.low).lerp(air.mist, 0.35), w);
     engine.fog.near += (Math.min(engine.fog.far * 0.6, Math.max(engine.fog.far * 0.34, clear)) - engine.fog.near) * w;
     // (The skyline was baked against its own day haze: scaled by this one over that, it stands in this air.)
-    const f = engine.fog.color, b = hazeColor(STYLE_POST.sky), c = backdrop.mat.color;
+    const f = engine.fog.color, b = hazeColor(STYLE_SCIFI.sky), c = backdrop.mat.color;
     c.lerp(this.tmp.setRGB(f.r / b.r, f.g / b.g, f.b / b.b), w);
     engine.sun.color.lerp(air.sun, w); engine.sun.intensity += (air.sunK - engine.sun.intensity) * w;
     engine.hemi.color.lerp(air.up, w); engine.hemi.groundColor.lerp(air.down, w); engine.hemi.intensity += (air.hemiK + this.flash * 2 - engine.hemi.intensity) * w;

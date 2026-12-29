@@ -11,7 +11,7 @@ import { doorMouth } from "../src/chores.ts";
 import { shipLayout } from "../src/truckspec.ts";
 import { CRANE, craneAt, craneChores } from "../src/crewcrane.ts";
 import type { CranePlan } from "../src/crewcrane.ts";
-import { SHIP_SPECS } from "../src/city-post/ship-specs.ts";
+import { SHIP_SPECS } from "../src/city-scifi/ship-specs.ts";
 import { HOVER, TUBE_SIDE, kerbLaneOf } from "../src/flight.ts";
 import { BLOCK } from "../src/grid.ts";
 import type { FlownStand } from "./flownstands.ts";

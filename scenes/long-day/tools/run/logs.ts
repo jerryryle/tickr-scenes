@@ -42,7 +42,7 @@ export class RunLogs {
   private watch(S: SceneParts) {
     const r = S.engine.renderer as any, draw = r.renderBufferDirect.bind(r); this.watched = true;
     r.renderBufferDirect = (cam: any, scene: any, g: any, m: any, o: any, group: any) => {
-      const all = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count), key = o.name || o.parent?.name || ((k: string) => k.startsWith("post-walls") ? "walls" : [...k.matchAll(/\|([a-z]+)/g)].map((q) => q[1]).join("+"))(m.customProgramCacheKey?.() ?? "") || `${o.type} ${m.type}`, d = this.drawn.get(key) ?? [0, 0];
+      const all = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count), key = o.name || o.parent?.name || ((k: string) => k.startsWith("scifi-walls") ? "walls" : [...k.matchAll(/\|([a-z]+)/g)].map((q) => q[1]).join("+"))(m.customProgramCacheKey?.() ?? "") || `${o.type} ${m.type}`, d = this.drawn.get(key) ?? [0, 0];
       d[0] += (group ? Math.min(group.count, all) : all) / 3 * (o.isInstancedMesh ? o.count : 1); d[1]++; this.drawn.set(key, d);
       draw(cam, scene, g, m, o, group);
     };

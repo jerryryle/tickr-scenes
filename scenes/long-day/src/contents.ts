@@ -197,8 +197,8 @@ export const FIELDS: Record<string, string[]> = {
   laneBollards: ["pts"],
   lanePlanter: ["x", "z", "c"],
   laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
-  postDeck: ["level", "down", "look", "gaps", "doors", "yard"],
-  postRing: ["x", "z", "y", "r"],
+  scifiDeck: ["level", "down", "look", "gaps", "doors", "yard"],
+  scifiRing: ["x", "z", "y", "r"],
   ...OWN_FIELDS,   // (each city's own kinds: city-<style>/<city>-look.ts)
 };
 export function rowOf(r: Recipe): RecipeRow {

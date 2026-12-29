@@ -74,7 +74,7 @@ const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 // by world road, whether from its b end, the visit it left, which dresses its scenery, and the
 // season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in summer, when
 // its pond grows the most lily pads, two of which overlap.)
-const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura", "post-overpost"]).map((id) => cityById(id)!);
+const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura", "scifi-overpost"]).map((id) => cityById(id)!);
 const ROADS_ONLY = (proc.env.COPLANAR_ROADS as string | undefined) ?? "";
 const ROADS: [string, boolean, number, Season][] = ROADS_ONLY
   ? WORLD_ROADS.filter((r) => ROADS_ONLY === "all" || ROADS_ONLY.split(",").includes(r.id)).flatMap((r) => [false, true].map((back): [string, boolean, number, Season] => [r.id, back, 0, "autumn"]))

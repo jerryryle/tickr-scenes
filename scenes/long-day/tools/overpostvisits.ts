@@ -16,7 +16,7 @@ import { unpackWorld } from "../src/worlddata.ts";
 import { catalogue } from "../src/world.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 
-export const OV_ID = "post-overpost", OV_SEED = 71;
+export const OV_ID = "scifi-overpost", OV_SEED = 71;
 let ovRead: ReturnType<typeof fileOf> | null = null;
 const ovFile = () => (ovRead ??= fileOf(catalogue().find((c) => c.id === OV_ID)!));
 

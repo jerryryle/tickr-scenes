@@ -20,7 +20,7 @@ import { shipLayout, truckLayout } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { catalogue } from "../src/world.ts";
 
-const footOnly = (globalThis as any).process.argv[2] ?? "", footFile: any = fileOf(catalogue().find((c) => c.id === "post-overpost")!), DECK_HALF = 30 - DECK_FROM;
+const footOnly = (globalThis as any).process.argv[2] ?? "", footFile: any = fileOf(catalogue().find((c) => c.id === "scifi-overpost")!), DECK_HALF = 30 - DECK_FROM;
 const footBlocks: any[] = footFile.blocks;
 // (The blocks of these kinds that a ship can stop at in this way, by the sides its file lists for it.)
 const footFaces = new CityPlan(footFile.key, cityStyleOf(footFile)).graph.faceBlock, footServed = (by?: string) => new Set<number>((by === "tube" ? footFile.flown.stops : footFile.flown.ramps).map((d: number) => footFaces[d]));
@@ -44,7 +44,7 @@ const footKit = new TruckKit(), footCam = new THREE.PerspectiveCamera(), footRay
 let footAll = 0, footFail = 0;
 for (const c of footCases) {
   if (!c.name.includes(footOnly)) continue;
-  const spec = { city: "post-overpost", truck: c.truck, season: "autumn", weather: "clear", hour: 13, freight: "none", stops: [{ stops: [...c.stops, { kind: "depart" }] }] };
+  const spec = { city: "scifi-overpost", truck: c.truck, season: "autumn", weather: "clear", hour: 13, freight: "none", stops: [{ stops: [...c.stops, { kind: "depart" }] }] };
   let bad = 0, seen = 0, first = "", stopped = 0;
   try {
     const { journey: j } = newJourney({ cfg: readConfig({ seed: 71 } as any), season: "autumn" as const, scenario: { visits: { 0: spec } }, probes: { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles } } as any, 0);

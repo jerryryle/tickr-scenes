@@ -6,7 +6,7 @@ import { catalogue } from "../src/world.ts";
 import { craneBlocked } from "../tools/cranestops.ts";
 import { flownStands } from "../tools/flownstands.ts";
 
-const csF = fileOf(catalogue().find((c) => c.id === "post-overpost")!) as any, csPlan = new CityPlan(csF.key, cityStyleOf(csF), csF.key, csF), csOn: number[] = csF.flown.cranes ?? csF.flown.stops;
+const csF = fileOf(catalogue().find((c) => c.id === "scifi-overpost")!) as any, csPlan = new CityPlan(csF.key, cityStyleOf(csF), csF.key, csF), csOn: number[] = csF.flown.cranes ?? csF.flown.stops;
 const csTrades = new Set<string>(CARGO.filter((c) => c.handling === "flatbed").flatMap((c) => [...c.from, ...c.to]).filter((f) => f.startsWith("po"))), csWhy = new Map<string, number>(), csOk = new Map<string, number>();
 let csBad = 0;
 for (const s of flownStands(csPlan, "flatbed")) {

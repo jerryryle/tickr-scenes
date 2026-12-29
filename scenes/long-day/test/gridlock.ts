@@ -27,7 +27,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 // long it runs.
 type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
 const CASES: Case[] = [
-  {"seed":659803215,"city":15,"from":94.7,"secs":1956,"visits":[{"city":"port-rainier-bay","arriveBy":"r58","truck":"tractor","season":"summer","weather":"overcast","snow":false,"freight":{"cargo":"pallets","units":4,"truck":"tractor"},"index":15,"clock":29260.3,"jobs":659803215,"dressing":2218431125,"gags":795702215,"drive":659803215,"stops":[]},{"city":"post-overpost","arriveBy":"r71","freight":{"cargo":"restaurantSupply","units":8,"truck":"box26"},"index":16,"season":"autumn","weather":"overcast","snow":false}]},
+  {"seed":659803215,"city":15,"from":94.7,"secs":1956,"visits":[{"city":"port-rainier-bay","arriveBy":"r58","truck":"tractor","season":"summer","weather":"overcast","snow":false,"freight":{"cargo":"pallets","units":4,"truck":"tractor"},"index":15,"clock":29260.3,"jobs":659803215,"dressing":2218431125,"gags":795702215,"drive":659803215,"stops":[]},{"city":"scifi-overpost","arriveBy":"r71","freight":{"cargo":"restaurantSupply","units":8,"truck":"box26"},"index":16,"season":"autumn","weather":"overcast","snow":false}]},
 ];
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), HELD_MAX = 75, errs: string[] = [];

@@ -75,7 +75,7 @@ import { hitched } from "../src/styles.ts";
           }
         }
       }
-      if (n.control !== "signal" || F.style === "post") continue;   // (a flown town's lights hang over its crossings on no pole)
+      if (n.control !== "signal" || F.style === "scifi") continue;   // (a flown town's lights hang over its crossings on no pole)
       const ps = signalPoles(G, n, misses);
       poles += ps.length;
       for (const p of ps) {

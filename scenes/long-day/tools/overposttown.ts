@@ -24,7 +24,7 @@ import { CARGO } from "../src/cargo.ts";
 import { DECK_FROM } from "../src/flight.ts";
 import { hash2 } from "../src/rng.ts";
 import { catalogue } from "../src/world.ts";
-import { tubeHanging } from "../src/city-post/tubes.ts";
+import { tubeHanging } from "../src/city-scifi/tubes.ts";
 import { overpostTubes, tubeTown } from "./overposttubes.ts";
 import { craneBlocked, shipBlocked } from "./cranestops.ts";
 import { flownStands, standRoom } from "./flownstands.ts";
@@ -33,7 +33,7 @@ import type { FlownStand } from "./flownstands.ts";
 import { townSolid } from "./townsolid.ts";
 import { cityFileText, cityPath, contentsFileText, contentsPath } from "./cityfiles.ts";
 
-const OP_ID = "post-overpost", OP_LANES = 42, OP_GRADE = 0.35, OP_SEED = 1903;
+const OP_ID = "scifi-overpost", OP_LANES = 42, OP_GRADE = 0.35, OP_SEED = 1903;
 // The levels (m over the lanes) and the share of blocks at each.
 const OP_LEVELS: [number, number][] = [[-14, 0.2], [0, 0.35], [14, 0.3], [28, 0.15]];
 type OpSize = "great" | "slab" | "small";
@@ -188,7 +188,7 @@ const opHash = (b: { k: [number, number] }, salt: number) => hash2(b.k[0], b.k[1
       return { side: l.side, a: door, n: opCm(OP_N), frame: OP_CREAM, panel: accent, half: 0.8, h: 2.6 };
     });
     count[shape ?? "hall"] = (count[shape ?? "hall"] ?? 0) + 1;
-    out.unshift({ k: "postDeck", at: o, level: level[i], down: OP_LANES + level[i], look: Math.floor(u(7) * 10000), gaps: doors.map((q) => [q.side, opCm(q.a - 5), opCm(q.a + 5)]), doors: doors.map((q) => [q.side, q.a]), yard: null } as unknown as Recipe);
+    out.unshift({ k: "scifiDeck", at: o, level: level[i], down: OP_LANES + level[i], look: Math.floor(u(7) * 10000), gaps: doors.map((q) => [q.side, opCm(q.a - 5), opCm(q.a + 5)]), doors: doors.map((q) => [q.side, q.a]), yard: null } as unknown as Recipe);
     rows.blocks[i] = out.map((r) => rowOf(r));
     made.push({ at: B.at, k: B.k, district: d, facility: fac, ...(B.park ? { park: true as const } : {}), ...(doors.length ? { doors } : {}) } as CityFileBlock);
   });
@@ -196,15 +196,15 @@ const opHash = (b: { k: [number, number] }, salt: number) => hash2(b.k[0], b.k[1
   for (const n of nodes) {
     if (n.control) continue;
     const i = blocks.findIndex((b) => Math.abs(b.k[0] * 60 + 39 - n.x) < 31 && Math.abs(b.k[1] * 60 + 39 - n.z) < 31);
-    if (i >= 0) rows.blocks[i].push(["postRing", [blocks[i].k[0] * 60, blocks[i].k[1] * 60, 0], 0, n.x - blocks[i].k[0] * 60, n.z - blocks[i].k[1] * 60, -level[i], 9] as unknown as RecipeRow);
+    if (i >= 0) rows.blocks[i].push(["scifiRing", [blocks[i].k[0] * 60, blocks[i].k[1] * 60, 0], 0, n.x - blocks[i].k[0] * 60, n.z - blocks[i].k[1] * 60, -level[i], 9] as unknown as RecipeRow);
   }
 
-  const T: CityFile = { ...F, name: "Overpost", style: "post", sea: null, nodes, streets, blocks: made, flown: { lanes: OP_LANES, grade: OP_GRADE, levels: level, hanging: [] } };
+  const T: CityFile = { ...F, name: "Overpost", style: "scifi", sea: null, nodes, streets, blocks: made, flown: { lanes: OP_LANES, grade: OP_GRADE, levels: level, hanging: [] } };
   delete (T as { freeway?: unknown }).freeway;
   const plan = new CityPlan(T.key, cityStyleOf(T), T.key, { ...T, contents: () => null }), [hx, hz] = blocks[hall].k;
   const site = siteLayout(plan, hx, hz) as DockLayout;
   rows.blocks[hall].push(["dock", [hx * 60, hz * 60, 0], 0, site, "industrial", 0] as unknown as RecipeRow);
-  rows.blocks[hall][0][3 + FIELDS.postDeck.indexOf("yard")] = [site.side, 9, 31, site.edge];   // (its deck leaves out the dock's yard)
+  rows.blocks[hall][0][3 + FIELDS.scifiDeck.indexOf("yard")] = [site.side, 9, 31, site.edge];   // (its deck leaves out the dock's yard)
   // (The hall itself stands behind its yard, and has no door but the dock's.)
   rows.blocks[hall].push(rowOf({ k: "bldg", at: [hx * 60, hz * 60, 0], side: site.side, a0: opCm(OP_A0), a1: opCm(OP_A1), n0: opCm(OP_N), d: opCm(OP_A1 - OP_A0), type: "poSortingHall", year: 1903, floors: 31, model: 1, mat: "tile", wall: OP_TILES[0], trim: OP_CREAM,
     accent: OP_TILES[1], roof: OP_TILES[3], door: 30, flank: ["street", "street"], shop: 0, done: [] } as unknown as Recipe));

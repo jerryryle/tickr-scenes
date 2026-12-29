@@ -63,6 +63,6 @@ const SB_BACK = 0.6;   // m
 export const drawBuilding: BuildingDrawer = (R, g, s, rnd) => {
   const b = { ...R, shop: R.shop ?? 0, done: R.done ?? [] }, m = s.mark(), O = frontPt(b.side, 0, 0), N = frontPt(b.side, 0, 1);
   drawDesign(b, g, s, rnd);
-  if (CS.id !== "post") s.coarseToward(m, N[0] - O[0], N[1] - O[1], SB_BACK);
+  if (CS.id !== "scifi") s.coarseToward(m, N[0] - O[0], N[1] - O[1], SB_BACK);
 };
 DRAW.bldg = (R: Recipe, g, s, rnd) => drawBuilding(R as unknown as Building, g, s, rnd);

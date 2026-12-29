@@ -21,8 +21,8 @@
 //   deliver=<tube|ramp>,<pickup|drop>,<level>[,<cargo>[,<units>]]   (with overpost) that one delivery in place of
 //                    its fixed visit's, at a block -14, 0, 14 or 28 m over the lanes: 2 boxes by default
 //   truck=<model>    (with overpost) the truck that makes it, by its name in src/truckspec.ts: box26 by default
-//   scene[=<kind>]   log the scenes beside a flown town's route as they play, and have every one be this kind, or "off" for none and no knots of people (src/city-post/life.ts)
-//   ambush=<kind>[,<s>]  a billboard ambush of this kind (AmbushKind, src/city-post/ambush-plan.ts) wherever a flown
+//   scene[=<kind>]   log the scenes beside a flown town's route as they play, and have every one be this kind, or "off" for none and no knots of people (src/city-scifi/life.ts)
+//   ambush=<kind>[,<s>]  a billboard ambush of this kind (AmbushKind, src/city-scifi/ambush-plan.ts) wherever a flown
 //                    town's leg has room for one, from s seconds into the journey on
 //   swap             the scrub check expects the trucks to change (read by make scrub, not here)
 import type { Scenario } from "../../src/scenario.ts";

@@ -42,7 +42,7 @@ for (const F of catalogue()) {
 }
 // (Every style has five, but there is one whimsy town, and one Victorian, sketch, pop-up and fair
 // town, each of which took a whimsy town's place, and one flown town, which took a coastal town's.)
-const WANT: Partial<Record<StyleId, number>> = { whimsy: 1, victorian: 1, sketch: 1, popup: 1, fair: 1, post: 1, coastal: 4 };
+const WANT: Partial<Record<StyleId, number>> = { whimsy: 1, victorian: 1, sketch: 1, popup: 1, fair: 1, scifi: 1, coastal: 4 };
 for (const id of Object.keys(STYLES) as StyleId[]) if (citiesOfStyle(id).length !== (WANT[id] ?? 5)) fails.push(`${id}: ${citiesOfStyle(id).length} cities, not ${WANT[id] ?? 5}`);
 for (const f of fails) console.log(`FAIL ${f}`);
 if (fails.length) (globalThis as any).process.exit(1);
