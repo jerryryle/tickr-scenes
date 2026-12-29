@@ -186,11 +186,13 @@ export function poShape(s: Batch, shape: keyof typeof PO_SHAPES, x: number, z: n
 }
 // A ring collar round a shaft of radius r, `out` proud and h high, its foot at y. 6 n triangles, 2 n from afar.
 export function poCollar(s: Batch, x: number, z: number, y: number, r: number, out: number, h: number, c: number, n = 12) { poTurn(s, x, z, y, [[r + out, h * 0.2, c], [r + out, h * 0.8, c]], n); poFine(s, () => { poTurn(s, x, z, y, [[r, 0], [r + out, h * 0.2, poDark(c, 0.7)]], n); poTurn(s, x, z, y, [[r + out, h * 0.8], [r, h, c]], n); }); }
-// A flying saucer of a storey: a shallow cone below, a rim of windows, a low roof. r is its rim, h its whole height, its underside's point at y, `stem` the
-// radius of what carries it. A ring of neon hangs under the rim. 12 n triangles, 10 n from afar.
-export function poSaucer(s: Batch, x: number, z: number, y: number, r: number, h: number, stem: number, c: number, tile: number, neon: number, n = 14, roof: number = poDark(c, 0.8)) {
-  poTurn(s, x, z, y, [[stem, 0], [r * 0.72, h * 0.28, poDark(c, 0.62), PO.HULL], [r, h * 0.42, c, PO.BLANK], [r * 0.97, h * 0.68, c, tile], [stem * 0.9, h, roof, PO.RIBS]], n, h * 0.24);
-  poFine(s, () => poTurn(s, x, z, y, [[r * 0.97, h * 0.66], [r * 1.05, h * 0.68, poDark(c, 0.7), PO.BLANK], [r * 0.9, h * 0.72, c]], n)); poNeonRing(s, x, y + h * 0.29, z, r * 0.74, 0.32, neon, n);
+// A flying saucer of a storey: a shallow cone below, a rim of neon, a band of windows leaning in over it, a low roof. r is its rim, h its whole height, its
+// underside's point at y, `stem` the radius of what carries it. 10 n triangles, 8 n from afar.
+export function poSaucer(s: Batch, x: number, z: number, y: number, r: number, h: number, stem: number, c: number, tile: number, neon: number, n = 12, roof: number = poDark(c, 0.8)) {
+  const a = h * 0.32, t = Math.max(0.9, h * 0.13);
+  poTurn(s, x, z, y, [[stem, 0], [r * 0.95, a, poDark(c, 0.62), PO.HULL]], n); poNeonRing(s, x, y + a + t / 2, z, r * 0.95, t / 2, neon, n);
+  poTurn(s, x, z, y, [[r * 0.99, a + t, c, tile], [r * 0.95, h * 0.72, c, tile], [stem * 0.9, h, roof, PO.RIBS]], n, h * 0.24);
+  poFine(s, () => poTurn(s, x, z, y, [[r * 0.95, h * 0.7], [r * 1.04, h * 0.72, poDark(c, 0.7), PO.BLANK]], n));
 }
 
 // ---- neon: it shines in its own colour after dark, and by day it is a painted tube ----
@@ -216,20 +218,20 @@ export function poFin(s: Batch, x: number, y: number, z: number, yaw: number, pt
   });
 }
 // A glass dome with something in it: `inside` draws it, the dome's middle being (0, 0) and its floor y 0. No material here is clear, so the glass is drawn from
-// within: one sees only its far half, tinted `glass`, behind what stands in it, and its ribs in front. 11 n + 24 ribs triangles.
-export function poGlassDome(s: Batch, x: number, z: number, y: number, r: number, h: number, glass: number, rib: number, inside: () => void, ribs = 5, n = 12) {
+// within: one sees only its far half, tinted `glass`, behind what stands in it, and its ribs in front. 13 n + 24 ribs triangles, 9 n from afar.
+export function poGlassDome(s: Batch, x: number, z: number, y: number, r: number, h: number, glass: number, rib: number, inside: () => void, ribs = 5, n = 10) {
   const P = PO_SHAPES.dome;
   poLit(s, "own", () => { for (let i = 1; i < P.length; i++) { const lo = poGon(n, P[i - 1][0] * r, x, z), hi = poGon(n, Math.max(0.01, P[i][0] * r), x, z), y0 = y + P[i - 1][1] * h, y1 = y + P[i][1] * h, c = poMix(glass, 0xffffff, 0.06 * i); for (let k = 0; k < n; k++) { const j = (k + 1) % n, Q = [[lo[j][0], y0, lo[j][1]], [lo[k][0], y0, lo[k][1]], [hi[k][0], y1, hi[k][1]], [hi[j][0], y1, hi[j][1]]]; s.poly(i + 1 === P.length ? Q.slice(0, 3) : Q, null, c); } } });
   poAt(s, x, y, z, 0, inside);
-  for (let i = 0; i < ribs; i++) { const g = (i + 0.5) / ribs * Math.PI * 2; s.skin(P.map(([a, b]) => [x + Math.cos(g) * a * r, y + b * h, z + Math.sin(g) * a * r]), () => 0.17, () => rib, 3); }
+  poFine(s, () => { for (let i = 0; i < ribs; i++) { const g = (i + 0.5) / ribs * Math.PI * 2; s.skin(P.map(([a, b]) => [x + Math.cos(g) * a * r, y + b * h, z + Math.sin(g) * a * r]), () => 0.17, () => rib, 3); } });
   poCollar(s, x, z, y - 0.4, r - 0.1, 0.4, 0.8, rib, n);
 }
-// A pod bolted to a wall or a shaft (poAt's frame): w wide, h high and `out` deep, its foot's middle at (x, y), its faces cut back at top and bottom, windows by
-// `tile` on its three outer faces and a neon line along its foot. `back` is how far it goes into a wall that curves away. 30 triangles.
+// A pod bolted to a wall or a shaft (poAt's frame): w wide, h high and `out` deep, its foot's middle at (x, y), narrower in front and cut back below, windows by
+// `tile` on its three outer faces and a neon line along its foot. `back` is how far it goes into a wall that curves away. 18 triangles, 16 from afar.
 export function poPod(s: Batch, x: number, y: number, w: number, h: number, out: number, c: number, tile: number, neon: number, back = 0.6) {
-  const a = w / 2, k = Math.min(w, out) * 0.24, M: PoRing = [[x - a, -back], [x - a, out - k], [x - a + k, out], [x + a - k, out], [x + a, out - k], [x + a, -back]], S: PoRing = M.map(([u, v], i) => [x + (u - x) * 0.8, i % 5 === 0 ? v : v - k * 0.9] as const), sides = [0, 1, 2, 3, 4], e = h * 0.2;
+  const a = w / 2, k = w * 0.15, M: PoRing = [[x - a, -back], [x - a + k, out], [x + a - k, out], [x + a, -back]], S: PoRing = M.map(([u, v], i) => [x + (u - x) * 0.8, i % 3 === 0 ? v : v - k] as const), sides = [0, 1, 2], e = h * 0.2;
   poWalls(s, S, M, y, y + e, poDark(c, 0.62), PO.BLANK, 99, 99, sides); poWalls(s, M, M, y + e, y + h, c, tile, PO_BAY, h, sides); poLid(s, M, y + h, poDark(c, 0.86)); poFine(s, () => poLid(s, S, y, poDark(c, 0.45), true));
-  if (neon) poNeonBar(s, x, y + e - 0.02, w - 2 * k, 0.24, neon, out + 0.07);
+  if (neon) poNeonBar(s, x, y + e - 0.02, w - 2 * k, 0.5, neon, out + 0.07);
 }
 
 // Finds the great plain walls written since mark n0: upright, glazed or blank, with a stretch of at least 8 m by 4.6 m that nothing stands before.

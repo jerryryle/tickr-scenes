@@ -44,7 +44,7 @@ import type { Batch } from "../../../src/geom.ts";
 import { BLOCK, CURB_H } from "../../../src/grid.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
 import type { PO_ICON } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBareWalls, poBeam, poCollar, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poRect, poScale, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBareWalls, poBeam, poCollar, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poRect, poRoundAt, poScale, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { FRONT_NODE, FWD, frontPt } from "../../../src/shapes.ts";
@@ -258,25 +258,25 @@ export function poAntennas(s: Batch, x: number, y: number, z: number, h: number,
   const M = [[0, 0, 1, 0.34], [k * 0.9, 0.5, 0.66, 0.24], [-k * 0.7, -0.6, 0.45, 0.24]];
   M.forEach(([u, v, q, t], i) => { const mast = () => { poBeam(s, [x + u, y, z + v], [x + u, y + h * q, z + v], t, c); if (i < 2) poLit(s, "always", () => s.boxOpen(3, x + u, y + h * q + 0.2, z + v, 0.6 - i * 0.1, 0.6 - i * 0.1, 0.6 - i * 0.1, PO_C.warn)); }; if (i) poFine(s, mast); else mast(); poFine(s, () => { for (const e of i ? [0.7] : [0.55, 0.72, 0.86]) s.box(x + u, y + h * q * e, z + v, (1.3 - e) * h * 0.24 + 0.5, 0.12, 0.12, c, i); }); });
 }
-// A dish r across to its rim on a post `post` high, turned to `yaw` and tipped up by `tip` radians, a light at its focus. 60 triangles.
+// A dish r across to its rim on a post `post` high, turned to `yaw` and tipped up by `tip` radians, a light at its focus. 80 triangles, 54 from afar.
 export function poDish(s: Batch, x: number, y: number, z: number, r: number, yaw: number, tip: number, c: number, post = r * 0.7, light: number = PO_C.warn) {
   poBeam(s, [x, y, z], [x, y + post, z], r * 0.22, PO_C.hullDark);
   poAt(s, x, y + post, z, yaw, () => {
     const C = Math.cos(tip), S = Math.sin(tip), N = 12, at = (u: number, v: number, w: number): number[] => [u, v * C + w * S, w * C - v * S], rim = Array.from({ length: N }, (_, i) => { const g = i / N * Math.PI * 2; return at(Math.cos(g) * r, Math.sin(g) * r, r * 0.42); }), mid = Array.from({ length: N }, (_, i) => { const g = i / N * Math.PI * 2; return at(Math.cos(g) * r * 0.6, Math.sin(g) * r * 0.6, r * 0.13); });
     s.poly(mid, null, poDark(c, 0.82)); for (let i = 0; i < N; i++) { const j = (i + 1) % N; s.poly([mid[i], rim[i], rim[j], mid[j]], null, c); s.poly([at(0, 0, -r * 0.12), rim[j], rim[i]], null, poDark(c, 0.62)); }
-    const f = at(0, 0, r * 0.95); poBeam(s, at(0, 0, r * 0.1) as PoP3, f as PoP3, 0.16, PO_C.hullDark); poLit(s, "always", () => s.ico(f[0], f[1], f[2], Math.max(0.3, r * 0.1), light));
+    const f = at(0, 0, r * 0.95); poBeam(s, at(0, 0, r * 0.1) as PoP3, f as PoP3, 0.16, PO_C.hullDark); poFine(s, () => poLit(s, "always", () => s.ico(f[0], f[1], f[2], Math.max(0.3, r * 0.1), light)));
   });
 }
-// A reactor: a column of light r across and h high that swells in its middle, held by a ring at its foot, its top and its waist and by `bars` uprights. It glows a little by day. 24 n
-// triangles, 12 n from afar.
-export function poCore(s: Batch, x: number, y: number, z: number, r: number, h: number, light: number, cage: number, bars = 3, n = 10) {
+// A reactor: a column of light r across and h high that swells in its middle, held by a ring at its foot, its top and its waist and by `bars` uprights. It glows a little by day. 190
+// triangles, 64 from afar.
+export function poCore(s: Batch, x: number, y: number, z: number, r: number, h: number, light: number, cage: number, bars = 3, n = 8) {
   poLit(s, "always", () => poTurn(s, x, z, y, [[r * 0.55, 0, light, -1], [r * 0.86, h * 0.2, poMix(light, 0xffffff, 0.25)], [r * 0.86, h * 0.8, poMix(light, 0xffffff, 0.45)], [r * 0.55, h, light]], n));
-  for (const [q, u] of [[0, 0.6], [0.46, 0.84], [0.9, 0.6]]) poCollar(s, x, z, y + h * q, r * u, r * 1.16 - r * u, h * 0.1, cage, n);
-  for (let i = 0; i < bars; i++) { const g = (i + 0.5) / bars * Math.PI * 2; poBeam(s, [x + Math.cos(g) * r * 1.14, y, z + Math.sin(g) * r * 1.14], [x + Math.cos(g) * r * 1.14, y + h, z + Math.sin(g) * r * 1.14], r * 0.12, cage); }
+  poCollar(s, x, z, y + h * 0.46, r * 0.84, r * 0.32, h * 0.1, cage, n);
+  poFine(s, () => { for (const q of [0, 0.9]) poCollar(s, x, z, y + h * q, r * 0.6, r * 0.56, h * 0.1, cage, n); for (let i = 0; i < bars; i++) { const g = (i + 0.5) / bars * Math.PI * 2; poBeam(s, [x + Math.cos(g) * r * 1.14, y, z + Math.sin(g) * r * 1.14], [x + Math.cos(g) * r * 1.14, y + h, z + Math.sin(g) * r * 1.14], r * 0.12, cage); } });
 }
-// A landing pad r across to its rim: a disc on a cone, neon round its edge and a mark on its top. Its top is at y, and `stem` is the depth of its cone. 130 triangles, 90 from afar.
-export function poPad(s: Batch, x: number, y: number, z: number, r: number, c: number, neon: number, stem = r * 0.5, n = 12) {
-  poTurn(s, x, z, y, [[r * 0.2, -0.6 - stem], [r * 0.86, -0.6, poDark(c, 0.55), PO.BLANK], [r, 0, c]], n); poLid(s, poGon(n, r, x, z), y, poDark(c, 0.62), false, PO.PAVE); poNeonRing(s, x, y - 0.28, z, r, 0.26, neon, n);
+// A landing pad r across to its rim: a disc on a cone, neon round its edge and a mark on its top. Its top is at y, and `stem` is the depth of its cone. 110 triangles, 48 from afar.
+export function poPad(s: Batch, x: number, y: number, z: number, r: number, c: number, neon: number, stem = r * 0.5, n = 10) {
+  poTurn(s, x, z, y, [[r * 0.2, -0.8 - stem], [r, -0.8, poDark(c, 0.55), PO.BLANK]], n); poLid(s, poGon(n, r, x, z), y, poDark(c, 0.62), false, PO.PAVE); poNeonRing(s, x, y - 0.4, z, r, 0.4, neon, n);
   poFine(s, () => { const o = poGon(n, r * 0.7, x, z), i = poGon(n, r * 0.58, x, z); for (let k = 0; k < n; k++) { const j = (k + 1) % n; s.poly([o[k], o[j], i[j], i[k]].map(([u, v]) => [u, y + 0.03, v]), null, PO_C.steel); } for (const [w, d, u] of [[0.7, 0.22, 0], [0.22, 0.8, -0.24], [0.22, 0.8, 0.24]]) s.boxTop(x + u * r, y + 0.03, z, w * r, 0.02, d * r, PO_C.steel); });
 }
 // A post that carries something wide: a shaft from r0 at y0 to r1 at y1 with a collar at each end. 100 triangles.
@@ -347,7 +347,7 @@ export function poShopRow(s: Batch, x0: number, x1: number, y: number, door: num
 // window alone where it faces the next lot. The deck is 1.4 m in from R all round. 900 triangles, 130 from afar.
 export function poFoot(s: Batch, L: PoLot, R: PoRing, h: number, c: number = L.c2, c2: number = L.c, seed = 0) {
   const q = R.length === 8 ? 2 : 1, k0 = Math.floor(L.M(70) * 8) + seed, SH = poTile(PO.SHOP, L.neonT), I = poGrow(R, -1.4), y = Math.min(4.5, h - 0.8);
-  poWalls(s, R, R, 0, y, c, PO.HULL); poWalls(s, R, I, y, h, h - y > 2 ? c : poDark(c, 0.8), h - y > 2 ? poTile(PO.RIBBON, PO_TRIM.hull) : PO.BLANK); poNeonEdge(s, R, y - 0.32, 0.32, L.neon); poLid(s, I, h, poDark(L.roof, 0.8), false, PO.PAVE);
+  poWalls(s, R, R, 0, y, c, PO.HULL); poWalls(s, R, I, y, h, h - y > 2 ? c : poDark(c, 0.8), h - y > 2 ? poTile(PO.RIBBON, PO_TRIM.hull) : PO.BLANK); poNeonEdge(s, R, y - 0.55, 0.55, L.neon); poLid(s, I, h, poDark(L.roof, 0.8), false, PO.PAVE);
   poOn(s, R, 0, 0, 0, (l) => { poNeonFrame(s, L.door, 0, 1.6, 2.6, 0.22, L.neon, 0.05); poFine(s, () => poEntrance(s, L.door, 0, c, L.trim, c2, 0, L.neon)); poShopRow(s, 0.4 - l / 2, l / 2 - 0.4, 0, L.door, (i) => k0 + i * 3, c, c2, L.neonT); });
   for (const i of [1, 2, 3]) poOn(s, R, i * q, 0, 0, (l) => {
     if (L.shut(i)) { poPanel(s, 0, 0.6, l - 2, 2.4, c, SH, 0.05, Math.max(1, Math.round(l / 1.9)), 2); return; }
@@ -355,16 +355,35 @@ export function poFoot(s: Batch, L: PoLot, R: PoRing, h: number, c: number = L.c
     poPanel(s, 0, 0.6, w * 0.7, 2.2, c, SH, 0.04, 2, 2); poFine(s, () => poShop(s, 0, 0, w, 3.4, k0 + 1 + i * 2, c, c2));
   });
 }
+// The porch that a foot of another shape puts at the lot's front for the delivery entrance: a plain box 8 m wide from z back to the front, h high, its door in it.
+const poPorch = (s: Batch, L: PoLot, z: number, h: number, c: number, c2: number) => {
+  const x = Math.max(-L.w / 2 + 4, Math.min(L.w / 2 - 4, L.door)), d = L.d / 2 - z, R = poRect(8, d, 0, x, z + d / 2);
+  poWalls(s, R, R, 0, h, c, PO.HULL, PO_BAY, PO_FLOOR, [0, 1, 3]); poLid(s, R, h, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, R, h - 0.55, 0.55, L.neon, [0, 1, 3]);
+  poOn(s, R, 0, 0, 0, () => { poNeonFrame(s, L.door - x, 0, 1.6, 2.6, 0.22, L.neon, 0.05); poFine(s, () => poEntrance(s, L.door - x, 0, c, L.trim, c2, 0, L.neon)); });
+};
+// The second foot: a drum r across to its wall, a lit window all the way round it, drawn in above to `r1` at h, with a porch for the door and a shop to either side of it. Its corners of
+// the lot are left open. 700 triangles, 90 from afar.
+export function poFootDrum(s: Batch, L: PoLot, r: number, r1: number, h: number, c: number = L.c2, c2: number = L.c, seed = 0) {
+  const k0 = Math.floor(L.M(70) * 8) + seed; poTurn(s, 0, 0, 0, [[r, 0, c], [r, 3.8, c, poTile(PO.SHOP, L.neonT)], [r1, h, c, PO.HULL]], 12, 3.8, 3.4); poLid(s, poGon(12, r1), h, poDark(L.roof, 0.8), false, PO.PAVE); poPorch(s, L, r * 0.6, 5, c, c2);
+  poFine(s, () => { for (const [i, g] of [[0, 1.05], [1, -1.05], [2, Math.PI - 0.52]]) if (Math.abs(Math.sin(g) * r - L.door) > 7 || i === 2) poRoundAt(s, 0, 0, r * 0.966, 0, g, () => poShop(s, 0, 0, 4.6, 3.4, k0 + i * 3, c, c2)); });
+}
+// The third foot: a deck at h held off the ground by four raked legs, with the walkway going on under it round a small lit lobby. Neon runs round the deck's edge. 330 triangles, 100 from afar.
+export function poFootLegs(s: Batch, L: PoLot, h: number, c: number = L.c2, c2: number = L.c) {
+  const R = poRect(L.w, L.d, 2), I = poGrow(R, -1.6), t = 2.2, X = L.w / 2 - 1.6, Z = L.d / 2 - 1.6, w = L.w * 0.42, d = L.d * 0.42, B = poRect(w, d, 0);
+  poWalls(s, I, R, h - t, h - 0.7, poDark(c, 0.6), PO.BLANK); poWalls(s, R, R, h - 0.7, h, c, PO.BLANK); poNeonEdge(s, R, h - 0.7, 0.6, L.neon); poLid(s, R, h, poDark(L.roof, 0.8), false, PO.PAVE); poLid(s, I, h - t, poDark(c, 0.45), true);
+  for (const i of [-1, 1]) for (const k of [-1, 1]) poBeam(s, [i * X, 0, k * Z], [i * X * 0.62, h - t + 0.2, k * Z * 0.62], Math.max(1.5, Math.min(L.w, L.d) * 0.085), c);
+  poWalls(s, B, B, 0, h - t, c, poTile(PO.SHOP, L.neonT), 3.4, h - t); poPorch(s, L, d / 2 - 0.1, 4.6, c, c2);
+  poFine(s, () => { for (const i of [-1, 1]) poLit(s, "lamp", () => poLid(s, poRect(1.4, 1.4, 0, i * (w / 2 + 2.4), 0), h - t - 0.05, PO_C.lamp, true)); });
+}
 // A building bent into an upright ring, in poAt's frame: its middle at (0, 0), `r` out to its rim, `bore` its hole's radius, `deep` through. Its faces wear `tile`, its rim `rim`, and
 // neon runs round the hole in front and behind. 12 n triangles.
-export function poRingHouse(s: Batch, r: number, bore: number, deep: number, c: number, tile: number, rim: number, neon: number, n = 16) {
-  const z = deep / 2, P = (q: number, g: number, d: number) => [Math.cos(g) * q, Math.sin(g) * q, d], U = Math.max(1, Math.round(2 * r * Math.sin(Math.PI / n) / PO_BAY)), V = Math.max(1, Math.round((r - bore) / PO_FLOOR)), D = Math.max(1, Math.round(deep / PO_BAY)), b = bore + 0.6, e = r - 0.9, dark = poDark(c, 0.4);
+export function poRingHouse(s: Batch, r: number, bore: number, deep: number, c: number, tile: number, rim: number, neon: number, n = 14) {
+  const z = deep / 2, P = (q: number, g: number, d: number) => [Math.cos(g) * q, Math.sin(g) * q, d], U = Math.max(1, Math.round(2 * r * Math.sin(Math.PI / n) / PO_BAY)), V = Math.max(1, Math.round((r - bore) / PO_FLOOR)), D = Math.max(1, Math.round(deep / PO_BAY)), b = bore + 0.9, dark = poDark(c, 0.4);
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2, g = (i + 1) / n * Math.PI * 2, u = i * 5;
-    // (The faces, the edge cut back round them, the rim, and the hole's lining.)
-    s.poly([P(b, a, z), P(e, a, z), P(e, g, z), P(b, g, z)], [[u + U, 0], [u + U, V], [u, V], [u, 0]], c, tile); s.poly([P(e, a, -z), P(b, a, -z), P(b, g, -z), P(e, g, -z)], [[u + U, V], [u + U, 0], [u, 0], [u, V]], c, tile);
-    s.poly([P(e, a, z), P(r, a, z - 1), P(r, g, z - 1), P(e, g, z)], null, poDark(c, 0.8)); s.poly([P(r, a, 1 - z), P(e, a, -z), P(e, g, -z), P(r, g, 1 - z)], null, poDark(c, 0.8));
-    s.poly([P(r, a, z - 1), P(r, a, 1 - z), P(r, g, 1 - z), P(r, g, z - 1)], [[0, u], [D, u], [D, u + 1], [0, u + 1]], c, rim); s.poly([P(bore, a, -z), P(bore, a, z), P(bore, g, z), P(bore, g, -z)], null, dark);
+    // (The faces, the rim, and the hole's lining.)
+    s.poly([P(b, a, z), P(r, a, z), P(r, g, z), P(b, g, z)], [[u + U, 0], [u + U, V], [u, V], [u, 0]], c, tile); s.poly([P(r, a, -z), P(b, a, -z), P(b, g, -z), P(r, g, -z)], [[u + U, V], [u + U, 0], [u, 0], [u, V]], c, tile);
+    s.poly([P(r, a, z), P(r, a, -z), P(r, g, -z), P(r, g, z)], [[0, u], [D, u], [D, u + 1], [0, u + 1]], poDark(c, 0.86), rim); s.poly([P(bore, a, -z), P(bore, a, z), P(bore, g, z), P(bore, g, -z)], null, dark);
   }
   poLit(s, "own", () => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, g = (i + 1) / n * Math.PI * 2; s.poly([P(bore, a, z), P(b, a, z), P(b, g, z), P(bore, g, z)], null, neon); s.poly([P(b, a, -z), P(bore, a, -z), P(bore, g, -z), P(b, g, -z)], null, neon); } });
 }

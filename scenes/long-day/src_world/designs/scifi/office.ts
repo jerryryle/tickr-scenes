@@ -5,7 +5,7 @@ import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poDark, poDisc, poFine, poFrame
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { plSlide, plTurn } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poAntennas, poAwning, poBalcony, poBrackets, poClock, poCowl, poEntrance, poFlag, poFlapDoor, poFlowers, poFoot, poGable, poHip, poHoop, poLot, poNameBoard, poParcel, poRoundel, poShopRow, poStampOut, poTank, poTeeth, poTubTree, poTubeCollar, poWax } from "./scifi.ts";
+import { PO_C, poAntennas, poAwning, poBalcony, poBrackets, poClock, poCowl, poEntrance, poFlag, poFlapDoor, poFlowers, poFootLegs, poGable, poHip, poHoop, poLot, poNameBoard, poParcel, poRoundel, poShopRow, poStampOut, poTank, poTeeth, poTubTree, poTubeCollar, poWax } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
 import { posFront } from "./shops.ts";
 
@@ -170,19 +170,19 @@ const pooQuill = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
 // in its own idea of the middle, and the tube still winds round them and goes in at the wrong floor.
 const pooWrong = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = PO_FLOOR * 2, H = L.h - y1, m = L.M(1) < 0.5 ? 1 : -1, a = L.M(4) * 6.28, win = (k: number) => poTile(k, PO_TRIM.hull), at = (g: number, r: number): [number, number] => [Math.sin(g) * r, Math.cos(g) * r];
-  poFoot(s, L, poRect(L.w, L.d, 4), y1);
+  poFootLegs(s, L, y1);
   // Three hulls, each a long drop that leans out over the one below.
   const P: [number, number, number, number, number, number, number][] = [[0, 0.44, 10.2, 0.6, L.c, PO.RIBBON, 0], [0.36, 0.38, 9.2, 4.2, PO_C.hull, PO.CAPSULE, a], [0.68, 0.36, 7.2, 3.2, L.c2, PO.RIBBON, a + m * 2.4]];
   P.forEach(([q, h, r, off, c, tile, g], i) => {
     const [x, z] = at(g, off), y = y1 + q * H, t = h * H, d = poDark(c, 0.6);
-    poTurn(s, x, z, y, i ? [[r * 0.3, 0, d, PO.HULL], [r * 0.86, t * 0.17, d, PO.HULL], [r, t * 0.3, c, PO.BLANK], [r, t * 0.62, c, win(tile)], [r * 0.86, t * 0.82, c, win(tile)], [r * 0.45, t * 0.96, c, PO.RIBS], [r * 0.2, t, c, PO.RIBS]] : [[r * 1.16, 0, d, PO.HULL], [r * 0.9, t * 0.18, d, PO.HULL], [r, t * 0.4, c, win(tile)], [r * 0.95, t * 0.72, c, win(tile)], [r * 0.6, t * 0.95, c, PO.RIBS], [r * 0.3, t, c, PO.RIBS]], 14);
-    if (i) { poNeonRing(s, x, y + t * 0.17, z, r * 0.87, 0.5, L.neon, 14); poNeonRing(s, x, y + t * 0.3, z, r, 0.28, L.neon, 14); }
+    poTurn(s, x, z, y, i ? [[r * 0.3, 0, d, PO.HULL], [r * 0.94, t * 0.2, d, PO.HULL], [r, t * 0.6, c, win(tile)], [r * 0.8, t * 0.84, c, win(tile)], [r * 0.24, t, c, PO.RIBS]] : [[r * 0.7, 0, d, PO.HULL], [r, t * 0.3, c, win(tile)], [r * 0.95, t * 0.72, c, win(tile)], [r * 0.4, t, c, PO.RIBS]], 12);
+    if (i) poNeonRing(s, x, y + t * 0.2, z, r * 0.94, 0.8, L.neon);
   });
-  poTurn(s, 0, 0, y1, [[3.4, 0, PO_C.hullDark, PO.HULL], [3, H * 0.9, PO_C.hullDark, PO.HULL]], 10);
+  poTurn(s, 0, 0, y1, [[3.4, 0, PO_C.hullDark, PO.HULL], [3, H * 0.9, PO_C.hullDark, PO.HULL]], 6);
   // The tube.
-  const N = 18, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6 - Math.max(0, q - 0.86) * 60, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
-  poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? 0x3aa6b4 : 0x2f8794), 6));
-  T.forEach((p, i) => { if (i % 4 === 1 && i < N) { const u = T[i - 1], v = T[i + 1]; s.skin([-0.12, 0.12].map((k) => [p[0] + (v[0] - u[0]) * k, p[1] + (v[1] - u[1]) * k, p[2] + (v[2] - u[2]) * k]), () => 1.75, () => PO_C.hull, 6); poBeam(s, p, [p[0] * 0.5, p[1] - 1.5, p[2] * 0.5], 0.5, PO_C.hullMid); } });
+  const N = 13, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6 - Math.max(0, q - 0.86) * 60, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
+  poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? 0x3aa6b4 : 0x2f8794), 4));
+  T.forEach((p, i) => { if (i % 4 === 1 && i < N) poFine(s, () => { const u = T[i - 1], v = T[i + 1]; s.skin([-0.12, 0.12].map((k) => [p[0] + (v[0] - u[0]) * k, p[1] + (v[1] - u[1]) * k, p[2] + (v[2] - u[2]) * k]), () => 1.75, () => PO_C.hull, 6); poBeam(s, p, [p[0] * 0.5, p[1] - 1.5, p[2] * 0.5], 0.5, PO_C.hullMid); }); });
   const [ax, az] = at(P[2][6], P[2][3]); poAntennas(s, ax, L.h + H * 0.03, az, H * 0.14 + 4, PO_C.steel, m);
   const [px, pz] = at(P[1][6], P[1][3]); poRoundAt(s, px, pz, 9, y1 + H * 0.52, P[1][6] + 0.5, () => poNameBoard(s, "LOST", 0, 0, 2.6, PO_C.neonC, L.neon, 0.9));
 });

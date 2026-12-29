@@ -70,28 +70,28 @@ export function powShip(s: Batch, x: number, y: number, z: number, yaw: number, 
 }
 
 // ---- great lots ----
-// The Bureau of Mild Weather. The town left the ground's climate behind when it moved up, so it makes its own: four condensers wring the damp out of the air,
+// The Bureau of Mild Weather. The town left the ground's climate behind when it moved up, so it makes its own: three condensers wring the damp out of the air,
 // and each batch is kept under glass until it has calmed down.
 const powWeather = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const F = PO_FLOOR, y1 = F * 1.4, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, yd = Math.max(y1 + 5, H * 0.5), r = 9.4, blue = PO_C.neonB;
   poFoot(s, L, poRect(L.w, L.d, 3), y1);
   // The chamber: a drum on ribs, and the glass over it with this week's cloud in it.
-  poTurn(s, 0, 0, y1, [[12, 0, L.c, PO.HULL], [r + 0.6, yd - y1 - 2.6, L.c, poTile(PO.DASH, PO_TRIM.hull)], [r + 1.2, yd - y1 - 1.6, PO_C.hull, PO.BLANK], [r + 1.2, yd - y1, PO_C.hull]], 12); poNeonRing(s, 0, yd - 2.2, 0, r + 0.7, 0.4, blue);
-  poLid(s, poGon(12, r + 1.2), yd, PO_C.hullDark, false, PO.PAVE);
+  poTurn(s, 0, 0, y1, [[12, 0, L.c, PO.HULL], [r + 1, yd - y1, L.c, poTile(PO.DASH, PO_TRIM.hull)]], 12); poNeonRing(s, 0, yd - 0.8, 0, r + 1, 0.8, blue);
+  poLid(s, poGon(12, r + 1), yd, PO_C.hullDark, false, PO.PAVE);
   poGlassDome(s, 0, 0, yd + 0.2, r, 13.5, 0x2a5f8a, PO_C.steel, () => {
-    for (const [x, y, z, q, c, k] of [[0, 5.6, 0, 6, 0x8fa3bd, 0.5], [-3, 7.2, 1, 3.8, 0xe8f2fa, 0.8], [2.8, 7.4, -1, 4.2, 0xe8f2fa, 0.8]]) powBall(s, x, y, z, q, c, k, 7);
+    for (const [x, y, z, q, c, k] of [[0, 6.2, 0, 6.4, 0xb4c4d8, 0.62], [-3, 7.2, 1, 3.8, 0xe8f2fa, 0.8], [2.8, 7.4, -1, 4.2, 0xe8f2fa, 0.8]]) { const ball = () => powBall(s, x, y, z, q, c, k, 6); if (x === 0) ball(); else poFine(s, ball); }
     // (Its lightning runs down into the floor and is wound slowly back up.)
     plHammer(s, [0, -3.4, 0], 7, () => poLit(s, "always", () => { for (const k of [0, Math.PI]) poAt(s, 0, 0, 0, k + 0.6, () => { for (const [a, q, e, f] of [[-0.9, 5.4, 0.9, 3.4], [0.9, 3.9, -0.7, 2.6], [-0.7, 3, 0.5, 0]]) s.poly([[a - 0.4, q, 0], [e - 0.4, f, 0], [e + 0.4, f, 0], [a + 0.4, q, 0]], null, 0xfff2a0); }); }), L.M(6));
     poCollar(s, 0, 0, 0, 2.4, 0.8, 1.2, PO_C.hullMid, 10);
-  }, 6, 12);
+  }, 5, 10);
   // The vane on top of it, and the condensers, no two of a height, each with a ring of its own light at its mouth.
   poAntennas(s, 0, yd + 13.6, 0, 7, PO_C.steel, m);
-  const T = [[1, 1, 0.82], [-1, 1, 0.6], [-1, -1, 1.12], [1, -1, 0.72]];
+  const T = [[-1, 1, 0.62], [-1, -1, 1.2], [1, -1, 0.86]];
   T.forEach(([x, z, q], i) => {
     const X = x * m * 11.4, Z = z * 11.4, h = Math.max(9, (H + 6 - y1) * q), w = 4.9;
-    poTurn(s, X, Z, y1, [[w, 0, L.c2, PO.RIBS], [w * 0.72, h * 0.34, L.c2, PO.RIBS], [w * 0.62, h * 0.66, L.c2, PO.RIBS], [w * 0.68, h * 0.86, PO_C.hull, PO.BLANK], [w * 0.8, h, PO_C.hull], [w * 0.6, h, PO_C.hullDark]], 10);
-    poNeonRing(s, X, y1 + h * 0.9, Z, w * 0.7, 0.42, blue, 10); poLit(s, "own", () => poLid(s, poGon(10, w * 0.6, X, Z), y1 + h - 0.1, poDark(blue, 0.6)));
-    if (i === 2) for (const k of [0, 1, 2]) plPuff(s, [2, 8, 0], 9, () => powBall(s, X, y1 + h + 1.4, Z, 1.9, 0xe8f2fa, 0.7, 6), k / 3, 0.9);
+    poTurn(s, X, Z, y1, [[w, 0, L.c2, PO.RIBS], [w * 0.64, h * 0.5, L.c2, PO.RIBS], [w * 0.66, h * 0.8, L.c2, PO.RIBS], [w * 0.82, h, PO_C.hull, PO.BLANK]], 10);
+    poNeonRing(s, X, y1 + h - 0.6, Z, w * 0.82, 0.6, blue, 10); poLit(s, "own", () => poLid(s, poGon(10, w * 0.82, X, Z), y1 + h - 0.1, poDark(blue, 0.6)));
+    if (i === 1) for (const k of [0, 0.5]) plPuff(s, [2, 8, 0], 9, () => powBall(s, X, y1 + h + 1.4, Z, 1.9, 0xe8f2fa, 0.7, 5), k, 0.9);
     // (The pipe that brings its water in.)
     const g = Math.atan2(-X, -Z); poPipe(s, [[X + Math.sin(g) * 3, y1 + 2.6, Z + Math.cos(g) * 3], [X + Math.sin(g) * 6.4, y1 + 2.6, Z + Math.cos(g) * 6.4]], 1, PO_C.hullMid, PO_C.steel);
   });

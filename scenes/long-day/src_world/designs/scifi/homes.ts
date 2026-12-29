@@ -1,7 +1,7 @@
 // Overpost's homes: where people live in a city that grew upwards because its deeds were lost in the post (docs/histories/overpost.md).
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poBlock, poDark, poDisc, poFine, poGlassDome, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poMove, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRound, poRoundAt, poScale, poShape, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poBlock, poDark, poDisc, poFine, poGlassDome, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poMove, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRound, poRoundAt, poScale, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { plPuff, plSlide, plSwing } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
@@ -443,18 +443,18 @@ const pohVillage = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
 // Plug Row: flats that come by post, each one a pod that its owner has bolted to the shaft one step up from the last. The garden on top is under glass, and
 // whoever holds number 1 has the only key.
 const pohSpiral = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y1 = PO_FLOOR * 1.5, m = L.M(1) < 0.5 ? 1 : -1, top = L.h - 5, per = 6, step = 5.6, rows = (top - y1 - 8) / step, n = Math.max(per, Math.min(24, Math.floor(rows * per))), r = 6.6, C = [L.c, PO_C.hull, L.c, L.c2, L.c, PO_C.hull, L.c2];
+  const y1 = PO_FLOOR * 1.5, m = L.M(1) < 0.5 ? 1 : -1, top = L.h - 5, per = 5, step = 5.8, rows = (top - y1 - 8) / step, n = Math.max(per, Math.min(20, Math.floor(rows * per))), r = 6.6, C = [L.c, PO_C.hull, L.c, L.c2, L.c, PO_C.hull, L.c2];
   poFoot(s, L, poRect(L.w, L.d, 5), y1);
   poTurn(s, 0, 0, y1, [[10.5, 0, L.roof, PO.HULL], [r, 4.4, L.roof], [r, top - y1, poDark(L.roof, 0.8), poTile(PO.CONDUIT, L.neonT)]], 12);
   // (Every so often a place stands empty, and its socket is all there is to see.)
   for (let i = 0; i < n; i++) {
     const g = m * (i / per) * Math.PI * 2 + 0.45, y = y1 + 4.2 + (i / n) * (top - y1 - 9.4), gone = i > 3 && L.M(30 + i) < 0.12;
-    poRoundAt(s, 0, 0, r, y, g, () => { if (gone) { poPanel(s, 0, 0.6, 3.6, 3.6, PO_C.hullDark, poTile(PO.HATCH, PO_TRIM.neonC), 0.5, 1, 1); return; } poPod(s, 0, 0, 5.6, 4.7, 5.2 + (i % 3) * 0.7, C[i % 7], poTile(i % 3 === 1 ? PO.PORT : PO.HABITAT, i % 4 === 2 ? PO_TRIM.neonC : L.neonT), i % 2 ? L.neon : 0, 1); });
+    poRoundAt(s, 0, 0, r, y, g, () => { if (gone) { poPanel(s, 0, 0.6, 3.6, 3.6, PO_C.hullDark, poTile(PO.HATCH, PO_TRIM.neonC), 0.5, 1, 1); return; } poPod(s, 0, 0, 5.6, 4.7, 5.2 + (i % 3) * 0.7, C[i % 7], poTile(i % 3 === 1 ? PO.PORT : PO.HABITAT, i % 4 === 2 ? PO_TRIM.neonC : L.neonT), i % 2 ? 0 : L.neon, 1); });
   }
   // The garden.
-  poShape(s, "cup", 0, 0, top - 4.6, 10.6, 4.6, L.c, PO.HULL, 12); poNeonRing(s, 0, top - 1.2, 0, 9.8, 0.4, L.neon);
+  poTurn(s, 0, 0, top - 5.4, [[r, 0], [10.6, 4, L.c, PO.HULL]], 12); poNeonRing(s, 0, top - 0.7, 0, 10.2, 0.7, L.neon);
   poLid(s, poGon(12, 10.6), top, PO_C.leaf, false, PO.LEAF);
-  poGlassDome(s, 0, 0, top, 10.2, 8.6, PO_C.glass, PO_C.steel, () => { for (const [x, z, h] of [[-3.6, 1.6, 6.4], [3.2, -2.4, 7.4], [2.6, 4.4, 4.6]]) { poBeam(s, [x, 0, z], [x, h * 0.6, z], 0.5, 0x6a5040); s.ico(x, h * 0.72, z, h * 0.34, PO_C.leaf, 0.8, x); } }, 6, 12);
+  poGlassDome(s, 0, 0, top, 10.2, 8.6, PO_C.glass, PO_C.steel, () => { for (const [x, z, h] of [[-3.4, 1.2, 6.8], [3.2, -1.4, 7.6]]) { poFine(s, () => poBeam(s, [x, 0, z], [x, h * 0.6, z], 0.5, 0x6a5040)); s.ico(x, h * 0.72, z, h * 0.34, PO_C.leaf, 0.8, x); } }, 5, 10);
   poAntennas(s, 0, top + 8.5, 0, 5, PO_C.steel, m);
 });
 
