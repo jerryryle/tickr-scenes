@@ -317,11 +317,11 @@ when: | prebuild $(DEPS)
 SCIFISHEET_OUT ?= build/scifisheet
 scifisheet: EACH := $(if $(filter command line,$(origin EACH)),$(EACH),2)
 scifisheet: | prebuild $(DEPS)
-	@test -n "$(TYPES)" || { echo "usage: make scifisheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far] [SCIFISHEET_OUT=build/<yours>]" >&2; exit 2; }
+	@test -n "$(TYPES)" || { echo "usage: make scifisheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far] [PALETTE=town|hull] [SCIFISHEET_OUT=build/<yours>]" >&2; exit 2; }
 	@$(need-toolkit)
 	@rm -rf $(SCIFISHEET_OUT) && mkdir -p $(SCIFISHEET_OUT)/tool
 	@$(call node-program,tools/buildingsheet.ts,$(SCIFISHEET_OUT)/tool)
-	@$(call scene-dir,tools/scifisheet.ts,$(SCIFISHEET_OUT)/scene,--define 'PS_TYPES=$(TYPES)' --define PS_EACH=$(EACH) --define PS_LOOK=$(LOOK) $(DEFINES))
+	@$(call scene-dir,tools/scifisheet.ts,$(SCIFISHEET_OUT)/scene,--define 'PS_TYPES=$(TYPES)' --define PS_EACH=$(EACH) --define PS_LOOK=$(LOOK) --define PS_PALETTE=$(or $(PALETTE),town) $(DEFINES))
 	@$(TICKR) render $(SCIFISHEET_OUT)/scene --steps "timeout none; render $(shell expr $(EACH) \* $(words $(subst $(comma), ,$(TYPES)))) png 1 to frames/" --out buildings > $(SCIFISHEET_OUT)/log.txt 2>&1 || true
 	@node $(SCIFISHEET_OUT)/tool/buildingsheet.mjs $(SCIFISHEET_OUT)/log.txt $(SCIFISHEET_OUT)/scene/dist/buildings/frames $(SCIFISHEET_OUT)
 

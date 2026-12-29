@@ -3,10 +3,10 @@
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
 import { plBreathe, plHammer, plPuff, plSlide, plTurn } from "../../../src/city-scifi/moving.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poBlock, poDark, poDisc, poFine, poFrame, poGon, poGrow, poLedge, poLid, poLit, poMix, poMove, poOn, poPanel, poRect, poRound, poScale, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poBlock, poCollar, poDark, poDisc, poFine, poFrame, poGlassDome, poGon, poGrow, poLedge, poLid, poLit, poMix, poMove, poNeonRing, poOn, poPanel, poPipe, poRect, poRound, poScale, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poAwning, poBalcony, poCowl, poEntrance, poFlag, poHip, poHoist, poHoop, poLot, poParcel, poRiser, poRoundel, poShop, poStampOut, poTubTree, poVault } from "./scifi.ts";
+import { PO_C, poAntennas, poAwning, poBalcony, poCowl, poEntrance, poFlag, poFoot, poHip, poHoist, poHoop, poLot, poParcel, poRiser, poRoundel, poShop, poStampOut, poTubTree, poVault } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
 
 // ---- pieces ----
@@ -70,27 +70,31 @@ export function powShip(s: Batch, x: number, y: number, z: number, yaw: number, 
 }
 
 // ---- great lots ----
-// The Bureau of Mild Weather. The town left the ground's climate behind when it moved up, so it makes its own and must tie each batch down.
+// The Bureau of Mild Weather. The town left the ground's climate behind when it moved up, so it makes its own: four condensers wring the damp out of the air,
+// and each batch is kept under glass until it has calmed down.
 const powWeather = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const F = PO_FLOOR, y1 = F * 1.4, R = poRound(L.w, L.d, 5), B = poRound(L.w - 5, L.d - 5, 7), T = poScale(B, 0.86), h = L.h, m = L.M(1) < 0.5 ? 1 : -1, flats = [2, 5, 8, 11];
-  poWalls(s, R, R, 0, y1, L.c2, PO.GLAZE); poLedge(s, R, y1 - 0.3, 0.7, 0.8, L.trim); poLid(s, R, y1 + 0.02, POW_ROOF);
-  for (let k = 0; k < 4; k++) poOn(s, R, flats[k], 0, 0, (l) => { powFronts(s, -l / 2, l / 2, k ? null : L.door, k + Math.floor(L.M(4) * 5), 4.2, L.c2, L.c, L.shut(k)); if (!k) poFine(s, () => poEntrance(s, L.door, 0, L.c2, L.trim, PO_C.red)); });
-  poBlock(s, B, T, y1, h, L.c, poTile(PO.PORT, PO_TRIM.cream), POW_ROOF); poLedge(s, T, h - 0.5, 1.2, 1.1, L.trim); poBand(s, T, h - 3, 2, PO_C.teal, poTile(PO.ZIGZAG, PO_TRIM.cream));
-  // The basin that catches the rain.
-  const P = poGon(10, 6.5), Q = poGon(10, 8.5); poWalls(s, P, Q, h, h + 2.4, L.c2, PO.GLAZE); poLid(s, poGon(10, 8), h + 2.45, 0x6fa8b8); poFine(s, () => { poLedge(s, Q, h + 2.2, 0.3, 0.5, L.trim); });
-  // The cloud: flat and grey below, piled up above, and straining to one side.
-  const cx = m * 2, cy = h + 13.5, white = 0xfdf6e4, grey = 0x9fb0b8;
-  const balls = [[0, -1.6, 0, 11.5, grey, 0.42], [-9, -0.6, 1.5, 6.6, grey, 0.62], [9.4, -0.6, -1, 7, grey, 0.6], [-7.5, 1.4, -2, 7.4, white, 0.86], [1.5, 3.6, 0.5, 9, white, 0.86], [9, 1.8, 1.5, 6.6, white, 0.9], [-1, 0.8, 6.5, 7, white, 0.75], [2, 1, -7, 7, white, 0.75], [6, 7.6, -1.5, 5.4, white, 0.95]], sky = s.mark();
-  for (const [x, y, z, r, c, k] of balls) { if (c === grey) poLit(s, "dim", () => powBall(s, cx + m * x, cy + y, z, r, c, k, 8)); else powBall(s, cx + m * x, cy + y, z, r, c, k, 8); }
-  for (const [x, y, z, r, , k] of balls) s.dropInside(sky, cx + m * x, cy + y, z, r, k);   // (What no eye can reach, inside another ball.)
-  // Its lightning is on a string: it drops at once and is wound slowly back in.
-  plHammer(s, [0, -7.4, 0], 9, () => poLit(s, "own", () => { const x = cx + m * 6.4, y = cy - 3.4, Z = 1.6; for (const [a, q, e, f] of [[0, 3.4, 1.8, -0.2], [1.8, 0.2, -0.6, -0.4], [-0.6, -0.2, 0.9, -4.2]]) for (const k of [-1, 1]) { const P = [[x + a - 0.8, y + q, Z + 5], [x + e - 0.6, y + f, Z + 5], [x + e + 0.6, y + f, Z + 5], [x + a + 0.8, y + q, Z + 5]]; s.poly(k > 0 ? P : [...P].reverse(), null, PO_C.saffron); } }), L.M(6));
-  // Its ropes and their winches, and two straps over it like a parcel's string.
-  for (const [x, z] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { poBeam(s, [x * 12, h + 0.6, z * 12], [cx + x * 9.5, cy - 1.4, z * 6.4], 0.42, PO_C.red); s.boxFaces(0b110011, x * 12, h + 1.1, z * 12, 1.3, 1.3, 1.3, PO_C.brass); poFine(s, () => s.cyl(x * 12, h + 1.1, z * 12, 0.9, 1.6, PO_C.brass, 8, 0, Math.PI / 2)); }
-  for (const [q, y] of [[-6.5, 8.1], [6, 13.1]]) { const x = cx + m * q; s.skin([[cx + m * q * 1.35, h + 1, 12.4], [x, cy - 0.4, 9.6], [x, cy + y * 0.62, 6.6], [x, cy + y * 0.94, 2.6], [x, cy + y * 0.98, -2.4], [x, cy + y * 0.7, -7.2], [x, cy - 0.4, -9.8], [cx + m * q * 1.35, h + 1, -12.4]], () => 0.42, () => PO_C.red, 4); }
-  for (const k of [0, 1, 2]) plPuff(s, [0, -7, 0], 1.6, () => { for (let i = 0; i < 3; i++) { const g = i * 2.1 + k, q = 1.6 + i * 1.3, y = h + 9.6 + (i * 3.7) % 1.6; poBeam(s, [Math.cos(g) * q, y, Math.sin(g) * q], [Math.cos(g) * q, y + 2.4, Math.sin(g) * q], 0.34, 0x5a9ac0); } }, k / 3, 0.3);
-  for (const k of [0, 2]) poOn(s, B, flats[k], y1, 0, () => { poBalcony(s, -m * 5, F, 7, 1.8, L.trim); poRoundel(s, m * 5, Math.max(4, (h - y1) * 0.5), 2.6, PO_C.ink); });
-  poOn(s, B, flats[1], y1, 0, () => poRiser(s, 3, 0.1, Math.max(3, h - y1 - 4), 0.7, PO_C.teal));
+  const F = PO_FLOOR, y1 = F * 1.4, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, yd = Math.max(y1 + 5, H * 0.5), r = 9.4, blue = PO_C.neonB;
+  poFoot(s, L, poRect(L.w, L.d, 3), y1);
+  // The chamber: a drum on ribs, and the glass over it with this week's cloud in it.
+  poTurn(s, 0, 0, y1, [[12, 0, L.c, PO.HULL], [r + 0.6, yd - y1 - 2.6, L.c, poTile(PO.DASH, PO_TRIM.hull)], [r + 1.2, yd - y1 - 1.6, PO_C.hull, PO.BLANK], [r + 1.2, yd - y1, PO_C.hull]], 12); poNeonRing(s, 0, yd - 2.2, 0, r + 0.7, 0.4, blue);
+  poLid(s, poGon(12, r + 1.2), yd, PO_C.hullDark, false, PO.PAVE);
+  poGlassDome(s, 0, 0, yd + 0.2, r, 13.5, 0x2a5f8a, PO_C.steel, () => {
+    for (const [x, y, z, q, c, k] of [[0, 5.6, 0, 6, 0x8fa3bd, 0.5], [-3, 7.2, 1, 3.8, 0xe8f2fa, 0.8], [2.8, 7.4, -1, 4.2, 0xe8f2fa, 0.8]]) powBall(s, x, y, z, q, c, k, 7);
+    // (Its lightning runs down into the floor and is wound slowly back up.)
+    plHammer(s, [0, -3.4, 0], 7, () => poLit(s, "always", () => { for (const k of [0, Math.PI]) poAt(s, 0, 0, 0, k + 0.6, () => { for (const [a, q, e, f] of [[-0.9, 5.4, 0.9, 3.4], [0.9, 3.9, -0.7, 2.6], [-0.7, 3, 0.5, 0]]) s.poly([[a - 0.4, q, 0], [e - 0.4, f, 0], [e + 0.4, f, 0], [a + 0.4, q, 0]], null, 0xfff2a0); }); }), L.M(6));
+    poCollar(s, 0, 0, 0, 2.4, 0.8, 1.2, PO_C.hullMid, 10);
+  }, 6, 12);
+  // The vane on top of it, and the condensers, no two of a height, each with a ring of its own light at its mouth.
+  poAntennas(s, 0, yd + 13.6, 0, 7, PO_C.steel, m);
+  const T = [[1, 1, 0.82], [-1, 1, 0.6], [-1, -1, 1.12], [1, -1, 0.72]];
+  T.forEach(([x, z, q], i) => {
+    const X = x * m * 11.4, Z = z * 11.4, h = Math.max(9, (H + 6 - y1) * q), w = 4.9;
+    poTurn(s, X, Z, y1, [[w, 0, L.c2, PO.RIBS], [w * 0.72, h * 0.34, L.c2, PO.RIBS], [w * 0.62, h * 0.66, L.c2, PO.RIBS], [w * 0.68, h * 0.86, PO_C.hull, PO.BLANK], [w * 0.8, h, PO_C.hull], [w * 0.6, h, PO_C.hullDark]], 10);
+    poNeonRing(s, X, y1 + h * 0.9, Z, w * 0.7, 0.42, blue, 10); poLit(s, "own", () => poLid(s, poGon(10, w * 0.6, X, Z), y1 + h - 0.1, poDark(blue, 0.6)));
+    if (i === 2) for (const k of [0, 1, 2]) plPuff(s, [2, 8, 0], 9, () => powBall(s, X, y1 + h + 1.4, Z, 1.9, 0xe8f2fa, 0.7, 6), k / 3, 0.9);
+    // (The pipe that brings its water in.)
+    const g = Math.atan2(-X, -Z); poPipe(s, [[X + Math.sin(g) * 3, y1 + 2.6, Z + Math.cos(g) * 3], [X + Math.sin(g) * 6.4, y1 + 2.6, Z + Math.cos(g) * 6.4]], 1, PO_C.hullMid, PO_C.steel);
+  });
 });
 // The SOUP™ works. It bought the word in 1958, so it puts the word on every side, under the tureen the whole firm is run from.
 const powSoup = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {

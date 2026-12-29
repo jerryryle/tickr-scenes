@@ -1,11 +1,11 @@
 // Overpost's post office family: where its letters are sorted, stored, weighed, stamped and lost.
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poDark, poDisc, poFine, poFrame, poGrow, poGon, poIcon, poLedge, poLid, poLit, poMix, poMove, poOn, poPanel, poRect, poRound, poScale, poWalls } from "../../../src/kit/scifi.ts";
-import type { PoRing } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poMove, poNeonRing, poOn, poPanel, poRect, poRound, poRoundAt, poScale, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { plSlide, plTurn } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poAwning, poBalcony, poBrackets, poClock, poCowl, poEntrance, poFlag, poFlapDoor, poFlowers, poGable, poHip, poHoop, poLot, poParcel, poRoundel, poShopRow, poStampOut, poTank, poTeeth, poTubTree, poTubeCollar, poWax } from "./scifi.ts";
+import { PO_C, poAntennas, poAwning, poBalcony, poBrackets, poClock, poCowl, poEntrance, poFlag, poFlapDoor, poFlowers, poFoot, poGable, poHip, poHoop, poLot, poNameBoard, poParcel, poRoundel, poShopRow, poStampOut, poTank, poTeeth, poTubTree, poTubeCollar, poWax } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
 import { posFront } from "./shops.ts";
 
@@ -166,24 +166,25 @@ const pooQuill = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   poFine(s, () => { for (const i of [1, 7]) poOn(s, B, i, y0 + 7.2, 0, () => poBalcony(s, 0, 0, 4.5, 1.8, L.trim)); poParcel(s, 12, y0, 13.6, 2.4, PO_C.kraft, 0.4); });
 });
 
-// The Wrong Turning, great: the office at the junction where the deeds went astray in 1902, built round the pipe that nobody dares touch.
+// The Wrong Turning, great: the office at the junction where the deeds went astray in 1902. Three departments have been stacked where the tube came out, each
+// in its own idea of the middle, and the tube still winds round them and goes in at the wrong floor.
 const pooWrong = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, T = poTile(PO.PORT, PO_TRIM.cream), m = L.M(1) < 0.5 ? 1 : -1, e = L.M(4) < 0.5 ? 1 : -1, w = 8.8, X = 10.4, c = 3.2, h = L.h - y0, ya = y0 + h * 0.2 + 2, yb = y0 + h * 0.46, yc = y0 + h * 0.72, x2 = L.M(3) < 0.5 ? -X : 0;
-  pooFoot(s, L, poRect(L.w, L.d, 2), y0, L.c2, L.c, PO_C.saffron, 9);
-  // It goes across, then back into the block, then across again, so that it is crooked from every street.
-  const turn = (u0: number, u1: number, from: number, y: number, to: number, k: number): [number, number][] => { const g = Math.sign(u1 - u0) * c; return ([[u0, from], [u0, y - c], [u0 + g, y], [u1 - g, y], [u1, y + c], [u1, to]] as [number, number][]).map((p) => [p[0] * k, p[1]]); };
-  poAt(s, 0, 0, -e * X, 0, () => pooDuct(s, turn(-X, X, y0, ya, (ya + yb) / 2, m), w, w, L.c, T));
-  poAt(s, m * X, 0, 0, -Math.PI / 2, () => pooDuct(s, turn(-X, X, (ya + yb) / 2, yb, (yb + yc) / 2, e), w, w, L.c, T));
-  poAt(s, 0, 0, e * X, 0, () => pooDuct(s, turn(X, x2, (yb + yc) / 2, yc, L.h, m), w, w, L.c, T));
-  // Its collars, as a tube has, and its open end with a letter stuck in it.
-  const collar = (x: number, y: number, z: number, way: number) => { const ring = (o: number, t: number, k: number) => { const d = (i: number) => (way === i ? t : w + 1.2); s.box(x + (way === 0 ? o : 0), y + (way === 1 ? o : 0), z + (way === 2 ? o : 0), d(0), d(1), d(2), k); }; ring(0, 1.3, PO_C.red); for (const o of [-1.03, 1.03]) ring(o, 0.74, PO_C.cream); };
-  collar(0, ya, -e * X, 0); collar(m * X, (ya + yb) / 2, -e * X, 1); collar(m * X, yb, 0, 2); collar(m * X, (yb + yc) / 2, e * X, 1); collar(m * (X + x2) / 2, yc, e * X, 0); collar(m * x2, L.h - 1, e * X, 1);
-  poLid(s, poRect(w - 1, w - 1, 0, m * x2, e * X), L.h + 0.6, PO_C.dark); poAt(s, m * x2, L.h - 2, e * X, 0.7, () => { s.boxR(0, 4, 0, 6.4, 9, 0.7, PO_C.cream, 0, 0, m * 0.2); for (const k of [0, Math.PI]) poAt(s, -m, 5.4, 0, k, () => poWax(s, 0, 0, 1.4, 0.45)); });
-  // What holds it up: trestles under its two corners.
-  const leg = (z: number, top: number) => { for (const k of [-3, 3]) poBeam(s, [m * X + k, y0, z], [m * X + k, top, z], 1, L.trim); for (let y = y0 + 2; y + 6 < top; y += 9) poBeam(s, [m * X - 3, y, z], [m * X + 3, Math.min(top, y + 6), z], 0.5, L.trim); };
-  leg(-e * X, ya - w / 2 + 1.6); leg(e * X, yb - w / 2 + 1.6);
-  poTank(s, -m * (X - 1), ya + w / 2 - 0.2, -e * X, 1.9, 2.8, PO_C.kraft, L.roof);
-  poFine(s, () => { poTubTree(s, -m * 8, y0, e * 9, 3.6, L.c); for (const k of [m]) poAt(s, m * X, (yb + yc) / 2 - 7, e * X, k * Math.PI / 2, () => poAt(s, 0, 0, w / 2, 0, () => poStampOut(s, 0, 0, 3, 3.6, PO_C.ink, "key"))); });
+  const y1 = PO_FLOOR * 2, H = L.h - y1, m = L.M(1) < 0.5 ? 1 : -1, a = L.M(4) * 6.28, win = (k: number) => poTile(k, PO_TRIM.hull), at = (g: number, r: number): [number, number] => [Math.sin(g) * r, Math.cos(g) * r];
+  poFoot(s, L, poRect(L.w, L.d, 4), y1);
+  // Three hulls, each a long drop that leans out over the one below.
+  const P: [number, number, number, number, number, number, number][] = [[0, 0.44, 10.2, 0.6, L.c, PO.RIBBON, 0], [0.36, 0.38, 9.2, 4.2, PO_C.hull, PO.CAPSULE, a], [0.68, 0.36, 7.2, 3.2, L.c2, PO.RIBBON, a + m * 2.4]];
+  P.forEach(([q, h, r, off, c, tile, g], i) => {
+    const [x, z] = at(g, off), y = y1 + q * H, t = h * H, d = poDark(c, 0.6);
+    poTurn(s, x, z, y, i ? [[r * 0.3, 0, d, PO.HULL], [r * 0.86, t * 0.17, d, PO.HULL], [r, t * 0.3, c, PO.BLANK], [r, t * 0.62, c, win(tile)], [r * 0.86, t * 0.82, c, win(tile)], [r * 0.45, t * 0.96, c, PO.RIBS], [r * 0.2, t, c, PO.RIBS]] : [[r * 1.16, 0, d, PO.HULL], [r * 0.9, t * 0.18, d, PO.HULL], [r, t * 0.4, c, win(tile)], [r * 0.95, t * 0.72, c, win(tile)], [r * 0.6, t * 0.95, c, PO.RIBS], [r * 0.3, t, c, PO.RIBS]], 14);
+    if (i) { poNeonRing(s, x, y + t * 0.17, z, r * 0.87, 0.5, L.neon, 14); poNeonRing(s, x, y + t * 0.3, z, r, 0.28, L.neon, 14); }
+  });
+  poTurn(s, 0, 0, y1, [[3.4, 0, PO_C.hullDark, PO.HULL], [3, H * 0.9, PO_C.hullDark, PO.HULL]], 10);
+  // The tube.
+  const N = 18, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6 - Math.max(0, q - 0.86) * 60, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
+  poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? 0x3aa6b4 : 0x2f8794), 6));
+  T.forEach((p, i) => { if (i % 4 === 1 && i < N) { const u = T[i - 1], v = T[i + 1]; s.skin([-0.12, 0.12].map((k) => [p[0] + (v[0] - u[0]) * k, p[1] + (v[1] - u[1]) * k, p[2] + (v[2] - u[2]) * k]), () => 1.75, () => PO_C.hull, 6); poBeam(s, p, [p[0] * 0.5, p[1] - 1.5, p[2] * 0.5], 0.5, PO_C.hullMid); } });
+  const [ax, az] = at(P[2][6], P[2][3]); poAntennas(s, ax, L.h + H * 0.03, az, H * 0.14 + 4, PO_C.steel, m);
+  const [px, pz] = at(P[1][6], P[1][3]); poRoundAt(s, px, pz, 9, y1 + H * 0.52, P[1][6] + 0.5, () => poNameBoard(s, "LOST", 0, 0, 2.6, PO_C.neonC, L.neon, 0.9));
 });
 
 // The String Reserve, great and low: the town's parcel string on one reel. Every parcel in Overpost is tied to it, some still on both ends.

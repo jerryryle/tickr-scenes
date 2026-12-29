@@ -1,7 +1,8 @@
 // The designers' sheet for Overpost: one building type a second, on a lot of its own, in the city's own material. Each still
 // holds it by day from its front left, by day from behind and above, and at night from its front right. Render it with
 //   make scifisheet TYPES=poHeroGreat,poHeroSlab [EACH=2] [LOOK=std|close|high|far] [OUT=build/<yours>]   -> build/scifisheet/sheet00.png, ...
-// TYPES are types that designs/all.ts lists, or `deck` for a block's deck and the layers under it. EACH is how many models of each are shown, from the lowest to the tallest. `close`
+// TYPES are types that designs/all.ts lists, `deck` for a block's deck and the layers under it, or `patterns` for
+// a board with every wall pattern on it, two bays by two floors of each, from the left in rows of eight, the lowest number at the bottom. EACH is how many models of each are shown, from the lowest to the tallest. `close`
 // fills the frame with the lower floors, `high` looks down on the roofs, and `far` leaves out what is fine (geom.ts fineFrom).
 import * as THREE from "three@0.187.0";
 import { BUILDING_TYPES } from "../src_world/designs/all.ts";
@@ -16,6 +17,8 @@ import { PO_GLINT, PO_SIGNS, scifiMaterials } from "../src/city-scifi/scifi-wall
 import { PO_SHADE, PO_SHADE_K, scifiAirAt } from "../src/city-scifi/scifi-air.ts";
 import { STYLE_SCIFI } from "../src/city-scifi/scifi-style.ts";
 import { setCityStyle } from "../src/palette.ts";
+import { PO_LAYERS, poTile } from "../src/city-scifi/scifi-tiles.ts";
+import { poAt, poPanel } from "../src/kit/scifi.ts";
 import { NIGHT_GLOW } from "../src/nightlight.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
@@ -23,18 +26,23 @@ import { WORLD_ASSET } from "../build/world/world-packed.ts";
 const PS_TYPES: string = "*";
 const PS_EACH: number = 2;
 const PS_LOOK: string = "std";
-const PS_TILES = [0xe4572e, 0xf2b632, 0x3f7f86, 0xe88a4a, 0x27406b, 0xc2483a, 0x7a3550], PS_ROOFS = [0x3f7f86, 0x7a3550, 0xc2483a, 0x27406b], PS_FOV = PS_LOOK === "far" ? 3 : 24;
+// PALETTE=town is the town's own walls (scifi-style.ts), and PALETTE=hull a cooler set that stands in for a palette still to be chosen.
+const PS_PALETTE: string = "town";
+const PS_OWN = PS_PALETTE === "town";
+const PS_TILES = PS_OWN ? STYLE_SCIFI.walls.downtown as number[] : [0x4f6f9a, 0xc8583c, 0x3b8f90, 0x7b5aa6, 0x7f8aa3, 0xd98f3a, 0x45507a], PS_ROOFS = PS_OWN ? STYLE_SCIFI.roofs as number[] : [0x4a5470, 0x6b4a7c, 0x35607a, 0x7d4650], PS_FOV = PS_LOOK === "far" ? 3 : 24;
+
+const psPatterns = (s: Batch, c: number) => { for (let i = 0; i < PO_LAYERS; i++) poAt(s, 30, 0, 0, Math.PI, () => { const x = (i % 8 - 3.5) * 6.2, y = Math.floor(i / 8) * 7.8 + 0.5; poPanel(s, x, y, 5.6, 7.2, c, poTile(i, [14, 13, 8, 12][i % 4]), 0.1); }); };
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
   setWorldBytes(assets[WORLD_ASSET].bytes);
   setCityStyle(STYLE_SCIFI, null);
   const want = PS_TYPES === "*" ? Object.keys(BUILDING_TYPES).filter((t) => /^po[A-Z]/.test(t)) : PS_TYPES.split(",");
   const list = want.flatMap((type, n) => Array.from({ length: PS_EACH }, (_, i): Building => {
-    const T = BUILDING_TYPES[type === "deck" ? "poHeroGreat" : type]; if (!T) throw new Error(`scifisheet: no type "${type}"`);
+    const T = BUILDING_TYPES[type === "deck" || type === "patterns" ? "poHeroGreat" : type]; if (!T) throw new Error(`scifisheet: no type "${type}"`);
     const k = n + i * 3, w = T.width[1], q = PS_EACH > 1 ? i / (PS_EACH - 1) : 0.5;
-    return { side: 0, a0: 30 - w / 2, a1: 30 + w / 2, n0: 0, d: T.depth[1], type, year: 50, floors: Math.round(T.floors[0] + (T.floors[1] - T.floors[0]) * q), model: 11 + i * 17 + n, mat: "tile", wall: PS_TILES[k % 7], trim: 0xf0dfb8, accent: PS_TILES[(k + 2) % 7], roof: PS_ROOFS[k % 4], door: 30 + (i % 2 ? w * 0.12 : 0), flank: ["gap", "gap"], shop: 1, done: [] };
+    return { side: 0, a0: 30 - w / 2, a1: 30 + w / 2, n0: 0, d: T.depth[1], type, year: 50, floors: Math.round(T.floors[0] + (T.floors[1] - T.floors[0]) * q), model: 11 + i * 17 + n, mat: "tile", wall: PS_TILES[k % PS_TILES.length], trim: PS_OWN ? 0xf0dfb8 : 0xc4cad6, accent: PS_TILES[(k + 2) % PS_TILES.length], roof: PS_ROOFS[k % PS_ROOFS.length], door: 30 + (i % 2 ? w * 0.12 : 0), flank: ["gap", "gap"], shop: 1, done: [] };
   }));
-  const drawOne = (b: Building) => { const s = new Batch(); if (b.type === "deck") { SCIFI_DRAWS.scifiDeck!({ d: "scifiDeck", down: 42, look: b.model, gaps: [], doors: [] } as never, new Batch(), s, mulberry32(b.model)); return s; } drawBuilding(b, new Batch(), s, mulberry32(b.model)); return s; };
+  const drawOne = (b: Building) => { const s = new Batch(); if (b.type === "patterns") { psPatterns(s, b.wall); return s; } if (b.type === "deck") { SCIFI_DRAWS.scifiDeck!({ d: "scifiDeck", down: 42, look: b.model, gaps: [], doors: [] } as never, new Batch(), s, mulberry32(b.model)); return s; } drawBuilding(b, new Batch(), s, mulberry32(b.model)); return s; };
   let r: THREE.WebGLRenderer, now = -1, box = new THREE.Box3();
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(PS_FOV, 1, PS_LOOK === "far" ? 20 : 1, 3000), sun = new THREE.DirectionalLight(0xffffff, 2), hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 2), root = new THREE.Group();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0xdcc8a0 }));

@@ -1,11 +1,11 @@
 // Overpost's homes: where people live in a city that grew upwards because its deeds were lost in the post (docs/histories/overpost.md).
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poBlock, poDark, poDisc, poFine, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poMove, poOn, poPanel, poPipe, poRect, poRound, poScale, poStar, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poBlock, poDark, poDisc, poFine, poGlassDome, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poMove, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRound, poRoundAt, poScale, poShape, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { plPuff, plSlide, plSwing } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poBush, poEntrance, poEye, poFlag, poGable, poHip, poHoop, poLot, poParcel, poRiser, poRoundel, poShopRow, poTubTree } from "./scifi.ts";
+import { PO_C, poAntennas, poBush, poEntrance, poEye, poFlag, poFoot, poGable, poHip, poHoop, poLot, poParcel, poRiser, poRoundel, poShopRow, poTubTree } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
 
 // ---- pieces that several homes share ----
@@ -440,26 +440,22 @@ const pohVillage = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   for (const [g, rr, c] of [[0.9, 0.6, PO_C.teal], [2.4, 0.45, PO_C.brick], [4.3, 0.7, PO_C.teal]]) poAt(s, 0, 0, 0, g, () => poAt(s, 0, 0, 6.3, 0, () => poRiser(s, 0, y0, y0 + (top - y0) * 0.36, rr, c)));
   const R2 = poGon(10, r[2]), R3 = poGon(10, r[4]), yM = y0 + Math.round((top - y0) * part[1] / F) * F, yN = y0 + Math.round((top - y0) * part[3] / F) * F; poOn(s, R2, 0, yM, 0, () => pohSky(s, 0, 0, L.c, PO_C.red, 3.4)); poOn(s, R3, 3, yN, 0, () => pohOdd(s, 0, 0.9, 0x8fe8c0, 2, 2.2)); for (const i of [1, 5, 8]) poOn(s, R3, i, yN, 0, () => { pohLedge(s, 0, 0, 7, 1.5, L.trim, PO_C.red); });
 });
-// Upstairs Row: a terrace that moved its front doors up one at a time, and so has never had two of them level.
+// Plug Row: flats that come by post, each one a pod that its owner has bolted to the shaft one step up from the last. The garden on top is under glass, and
+// whoever holds number 1 has the only key.
 const pohSpiral = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 4.6, m = L.M(1) < 0.5 ? 1 : -1, top = L.h - 6, per = 10, turns = Math.max(1.6, (top - y0 - 5) / 15), n = Math.round(turns * per), r = (q: number) => 12.4 - 5.6 * q, F = PO_FLOOR;
-  pohFoot(s, L, poRect(L.w, L.d, 4), y0, L.c2, L.c);
-  // (The drum that they climb narrows with them.)
-  const N = 3; for (let i = 0; i < N; i++) { const a = poGon(per, r(i / N) - 1.6), c = poGon(per, r((i + 1) / N) - 1.6); poWalls(s, a, c, y0 + (top - y0) * i / N, y0 + (top - y0) * (i + 1) / N, L.c, PO.GLAZE); }
+  const y1 = PO_FLOOR * 1.5, m = L.M(1) < 0.5 ? 1 : -1, top = L.h - 5, per = 6, step = 5.6, rows = (top - y1 - 8) / step, n = Math.max(per, Math.min(24, Math.floor(rows * per))), r = 6.6, C = [L.c, PO_C.hull, L.c, L.c2, L.c, PO_C.hull, L.c2];
+  poFoot(s, L, poRect(L.w, L.d, 5), y1);
+  poTurn(s, 0, 0, y1, [[10.5, 0, L.roof, PO.HULL], [r, 4.4, L.roof], [r, top - y1, poDark(L.roof, 0.8), poTile(PO.CONDUIT, L.neonT)]], 12);
+  // (Every so often a place stands empty, and its socket is all there is to see.)
   for (let i = 0; i < n; i++) {
-    const q = i / n, g = m * i / per * Math.PI * 2 + 0.3, R = r(q), y = y0 + 1.2 + (top - y0 - 7) * q, w = 2 * R * Math.tan(Math.PI / per) + 0.9, d = 5.2, h = 4.6, c = POH_HUES[(i * 3 + Math.floor(i / per) + Math.floor(L.M(4) * 8)) % 8], rf = POH_ROOFS[(i + Math.floor(i / 5)) % 5], T = pohStand(Math.sin(g) * R, y, Math.cos(g) * R, g), a = w / 2, o = 2.7, H = poTile(PO.HOME, c === PO_C.cream || c === PO_C.saffron ? PO_TRIM.brick : PO_TRIM.cream);
-    // (A house of the row: its gable to the street, its sides, a roof that runs back, a corbel under it, a door with a step, and a chimney.)
-    pohFace(s, T, [[-a, 0, o], [a, 0, o], [a, h, o], [-a, h, o]], 2, 1, c, H, i * 4); pohFace(s, T, [[-a, h, o], [a, h, o], [0, h + 3.4, o]], 2, 1, c, PO.GLAZE);
-    pohFace(s, T, [[a, 0, o], [a, 0, o - d], [a, h, o - d], [a, h, o]], 2, 1, c, H, i * 4 + 9); pohFace(s, T, [[-a, 0, o - d], [-a, 0, o], [-a, h, o], [-a, h, o - d]], 2, 1, c, H, i * 4 + 6);
-    pohFace(s, T, [[a + 0.3, h - 0.3, o + 0.6], [a + 0.3, h - 0.3, o - d], [0, h + 3.5, o - d], [0, h + 3.5, o + 0.6]], 2, 1, rf, PO.SCALE); pohFace(s, T, [[-a - 0.3, h - 0.3, o - d], [-a - 0.3, h - 0.3, o + 0.6], [0, h + 3.5, o + 0.6], [0, h + 3.5, o - d]], 2, 1, rf, PO.SCALE);
-    pohFace(s, T, [[-a, -2.8, o - 4], [a, -2.8, o - 4], [a, 0, o + 1.5], [-a, 0, o + 1.5]], 2, 1, poDark(L.c2, 0.8), PO.GLAZE); pohFace(s, T, [[-a, 0, o + 1.5], [a, 0, o + 1.5], [a, 0, o], [-a, 0, o]], 1, 1, L.trim); poFine(s, () => { for (const k of [-1, 1]) pohFace(s, T, k > 0 ? [[a, -2.8, o - 4], [a, 0, o - 4], [a, 0, o + 1.5]] : [[-a, -2.8, o - 4], [-a, 0, o + 1.5], [-a, 0, o - 4]], 1, 1, poDark(L.c2, 0.65));
-    pohFace(s, T, [[-0.8, 0, o + 0.08], [0.8, 0, o + 0.08], [0.8, 2.6, o + 0.08], [-0.8, 2.6, o + 0.08]], 2, 2, POH_HUES[(i * 5 + 1) % 8] === c ? PO_C.ink : POH_HUES[(i * 5 + 1) % 8], poTile(PO.FLAP, PO_TRIM.cream)); });
-    { const p = T(a * 0.72, 2.3, o + 1.1); pohLamp(s, p[0], p[1], p[2], 0.85); }
-    if (i % 3 === 1) pohBox(s, T, a * 0.6, h + 1, -0.6, 1, 3.4, 1, PO_C.brick, PO_C.dark);
+    const g = m * (i / per) * Math.PI * 2 + 0.45, y = y1 + 4.2 + (i / n) * (top - y1 - 9.4), gone = i > 3 && L.M(30 + i) < 0.12;
+    poRoundAt(s, 0, 0, r, y, g, () => { if (gone) { poPanel(s, 0, 0.6, 3.6, 3.6, PO_C.hullDark, poTile(PO.HATCH, PO_TRIM.neonC), 0.5, 1, 1); return; } poPod(s, 0, 0, 5.6, 4.7, 5.2 + (i % 3) * 0.7, C[i % 7], poTile(i % 3 === 1 ? PO.PORT : PO.HABITAT, i % 4 === 2 ? PO_TRIM.neonC : L.neonT), i % 2 ? L.neon : 0, 1); });
   }
-  // On top, the last to move: number 1, with the only garden.
-  const R = poGon(per, 7.4); pohTurf(s, R, top + 0.8, 1.8, 0.75); pohFence(s, poGrow(R, -0.2), top + 0.8); pohHouse(s, pohStand(-m * 0.8, top + 0.8, -0.6, 0.35), 8.6, 7, 6, 4.2, PO_C.cream, PO_C.red, PO_C.teal, 6); pohFlag(s, m * 5, top + 0.8, 2.4, 6, 0.5); pohWash(s, [m * 5, top + 3.8, 2.4], [-m * 3, top + 3.8, 5.4], 4, 1);
-  for (const [x, z] of [[-13.4, 13], [13.4, 13], [13.4, -13], [-13.4, -13]]) poFine(s, () => poTubTree(s, x, y0 + 0.1, z, 4.6, PO_C.red));
+  // The garden.
+  poShape(s, "cup", 0, 0, top - 4.6, 10.6, 4.6, L.c, PO.HULL, 12); poNeonRing(s, 0, top - 1.2, 0, 9.8, 0.4, L.neon);
+  poLid(s, poGon(12, 10.6), top, PO_C.leaf, false, PO.LEAF);
+  poGlassDome(s, 0, 0, top, 10.2, 8.6, PO_C.glass, PO_C.steel, () => { for (const [x, z, h] of [[-3.6, 1.6, 6.4], [3.2, -2.4, 7.4], [2.6, 4.4, 4.6]]) { poBeam(s, [x, 0, z], [x, h * 0.6, z], 0.5, 0x6a5040); s.ico(x, h * 0.72, z, h * 0.34, PO_C.leaf, 0.8, x); } }, 6, 12);
+  poAntennas(s, 0, top + 8.5, 0, 5, PO_C.steel, m);
 });
 
 const POH_LIVED: Pick<BuildingType, "years" | "mats" | "corner"> = { years: [1, 99], mats: ["tile"], corner: "may" };
