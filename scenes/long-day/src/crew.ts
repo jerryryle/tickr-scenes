@@ -186,7 +186,7 @@ export class Crew {
         for (const z of [-1, 1]) { b.box(x, T / 2 - 0.05, z * W, d, T, t, c); b.boxR(x, T + 0.02, z * (W - 0.16), d, 0.13, 0.5, c, z * 0.7, 0, 0); }
         b.box(x, T + 0.12, 0, d, t, 2 * W - 0.5, c); b.box(x, -0.18, 0, d, t, 2 * W, c);
       }
-      b.span(0, -0.2, -W, 1, -0.1, W, INK);
+      b.span(0, -0.2, 0.04 - W, 1, -0.1, W - 0.04, INK);   // (its sides inside the ends of the hoops' beams, not in one plane with them)
       b.span(0, T + 0.1, 0.35 - W, 1, T + 0.15, W - 0.35, 0xf2b632);
       for (const z of [-0.62, 1.12]) b.span(0, -0.1, z - 0.04, 1, LOCK.over - 0.01, z + 0.04, BRASS);
       for (let i = 0; i < 16; i++) b.cyl((i + 0.5) / 16, LOCK.over - 0.05, 0.25, 0.022, 1.68, CREAM, 8, Math.PI / 2);
