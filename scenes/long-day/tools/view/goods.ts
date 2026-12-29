@@ -8,14 +8,14 @@ import { DWELL } from "../../src/sim.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";
-import { CARGO_BY_ID, FAIR_CARGO, POP_CARGO, POST_CARGO, VIC_CARGO, WHIMSY_CARGO } from "../../src/cargo.ts";
+import { CARGO_BY_ID, FAIR_CARGO, POP_CARGO, SCIFI_CARGO, VIC_CARGO, WHIMSY_CARGO } from "../../src/cargo.ts";
 import { PP_PAGE } from "../../src/city-popup/popup-buildings-town.ts";
 import { applyCraftPaper, PCF } from "../../src/city-popup/popup-craft.ts";
 import { num } from "./subject.ts";
 import type { Subject } from "./subject.ts";
 
 const VG_TOWNS: Record<string, { goods: Set<string>; ground: number }> = {
-  fair: { goods: FAIR_CARGO, ground: 0xeae6dc }, popup: { goods: POP_CARGO, ground: PP_PAGE.table }, whimsy: { goods: WHIMSY_CARGO, ground: 0xe8dcc8 }, victorian: { goods: VIC_CARGO, ground: 0x8a8478 }, post: { goods: POST_CARGO, ground: 0xcfc8a8 },
+  fair: { goods: FAIR_CARGO, ground: 0xeae6dc }, popup: { goods: POP_CARGO, ground: PP_PAGE.table }, whimsy: { goods: WHIMSY_CARGO, ground: 0xe8dcc8 }, victorian: { goods: VIC_CARGO, ground: 0x8a8478 }, scifi: { goods: SCIFI_CARGO, ground: 0xcfc8a8 },
 };
 const VG_COLS = 2, VG_STEP = 2.8, VG_ROW = 6, VG_VAR = 1.3;
 export const SUBJECTS_GOODS: Record<string, Subject> = {

@@ -3,8 +3,8 @@
 // only a drawn run has, and a time printed here is one that `at` takes.
 // Args: RUN, how many seconds to play, and the words to look for (a regular expression; everything by default).
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
-import { AMBUSH_TEST } from "../src/city-post/ambush-plan.ts";
-import type { AmbushKind } from "../src/city-post/ambush-plan.ts";
+import { AMBUSH_TEST } from "../src/city-scifi/ambush-plan.ts";
+import type { AmbushKind } from "../src/city-scifi/ambush-plan.ts";
 import { readConfig } from "../src/env.ts";
 import { newJourney, startTime } from "../src/simrun.ts";
 import { SIM_DT } from "../src/sim.ts";

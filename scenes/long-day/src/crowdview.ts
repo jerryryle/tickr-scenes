@@ -13,7 +13,7 @@ export class CrowdView implements CrowdFigures {
   // like), which the driver spotlight thins while the people stay solid (Figures.bigMesh). The
   // people's cap holds the busiest street's 26 people, each at the most boxes a person takes (a
   // pop-up doll's), with their dogs, and the 32 on Overpost's decks (crowd.ts PED_DECKS), who take up to
-  // 999 (test/postfeet.ts).
+  // 999 (test/scififeet.ts).
   constructor(scene: THREE.Scene, material: THREE.Material, props: THREE.Material | null = null, cap = 1600) {
     this.people = new Figures(scene, material, cap, 0, props && { material: props, cap: 32 });
     this.vig = new Figures(scene, material, 2400, 48, props && { material: props, cap: 64 });

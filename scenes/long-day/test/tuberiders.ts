@@ -11,11 +11,11 @@
 import * as THREE from "three@0.187.0";
 import "../src_world/designs/all.ts";
 import { Batch } from "../src/geom.ts";
-import { hoverRigs, eachStream, streamsOf } from "../src/city-post/hover.ts";
-import { riderRigs } from "../src/city-post/riders.ts";
-import { GLASS_R, PIPE_R, POST_HALF, RIDER_CLEAR, RIDER_HALF, tubeGuests, tubeHanging, TubeLine } from "../src/city-post/tubes.ts";
-import type { TubePlace, TubeRun } from "../src/city-post/tubes.ts";
-import { tubeFrame, tubeRing } from "../src/city-post/tubeview.ts";
+import { hoverRigs, eachStream, streamsOf } from "../src/city-scifi/hover.ts";
+import { riderRigs } from "../src/city-scifi/riders.ts";
+import { GLASS_R, PIPE_R, POST_HALF, RIDER_CLEAR, RIDER_HALF, tubeGuests, tubeHanging, TubeLine } from "../src/city-scifi/tubes.ts";
+import type { TubePlace, TubeRun } from "../src/city-scifi/tubes.ts";
+import { tubeFrame, tubeRing } from "../src/city-scifi/tubeview.ts";
 import { catalogue } from "../src/world.ts";
 import { fileOf } from "../src/cityplan.ts";
 

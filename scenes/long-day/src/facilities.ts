@@ -13,7 +13,7 @@ import type { CityStyle } from "./styles.ts";
 export type FacilityId = keyof typeof FAC;
 // `whimsy`: one of the whimsy city's own trades, drawn by district only in a whimsy city, where
 // no other is drawn (facilityAt).
-export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true; post?: true }
+export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true; scifi?: true }
 
 export const FAC = {
   // Industrial sources and receivers.
@@ -261,38 +261,38 @@ export const FAC = {
   frBandshell: { label: "Bandshell", w: { park: 1 }, fair: true },
   // Overpost's trades (docs/long-day-cities.md, "Its trades and goods"): tubes, hover vans, weather and paperwork. A flown city of the
   // style has these and its sorting hall, and no others.
-  poTubeFitters: { label: "Tube Fitters", w: { industrial: 2.5 }, post: true },
-  poBellows: { label: "Draught Merchant", w: { industrial: 2 }, post: true },
-  poNoodleMain: { label: "Noodle Main", w: { industrial: 2 }, post: true },
-  poWeather: { label: "Weather Office", w: { industrial: 2 }, post: true },
-  poHoverRepair: { label: "Hover Repairs", w: { industrial: 2, commercial: 0.5 }, post: true },
-  poBillboards: { label: "Billboard Works", w: { industrial: 2 }, post: true },
-  poLasers: { label: "Franking Lasers", w: { industrial: 1.5 }, post: true },
-  poMoonDock: { label: "Dumb Waiter Landing", w: { industrial: 1 }, post: true },
-  poRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, post: true },
-  poRobotTailor: { label: "Robot Tailor", w: { commercial: 2 }, post: true },
-  poLadders: { label: "Ladder Shop", w: { commercial: 1.5 }, post: true },
-  poGrocer: { label: "Off-World Grocer", w: { commercial: 2.5, residential: 0.5 }, post: true },
-  poNursery: { label: "Tree Nursery", w: { commercial: 1.5 }, post: true },
-  poHaberdasher: { label: "Gravity Haberdasher", w: { commercial: 2 }, post: true },
-  poDoorShop: { label: "Front Door Shop", w: { commercial: 1.5 }, post: true },
-  poFurniture: { label: "Hover Furniture", w: { commercial: 1.5 }, post: true },
-  poLampShop: { label: "Lamp Shop", w: { commercial: 1.5 }, post: true },
-  poBoxShop: { label: "Box Shop", w: { commercial: 2 }, post: true },
-  poLaundry: { label: "Updraught Laundry", w: { commercial: 1.5, residential: 0.4 }, post: true },
-  poCafe: { label: "Tea Lounge", w: { commercial: 2, downtown: 1, residential: 0.4 }, post: true },
-  poHotel: { label: "Pigeonhole Hotel", w: { downtown: 2, commercial: 0.5 }, post: true },
-  poReturned: { label: "Returned Persons Office", w: { downtown: 2 }, post: true },
-  poWordOffice: { label: "Word Office", w: { downtown: 1.5 }, post: true },
-  poTownHall: { label: "Town Hall Annexe", w: { downtown: 1.5 }, post: true },
-  poCourt: { label: "Billboard Court", w: { downtown: 1.5 }, post: true },
-  poLibrary: { label: "Library", w: { downtown: 1.5 }, post: true },
-  poRobotHospital: { label: "Robot Hospital", w: { downtown: 1, commercial: 0.5 }, post: true },
-  poHouse: { label: "House", w: { residential: 8 }, post: true },
-  poFlats: { label: "Flats", w: { residential: 8, downtown: 1.5 }, post: true },
-  poAllotments: { label: "Tethered Allotments", w: { park: 1.5 }, post: true },
-  poRoofGarden: { label: "Roof Garden", w: { park: 1.5 }, post: true },
-  poFirstDoorstep: { label: "First Doorstep", w: { park: 1 }, post: true },
+  poTubeFitters: { label: "Tube Fitters", w: { industrial: 2.5 }, scifi: true },
+  poBellows: { label: "Draught Merchant", w: { industrial: 2 }, scifi: true },
+  poNoodleMain: { label: "Noodle Main", w: { industrial: 2 }, scifi: true },
+  poWeather: { label: "Weather Office", w: { industrial: 2 }, scifi: true },
+  poHoverRepair: { label: "Hover Repairs", w: { industrial: 2, commercial: 0.5 }, scifi: true },
+  poBillboards: { label: "Billboard Works", w: { industrial: 2 }, scifi: true },
+  poLasers: { label: "Franking Lasers", w: { industrial: 1.5 }, scifi: true },
+  poMoonDock: { label: "Dumb Waiter Landing", w: { industrial: 1 }, scifi: true },
+  poRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, scifi: true },
+  poRobotTailor: { label: "Robot Tailor", w: { commercial: 2 }, scifi: true },
+  poLadders: { label: "Ladder Shop", w: { commercial: 1.5 }, scifi: true },
+  poGrocer: { label: "Off-World Grocer", w: { commercial: 2.5, residential: 0.5 }, scifi: true },
+  poNursery: { label: "Tree Nursery", w: { commercial: 1.5 }, scifi: true },
+  poHaberdasher: { label: "Gravity Haberdasher", w: { commercial: 2 }, scifi: true },
+  poDoorShop: { label: "Front Door Shop", w: { commercial: 1.5 }, scifi: true },
+  poFurniture: { label: "Hover Furniture", w: { commercial: 1.5 }, scifi: true },
+  poLampShop: { label: "Lamp Shop", w: { commercial: 1.5 }, scifi: true },
+  poBoxShop: { label: "Box Shop", w: { commercial: 2 }, scifi: true },
+  poLaundry: { label: "Updraught Laundry", w: { commercial: 1.5, residential: 0.4 }, scifi: true },
+  poCafe: { label: "Tea Lounge", w: { commercial: 2, downtown: 1, residential: 0.4 }, scifi: true },
+  poHotel: { label: "Pigeonhole Hotel", w: { downtown: 2, commercial: 0.5 }, scifi: true },
+  poReturned: { label: "Returned Persons Office", w: { downtown: 2 }, scifi: true },
+  poWordOffice: { label: "Word Office", w: { downtown: 1.5 }, scifi: true },
+  poTownHall: { label: "Town Hall Annexe", w: { downtown: 1.5 }, scifi: true },
+  poCourt: { label: "Billboard Court", w: { downtown: 1.5 }, scifi: true },
+  poLibrary: { label: "Library", w: { downtown: 1.5 }, scifi: true },
+  poRobotHospital: { label: "Robot Hospital", w: { downtown: 1, commercial: 0.5 }, scifi: true },
+  poHouse: { label: "House", w: { residential: 8 }, scifi: true },
+  poFlats: { label: "Flats", w: { residential: 8, downtown: 1.5 }, scifi: true },
+  poAllotments: { label: "Tethered Allotments", w: { park: 1.5 }, scifi: true },
+  poRoofGarden: { label: "Roof Garden", w: { park: 1.5 }, scifi: true },
+  poFirstDoorstep: { label: "First Doorstep", w: { park: 1 }, scifi: true },
 } satisfies Record<string, FacilityDef>;
 
 const FAC_IDS = Object.keys(FAC) as FacilityId[];
@@ -300,11 +300,11 @@ export const isWhimsyFacility = (id: FacilityId) => (FAC[id] as FacilityDef).whi
 export const isInkFacility = (id: FacilityId) => (FAC[id] as FacilityDef).ink === true;
 export const isPopFacility = (id: FacilityId) => (FAC[id] as FacilityDef).pop === true;
 export const isFairFacility = (id: FacilityId) => (FAC[id] as FacilityDef).fair === true;
-export const isPostFacility = (id: FacilityId) => (FAC[id] as FacilityDef).post === true;
+export const isScifiFacility = (id: FacilityId) => (FAC[id] as FacilityDef).scifi === true;
 // Which town a facility belongs to: the whimsy city's own trades, the sketch city's, the pop-up
 // city's, the fair town's, Overpost's, or every other city's.
-export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "post" | "modern";
-const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : isPostFacility(id) ? "post" : "modern");
+export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "scifi" | "modern";
+const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : isScifiFacility(id) ? "scifi" : "modern");
 export const townOfStyle = (s: CityStyle): FacilityTown => s.theme?.town ?? "modern";
 // The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
@@ -321,7 +321,7 @@ const drawTable = (town: FacilityTown): DistrictDraw => {
   }
   return out;
 };
-const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair"), post: drawTable("post") };
+const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair"), scifi: drawTable("scifi") };
 
 // Whether block bx,bz is one of a Main Street town's squares, a lawn round the courthouse. A city
 // that lists its contents has one where they list it; by the rules, a square is a downtown block near

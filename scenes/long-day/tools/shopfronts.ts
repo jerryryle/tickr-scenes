@@ -1,5 +1,5 @@
 // Where the shop fronts of a flown town stand out over the walkways of its decks, at the height of a body (flight.ts FlownTown.fronts):
-// its walkers step out round them (crowd.ts), and its scenes keep from in front of the deepest (city-post/life.ts).
+// its walkers step out round them (crowd.ts), and its scenes keep from in front of the deepest (city-scifi/life.ts).
 import type { CityPlan } from "../src/cityplan.ts";
 import { STREET_HALF } from "../src/cityfile.ts";
 import { DECK_FROM, DECK_WALL } from "../src/flight.ts";

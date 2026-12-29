@@ -19,7 +19,7 @@ import { CLEAR_LANES, LANE_KERB, Path, planRoute, smooth, smoothD } from "./rout
 import type { Climb, ClimbOn, Goal, Pose, Route } from "./route.ts";
 import type { Overhead } from "./occlusion.ts";
 import type { TruckModel } from "./truckspec.ts";
-import type { TubeRun } from "./city-post/tubes.ts";
+import type { TubeRun } from "./city-scifi/tubes.ts";
 
 // What hangs in the air over a street: from `a0` to `a1` metres along it from its first node, from
 // `n0` to `n1` metres across (to the right of its centre line, looking that way), and from `y0` up to
@@ -29,7 +29,7 @@ export interface FlownTown {
   lanes: number;         // m: how far the lanes are over the land
   grade: number;         // the steepest a truck climbs or dives (rise over run)
   levels: number[];      // each block's deck over the lanes, in the order of the file's blocks
-  tubes?: TubeRun[];     // its people tubes and letter pipes (city-post/tubes.ts), which `hanging` has too (tubeHanging)
+  tubes?: TubeRun[];     // its people tubes and letter pipes (city-scifi/tubes.ts), which `hanging` has too (tubeHanging)
   stops?: number[];      // the sides of its blocks (dedges) where a ship can hover at a tube stop and fly in and out (tools/flownstands.ts)
   ramps?: number[];      // the sides of its blocks that a ship can fly to and from at deck height, for a ramp stop
   fronts?: number[][];   // where something at body height stands out from a deck's buildings over its walkway: [side, a0, a1, how far in from the deck's edge it comes, ...] (tools/overposttown.ts)

@@ -63,7 +63,7 @@ import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.t
 import { drawHousePath } from "./housepath.ts";
 import { rectFrom } from "./districts.ts";
 import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
-import { plMovingMesh } from "./city-post/moving.ts";
+import { plMovingMesh } from "./city-scifi/moving.ts";
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import "./city-brick/steelton-landmark-blast-furnace.ts";
@@ -1280,7 +1280,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // (A themed city's blocks and signs move, so it keeps its undersides.)
     const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     const toPack: THREE.BufferGeometry[] = [];
-    const moving = plMovingMesh(solid); if (moving) group.add(moving);   // (Overpost's buildings' moving parts: city-post/moving.ts)
+    const moving = plMovingMesh(solid); if (moving) group.add(moving);   // (Overpost's buildings' moving parts: city-scifi/moving.ts)
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }

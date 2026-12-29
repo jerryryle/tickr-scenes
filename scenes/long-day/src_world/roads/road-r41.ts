@@ -1,4 +1,4 @@
-// World road r41: metro-metropolis-heights (gate g10) to post-overpost (gate g1). Drafted by
+// World road r41: metro-metropolis-heights (gate g10) to scifi-overpost (gate g1). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 

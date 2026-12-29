@@ -1,4 +1,4 @@
-// World road r52: popup-storybrook (gate g1) to post-overpost (gate g0). Drafted by
+// World road r52: popup-storybrook (gate g1) to scifi-overpost (gate g0). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 

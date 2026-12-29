@@ -1,7 +1,7 @@
 // The kinds of vehicle in town traffic (traffic.ts), as the simulation knows them: their size, top
 // speed, odds, tints and how many of each may be about at once. Their models are built from these
 // elsewhere (cars.ts for the cars, and each city's rigs: whimsyvehicles.ts, victorian-vehicles.ts,
-// sketch-vehicles.ts, popup-vehicles.ts and city-post/hover.ts), so that street life steps without the drawing code.
+// sketch-vehicles.ts, popup-vehicles.ts and city-scifi/hover.ts), so that street life steps without the drawing code.
 import { WH } from "./city-whimsy/whimsy-palette.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { KG } from "./city-popup/popup-palette.ts";
@@ -17,7 +17,7 @@ export const CAR_SIZE: Record<CarKind, { len: number; width: number }> = {
 // style names none (styles.ts CityStyle traffic), body tints (null keeps the painted colours), how
 // many may be about at once. `rig` marks one of a city's own rigs (whimsyvehicles.ts WhimsyRig), whose
 // stride is part of its state, and `bends` one posed from its path's curve too (the pop-up town's bus).
-// `more` is how many more of it are drawn that are not in the traffic (city-post/hover.ts eachStream).
+// `more` is how many more of it are drawn that are not in the traffic (city-scifi/hover.ts eachStream).
 export interface VehicleKindSpec { id: string; len: number; width: number; vmax: number; weight: number; colors: number[] | null; cap: number; rig?: boolean; bends?: boolean; more?: number }
 // A rig always takes a tint.
 export interface RigKind extends VehicleKindSpec { colors: number[] }
@@ -32,10 +32,10 @@ const WHIMSY_TINTS = [WH.pink, WH.aqua, WH.mustard, WH.violet, WH.mint, WH.orang
 // Futura's concept cars share the fair's pastels: coral, aqua, pale yellow, pink, turquoise, sky, teal and a deeper coral.
 export const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
 
-// The hover vehicles of a flown town (city-post/hover.ts), in Overpost's glazes, and how often its traffic has each.
-const POST_TINTS = [0xe4572e, 0x27406b, 0x3f7f86, 0xf2b632, 0x7a3550, 0xe88a4a];
+// The hover vehicles of a flown town (city-scifi/hover.ts), in Overpost's glazes, and how often its traffic has each.
+const SCIFI_TINTS = [0xe4572e, 0x27406b, 0x3f7f86, 0xf2b632, 0x7a3550, 0xe88a4a];
 export const HOVER_KINDS: RigKind[] = ([
-  ["ptLoaf", 4.0, 1.75, 11, 14, POST_TINTS, 8], ["ptVan", 5.2, 2.05, 10, 8, [0xe4572e, 0xe4572e, 0x27406b, 0x3f7f86], 10], ["ptTaxi", 4.6, 1.8, 11, 7, [0xf2b632], 5],
+  ["ptLoaf", 4.0, 1.75, 11, 14, SCIFI_TINTS, 8], ["ptVan", 5.2, 2.05, 10, 8, [0xe4572e, 0xe4572e, 0x27406b, 0x3f7f86], 10], ["ptTaxi", 4.6, 1.8, 11, 7, [0xf2b632], 5],
   ["ptMoped", 2.2, 0.9, 12, 7, [0xe4572e, 0x3f7f86, 0xf2b632], 5], ["ptSofa", 2.6, 1.3, 5, 2, [0x7a3550, 0x3f7f86, 0xc2483a], 0], ["ptBus", 11.6, 2.5, 9, 3, [0xe4572e, 0x27406b], 7],
   ["ptNoodle", 5.3, 2.05, 6, 2, [0xc2483a, 0x3f7f86], 0], ["ptBarge", 8.1, 2.4, 8, 3, [0x27406b, 0x3f7f86, 0xc2483a], 7],
 ] as [string, number, number, number, number, number[], number][]).map(([id, len, width, vmax, cap, colors, more]) => ({ ...rig(id, len, width, vmax, cap, colors, true), more }));

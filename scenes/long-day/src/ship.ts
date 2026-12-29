@@ -1,9 +1,9 @@
 // The ships that Ryder's trucks are in a flown town (docs/long-day-cities.md, "Its vehicles"): how one stands at any moment (ShipPose), and
-// its body (Ship), which truck.ts draws in place of the truck's own. Each model's shape is in city-post/ship-specs.ts. A
+// its body (Ship), which truck.ts draws in place of the truck's own. Each model's shape is in city-scifi/ship-specs.ts. A
 // ship's cargo bed is the truck's, so the crew's work in it is the same. A tractor's trailer is a ship of its own, the barge.
 import * as THREE from "three@0.187.0";
-import { SHIP_BELT, SHIP_RIDGE, hullAt, hullK, shipBelly, shipClamp01, shipEased } from "./city-post/ship-hulls.ts";
-import type { SHIP_P3, ShipForm } from "./city-post/ship-hulls.ts";
+import { SHIP_BELT, SHIP_RIDGE, hullAt, hullK, shipBelly, shipClamp01, shipEased } from "./city-scifi/ship-hulls.ts";
+import type { SHIP_P3, ShipForm } from "./city-scifi/ship-hulls.ts";
 import { ROAD_CLIMB_FAR, ROAD_CLIMB_NEAR, TUBE_AT, roadClimb } from "./flight.ts";
 import type { Journey } from "./journey.ts";
 import { Batch } from "./geom.ts";
@@ -14,12 +14,12 @@ import { WIPE_SHIP, applyDriverSpot, applyWipe } from "./cutaway.ts";
 import { applyLampLight } from "./atmosphere.ts";
 import { applySketchTone } from "./sketch.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
-import { applyPostShade } from "./city-post/post-air.ts";
-import { SHIP_AMBER, SHIP_BRASS, SHIP_COLD, SHIP_CREAM, SHIP_DARK, SHIP_DECK, SHIP_PLY, SHIP_RED, SHIP_STEEL, SHIP_WELL, SHIP_WHITE, ShipRig, shipBand, shipCap, shipSheet, shipSkin, shipSteps, shipTurned } from "./city-post/ship-shape.ts";
-import type { ShipPart } from "./city-post/ship-shape.ts";
-import { SHIP_SPECS } from "./city-post/ship-specs.ts";
-import type { ShipBed, ShipSpec } from "./city-post/ship-specs.ts";
-import { ShipGun } from "./city-post/ship-laser.ts";
+import { applyScifiShade } from "./city-scifi/scifi-air.ts";
+import { SHIP_AMBER, SHIP_BRASS, SHIP_COLD, SHIP_CREAM, SHIP_DARK, SHIP_DECK, SHIP_PLY, SHIP_RED, SHIP_STEEL, SHIP_WELL, SHIP_WHITE, ShipRig, shipBand, shipCap, shipSheet, shipSkin, shipSteps, shipTurned } from "./city-scifi/ship-shape.ts";
+import type { ShipPart } from "./city-scifi/ship-shape.ts";
+import { SHIP_SPECS } from "./city-scifi/ship-specs.ts";
+import type { ShipBed, ShipSpec } from "./city-scifi/ship-specs.ts";
+import { ShipGun } from "./city-scifi/ship-laser.ts";
 
 // ---- how it stands -----------------------------------------------------------------------------
 // Every share is 0 to 1. The drive sets the first four (flyShip), and the crew's work the rest (Journey.shipCrew).
@@ -34,7 +34,7 @@ export interface ShipPose {
   tube: number;      // the delivery tube: the share of tubeLen that is let down
   tubeLen: number;   // m
   // (An ambush drives these three: flyShip leaves them at 0.)
-  laser: number;     // the gun: 0 under its shut hatch, 1 up with its barrel run out (city-post/ship-laser.ts)
+  laser: number;     // the gun: 0 under its shut hatch, 1 up with its barrel run out (city-scifi/ship-laser.ts)
   kick: number;      // its recoil: 1 at the shot, falling back to 0
   aim: number;       // rad: how far its barrel is tipped up
 }
@@ -74,11 +74,11 @@ export function flyShip(P: ShipPose, j: Journey): ShipPose {
 }
 
 // The truck's own patches (truck.ts TruckKit), and Overpost's shade by day and the light off its decks by night
-// (applyPostShade). That makes a program of its own, compiled before a ship is seen (longday.ts readyItems).
+// (applyScifiShade). That makes a program of its own, compiled before a ship is seen (longday.ts readyItems).
 // The night's lamps light it by `lamps` in place of their full strength: its paint is brightened already (setNight),
 // and in a street lamp's full light it flashed white.
 function shipPaint(m: THREE.MeshLambertMaterial, lamps: { value: number }) {
-  applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m); applyPostShade(m);
+  applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m); applyScifiShade(m);
   const patch = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => { patch(shader, renderer); shader.uniforms.uLampLightOn = lamps; };
   applyWipe(m, WIPE_SHIP, !m.map);

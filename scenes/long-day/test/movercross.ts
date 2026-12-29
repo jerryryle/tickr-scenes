@@ -1,19 +1,19 @@
 // Test: nothing that flies through Overpost on a fixed line passes through what stands or hangs there
 // (docs/long-day-cities.md, "How a flown town is laid out"). It holds all that the town draws (tools/townsolid.ts) against the ways of:
-// 1. the background streams (src/city-post/hover.ts), as wide and as high as the largest vehicle in them, leaning;
-// 2. the people tubes and letter pipes, but for the ends that go into buildings (src/city-post/tubes.ts);
-// 3. the parcel balloon, along every street it can take (src/city-post/post-balloon.ts).
+// 1. the background streams (src/city-scifi/hover.ts), as wide and as high as the largest vehicle in them, leaning;
+// 2. the people tubes and letter pipes, but for the ends that go into buildings (src/city-scifi/tubes.ts);
+// 3. the parcel balloon, along every street it can take (src/city-scifi/scifi-balloon.ts).
 // It fails with each place where one crosses the town, and with each tube with an end that isn't inside a building.
 import "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
-import { STREAM_BOX, streamAt, streamsOf } from "../src/city-post/hover.ts";
-import { COLLAR_R, PIPE_COLLAR_R, TubeLine } from "../src/city-post/tubes.ts";
-import type { TubePlace } from "../src/city-post/tubes.ts";
+import { STREAM_BOX, streamAt, streamsOf } from "../src/city-scifi/hover.ts";
+import { COLLAR_R, PIPE_COLLAR_R, TubeLine } from "../src/city-scifi/tubes.ts";
+import type { TubePlace } from "../src/city-scifi/tubes.ts";
 import { tubeSockets } from "../tools/overposttubes.ts";
 import { townSolid } from "../tools/townsolid.ts";
-import { PBL_BOX, PBL_OVER } from "../src/city-post/post-balloon.ts";
+import { PBL_BOX, PBL_OVER } from "../src/city-scifi/scifi-balloon.ts";
 
 (function moverCross() {
   const city = catalogue().find((c) => c.flown)!, plan = new CityPlan(city.key, cityStyleOf(city), city.key, city), F = plan.flown!, lanes = F.lanes;

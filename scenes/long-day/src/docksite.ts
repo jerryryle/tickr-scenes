@@ -72,8 +72,8 @@ const boxWorks = () => landmarkDesign<BoxWorksDesign>("popup-landmark-box-works"
 // `stalls`, for the fleet to bake (fleet.ts).
 export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: District, hs: number, rnd: Rand,
                        quads: Quad[], uv: ReturnType<SignAtlas["uv"]> | null, stalls: StallPose[] = []) {
-  // (src_world/designs/post/post-dock.ts draws the whole of the Grand Sorting Hall's, whose hall is a building of its own.)
-  if (DC.fac === "poSortingHall") { DC.lampSites.push(...landmarkDesign<{ draw(g: Batch, s: Batch, L: DockLayout, at: (a: number, n: number) => [number, number]): number[] }>("post-dock").draw(g, s, L, (a, n) => frontPt(L.side, a, n)));
+  // (src_world/designs/scifi/scifi-dock.ts draws the whole of the Grand Sorting Hall's, whose hall is a building of its own.)
+  if (DC.fac === "poSortingHall") { DC.lampSites.push(...landmarkDesign<{ draw(g: Batch, s: Batch, L: DockLayout, at: (a: number, n: number) => [number, number]): number[] }>("scifi-dock").draw(g, s, L, (a, n) => frontPt(L.side, a, n)));
     if (uv) { const d = FRONT_NODE[L.side][2], S = dockSign(L, DC.fac); fspan(s, L.side, S.a - S.w / 2 - 0.15, S.a + S.w / 2 + 0.15, S.y - S.h / 2 - 0.15, S.y + S.h / 2 + 0.15, S.n + 0.02, S.n + 0.25, 0xc99a3b); signQuad(quads, uv, L.side, S.a, S.n, S.y, S.w, S.h, -RIGHT[d][0], -RIGHT[d][1]); }
     return;
   }

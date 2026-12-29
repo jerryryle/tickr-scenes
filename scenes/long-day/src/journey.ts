@@ -36,8 +36,8 @@
 import * as THREE from "three@0.187.0";
 import { FLOWN_LANES, ANTICS, doorAhead, hover, hoverBy, hullOnPath, hullOnRoad, hullRock, HOVER, TUBE_SIDE, flownGoals, levelFlight, flightSteps, stillHull } from "./flight.ts";
 import type { Hull } from "./flight.ts";
-import { planAmbush } from "./city-post/ambush-plan.ts";
-import type { AmbushCount, AmbushPlan } from "./city-post/ambush-plan.ts";
+import { planAmbush } from "./city-scifi/ambush-plan.ts";
+import type { AmbushCount, AmbushPlan } from "./city-scifi/ambush-plan.ts";
 import { hash2, hash3 } from "./rng.ts";
 import { VisitPlan, cityName } from "./visits.ts";
 import type { RoadWay, StopBatch, StopBy, StopSpec, VisitSpec } from "./visits.ts";
@@ -161,7 +161,7 @@ interface JourneyState {
   garageExit?: GarageGeom | null;                  // up on a garage's roof: the next route starts down its ramp
   spare: TruckModel | null; parked: ParkedTruck | null;
   hover?: number;   // (in a flown town, how far over its deck the truck stops at the stop its last route went to: flight.ts HOVER, at a tube stop)
-  ambush?: AmbushPlan | null; ambushes?: AmbushCount;   // (in a flown town, the billboard ambush on this route, and how many this visit has had: city-post/ambush-plan.ts)
+  ambush?: AmbushPlan | null; ambushes?: AmbushCount;   // (in a flown town, the billboard ambush on this route, and how many this visit has had: city-scifi/ambush-plan.ts)
   levels?: Record<number, number>;   // (in a flown town, how many stops this visit has planned at each level: levelsLeast)
   level?: number;   // (in a flown town, over its land, the height its last route ended at, or its route now ends at: flight.ts)
   stops: Stop[]; aboard: Aboard[]; loaded: number; unloaded: number;
