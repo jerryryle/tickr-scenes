@@ -65,6 +65,9 @@
 #   make draftworld [ARGS="<seed>"]
 #                              draft the world graph's roads into src/world-roads.ts
 #                              (tools/draftworld.ts)
+#   make cityseeds [SEEDS=3]   a Markdown table of seeds that start in each city, for each season, with
+#                              the weather each brings, shown and written to
+#                              build/cityseeds/cityseeds.md (tools/cityseeds.ts)
 #   make maps [ARGS="<city id> ..."]
 #                              write each catalogue city's layered SVG map into
 #                              build/world/maps/ again (tools/maps.ts), TEST_JOBS at a time; a build
@@ -78,7 +81,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
+.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -386,3 +389,10 @@ citymap: | prebuild $(DEPS)
 	@node build/citymap/citymap.mjs build/citymap $(CITIES)
 	@for f in build/citymap/*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
 	@echo "long-day city maps -> scenes/long-day/build/citymap/"
+
+# Seeds that start in each catalogue city, as a Markdown table (tools/cityseeds.ts).
+SEEDS ?= 3
+cityseeds: | prebuild $(DEPS)
+	@$(call node-program,tools/cityseeds.ts,build/cityseeds)
+	@node build/cityseeds/cityseeds.mjs $(SEEDS) > build/cityseeds/cityseeds.md
+	@cat build/cityseeds/cityseeds.md

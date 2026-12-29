@@ -128,6 +128,16 @@ It writes labelled sheets to `build/buildings/<city>/`, or to the folder `BUILDI
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
 replays from its spec alone (docs/long-day-cities.md, "Visits").
 
+`make cityseeds` lists journey seeds that start in each city, as a Markdown table to paste elsewhere
+(`tools/cityseeds.ts`). The seed decides the first city and the board's date decides its season, so
+a seed starts in the same city all year. Each season has a column because the weather a seed brings
+changes with the season, and the table names it beside each seed:
+
+```bash
+make cityseeds           # three seeds a season -> build/cityseeds/cityseeds.md
+make cityseeds SEEDS=5
+```
+
 A board's run is reproduced from the one line the scene logs as it starts: its seed, the journey
 time it starts at, the board's local clock then with its UTC offset and time zone, and any setting
 off its default. The street life follows the clock's local hour, so the same seed started at
