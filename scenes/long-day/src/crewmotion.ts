@@ -474,6 +474,10 @@ export const WALK_IN_AFTER = 2;
 export const MATE_DT = 1 / 15, MATE_SETTLE = 0.6, MATE_V = 2.4;
 // A load carried in the arms has its top no higher than this above the feet (below the chin).
 export const CARRY_TOP = 1.36;
+// A wide one, held from underneath, is carried with its bottom at CARRY_UNDER, or with its top at
+// CARRY_FACE (the face) if it is too tall for that. The hands hold a tall one by its sides at
+// CARRY_HANDS, where the driver reaches it standing up.
+export const CARRY_UNDER = 0.9, CARRY_FACE = 1.6, CARRY_HANDS = 0.95;
 // Points of the driver's head (in its frame: its middle, its face, its crown), kept out of loads.
 export const HEAD_POINTS: [number, number][] = [[0, 0.17], [0.11, 0.17], [-0.11, 0.17], [0, 0.3], [0.11, 0.29], [0.08, 0.06], [-0.1, 0.06]];
 export const HT_WHEEL = 0.13, HT_GRIP: [number, number] = [0.02, 1.19], HT_PLATE = -0.115, HT_HANDS = 1.12, HT_HANDS_LOADED = 1.04;

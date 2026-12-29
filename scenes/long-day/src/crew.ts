@@ -37,7 +37,7 @@ import type { CarriedLoad } from "./loads.ts";
 import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
-import { BACK_BEND, BACK_CARRY, CARRY_TOP, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, rampY, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
+import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, rampY, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
 
 
 const LOAD_TALL = 2.4;   // m (Crew.onTheMove)
@@ -1528,11 +1528,12 @@ export class Crew {
     }
     d.apply(P);
     if (walking || stepping) this.feetOnKerb(d, truck, P);
-    // The head never in what's held: leaning in less, and the head up, until it's clear. The test
-    // puts the head where the walk takes it lowest over what's held (headInLoad), so it gives the
-    // same answer all through a step and the head holds steady instead of ducking at each footfall.
+    // The head never in what's held: leaning in less, and the head held level and then tipped a
+    // little back (headP positive), until it's clear. The test puts the head where the walk takes it
+    // lowest over what's held (headInLoad), so it gives the same answer all through a step and the
+    // head holds steady instead of ducking at each footfall.
     if (w > 0.001 && this.load?.group.visible && !this.onBack) {
-      for (let i = 0; i < 8 && this.headInLoad(this.load); i++) { P.bend *= 0.7; P.headP = Math.min(P.headP, 0) * 0.5 - 0.06 * (i + 1); P.twist *= 0.7; d.apply(P); }
+      for (let i = 0; i < 8 && this.headInLoad(this.load); i++) { P.bend *= 0.7; P.headP = -P.bend + 0.02 * (i + 1); P.twist *= 0.7; d.apply(P); }
     }
     if (this.wellOn) {
       // (Over a hot tub's wall, the feet and hands go where wellMove puts them.)
@@ -2514,11 +2515,13 @@ export class Crew {
       return;
     }
     const across = l > 0.6 && w >= 0.3, depth = across ? w : l, span = across ? l : w;   // (a thin carton, a TV's, edgeways, by its sides)
-    const bottom = Math.max(0.15, Math.min(1.1 - hh / 2, CARRY_TOP - hh));   // (a tall one lower, its top below the chin)
+    // By the sides if they're in reach, else under the near edge.
+    const side = span / 2 + GLOVE, sides = side <= 0.45;
+    // (A tall one lower: its top below the chin, or at the face if it's held from underneath.)
+    const bottom = Math.max(0.15, sides ? Math.min(1.1 - hh / 2, CARRY_TOP - hh) : Math.min(Math.max(1.1 - hh / 2, CARRY_UNDER), CARRY_FACE - hh));
     this.putLoad(truck, load, 0.22 + depth / 2, bottom, 0, across ? Math.PI / 2 : 0);
-    // In the driver's frame: by the sides if they're in reach, else under the near edge.
-    const near = 0.22 + Math.min(0.15, depth / 2), side = span / 2 + GLOVE;
-    if (side <= 0.45) this.gripsDriver(near, bottom + Math.min(hh / 2, 0.3), side);
+    // (In the driver's frame.)
+    if (sides) this.gripsDriver(0.22 + Math.min(0.15, depth / 2), Math.max(bottom + Math.min(hh / 2, 0.3), Math.min(CARRY_HANDS, bottom + hh - 0.12)), side);
     else this.gripsDriver(0.22 + 0.06, bottom - GLOVE + 0.01, 0.28);
   }
   // A crate on its dolly (or a motorcycle on its wheels, walked beside on its left), on the ground
