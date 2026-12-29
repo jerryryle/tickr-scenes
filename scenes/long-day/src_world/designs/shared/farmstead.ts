@@ -68,7 +68,7 @@ export function fsBarn(b: Batch) {
   b.boxR(W + 0.55, 7.05, 0, 1.2, 0.1, 1.7, FS_ROOF, 0, 0, -0.35);   // the hay hood
   // Down each long side: a sliding door and two windows, white framed.
   for (const z of [-1, 1]) {
-    b.box(1.5, 1.6, z * (D + 0.03), 3.0, 3.2, 0.06, FS_DOOR); b.box(1.5, 1.6, z * (D + 0.05), 3.16, 3.36, 0.03, FS_WHITE); b.box(1.5, 1.6, z * (D + 0.055), 3.0, 3.2, 0.03, FS_DOOR);
+    b.box(1.5, 1.605, z * (D + 0.03), 3.0, 3.19, 0.06, FS_DOOR); b.box(1.5, 1.6, z * (D + 0.05), 3.16, 3.36, 0.03, FS_WHITE); b.box(1.5, 1.605, z * (D + 0.055), 3.0, 3.19, 0.03, FS_DOOR);
     for (const s of [-1, 1]) b.boxR(1.5, 1.6, z * (D + 0.07), 0.12, 3.5, 0.03, FS_WHITE, 0, 0, s * 0.75);
     for (const x of [-4, -1.6]) { b.box(x, 2.8, z * (D + 0.03), 1.0, 0.9, 0.04, FS_WHITE); b.box(x, 2.8, z * (D + 0.05), 0.8, 0.7, 0.03, FS_GLASS); }
   }

@@ -26,6 +26,8 @@
 // side in worker threads, up to half the cores (COPLANAR_SERIAL: one after another, here).
 // The street vignettes (vignettes.ts) are placed in one city (COPLANAR_VIG_CITIES for more),
 // run through their first minute, and swept at moments through it.
+// COPLANAR_ROADS in the environment ("r64,r12", or "all") sweeps just those world roads, each driven
+// both ways, and none of the other parts.
 // COPLANAR_SEASON in the environment ("winter/snow") builds the cities and roads in that season.
 import * as THREE from "three@0.187.0";
 import { kerbDoors, makeCityChunkBuilder, pavementObstacles } from "../src/city.ts";
@@ -35,6 +37,7 @@ import { cityById } from "../src/visits.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import type { CityHead } from "../src/cityfile.ts";
 import { catalogue } from "../src/world.ts";
+import { WORLD_ROADS } from "../src/world-roads.ts";
 import { worldDrive } from "../tools/run/drive.ts";
 import { Batch } from "../src/geom.ts";
 import { CAR_KINDS, carModel } from "../src/cars.ts";
@@ -55,7 +58,7 @@ import { Figures } from "../src/figure.ts";
 import { TrafficView } from "../src/trafficview.ts";
 import { Ambient } from "../src/ambient.ts";
 import { SeaLife } from "../src/sealife.ts";
-import { CountryWorld } from "../src/countryworld.ts";
+import { COUNTRY_CLEAR, CountryWorld } from "../src/countryworld.ts";
 import { Vignettes, VIG_KINDS, placeVignette, stepVignette, drawVignette, vignetteWeight } from "../src/vignettes.ts";
 import { faceSpan } from "../src/vignettekit.ts";
 import type { Vig } from "../src/vignettes.ts";
@@ -72,7 +75,10 @@ const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 // season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in summer, when
 // its pond grows the most lily pads, two of which overlap.)
 const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura", "post-overpost"]).map((id) => cityById(id)!);
-const ROADS: [string, boolean, number, Season][] = [["r73", true, 1, "summer"], ["r45", false, 6, "autumn"], ["r77", false, 7, "autumn"]];
+const ROADS_ONLY = (proc.env.COPLANAR_ROADS as string | undefined) ?? "";
+const ROADS: [string, boolean, number, Season][] = ROADS_ONLY
+  ? WORLD_ROADS.filter((r) => ROADS_ONLY === "all" || ROADS_ONLY.split(",").includes(r.id)).flatMap((r) => [false, true].map((back): [string, boolean, number, Season] => [r.id, back, 0, "autumn"]))
+  : [["r73", true, 1, "summer"], ["r45", false, 6, "autumn"], ["r77", false, 7, "autumn"]];
 const SHADE = 8;   // of 255: one paint shaded by its height (Batch.shadeFrom) differs so much from face to face, which no one sees
 const GAP = argv[1] ? Number(argv[1]) : 0.001, FAIL_GAP = 0.001;
 // (Environment: COPLANAR_SEASON, e.g. "winter/snow", builds the cities and roads in that season
@@ -80,6 +86,7 @@ const GAP = argv[1] ? Number(argv[1]) : 0.001, FAIL_GAP = 0.001;
 const SEASON = ((proc.env.COPLANAR_SEASON as string | undefined) ?? "autumn/clear").split("/") as [Season, string];
 const ONLY = argv[2] ? Number(argv[2]) : -1;   // just this city (0-based), to look closer
 const DETAIL = argv[3] ?? "";                  // print the triangles of the first few clashes whose key has this in it
+const LAND = new Set(["buildSegment < update", "pondCell < buildSegment"]);   // what draws the country's land (countryworld.ts)
 let detailed = 0, DEBUG_RAYS = false;
 const shown = new Set<string>();               // (DETAIL "each": one of each pair of functions)
 const AREA = 0.01;           // m²: smaller overlaps (a sliver where two edges meet; 10 cm square is about a pixel
@@ -217,6 +224,18 @@ function overlap(a: Tri, b: Tri): { area: number; at: number[] } {
   return { area: Math.abs(A) / 2, at };
 }
 
+// How far above `o` the country's land is (Infinity: none within 24 m).
+function landAbove(tris: Tri[], grid: Map<string, number[]>, o: number[]): number {
+  let best = Infinity;
+  for (let s = 0; s <= 24; s += CELL) for (const i of grid.get(`${Math.floor(o[0] / CELL)},${Math.floor((o[1] + s) / CELL)},${Math.floor(o[2] / CELL)}`) ?? []) {
+    const t = tris[i], p = t.p; if (!LAND.has(t.site) || t.n[1] < 0.1) continue;
+    const side = [0, 3, 6].map((k) => { const m = (k + 3) % 9; return (p[m] - p[k]) * (o[2] - p[k + 2]) - (p[m + 2] - p[k + 2]) * (o[0] - p[k]); });
+    if (Math.min(...side) < 0 && Math.max(...side) > 0) continue;
+    const y = (t.d - t.n[0] * o[0] - t.n[2] * o[2]) / t.n[1] - o[1];
+    if (y > 0.003 && y < best) best = y;
+  }
+  return best;
+}
 // Whether a clash at `at` (on a face turned to `n`) is out of sight: inside something solid. From
 // just in front of the face, rays out along the face's normal, up, level and up at a slant: along
 // each, the faces it passes out through the back of less those it passes in through the front
@@ -270,7 +289,15 @@ function groundBelow(tris: Tri[], grid: Map<string, number[]>, o: number[]): num
   }
   return best;
 }
-function hidden(tris: Tri[], grid: Map<string, number[]>, at: number[], n: number[]): boolean {
+// (The country's land is a sheet with nothing at its sides, so rays do not find what lies under it
+// shut in. Two faces of the land itself are out of sight where another sheet of it lies over them, as
+// inside a bend (country.ts landSink), and so is a face turned down that is sunk into the ground.)
+function hidden(tris: Tri[], grid: Map<string, number[]>, at: number[], n: number[], land = false): boolean {
+  if (land || n[1] < -0.5) {
+    const under = landAbove(tris, grid, at);
+    if (under < (land ? Infinity : DOWN_LOW)) return true;
+    if (land) return false;
+  }
   // (A face turned down with ground under it within DOWN_LOW is seen only from below that
   // ground's level, where no camera goes: the country's land is not at y = 0.)
   if (n[1] < -0.5 && groundBelow(tris, grid, [at[0], at[1] - 0.003, at[2]]) < DOWN_LOW) return true;
@@ -287,11 +314,12 @@ function hidden(tris: Tri[], grid: Map<string, number[]>, at: number[], n: numbe
 // (Up to SAMPLE of a group's clashes are looked at for whether they can be seen: a group with
 // no more than a quarter of them in sight is listed as hidden, and doesn't fail the test. Ray
 // tests misjudge now and then: an odd one in sight is let be.)
-const SAMPLE = 16;
+const SAMPLE = 16, IN_SIGHT = COUNTRY_CLEAR + 40;   // (the camera is near the truck, not at it)
 interface Clash { key: string; area: number; n: number; gap: number; at: number[]; style: string; looked: number; seen: number }
 // (`fresh`: only pairs with at least one of the first `fresh` triangles: what's new, against
-// itself and the rest, the rest not against itself again.)
-function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 0) {
+// itself and the rest, the rest not against itself again. `from`: where the truck is on a country
+// road; what is further off than IN_SIGHT is lost in the fog, and may lack the stretches of land not yet built.)
+function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 0, from?: { x: number; z: number }) {
   const grid = new Map<string, number[]>();
   tris.forEach((t, i) => {
     for (let x = Math.floor(t.lo[0] / CELL); x <= Math.floor(t.hi[0] / CELL); x++)
@@ -312,6 +340,7 @@ function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 
       for (let k = 0; k < 9; k += 3) gap = Math.max(gap, Math.abs(a.n[0] * b.p[k] + a.n[1] * b.p[k + 1] + a.n[2] * b.p[k + 2] - a.d));
       if (gap > GAP) continue;
       if (a.lo[0] > b.hi[0] + GAP || b.lo[0] > a.hi[0] + GAP || a.lo[1] > b.hi[1] + GAP || b.lo[1] > a.hi[1] + GAP || a.lo[2] > b.hi[2] + GAP || b.lo[2] > a.hi[2] + GAP) continue;
+      if (from && Math.hypot((a.lo[0] + a.hi[0]) / 2 - from.x, (a.lo[2] + a.hi[2]) / 2 - from.z) > IN_SIGHT) continue;
       if (C.some((c, k) => c !== Math.floor(Math.max(a.lo[k], b.lo[k]) / CELL))) continue;   // (a pair shares several cells: looked at in the first of them)
       const ov = overlap(a, b), A = ov.area; if (A < AREA) continue;
       const [s, t] = a.site < b.site ? [a, b] : [b, a];
@@ -326,7 +355,7 @@ function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 
       let c = clashes.get(key);
       if (c) { c.area += A; c.n++; c.gap = Math.min(c.gap, gap); }
       else clashes.set(key, c = { key, area: A, n: 1, gap, at: ov.at, style, looked: 0, seen: 0 });
-      if (c.looked < SAMPLE) { c.looked++; if (!hidden(tris, grid, ov.at, a.n)) { if (!c.seen) c.at = ov.at; c.seen++; } }
+      if (c.looked < SAMPLE) { c.looked++; if (!hidden(tris, grid, ov.at, a.n, LAND.has(s.site) && LAND.has(t.site))) { if (!c.seen) c.at = ov.at; c.seen++; } }
     }
   }
 }
@@ -511,7 +540,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
         const tris: Tri[] = [];
         sc.updateMatrixWorld(true);
         trianglesOf(sc, tris);
-        sweep(tris, `road${n}`, clashes); segs++; tris0 += tris.length;
+        sweep(tris, ROADS_ONLY ? `${ROADS[R - 1][0]}${ROADS[R - 1][1] ? " back" : ""}` : `road${n}`, clashes, 0, road.center(s, { x: 0, z: 0, h: 0, k: 0 })); segs++; tris0 += tris.length;
       }
       console.log(`road ${n} (${road.key}): ${Math.round(road.length)} m, ${segs} stretches, ${tris0} triangles`);
     }
@@ -535,10 +564,10 @@ if (!wt.isMainThread) {
   const clashes = new Map<string, Clash>();
   const VIG_ONLY = !!proc.env.COPLANAR_ONLY_VIG;   // (just the vignettes: for working on them)
   const parts: string[] = [];
-  if (!VIG_ONLY) for (let N = 0; N < CITIES.length; N++) if (ONLY < 0 || N === ONLY) parts.push(`city:${N}`);
-  if (ONLY < 0 && !VIG_ONLY) parts.push("models");
+  if (!VIG_ONLY && !ROADS_ONLY) for (let N = 0; N < CITIES.length; N++) if (ONLY < 0 || N === ONLY) parts.push(`city:${N}`);
+  if (ONLY < 0 && !VIG_ONLY && !ROADS_ONLY) parts.push("models");
   // (The vignettes in one city by default; COPLANAR_VIG_CITIES for more, one style each.)
-  if (ONLY < 0 && !proc.env.COPLANAR_NO_VIG) for (let N = 0; N < Number(proc.env.COPLANAR_VIG_CITIES ?? 1); N++) for (let g = 0; g * VIG_GROUP < VIG_KINDS.length; g++) parts.push(`vig:${N}:${g}`);
+  if (ONLY < 0 && !ROADS_ONLY && !proc.env.COPLANAR_NO_VIG) for (let N = 0; N < Number(proc.env.COPLANAR_VIG_CITIES ?? 1); N++) for (let g = 0; g * VIG_GROUP < VIG_KINDS.length; g++) parts.push(`vig:${N}:${g}`);
   if (ONLY < 0 && !VIG_ONLY) for (let R = 1; R <= (argv[4] ? Number(argv[4]) : ROADS.length); R++) parts.push(`road:${R}`);
   if (ONLY >= 0 || DETAIL || proc.env.COPLANAR_SERIAL) for (const p of parts) runPart(p, clashes);
   else {

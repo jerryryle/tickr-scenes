@@ -344,6 +344,7 @@ export function citySeedOf(seed: number, N: number) { return cityHeadOf(seed, N)
 export const ROAD_PAD = 40;
 export const LAND_DS = 10;   // the map's land samples (blend, whimsy, coast) every this far
 export const SEA_SIDE_LEFT = -1;
+const LAND_SINK = 0.05;   // the land's fall where another stretch of the road is 1 m nearer; it grows as the square root (RoadGeo.landSink)
 
 // A view of a road's geometry: positions, heights and land at (s, n). RoadGeo is the road in its
 // map's coordinates; a MirrorView turns another view half round about a point along it (s to 2c - s,
@@ -545,6 +546,27 @@ export class RoadGeo implements RoadView {
       g += (shore - g) * c;
     }
     return g;
+  }
+  // How far the land's mesh is drawn below its ground at (s, n) (m). Inside a bend the land beside
+  // the road before it lies over the land beside the road after it, on one plane where the ground is
+  // level. Each place is left to the stretch of road nearest it: the land of any other stretch sinks
+  // there, by LAND_SINK times the square root of how much nearer the nearest is (m), so the two meet
+  // where the stretches are as near as each other and part quickly from there. (No land is beside the
+  // road's ends, so nothing sinks for them.)
+  // (The centre line's samples are read along the road, past those too far off to be nearer: no
+  // sample is nearer than the last one read by more than the road between them.)
+  landSink(s: number, n: number) {
+    const an = Math.abs(n), q = this.center(s, this.tmpQ);
+    const wx = q.x + Math.sin(q.h) * n - this.tx, wz = q.z + Math.cos(q.h) * n - this.tz;
+    const x = wx * this.tc - wz * this.ts, z = wx * this.ts + wz * this.tc;   // (in the map's own frame: place)
+    const i0 = Math.ceil(this.f(this.landFrom)), i1 = Math.floor(this.f(this.landTo));
+    let best = an, at = -1;
+    for (let i = i0; i <= i1;) {
+      const dx = this.X[i] - x, dz = this.Z[i] - z, d = Math.sqrt(dx * dx + dz * dz);   // (Math.hypot is several times slower)
+      if (d < best) { best = d; at = i; }
+      i += Math.max(1, Math.floor((d - best) / ROAD_DS));
+    }
+    return at === i0 || at === i1 ? 0 : Math.sqrt(an - best) * LAND_SINK;
   }
   locate(x: number, z: number, near: number, range = 400): { s: number; n: number } {
     const q = this.tmpQ;
