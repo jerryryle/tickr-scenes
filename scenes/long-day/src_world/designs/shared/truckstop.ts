@@ -56,9 +56,9 @@ export function tsStop(b: Batch, B: TsBrand) {
   for (const [dx, dz] of [[-2.5, -2.5], [2.5, -2.5], [0, 2.5]]) {
     b.box(sx + 19 + dx, 0.75, sz + dz, 1.8, 0.06, 0.8, 0x8a6a48);
     for (const s of [-1, 1]) b.box(sx + 19 + dx, 0.45, sz + dz + s * 0.7, 1.8, 0.05, 0.3, 0x8a6a48);
-    for (const s of [-1, 1]) b.box(sx + 19 + dx + s * 0.7, 0.37, sz + dz, 0.08, 0.74, 1.6, 0x6a5038);
+    for (const s of [-1, 1]) b.box(sx + 19 + dx + s * 0.7, 0.38, sz + dz, 0.08, 0.72, 1.6, 0x6a5038);
   }
-  b.cyl(sx + 14.5, 0.5, sz + 5, 0.3, 1.0, 0x3a3e44, 8);
+  b.cyl(sx + 14.5, 0.51, sz + 5, 0.3, 0.98, 0x3a3e44, 8);
   // The truck parking: angled stalls, their lines and the curb along their backs.
   const T = TS_STALLS, len = (T.z1 - T.z0) / Math.cos(T.slant);
   for (let k = 0; k <= T.n; k++) {

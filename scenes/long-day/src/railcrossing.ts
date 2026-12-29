@@ -49,10 +49,10 @@ function rxCrossing(b: Batch, half: number) {
   for (const s of [-1, 1]) {
     const z0 = s * RX_ZONE, z1 = s * L, zm = (z0 + z1) / 2, len = L - RX_ZONE;
     b.box(0, top - 0.37, zm, 3.6, 0.32, len, RX_BALLAST);   // (its top a little under the ties' tops: they show)
-    for (const e of [-1, 1]) b.boxR(e * 2.4, top - 0.47, zm, 1.6, 0.12, len, 0x7e786c, 0, 0, -e * 0.2);
+    for (const e of [-1, 1]) b.boxR(e * 2.4, top - 0.47, zm, 1.6, 0.12, len - 0.04, 0x7e786c, 0, 0, -e * 0.2);
     for (let z = RX_ZONE + 0.35; z < L; z += 0.6) b.box(0, top - 0.22, s * z, 2.6, 0.15, 0.23, RX_TIE);
     for (const e of [-1, 1]) {
-      b.box(e * RX_GAUGE, top - 0.06, zm, 0.07, 0.12, len, RX_RAIL); b.box(e * RX_GAUGE, top - 0.005, zm, 0.075, 0.012, len, RX_HEAD);
+      b.box(e * RX_GAUGE, top - 0.065, zm, 0.07, 0.11, len, RX_RAIL); b.box(e * RX_GAUGE, top - 0.005, zm, 0.075, 0.012, len, RX_HEAD);
       b.box(e * RX_GAUGE, top - 0.135, zm, 0.16, 0.02, len, RX_RAIL);   // its foot, on the plates
     }
   }
