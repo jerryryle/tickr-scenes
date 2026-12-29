@@ -1,6 +1,6 @@
 // This module works out a facility block's front doors from its buildings, for the drafting tools
 // (tools/cityfiles.ts writes them into a city's file, which the scene reads: city.ts kerbDoors) and
-// the tests that check a file's doors against them (test/doors.ts, test/orphandoors.ts).
+// the tests that check a file's doors against them (test/doors.ts, test/doorways.ts).
 // A door is found by building the block's tile (without signs) and looking in from the sidewalk at
 // head height for the first wall that faces the street, near where a truck stopping on that side
 // has its back; a row house or a park stand places its own (citykit.ts doorSpot), and a garage's is
@@ -204,13 +204,13 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
 
 // doorWalls gives, for each side's door, how far behind its plane the wall it stands in is: the
 // worst of three level rays across its width at waist height. It is Infinity where nothing faces the street within
-// 3 m, and null where the side has no door. (Tests only: test/orphandoors.ts.)
-export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | null)[] {
-  const ds = kerbDoors(plan, bx, bz), blk = plan.blockOf(bx, bz);
-  if (!blk || !ds.some((d) => d)) return ds.map(() => null);
-  const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), ox = tx * BLOCK, oz = tz * BLOCK;
+// 3 m, and null where the side has no door. `ds` is the block's doors and `solid` the triangles of tile (tx, tz), which
+// draws it. It is called straight after that tile is drawn, while DC still holds the tile's cards. (Tests only:
+// test/doorways.ts.)
+export function doorWalls(ds: (KerbDoor | null)[], tx: number, tz: number, solid: Float32Array): (number | null)[] {
+  const ox = tx * BLOCK, oz = tz * BLOCK;
   // (The pop-up city's buildings are cards, standing as drawn, in their own batch beside the solid one.)
-  const solid = cityBatches(plan, tx, tz, null).solid.view().pos, cards = DC.pp?.b.view().pos;
+  const cards = DC.pp?.b.view().pos;
   const pos = cards ? new Float32Array(solid.length + cards.length) : solid;
   if (cards) { pos.set(solid); pos.set(cards, solid.length); }
   if (!pos.length) return ds.map((d) => (d ? Infinity : null));

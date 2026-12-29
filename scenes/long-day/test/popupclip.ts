@@ -206,8 +206,9 @@ function triTri(X: Float64Array, ia: number, ib: number): number {
 }
 
 // ---- The blocks ------------------------------------------------------------------------------------
+// (`src` is the packed vertex each of the n drawn ones comes from.)
 interface Block {
-  name: string; n: number; pos: Float32Array; nrm: Float32Array; A: PpAttrs;
+  name: string; n: number; src: ArrayLike<number>; pos: Float32Array; nrm: Float32Array; A: PpAttrs;
   pieceOf: Int32Array; labels: string[]; mechs: PpPiece["mech"][]; skip: Set<string>;
 }
 // What called PpCards.piece: the function in the stack that drew it.
@@ -262,7 +263,7 @@ function makeBlock(layout: PpLayout, seed: number): Block {
     if (i < j && callers[i] === "house" && callers[j] === "house" && (p.mech[0] === "spine") !== (o.mech[0] === "spine")) skip.add(`${i} ${j}`);
   }));
   return {
-    name: `${layout.centre ?? "no centre"}, ${layout.lots ?? `${layout.rows ?? "plain"} rows`}${layout.corners ? ", corners" : ""}, seed ${seed}`, n, pos, nrm: arr("normal"),
+    name: `${layout.centre ?? "no centre"}, ${layout.lots ?? `${layout.rows ?? "plain"} rows`}${layout.corners ? ", corners" : ""}, seed ${seed}`, n, src: idx, pos, nrm: arr("normal"),
     A: { aBld: arr("aBld"), aPk: arr("aPk"), aPar: arr("aPar"), aFlap: arr("aFlap") },
     pieceOf, labels, mechs: pieces.map((p) => p.mech), skip,
   };
@@ -271,8 +272,12 @@ function makeBlock(layout: PpLayout, seed: number): Block {
 // The crossings at one pose: for each pair of pieces that cross, its deepest crossing.
 interface Hit { dep: number; t: number; u: number }
 function crossings(B: Block, st: PpState): Map<string, Hit> {
-  const nt = B.n / 3, X = new Float64Array(B.n * 3);
+  const nt = B.n / 3, X = new Float64Array(B.n * 3), posed = new Map<number, number>();
   for (let v = 0; v < B.n; v++) {
+    // (A vertex several triangles share is posed once.)
+    const q = posed.get(B.src[v]);
+    if (q !== undefined) { X[v * 3] = X[q * 3]; X[v * 3 + 1] = X[q * 3 + 1]; X[v * 3 + 2] = X[q * 3 + 2]; continue; }
+    posed.set(B.src[v], v);
     const [P] = posePP([B.pos[v * 3], B.pos[v * 3 + 1], B.pos[v * 3 + 2]], [B.nrm[v * 3], B.nrm[v * 3 + 1], B.nrm[v * 3 + 2]], B.A, v, st);
     X[v * 3] = P[0]; X[v * 3 + 1] = P[1]; X[v * 3 + 2] = P[2];
   }

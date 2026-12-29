@@ -2,7 +2,7 @@
 // writes a generated city's plan out with cityFileOfPlan, and it and test/catalogue.ts check a
 // city with cityProblems.
 import * as THREE from "three@0.187.0";
-import { makeCityChunkBuilder } from "../src/city.ts";
+import { cityBatches, makeCityChunkBuilder } from "../src/city.ts";
 import { doorsOf } from "./doorprobe.ts";
 import { streetFrontage } from "../src/citykit.ts";
 import { CityPlan } from "../src/cityplan.ts";
@@ -25,21 +25,20 @@ import "./ruleblocks.ts";   // (the rules, for a city drawn without its contents
 
 const toCm = (v: number) => Math.round(v * 100) / 100;
 
-// Every street's furniture as the city's chunks are built (decor.ts streetFurniture records each
+// Every street's furniture as the city's tiles are drawn (decor.ts streetFurniture records each
 // piece it places, or draws from a file): each street's pieces as [kind, side looking from its
 // first node to its second, metres along from it].
 // `pavement`, given: filled with everything else standing on the pavements (lights, trees, posts),
 // in world coordinates.
 export function streetFurnitureOf(plan: CityPlan, pavement: { x: number; z: number; r: number; kind: number }[] | null = null): Map<number, [string, "l" | "r", number][]> {
-  const G = plan.graph, mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
-  const build = makeCityChunkBuilder(mats, plan), rec: number[] = [], pseen = new Set<string>();
+  const G = plan.graph, rec: number[] = [], pseen = new Set<string>();
   FURNITURE.out = rec;
   try {
     for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) {
       if (cityDistance(cx, cz) > 0) continue;
       const prec: number[] = [];
       if (pavement) PAVEMENT.out = prec;
-      try { const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); } finally { PAVEMENT.out = null; }
+      try { cityBatches(plan, cx, cz, null); } finally { PAVEMENT.out = null; }
       for (let i = 0; i + 3 < prec.length; i += 4) {
         const kind = prec[i + 3];
         if (kind >= PK.hydrant && kind <= PK.rack) continue;   // (the furniture itself)

@@ -97,11 +97,15 @@ const BP = Batch.prototype as any;
 const sites = new WeakMap<object, [number, string][]>(), siteNames = ["?"], siteIds = new Map<string, number>();
 const siteId = (name: string) => siteIds.get(name) ?? (siteIds.set(name, siteNames.length), siteNames.push(name) - 1);
 function caller(): string {
-  const lines = (new Error().stack ?? "").split("\n").slice(1);
+  // (Read from the stack's call sites: writing the stack out as text took most of the test's time.)
+  const E = Error as any, was = E.prepareStackTrace;
+  E.prepareStackTrace = (_: unknown, sites: unknown) => sites;
+  const calls = new Error().stack as unknown as any[];
+  E.prepareStackTrace = was;
   const out: string[] = [];
-  for (const l of lines) {
-    const m = /at (?:new )?([\w$.<>]+) /.exec(l);
-    const name = m ? m[1] : "?";
+  for (const c of calls) {
+    const fn: string | null = c.getFunctionName(), type: string | null = c.isToplevel() || c.isConstructor() ? null : c.getTypeName();
+    const name = !type ? fn ?? "?" : !fn ? `${type}.<anonymous>` : fn.startsWith(type) ? fn : `${type}.${fn}`;
     if (/^(Batch\.|Object\.|wrapped|caller|Generator\.|Array\.)/.test(name) || name === "?") continue;
     out.push(name.replace(/^.*\./, "")); if (out.length === 2) break;
   }
@@ -335,7 +339,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   {
     const F = CITIES[N], style = cityStyleOf(F), plan = new CityPlan(F.key, style), sid = style.id;
     plan.climate = { season: SEASON[0], weather: SEASON[1] as any, snowCover: /snow/.test(SEASON[1]) };
-    const build = makeCityChunkBuilder(mat, plan);
+    const build = makeCityChunkBuilder(mat, plan, null, false);
     const tris: Tri[] = [];
     let chunks = 0;
     for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) {
@@ -419,7 +423,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     const placed = new Map<string, number>();
     {
       const C = CITIES[N], style = cityStyleOf(C), plan = new CityPlan(C.key, style), G = plan.graph, sid = style.id;
-      const chunks = new Map<string, Tri[]>(), build = makeCityChunkBuilder(mat, plan);
+      const chunks = new Map<string, Tri[]>(), build = makeCityChunkBuilder(mat, plan, null, false);
       const chunkTris = (cx: number, cz: number) => {
         const key = `${cx},${cz}`; let t = chunks.get(key);
         if (!t) { t = []; const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); if (r.value) { r.value.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(r.value, t, (x, z) => plan.ground.at(x, z)); } chunks.set(key, t); }
@@ -533,9 +537,9 @@ if (!wt.isMainThread) {
   if (ONLY < 0 && !VIG_ONLY) for (let R = 1; R <= (argv[4] ? Number(argv[4]) : ROADS.length); R++) parts.push(`road:${R}`);
   if (ONLY >= 0 || DETAIL || proc.env.COPLANAR_SERIAL) for (const p of parts) runPart(p, clashes);
   else {
-    // (A city's build takes a few GB: no more at once than memory allows, nor than half the cores,
-    // leaving the rest to make check's other tests and its scrub renders, which have a start budget.)
-    const width = Math.max(1, Math.min(parts.length, Math.floor((os.availableParallelism?.() ?? os.cpus().length) / 2), Math.floor(os.totalmem() / 2 ** 32)));
+    // (A city's build takes 2 to 3 GB: no more at once than one for each 8 GB of memory, nor than half the
+    // cores, leaving the rest to make check's other tests and its scrub renders, which have a start budget.)
+    const width = Math.max(1, Math.min(parts.length, Math.floor((os.availableParallelism?.() ?? os.cpus().length) / 2), Math.floor(os.totalmem() / 2 ** 33)));
     const queue = parts.slice();   // (cities first: the longest)
     await new Promise<void>((done, fail) => {
       let running = 0;

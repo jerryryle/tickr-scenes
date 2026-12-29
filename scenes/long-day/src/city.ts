@@ -1223,9 +1223,10 @@ function setAside(plan: CityPlan, cx: number, cz: number): () => void {
 // city's cards a pass at a time after them (popupCards). (The parts work through module state, which
 // each pause sets aside and puts back, and the meshes' stage takes from DC all the rest needs. Sign and plate slots are taken as the parts are
 // drawn. A build dropped at a yield, ChunkStreamer.clear, hands them back: here until there is a
-// group, then through the group's onDispose. Lamp sites go in after the last yield: until then the
+// group, then through the group's onDispose. The tests that read the triangles pass `pack` false, which
+// leaves the packing out. Lamp sites go in after the last yield: until then the
 // group has no place.)
-export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet: FleetBuilder | null = null): (cx: number, cz: number) => ChunkBuild {
+export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet: FleetBuilder | null = null, pack = true): (cx: number, cz: number) => ChunkBuild {
   return function* (cx, cz) {
     // The entrance doors of the tile's kerb facilities (one per side, where kerbDoors found the building).
     const G = plan.graph, doors = G.tile(cx, cz).blocks.map((b) => G.blocks[b]).filter((b) => b.inCity).flatMap((b) => kerbDoors(plan, b.kx, b.kz).map((d, side) => d && { d, f: b.sides[side], b }));
@@ -1319,7 +1320,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     dropped = true;
     try {
-      for (const g of toPack) { yield; yield* packSteps(g); }
+      if (pack) for (const g of toPack) { yield; yield* packSteps(g); }
       if (cards) { const g = yield* cards; if (g) cardsAt!.add(g); }
       dropped = false;
     } finally { if (dropped) disposeTree(group); }
