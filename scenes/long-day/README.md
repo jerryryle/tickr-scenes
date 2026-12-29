@@ -852,7 +852,8 @@ end and timed at least as it must be), and `test/trailer.ts` (a tractor-trailer 
 straight, its swing doors are walked round one leaf at a time clear of the driver, its pallets are handed over with the forklift at the doors and
 moved in the trailer on the pallet jack, the driver up in it, and nothing goes through the truck:
 the driver's walks round it, their climb up into the trailer and down past its floor and
-underride guard, or the forklift's tines and load). To run it with other arguments and see its report:
+underride guard, or the forklift's tines and load), and `test/kerbwalks.ts` (at a sample of
+every city's kerb stops, or all of a city's named in ARGS, the driver's walks between the truck and the front door never go through a building). To run it with other arguments and see its report:
 
 ```bash
 make run TEST=journey ARGS="30 '{\"seed\":2}'"

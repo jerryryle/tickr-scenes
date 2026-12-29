@@ -51,6 +51,9 @@ export function rampAt(w: DoorWay, taking: boolean, t: number): RampPose {
 }
 // How far out the mouth is, with the ramp out or without it.
 export const wayMouth = (w: DoorWay | undefined, plank: boolean) => (!w ? 0 : plank && w.rise > 0 ? Math.max(w.run, w.land + wayPlank(w)) : w.run);
+// How far out from door `d` the crew go straight before they turn: to the mouth of its way in, or to the back of the pavement
+// where the door stands further back than that (`back`, KerbDoor), since the buildings beside it may come out to there.
+export const doorOut = (d: { back?: number; way?: DoorWay }, plank: boolean) => Math.max(wayMouth(d.way, plank), d.back ?? 0);
 // How high over the pavement the way is `out` from the door: its treads, or the ramp; and for someone's body going
 // up the steps, the line along the foot of the risers, over which each foot is lifted onto its tread (crew.ts feetOnKerb).
 export function wayHeight(w: DoorWay, out: number, plank: boolean, body = false): number {
