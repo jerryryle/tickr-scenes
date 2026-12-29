@@ -4,11 +4,11 @@ import { Batch } from "../../src/geom.ts";
 import { HOVER_KINDS } from "../../src/vehiclekinds.ts";
 import { hoverRigs } from "../../src/city-post/hover.ts";
 import { RIDER_KINDS, riderRigs } from "../../src/city-post/riders.ts";
-import { TubeView, tubeFrame } from "../../src/city-post/tubeview.ts";
+import { TubeView } from "../../src/city-post/tubeview.ts";
 import type { WhimsyRig } from "../../src/whimsyvehicles.ts";
 import { ParcelBalloon } from "../../src/city-post/post-balloon.ts";
 import { postMaterials } from "../../src/city-post/post-walls.ts";
-import { RIDER_V, TubeLine, riderSize } from "../../src/city-post/tubes.ts";
+import { TubeLine } from "../../src/city-post/tubes.ts";
 import type { TubePlace } from "../../src/city-post/tubes.ts";
 import { makeCityChunkBuilder } from "../../src/city.ts";
 import { CityPlan } from "../../src/cityplan.ts";
@@ -16,7 +16,8 @@ import { cityStyleOf } from "../../src/citylooks.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { catalogue } from "../../src/world.ts";
 import { applyLampGlow } from "../../src/atmosphere.ts";
-import { RIG_LIT } from "../../src/trafficview.ts";
+import { applyPaintTint } from "../../src/cars.ts";
+import { RIG_LIT, TrafficView } from "../../src/trafficview.ts";
 import { num } from "./subject.ts";
 import type { Built, Subject, ViewCtx } from "./subject.ts";
 
@@ -73,10 +74,9 @@ const vpBalloon: Subject = {
     return { root, focus: new THREE.Vector3(0, 21, 9), size: 12, ground: false, frame };
   },
 };
-const VP_RIDE = 7;   // m: how much of a tube a rider goes along by its socket
 // A tube's socket where it stands in Overpost, seen from `back` m along the tube, `off` m to one side and `up` m over it.
 const vpSocket: Subject = {
-  about: "the socket at an end of one of Overpost's people tubes, with the blocks round it: tube=n (the nth in its file) end=0|1; back= off= up= move the camera (m), at= looks that far along the tube from it; ride=id sends that rider through it over and over, as fast as in the town",
+  about: "the socket at an end of one of Overpost's people tubes, with the blocks round it: tube=n (the nth in its file) end=0|1; back= off= up= move the camera (m), at= looks that far along the tube from it; from= the time in the town the shot begins at (s)",
   make(ctx, p): Built {
     const city = catalogue().find((c) => c.flown)!, plan = new CityPlan(city.key, cityStyleOf(city), city.key, city), F = plan.flown!, root = new THREE.Group();
     plan.climate = { season: "autumn", weather: "clear", snowCover: false };
@@ -85,15 +85,10 @@ const vpSocket: Subject = {
     // (On the first frame: the walls' tiles are painted on a canvas.)
     let there = false; const fill = () => { there = true; const build = makeCityChunkBuilder({ ...postMaterials(), lamp: ctx.mats.glow } as any, plan), cx = Math.floor(q.x / BLOCK), cz = Math.floor(q.z / BLOCK);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const g = build(cx + i, cz + j); let r = g.next(); while (!r.done) r = g.next(); if (r.value) { r.value.position.set((cx + i) * BLOCK, 0, (cz + j) * BLOCK); root.add(r.value); } } };
-    new TubeView(root as any, F.tubes!, F.lanes, vpLit(), 0).draw({ intersectsSphere: () => true } as any, at, () => {});
-    const rig = p.ride ? riderRigs().find((r) => r.id === p.ride)! : null, row = rig && vpRow(ctx, [{ rig, tint: RIDER_KINDS.find((k) => k.id === rig.id)!.colors![0], x: 0 }], 0), one = row?.root.children[0];
-    if (row) { root.add(row.root); one!.matrixAutoUpdate = false; }
-    const ride = (t: number) => {
-      const went = (t * RIDER_V) % VP_RIDE - 0.5, s = last ? L.length - m - VP_RIDE + 1 + went : m + went, size = riderSize(L, s);
-      row!.frame(t); one!.visible = size >= 0.05; if (one!.visible) { tubeFrame(L.at(s, q), one!.matrix).scale(new THREE.Vector3().setScalar(size)); one!.matrixWorldNeedsUpdate = true; }
-    };
+    // (The town's own riders, by the scene's own drawing of them.)
+    const lit = ctx.mats.solid.clone(); applyLampGlow(lit); applyPaintTint(lit); const riders = new TrafficView(root as any, lit.clone(), lit, null);
     if (p.at) at.addScaledVector(out, num(p, "at", 0));
-    return { root, focus: at, size: 4, ground: false, frame(t: number) { if (!there) fill(); if (row) ride(t); }, camera(cam) { cam.position.copy(at).addScaledVector(out, num(p, "back", 6)).add(new THREE.Vector3(-out.z, 0, out.x).multiplyScalar(num(p, "off", 5))); cam.position.y += num(p, "up", 2); cam.up.set(0, 1, 0); cam.lookAt(at); return true; } };
+    return { root, focus: at, size: 4, ground: false, frame() { if (!there) fill(); }, camera(cam, _, t) { cam.position.copy(at).addScaledVector(out, num(p, "back", 6)).add(new THREE.Vector3(-out.z, 0, out.x).multiplyScalar(num(p, "off", 5))); cam.position.y += num(p, "up", 2); cam.up.set(0, 1, 0); cam.lookAt(at); riders.time = num(p, "from", 0) + t; riders.draw({ cars: [] } as any, 1, null, undefined, cam, plan); return true; } };
   },
 };
 export const SUBJECTS_POST: Record<string, Subject> = { posthover: vpHover, postriders: vpRiders, postballoon: vpBalloon, postsocket: vpSocket };

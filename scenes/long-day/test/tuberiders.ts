@@ -6,13 +6,14 @@
 // 2. two riders in one tube come nearer to each other than their trays are long;
 // 3. a time looked at again shows other riders;
 // 4. tubeHanging leaves a place of a tube over a street out of its boxes;
-// 5. two vehicles of the background streams come within half a metre of each other at one height.
+// 5. two vehicles of the background streams come within half a metre of each other at one height;
+// 6. a rider reaches further from its middle than RIDER_HALF, or a thing in a letter pipe than POST_HALF, and so would vanish in sight.
 import * as THREE from "three@0.187.0";
 import "../src_world/designs/all.ts";
 import { Batch } from "../src/geom.ts";
 import { hoverRigs, eachStream, streamsOf } from "../src/city-post/hover.ts";
 import { riderRigs } from "../src/city-post/riders.ts";
-import { GLASS_R, PIPE_R, RIDER_CLEAR, tubeGuests, tubeHanging, TubeLine } from "../src/city-post/tubes.ts";
+import { GLASS_R, PIPE_R, POST_HALF, RIDER_CLEAR, RIDER_HALF, tubeGuests, tubeHanging, TubeLine } from "../src/city-post/tubes.ts";
 import type { TubePlace, TubeRun } from "../src/city-post/tubes.ts";
 import { tubeFrame, tubeRing } from "../src/city-post/tubeview.ts";
 import { catalogue } from "../src/world.ts";
@@ -64,15 +65,16 @@ const sideOf = (p: THREE.Vector3) => { const y = Math.abs(p.y), z = Math.abs(p.z
 const least = new Map<string, number>();
 let riderCorners = 0;
 for (const [name, at] of tubeShapes) for (const post of [false, true]) {
-  const L = new TubeLine({ at, post }), rows = rowsOf(L), q = tubeSpot(), R = post ? PIPE_R : GLASS_R, NEAR = post ? 0.3 : 0.6;
+  const L = new TubeLine({ at, post }), rows = rowsOf(L), HALF = post ? POST_HALF : RIDER_HALF, q = tubeSpot(), R = post ? PIPE_R : GLASS_R, NEAR = post ? 0.3 : 0.6;
   for (const P of riderList) {
     if (P.post !== post) continue;
-    let worst = Infinity, k = 0;
+    let worst = Infinity, reach = 0, k = 0;
     for (let s = 1; s <= L.length - 1; s += L.length > 80 ? 1.7 : 0.7, k++) for (const turned of P.rig.id === "ptReader" ? [false, true] : [false]) {
       P.rig.pose({ odo: 0, v: 0, t: k * 0.37, seed: k * 11.3 }, riderPoses); tubeFrame(L.at(s, q), riderM); if (turned) riderM.multiply(riderFlip);
-      P.parts.forEach((pts, i) => { const X = riderPoses[i]; for (const p of pts) { riderCorners++; pt.copy(p).applyMatrix4(X); if (sideOf(pt) < R - NEAR) { worst = Math.min(worst, NEAR / 2); continue; } worst = Math.min(worst, inside(rows, pt.applyMatrix4(riderM), s)); } });
+      P.parts.forEach((pts, i) => { const X = riderPoses[i]; for (const p of pts) { riderCorners++; pt.copy(p).applyMatrix4(X); reach = Math.max(reach, Math.abs(pt.x)); if (sideOf(pt) < R - NEAR) { worst = Math.min(worst, NEAR / 2); continue; } worst = Math.min(worst, inside(rows, pt.applyMatrix4(riderM), s)); } });
     }
     if (worst < RIDER_CLEAR) tubeFail(`${P.rig.id} comes within ${worst.toFixed(3)} m of the glass in ${name}${post ? ", a letter pipe" : ""}`);
+    if (reach > HALF) tubeFail(`${P.rig.id} reaches ${reach.toFixed(2)} m from its middle in ${name}, more than ${HALF}`);
     least.set(P.rig.id, Math.min(least.get(P.rig.id) ?? Infinity, worst));
   }
 }

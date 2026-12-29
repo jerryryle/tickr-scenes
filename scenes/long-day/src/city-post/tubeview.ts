@@ -4,7 +4,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch, packGeometry } from "../geom.ts";
 import { LAMPS_ON } from "../nightlight.ts";
-import { COLLAR_R, GLASS_R, JOINT_HALF, PIPE_COLLAR_R, PIPE_R, SOCKET_R, TubeLine, tubeJoints } from "./tubes.ts";
+import { COLLAR_R, GLASS_R, JOINT_HALF, PIPE_COLLAR_R, PIPE_R, SOCKET_BACK, SOCKET_R, TubeLine, tubeJoints } from "./tubes.ts";
 import type { TubePlace, TubeRun } from "./tubes.ts";
 
 const COLLAR_RED = 0xe4572e, COLLAR_CREAM = 0xfff0cc, COLLAR_BRASS = 0xc99a3b, SOCKET_DARK = 0x1d1626, SOCKET_RIM = 0xffe6b0;
@@ -110,7 +110,7 @@ const COLLAR_MODELS: ((b: Batch) => void)[] = [
   (b) => { tubeBand(b, -0.24, 0.24, COLLAR_R, GLASS_R, COLLAR_RED); tubeBand(b, -0.46, -0.24, COLLAR_R - 0.07, GLASS_R, COLLAR_CREAM, COLLAR_LIT, [-1]); tubeBand(b, 0.24, 0.46, COLLAR_R - 0.07, GLASS_R, COLLAR_CREAM, COLLAR_LIT, [1]); },
   (b) => tubeBand(b, -0.12, 0.12, PIPE_COLLAR_R, PIPE_R, 0xffffff),
   (b) => { tubeBand(b, -JOINT_HALF, JOINT_HALF, COLLAR_R + 0.12, 0.01, COLLAR_RED); for (const x of [-JOINT_HALF, 0, JOINT_HALF]) tubeBand(b, x - 0.22, x + 0.22, COLLAR_R + 0.24, GLASS_R, COLLAR_CREAM); },
-  (b) => { tubeBand(b, 0, 1, SOCKET_R - 0.12, GLASS_R - 0.04, COLLAR_RED, COLLAR_LAMPLIT, []); tubeBand(b, -0.02, 0.24, SOCKET_R, GLASS_R - 0.04, COLLAR_CREAM); tubeBand(b, 0.2, 0.3, GLASS_R + 0.02, 0.01, SOCKET_DARK, COLLAR_WARM, [-1], false); tubeBand(b, 0.16, 0.2, GLASS_R + 0.02, GLASS_R - 0.42, SOCKET_RIM, COLLAR_LIT, [-1], false); },
+  (b) => { tubeBand(b, 0, 1, SOCKET_R - 0.12, GLASS_R - 0.04, COLLAR_RED, COLLAR_LAMPLIT, []); tubeBand(b, -0.02, 0.24, SOCKET_R, GLASS_R - 0.04, COLLAR_CREAM); tubeBand(b, SOCKET_BACK, 0.3, GLASS_R + 0.02, 0.01, SOCKET_DARK, COLLAR_WARM, [-1], false); tubeBand(b, SOCKET_BACK - 0.04, SOCKET_BACK, GLASS_R + 0.02, GLASS_R - 0.42, SOCKET_RIM, COLLAR_LIT, [-1], false); },
   // (A tube's collar from COLLAR_PLAIN or more: its outside alone, cream with a red band.)
   (b) => { tubeBand(b, -0.46, 0.46, COLLAR_R - 0.07, GLASS_R, COLLAR_CREAM, COLLAR_LIT, []); tubeBand(b, -0.24, 0.24, COLLAR_R + 0.03, GLASS_R, COLLAR_RED, COLLAR_LIT, []); },
 ];
