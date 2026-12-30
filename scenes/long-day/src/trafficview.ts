@@ -2,11 +2,13 @@
 // InstancedMesh, tinted per vehicle with instanceColor; a city's rigs are too, their parts posed in the
 // vertex shader (applyRigParts); and a Ryder truck is a baked copy of the real model. Main makes one and
 // draws the traffic with it each frame, `alpha` of the way from its last step to this one.
+import { toonKind } from "./truck.ts";
 import * as THREE from "three@0.187.0";
 import { whimsyRigs } from "./whimsyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
+import { puttyRigs } from "./city-putty/putty-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import { eachStream, hoverRigs, streamsOf } from "./city-post/hover.ts";
 import type { Flyer } from "./city-post/skirmish.ts";
@@ -120,7 +122,7 @@ export class TrafficView {
   time = 0;   // render time (the police lights)
   // How the city's Ryder trucks in traffic are drawn (styles.ts parkedLook): a carriage's team walks (draw).
   ryder: ParkedLook = { toon: 0, carriage: 0, atomic: 0, popup: false };
-  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.popup}/${!!L.ship}`; }
+  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.popup}/${!!L.ship}/${toonKind()}`; }
   private drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
   private liftList: LiftDraw[] = [];
   private liftE = new THREE.Euler();
@@ -149,7 +151,7 @@ export class TrafficView {
     // The cities' rigs (whimsyvehicles.ts and each city's vehicles) have their meshes made the
     // first time one is wanted (rigMeshOf: the start has a budget, and most journeys meet these late).
     const rigs = new Map<string, WhimsyRig>();
-    for (const r of [...whimsyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs(), ...hoverRigs(), ...riderRigs()]) rigs.set(r.id, r);
+    for (const r of [...whimsyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs(), ...hoverRigs(), ...riderRigs(), ...puttyRigs()]) rigs.set(r.id, r);
     let rows = 0, airRows = 2;   // (The first two of a flown town's rows stand still, one for its tubes' collars (tubeview.ts) and one for its plain vehicles.)
     const air = new Set([...HOVER_KINDS, ...RIDER_KINDS].map((k) => k.id));
     for (const spec of [...VEHICLE_KINDS, ...RIDER_KINDS]) {

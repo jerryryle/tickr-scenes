@@ -29,6 +29,8 @@ import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
+import { useClay } from "../src/clay.ts";
+import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 // (The Makefile gives these: which city, which types or places ("*": every one), how many of each, and the look.)
@@ -49,6 +51,7 @@ const BD_SKY = 0x9cc4e8, BD_BACK_SKY = 0xb8c8d8, BD_GRASS = 0x7fa862;
 interface Shown { type: string; place: string; r: Recipe; hill: boolean; tris: number }
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
+  useClay(assets[PACKED_CLAY.asset].bytes);
   setWorldBytes(assets[WORLD_ASSET].bytes);
   const C = catalogue().find((c) => c.id === BD_CITY);
   if (!C) throw new Error(`buildings: no city "${BD_CITY}"; the cities are: ${catalogue().map((c) => c.id).join(", ")}`);

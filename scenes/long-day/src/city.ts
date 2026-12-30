@@ -7,6 +7,7 @@
 // right: eastbound (+x) uses z in [9, 15) of its street, southbound (+z) uses x in [3, 9).
 // Every intersection is signalised (signals.ts). Districts come from CityPlan, and every
 // choice is hashed from the seed and the block, so a block is identical whenever it is rebuilt.
+import { CLAY, clayMeshes } from "./clay.ts";
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32, irange, pick, range } from "./rng.ts";
 import { Batch, BATCH, packSteps, quadGeometry } from "./geom.ts";
@@ -81,7 +82,7 @@ import type { PavementObstacle } from "./cityprobes.ts";
 
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
-export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
+export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material; clay?: THREE.Material }   // (clay: the clay models', clay.ts)
 // A StallPose places a parked truck for a rental lot or a dock, in chunk-local coordinates. longday.ts
 // bakes the trucks from the real truck models, and tests have none.
 // (y: the ground it stands on, in a hill town: its site's plateau.)
@@ -114,11 +115,13 @@ function* tileParts(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot |
   // (The doors are worked out from the buildings alone, so that a city's trim moves none: tools/doorprobe.ts.)
   const dress = cityDress(plan.style.city); CITY_TRIM.on = BATCH.dry || DOOR_SPOTS.out ? null : dress?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
+  solid.tones = ground.tones = CT?.tones ?? null;
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);
   const district = plan.district(cx, cz);
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
+  CLAY.items = [];
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.masses.length = 0; PLACED.lots.length = 0;
   Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
@@ -1208,12 +1211,12 @@ DRAW.billboard = (R, _g, s) => { drawBillboard(s, rectFrom(R.r), R.top as number
 // setAside is called at a pause and returns what puts it all back, since another tile, or a probe of
 // one (pavementObstacles), may be drawn during the pause.
 function setAside(plan: CityPlan, cx: number, cz: number): () => void {
-  const dc = { ...DC }, placed = { ...PLACED }, contents = { ...CONTENTS }, trim = { ...CITY_TRIM };
+  const dc = { ...DC }, placed = { ...PLACED }, contents = { ...CONTENTS }, trim = { ...CITY_TRIM }, clay = CLAY.items;
   Object.assign(PLACED, { frames: [], trees: [], foot: [], masses: [], lots: [] } satisfies typeof PLACED);   // (a tile empties the lists it finds)
   return () => {
     if (CS !== plan.style) styleOf(plan);
     setFacadeChunk(cx, cz, plan.seed);
-    Object.assign(DC, dc); Object.assign(PLACED, placed); Object.assign(CONTENTS, contents); Object.assign(CITY_TRIM, trim);
+    Object.assign(DC, dc); Object.assign(PLACED, placed); Object.assign(CONTENTS, contents); Object.assign(CITY_TRIM, trim); CLAY.items = clay;
   };
 }
 
@@ -1322,10 +1325,12 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
     if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
     // (Nor a flown town's, which can be seen under.)
-    if (!plan.style.theme && !plan.flown) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
+    if ((!plan.style.theme || mats.clay) && !plan.flown) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move, but for the clay town's, which stand still)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
+    const clay = CLAY.items;
     dropped = true;
     try {
+      if (mats.clay) { yield; for (const m of yield* clayMeshes(clay, mats.clay)) group.add(m); }
       if (pack) for (const g of toPack) { yield; yield* packSteps(g); }
       if (cards) { const g = yield* cards; if (g) cardsAt!.add(g); }
       dropped = false;

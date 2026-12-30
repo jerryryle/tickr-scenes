@@ -285,8 +285,10 @@ export function stopGoals(P: CityPlan, probes: DriverProbes | null, bx: number, 
   if (!cand.length) return none;
   const holds = cand.filter((g) => g.after - back >= G.faceA0(g.d));
   if (lots && !holds.length) return none;
-  const doors = probes?.doors(P, bx, bz), doored = doors ? holds.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
-  return { goals: fronted(G, doored.length ? doored : holds.length ? holds : cand), wider: doored.length ? fronted(G, holds) : null, cls: doored.length ? "doored" : holds.length ? "holds" : "all" };
+  // (A town's landmark is stopped at by its door even where no face holds the truck: the Kiln, on its short ring.)
+  const atDoor = holds.length || facilityAt(P, bx, bz) !== P.style.theme?.landmark ? holds : cand;
+  const doors = probes?.doors(P, bx, bz), doored = doors ? atDoor.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
+  return { goals: fronted(G, doored.length ? doored : holds.length ? holds : cand), wider: doored.length ? fronted(G, atDoor) : null, cls: doored.length ? "doored" : holds.length ? "holds" : "all" };
 }
 // The truck models a hill town's job planning must find a level stop for at every block it lists
 // (Journey.deliverableOf): every model but the tractor, which is checked against the blocks a

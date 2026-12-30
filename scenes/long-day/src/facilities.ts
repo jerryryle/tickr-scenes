@@ -13,7 +13,7 @@ import type { CityStyle } from "./styles.ts";
 export type FacilityId = keyof typeof FAC;
 // `whimsy`: one of the whimsy city's own trades, drawn by district only in a whimsy city, where
 // no other is drawn (facilityAt).
-export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true; post?: true }
+export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true; post?: true; clay?: true }
 
 export const FAC = {
   // Industrial sources and receivers.
@@ -67,6 +67,8 @@ export const FAC = {
   boxWorks: { label: "Box Works", w: {}, dock: true },
   // The fair town's fairground (one to a fair town: CityPlan.worksBlock) is never drawn by district.
   fairground: { label: "Fairground", w: {}, dock: true },
+  // The clay town's Kiln (one to a town: CityPlan.worksBlock), on its green, is never drawn by district.
+  kdKiln: { label: "Kiln", w: {} },
   // Overpost's Grand Sorting Hall (one to the city: CityPlan.worksBlock) is never drawn by district.
   poSortingHall: { label: "Grand Sorting Hall", w: {}, dock: true },
   // Shops, restaurants and services.
@@ -293,6 +295,38 @@ export const FAC = {
   poAllotments: { label: "Tethered Allotments", w: { park: 1.5 }, post: true },
   poRoofGarden: { label: "Roof Garden", w: { park: 1.5 }, post: true },
   poFirstDoorstep: { label: "First Doorstep", w: { park: 1 }, post: true },
+  // Kneadham's trades (docs/histories/kneadham.md): works that squeeze, roll and cut clay, shops that sell what is made of it, and
+  // the Kiln, which bakes its doorsteps. The clay town has these and the Kiln, and no others.
+  kdPressWorks: { label: "Press Works", w: { industrial: 2 }, clay: true },
+  kdExtruder: { label: "Extruding Company", w: { industrial: 2 }, clay: true },
+  kdRollingMill: { label: "Rolling Mill", w: { industrial: 1.5 }, clay: true },
+  kdSlipYard: { label: "Slip Yard", w: { industrial: 2 }, clay: true },
+  kdCutterWorks: { label: "Biscuit Cutter Works", w: { industrial: 1.5 }, clay: true },
+  kdColourMixer: { label: "Colour Mixers", w: { industrial: 2 }, clay: true },
+  kdWedgeYard: { label: "Wedging Yard", w: { industrial: 1 }, clay: true },
+  kdRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, clay: true },
+  kdBakery: { label: "Bakery", w: { commercial: 2, residential: 0.4 }, clay: true },
+  kdCafe: { label: "Teapot Cafe", w: { commercial: 2, downtown: 1, residential: 0.3 }, clay: true },
+  kdGrocer: { label: "Grocer", w: { commercial: 2.5, residential: 0.6 }, clay: true },
+  kdButtonShop: { label: "Button Shop", w: { commercial: 1.5 }, clay: true },
+  kdPotShop: { label: "Pot Shop", w: { commercial: 2, downtown: 0.5 }, clay: true },
+  kdEyeShop: { label: "Eye Shop", w: { commercial: 1.5, downtown: 0.5 }, clay: true },
+  kdRockShop: { label: "Seaside Rock Shop", w: { commercial: 1.5 }, clay: true },
+  kdHatShop: { label: "Hat Moulder", w: { commercial: 1.5, downtown: 0.5 }, clay: true },
+  kdDampLaundry: { label: "Damp Laundry", w: { commercial: 1.5, residential: 0.3 }, clay: true },
+  kdToolShop: { label: "Tool Shop", w: { commercial: 1.5 }, clay: true },
+  kdTownHall: { label: "Town Hall", w: { downtown: 1.5 }, clay: true },
+  kdPictureHouse: { label: "Picture House", w: { downtown: 1.5 }, clay: true },
+  kdHotel: { label: "Cushion Hotel", w: { downtown: 2, commercial: 0.4 }, clay: true },
+  kdMuseum: { label: "Museum of Thumbs", w: { downtown: 1.5 }, clay: true },
+  kdStraightening: { label: "Straightening Parlour", w: { downtown: 1.5, commercial: 0.5 }, clay: true },
+  kdColourOffice: { label: "Colour Office", w: { downtown: 1 }, clay: true },
+  kdHouse: { label: "House", w: { residential: 12 }, clay: true },
+  kdFlats: { label: "Flats", w: { residential: 4, downtown: 1.5 }, clay: true },
+  kdSchool: { label: "School of Modelling", w: { residential: 0.8 }, clay: true },
+  kdAllotments: { label: "Clay Allotments", w: { park: 1.5 }, clay: true },
+  kdThumbGreen: { label: "Thumb Green", w: { park: 1.5 }, clay: true },
+  kdSculptureGarden: { label: "Sculpture Garden", w: { park: 1 }, clay: true },
 } satisfies Record<string, FacilityDef>;
 
 const FAC_IDS = Object.keys(FAC) as FacilityId[];
@@ -301,10 +335,11 @@ export const isInkFacility = (id: FacilityId) => (FAC[id] as FacilityDef).ink ==
 export const isPopFacility = (id: FacilityId) => (FAC[id] as FacilityDef).pop === true;
 export const isFairFacility = (id: FacilityId) => (FAC[id] as FacilityDef).fair === true;
 export const isPostFacility = (id: FacilityId) => (FAC[id] as FacilityDef).post === true;
+export const isClayFacility = (id: FacilityId) => (FAC[id] as FacilityDef).clay === true;
 // Which town a facility belongs to: the whimsy city's own trades, the sketch city's, the pop-up
-// city's, the fair town's, Overpost's, or every other city's.
-export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "post" | "modern";
-const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : isPostFacility(id) ? "post" : "modern");
+// city's, the fair town's, Overpost's, the clay town's, or every other city's.
+export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "post" | "clay" | "modern";
+const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : isPostFacility(id) ? "post" : isClayFacility(id) ? "clay" : "modern");
 export const townOfStyle = (s: CityStyle): FacilityTown => s.theme?.town ?? "modern";
 // The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
@@ -321,7 +356,7 @@ const drawTable = (town: FacilityTown): DistrictDraw => {
   }
   return out;
 };
-const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair"), post: drawTable("post") };
+const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair"), post: drawTable("post"), clay: drawTable("clay") };
 
 // Whether block bx,bz is one of a Main Street town's squares, a lawn round the courthouse. A city
 // that lists its contents has one where they list it; by the rules, a square is a downtown block near
@@ -609,12 +644,12 @@ const palletDoor = (id: FacilityId) => {
   return PALLET_DOOR.has(id);
 };
 export const wideDoor = (id: FacilityId) => WIDE_DOOR.has(id) || palletDoor(id);
-export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "whTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot" || id === "poRyderDepot";
+export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "whTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot" || id === "poRyderDepot" || id === "kdRyderDepot";
 // Where trucks are swapped: a city's Ryder rental lots, which in a whimsy city are its truck
 // roosts and in a sketch, pop-up or fair town its Ryder depots.
-export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "whTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot", "poRyderDepot"];
+export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "whTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot", "poRyderDepot", "kdRyderDepot"];
 // Homes, which have no name sign and are named by their address.
-export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "whPodHouse" || id === "whTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments" || id === "poHouse" || id === "poFlats";
+export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "whPodHouse" || id === "whTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments" || id === "poHouse" || id === "poFlats" || id === "kdHouse" || id === "kdFlats";
 export const hasSign = (id: FacilityId) => !isHome(id);
 // The parking garage site's fixed spots (garage.ts draws the garage, route.ts drives it). The way
 // in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at

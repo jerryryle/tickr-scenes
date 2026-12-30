@@ -13,7 +13,8 @@
 // road maps, so it holds a city's layout and contents only while it has the city planned, and a
 // road's map only while it has a drive along it. Both are build output, not committed.
 //
-// It packs the building designs too, src_world/designs/, into an asset of their own (tools/rows/designs.ts).
+// It packs the building designs too, src_world/designs/, into an asset of their own (tools/rows/designs.ts),
+// and the clay models into another (tools/claypack.ts).
 //
 // The Makefile runs this before every build of the scene, a test or a tool (its prebuild target,
 // through the build/world/world-packed.ts rule), and draws the maps into build/world/maps/
@@ -35,6 +36,7 @@ import { pathToFileURL } from "node:url";
 import { packBytes, unpackBytes } from "../src/pack.ts";
 import { artRecorder, recordArt } from "./artrec.ts";
 import { packDesigns } from "./rows/designs.ts";
+import { packClay } from "./claypack.ts";
 import { worldStats } from "./worldstats.ts";
 
 const sceneDir = path.resolve(import.meta.dirname, ".."), src = path.join(sceneDir, "src_world");
@@ -148,3 +150,4 @@ if (process.argv.includes("--stats")) {
   }
 }
 packDesigns();
+packClay();

@@ -23,9 +23,9 @@ const cargoType = (id: string, name: string, tier: Tier, handling: Handling, fro
 // Who takes another city's exports in the themed towns that have facilities of their own: shops, homes, and places to
 // eat or stay. Every city can take every other's, whether or not a road joins them now (test/themecargo.ts).
 const SHOPS: FacilityId[] = ["whEmporium", "whCornerNook", "whDoodads", "skStationer", "skNewsagent", "skGrocer", "ppCardShop", "ppOrigamiShop", "ppGrocer",
-  "frSouvenirShop", "frSupermarket", "poBoxShop", "poGrocer", "poReturned"];
-const HOMES: FacilityId[] = ["whPodHouse", "whTeeterFlats", "skHouse", "skFlats", "ppHouse", "ppFlats", "frHouse", "frApartments", "poHouse", "poFlats"];
-const TABLES: FacilityId[] = ["whTeaHouse", "whNoodlery", "whUpsideInn", "skCafe", "skDiner", "skHotel", "ppBakery", "ppConfectioner", "frSaucerDiner", "frAutomat", "poCafe", "poHotel"];
+  "frSouvenirShop", "frSupermarket", "poBoxShop", "poGrocer", "poReturned", "kdGrocer", "kdPotShop", "kdToolShop"];
+const HOMES: FacilityId[] = ["whPodHouse", "whTeeterFlats", "skHouse", "skFlats", "ppHouse", "ppFlats", "frHouse", "frApartments", "poHouse", "poFlats", "kdHouse", "kdFlats"];
+const TABLES: FacilityId[] = ["whTeaHouse", "whNoodlery", "whUpsideInn", "skCafe", "skDiner", "skHotel", "ppBakery", "ppConfectioner", "frSaucerDiner", "frAutomat", "poCafe", "poHotel", "kdCafe", "kdBakery", "kdHotel"];
 // Those of `lists` outside the town whose facilities' ids start with `own`, which lists its own.
 const away = (own: string, ...lists: FacilityId[][]) => lists.flat().filter((f) => !f.startsWith(own));
 
@@ -229,6 +229,29 @@ export const CARGO: CargoType[] = [
   cargoType("realGround", "Squares of real ground", "common", "carry", ["dc", "ryderWarehouse", "parcelHub"], ["poAllotments", "poRoofGarden", "poFirstDoorstep", "poNursery", "poTownHall"], "box26", [3, 6], 0.5),
   cargoType("tubeGlass", "Lengths of tube glass", "common", "roll", ["factory", "dc", "ryderWarehouse"], ["poTubeFitters", "poSortingHall", "poNursery", "poHoverRepair"], "box26", [2, 5], 1),
   cargoType("stringBalls", "Balls of parcel string", "common", "roll", ["dc", "parcelHub", "factory"], ["poSortingHall", "poBoxShop", "poHaberdasher", "poReturned"], "box26", [3, 6], 0.5),
+  // Kneadham's goods (PUTTY_CARGO) are drawn only there, and carried by hand, on the hand truck, rolled or lifted between two. Each
+  // is a clay model (city-putty/putty-build.ts PUTTY_GOODS). The Kiln's teapots and doorsteps go on as freight to the next city.
+  cargoType("teapots", "Crates of teapots", "common", "handTruck", ["kdKiln"], ["kdPotShop", "kdCafe", "kdGrocer", "kdHotel", ...away("kd", SHOPS, TABLES), "retail", "cafe", "hotel", "grocery"], "box26", [4, 12], 0.5),
+  cargoType("doorsteps", "Freshly baked doorsteps", "common", "teamLift", ["kdKiln"], ["kdHouse", "kdFlats", "kdTownHall", "kdSchool", ...away("kd", HOMES), "residence", "apartment"], "box26", [1, 3], 1),
+  cargoType("clayBlocks", "Blocks of clay", "common", "handTruck", ["kdColourMixer", "kdWedgeYard"], ["kdPotShop", "kdSchool", "kdPressWorks", "kdExtruder", "kdSculptureGarden", "kdThumbGreen"], "box26", [6, 14], 0.5),
+  cargoType("clayCoils", "Coils of clay", "common", "carry", ["kdExtruder"], ["kdPotShop", "kdSchool", "kdHouse", "kdFlats", "kdAllotments"], "box26", [3, 6], 0.5),
+  cargoType("slabRolls", "Rolled slabs", "common", "carry", ["kdRollingMill"], ["kdStraightening", "kdPotShop", "kdHouse", "kdFlats", "kdPictureHouse"], "box26", [3, 6], 0.5),
+  cargoType("rockSticks", "Sticks of seaside rock", "common", "carry", ["kdExtruder", "kdRockShop"], ["kdRockShop", "kdGrocer", "kdPictureHouse", "kdHouse", "kdHotel"], "box16", [3, 8], 0.25),
+  cargoType("clayLoaves", "Trays of loaves", "common", "carry", ["kdBakery"], ["kdCafe", "kdHotel", "kdGrocer", "kdHouse", "kdSchool"], "box16", [4, 10], 0.25),
+  cargoType("plasterMoulds", "Plaster moulds, one of a house", "uncommon", "teamLift", ["kdPressWorks"], ["kdSlipYard", "kdHatShop", "kdMuseum", "kdCutterWorks"], "box26", [2, 4], 1),
+  cargoType("biscuitCutters", "Biscuit cutters", "common", "carry", ["kdCutterWorks"], ["kdBakery", "kdToolShop", "kdSchool", "kdHouse", "kdThumbGreen"], "box16", [3, 8], 0.25),
+  cargoType("rollingPins", "Rolling pins", "common", "carry", ["kdToolShop", "kdRollingMill"], ["kdBakery", "kdHouse", "kdFlats", "kdStraightening", "kdAllotments"], "box16", [3, 8], 0.25),
+  cargoType("mouldedHats", "Moulded hats", "uncommon", "carry", ["kdHatShop"], ["kdHotel", "kdPictureHouse", "kdHouse", "kdFlats", "kdTownHall"], "box16", [2, 6], 0.25),
+  cargoType("dampCloths", "Damp cloths", "uncommon", "carry", ["kdDampLaundry"], ["kdWedgeYard", "kdHotel", "kdHouse", "kdFlats", "kdMuseum"], "box16", [3, 8], 0.25),
+  cargoType("clayFlowers", "Pots of clay flowers", "uncommon", "carry", ["kdPotShop"], ["kdHouse", "kdFlats", "kdAllotments", "kdSculptureGarden", "kdHotel", "kdTownHall"], "box16", [2, 6], 0.25),
+  cargoType("wireFrames", "Wire armatures", "uncommon", "carry", ["kdToolShop", "kdPressWorks"], ["kdStraightening", "kdSchool", "kdSculptureGarden", "kdMuseum", "kdThumbGreen"], "box26", [2, 4], 0.5),
+  cargoType("spareHeads", "Trays of spare heads", "humorous", "carry", ["kdPressWorks", "kdEyeShop"], ["kdStraightening", "kdPictureHouse", "kdHouse", "kdSchool"], "box16", [2, 5], 0.25),
+  cargoType("moustaches", "Boxes of moustaches", "humorous", "carry", ["kdHatShop", "kdButtonShop"], ["kdStraightening", "kdPictureHouse", "kdHouse", "kdTownHall"], "box16", [2, 6], 0.25),
+  cargoType("rolledHouse", "A house, rolled up to move", "rare", "roll", ["kdHouse", "kdStraightening"], ["kdHouse", "kdWedgeYard", "kdThumbGreen"], "box26", [1, 1], 2),
+  // (Its freight in, PUTTY_FREIGHT_IN: picked up in the city before, from what every city has.)
+  cargoType("plasterSacks", "Sacks of plaster", "common", "handTruck", ["mill", "factory", "dc"], ["kdPressWorks", "kdSlipYard", "kdCutterWorks", "kdHatShop"], "box26", [6, 14], 0.25),
+  cargoType("glazeDrums", "Drums of glaze", "common", "roll", ["chemPlant", "factory", "dc"], ["kdKiln", "kdColourMixer", "kdPotShop", "kdColourOffice"], "box26", [4, 10], 0.5),
+  cargoType("eyeCrates", "Crates of googly eyes", "common", "carry", ["dc", "parcelHub", "factory"], ["kdEyeShop", "kdStraightening", "kdButtonShop", "kdPictureHouse"], "box26", [6, 12], 0.25),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's
   // staples, and a household's treasures. Each comes from and goes to facilities Ravensgate has.
@@ -363,14 +386,20 @@ export const POST_TOWN = new Set(["letterCrates", "boxInBox", "triplicate", "hot
   "moonCheese", "planetLamps", "balloonAnvils", "knockDoors", "rubberStamps", "foldedStairs", "floatSofas", "sleepers", "pointLadders", "frankLasers",
   "frozenComets", "walkParcel", "noodleReels", "flatBillboards"]);
 export const POST_CARGO = new Set([...POST_TOWN, ...POST_FREIGHT_IN]);
+// Kneadham's goods are likewise drawn only there, and there every job draws from PUTTY_TOWN alone (journey.ts makeJob).
+export const PUTTY_FREIGHT = ["teapots", "doorsteps"];
+export const PUTTY_FREIGHT_IN = ["plasterSacks", "glazeDrums", "eyeCrates"];
+export const PUTTY_TOWN = new Set(["teapots", "doorsteps", "clayBlocks", "clayCoils", "slabRolls", "rockSticks", "clayLoaves", "plasterMoulds", "biscuitCutters", "rollingPins",
+  "mouldedHats", "dampCloths", "clayFlowers", "wireFrames", "spareHeads", "moustaches", "rolledHouse"]);
+export const PUTTY_CARGO = new Set([...PUTTY_TOWN, ...PUTTY_FREIGHT_IN]);
 export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, POST_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, POST_CARGO, PUTTY_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !POST_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !POST_CARGO.has(c.id) && !PUTTY_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);
@@ -471,6 +500,12 @@ export const CARGO_SHAPES: Record<string, CargoShape> = {
   boardReels: { size: [0.9, 0.9, 0.62], round: true },
   tissueBales: { size: [0.62, 0.46, 0.47] },
   canvasBolts: { size: [1.0, 0.3, 0.33] },
+  // ---- Kneadham's goods (cargo.ts PUTTY_CARGO), each a clay model as big as this ----
+  teapots: { size: [0.6, 0.46, 0.46] }, doorsteps: { size: [0.9, 0.26, 0.5] }, clayBlocks: { size: [0.6, 0.42, 0.44] }, clayCoils: { size: [0.8, 0.4, 0.8] },
+  slabRolls: { size: [1.1, 0.3, 0.32] }, rockSticks: { size: [0.8, 0.24, 0.4] }, clayLoaves: { size: [0.56, 0.34, 0.4] }, plasterMoulds: { size: [0.8, 0.5, 0.6] },
+  biscuitCutters: { size: [0.5, 0.3, 0.4] }, rollingPins: { size: [0.9, 0.26, 0.34] }, mouldedHats: { size: [0.5, 0.5, 0.4] }, dampCloths: { size: [0.5, 0.32, 0.42] },
+  clayFlowers: { size: [0.46, 0.6, 0.46] }, wireFrames: { size: [0.5, 1.3, 0.4] }, spareHeads: { size: [0.5, 0.42, 0.4] }, moustaches: { size: [0.44, 0.26, 0.3] },
+  rolledHouse: { size: [1.1, 1.1, 0.9], round: true }, plasterSacks: { size: [0.62, 0.34, 0.44] }, glazeDrums: { size: [0.58, 0.58, 0.82], round: true }, eyeCrates: { size: [0.5, 0.36, 0.4] },
   // ---- the fair town's goods (cargo.ts FAIR_CARGO): cartons and the goods of tomorrow ----
   souvenirCrates: { size: [0.6, 0.44, 0.46] },
   robotVacuums: { size: [0.42, 0.3, 0.42] },

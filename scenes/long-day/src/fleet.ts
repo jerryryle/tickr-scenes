@@ -4,7 +4,7 @@
 // glass), so a whole lot of trucks costs a handful of draw calls. Lamps, the dashboard screen
 // and other unlit details are left out; parked trucks have their lights off anyway.
 import * as THREE from "three@0.187.0";
-import { Truck, TruckKit } from "./truck.ts";
+import { toonKind, Truck, TruckKit } from "./truck.ts";
 import { DOCK_TRUCK, SPECS, TRUCK_MODELS } from "./truckspec.ts";
 import { lightShip } from "./city-post/ship-light.ts";
 import { ShipCoats } from "./ship.ts";
@@ -23,7 +23,7 @@ interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32
 const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
 // CAB_WHITE is the Ryder truck's cab off-white (truck.ts TC.white), which a plain stall's `cab` repaints.
 const CAB_WHITE = 0xf4f4f0;
-const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false, ship = false) => `${model}/${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}${plain ? "/plain" : ""}${ship ? "/ship" : ""}`;
+const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false, ship = false) => `${model}/${toon > 0 ? toonKind() : ""}${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}${plain ? "/plain" : ""}${ship ? "/ship" : ""}`;
 const WANTED_MS = 8;   // (a frame's baking while traffic waits for a template: FleetBaker.vehicle)
 const RYDER_TRAFFIC: TruckModel[] = ["box16", "box26"];   // (traffic.ts: a Ryder truck in traffic is one of these)
 

@@ -1,4 +1,4 @@
-// World road r57: brick-foundry-falls (gate g2) to coastal-twin-peaks-bay (gate g4). Drafted by
+// World road r57: putty-kneadham (gate g2) to coastal-twin-peaks-bay (gate g4). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
@@ -380,9 +380,9 @@ export const ROAD_R57: RoadMap = {
   ],
   pieces: [
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING TWIN PEAKS BAY", way: -1 },
-    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "FOUNDRY FALLS  2 MI", way: -1 },
-    { kind: "welcome", s: 4130, side: 1, len: 40, variant: 0, text: "WELCOME TO FOUNDRY FALLS", way: -1 },
-    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING FOUNDRY FALLS", way: 1 },
+    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "KNEADHAM  2 MI", way: -1 },
+    { kind: "welcome", s: 4130, side: 1, len: 40, variant: 0, text: "WELCOME TO KNEADHAM", way: -1 },
+    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING KNEADHAM", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "TWIN PEAKS BAY  2 MI", way: 1 },
     { kind: "truckstop", s: 1215.74, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "attraction", s: 1548, side: 1, len: 120, variant: 57, way: 1 },

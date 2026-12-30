@@ -19,6 +19,7 @@
 import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
 import { Batch } from "./geom.ts";
+import { PTY_TONES } from "./city-putty/putty-build.ts";
 import { GD_ENTRANCE, guideFace, guideSign } from "./guidesign.ts";
 import { SignNight } from "./signlight.ts";
 import { disposeTree } from "./chunks.ts";
@@ -299,6 +300,7 @@ export class FreewayReach {
     const set = new THREE.Group(), entry: typeof this.entry = [], disposers: (() => void)[] = [];
     const piece = (d0: number, d1: number, entry2: boolean) => {
       const b = new Batch(), ax = F.px(d0, 0), az = F.pz(d0, 0), plates = new PlateSet(), sb = new Batch(), night = new SignNight();
+      if (this.plan?.style.id === "putty") b.tones = sb.tones = PTY_TONES;
       buildFreeway(b, F, d0, d1, ax, az, { main: true, ramp: entry2, surface: entry2 }, entry2 ? null : (x, z) => clear(x, z, 7.9), plates, 0, { b: sb, night });
       const mesh = b.build(this.material);
       if (!mesh) { plates.discard(); return; }

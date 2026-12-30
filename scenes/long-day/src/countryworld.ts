@@ -60,6 +60,9 @@ import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skPen, skTree } from "./city-sketch/sketch-buildings-town.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
+import { puttyRigs } from "./city-putty/putty-vehicles.ts";
+import { PTY_TONES, puttyTree } from "./city-putty/putty-build.ts";
+import { stampClay } from "./clay.ts";
 import { FR, frStarburst, frTree } from "./city-fair/fair-buildings-town.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
 const FAIR_GREENS = STYLE_FAIR.trees.greens;
@@ -128,10 +131,12 @@ export const COUNTRY_CLEAR = 300;       // view distance in the country
 // 120 m ahead of it, and every look there is taken, the stretch read both ways along the road (a
 // piece the map lays the other way round is built mirrored: inWay).
 export const TRUCK_STOP_MODELS: TruckModel[] = ["box26", "box16", "tractor"];
+// (Cartoons by the whimsy city and by the clay town: truck.ts toonAs.)
+const toonAt = (R: { themeAt(id: ThemeId, s: number): number }, s: number) => Math.max(R.themeAt("whimsy", s), R.themeAt("putty", s));
 export function truckStopLooks(road: CountryRoad): [number, number, number][] {
   const R = road.geo, out: [number, number, number][] = [];
   for (const p of R.pieces) if (p.kind === "truckstop")
-    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("whimsy", s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s)]);
+    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([toonAt(R, s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s)]);
   return out;
 }
 // A bridge's river runs this far out either side of the road (m): past the land's last column
@@ -606,7 +611,8 @@ export class CountryWorld {
       const sk = road.themeAt("sketch", sm) > 0.5 ? skRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x54) * skRigs().filter((r) => r.vmax > 6).length)] : null;
       // (And one of Futura's concept cars, more of them the nearer the fair: fair-vehicles.ts.)
       const fr = road.themeAt("fair", sm) > hash2(i, 0x0d, 0xa7, 0x56) ? fairRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x55) * fairRigs().filter((r) => r.vmax > 6).length)] : null;
-      const rig: WhimsyRig | null = vic ?? sk ?? fr ?? (road.themeAt("whimsy", sm) > WHIMSY_MODERN ? whimsyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * whimsyRigs().length)] : null);
+      const kd = road.themeAt("putty", sm) > hash2(i, 0x0d, 0xa7, 0x57) ? puttyRigs().filter((r) => r.vmax > 7)[Math.floor(hash2(i, 0x0d, 0xa7, 0x58) * puttyRigs().filter((r) => r.vmax > 7).length)] : null;   // (and Kneadham's clay ones)
+      const rig: WhimsyRig | null = vic ?? sk ?? fr ?? kd ?? (road.themeAt("whimsy", sm) > WHIMSY_MODERN ? whimsyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * whimsyRigs().length)] : null);
       const sp = rig ? rig.vmax * 0.9 : ONCOMING_SPEED;
       const s = road.sAt(tm) - sp * (u - tm);
       if (Math.abs(s - sTruck) > 330 || s < road.landFrom || s > road.landTo) continue;
@@ -982,12 +988,14 @@ export class CountryWorld {
     const fwF = road.inp.toFreeway ? road.freewayFrame : road.inp.fromFreeway ? road.fromFreewayFrame : null;
     if (fwF) {
       const F = fwF, L = road.gateS;
+      if (this.V.themeAt("putty", L) > 0) g.tones = s.tones = PTY_TONES;   // (Kneadham's, in its colours)
       for (let d = 0; d < FW_TIP; d += 60) {
         const sc = L - (d + 30);
         if (sc < s0 || sc >= s1) continue;
         buildFreeway(g, F, d, Math.min(FW_TIP, d + 60), this.ox, this.oz, { main: true, ramp: true }, null, this.plates, 0, { b: s, night: this.signNight });   // (the ground batch: the truck's see-through spotlight leaves it be; its sign in the solid one, which lights its lamps)
       }
     }
+    g.tones = s.tones = null;
     // The roadside items: the map's, or (drafting) placed by the rules and recorded.
     const rec = this.record, items = rec ? null : R.map.items;
     // Utility poles on the right, every 50 m where the land is clear, with wires only between two
@@ -1234,6 +1242,13 @@ export class CountryWorld {
     s.dy = gy - 0.25;
     // (Near Futura, in the last stretch before town, the fair's lollipop trees take the land's place
     // one by one: fair-buildings-town.ts frTree. Bare in winter, as the town's are.)
+    // (Near Kneadham, its clay trees do so.)
+    const kw = this.record ? 0 : this.V.themeAt("putty", sa);
+    if (kw > 0.05 && kw > 0.05 + 0.6 * hash3(Math.floor(sa / 6), Math.floor(n), 0x5c5, R.key, 0xc1a)) {
+      const q = Math.floor(Math.abs(sa * 3.1 + n * 1.7));
+      stampClay(s, puttyTree(q, R.climateAt(sa, n)), x, 0.25, z, q, 0);
+      return true;
+    }
     const fw = this.record ? 0 : this.V.themeAt("fair", sa), c = greens[green % greens.length];
     if (fw > 0.3 && !BARE.includes(c) && fw > 0.3 + 0.65 * hash3(Math.floor(sa / 6), Math.floor(n), 0x5c5, R.key, 0xfa1)) {
       const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key);
@@ -1806,12 +1821,12 @@ export class CountryWorld {
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
-          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("whimsy", S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
+          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: toonAt(this.V, S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
         }
         const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
         for (const k of [1, 2, 4, 7, 8, 10]) {
           const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
-          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("whimsy", a), carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: toonAt(this.V, a), carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
         }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;

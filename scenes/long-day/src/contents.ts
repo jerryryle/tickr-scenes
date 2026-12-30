@@ -197,6 +197,7 @@ export const FIELDS: Record<string, string[]> = {
   laneBollards: ["pts"],
   lanePlanter: ["x", "z", "c"],
   laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
+  clay: ["name", "x", "z", "rot", "size", "hue", "y"],   // (a clay model, `size` a number or one for each of its axes: city-putty/)
   postDeck: ["level", "down", "look", "gaps", "doors", "yard"],
   postRing: ["x", "z", "y", "r"],
   ...OWN_FIELDS,   // (each city's own kinds: city-<style>/<city>-look.ts)

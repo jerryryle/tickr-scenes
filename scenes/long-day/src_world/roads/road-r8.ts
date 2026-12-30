@@ -1,4 +1,4 @@
-// World road r8: port-rainier-bay (gate g1) to brick-foundry-falls (gate g0). Drafted by
+// World road r8: port-rainier-bay (gate g1) to putty-kneadham (gate g0). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
@@ -249,14 +249,14 @@ export const ROAD_R8: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   ],
   pieces: [
-    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING FOUNDRY FALLS", way: -1 },
+    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING KNEADHAM", way: -1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "RAINIER BAY  1 MI", way: -1 },
     { kind: "welcome", s: 2600, side: 1, len: 40, variant: 0, text: "WELCOME TO RAINIER BAY", way: -1 },
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING RAINIER BAY", way: 1 },
-    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "FOUNDRY FALLS  1 MI", way: 1 },
+    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "KNEADHAM  1 MI", way: 1 },
     { kind: "gas", s: 1011.33, side: -1, len: 110, variant: 3, way: 1 },
     { kind: "attraction", s: 1592, side: -1, len: 120, variant: 8, way: 1 },
-    { kind: "welcome", s: 1890, side: 1, len: 40, variant: 0, text: "WELCOME TO FOUNDRY FALLS", n: -12, way: 1 },
+    { kind: "welcome", s: 1890, side: 1, len: 40, variant: 0, text: "WELCOME TO KNEADHAM", n: -12, way: 1 },
     { kind: "fwsign", s: 2030, side: 1, len: 6, variant: 0, n: 8.8, way: 1 },
     { kind: "fwsign", s: 2630, side: 1, len: 6, variant: 1, n: 19.7, way: 1 },
     { kind: "fwsign", s: 2947, side: 1, len: 6, variant: 2, n: 3.7, way: 1 },

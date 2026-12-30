@@ -148,7 +148,7 @@ export class Character {
   readonly headMeshes: THREE.Object3D[] = [];
   // Each part is built in every dress the character has (modern, period, whimsy, sketch, pop-up),
   // and `dress` shows one set.
-  private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], [], []];
+  private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], [], [], []];
   private headOf = new Set<THREE.Object3D>();
   private shown = { dress: 0, head: true, vest: false };
   // Lift the modern dress's cap `up` m off the head (as the driver of a flown town rides a pad: crewbarge.ts).
@@ -164,10 +164,12 @@ export class Character {
   constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: WhimsyLook | null = null, kl: SketchCrewLook | null = null, pf: PfgCrewLook | null = null) {
     // A part in the modern dress, and in the period and whimsy dresses when there are those
     // (each its own builder, or the modern one).
+    const moulds: (() => void)[] = []; this.mould = () => { for (const f of moulds) f(); this.mould = null; };
     const part = (parent: THREE.Object3D, build: (b: Batch) => void, period: ((b: Batch, p: PeriodLook) => void) | null = null, whimsy: ((b: Batch, s: WhimsyLook) => void) | null = null,
       sketch: ((b: Batch, k: SketchCrewLook) => void) | null = null, popup: ((b: Batch, f: PfgCrewLook) => void) | null = null) => {
       const b = new Batch(); build(b);
       const m = b.build(material)!; parent.add(m); this.dressed[0].push(m);
+      moulds.push(() => { const c = new Batch(); c.soft = true; build(c); const n = c.build(material)!; n.visible = false; n.castShadow = m.castShadow; parent.add(n); this.dressed[5].push(n); if (parent === this.head) this.headOf.add(n); });
       const extra = (i: 1 | 2 | 3 | 4, f: (c: Batch) => void) => { const c = new Batch(); f(c); const n = c.build(material)!; n.visible = false; parent.add(n); this.dressed[i].push(n); if (parent === this.head) this.headOf.add(n); };
       if (pl) extra(1, (c) => (period ?? build)(c, pl));
       if (sl) extra(2, (c) => (whimsy ?? build)(c, sl));
@@ -343,6 +345,10 @@ export class Character {
   get sketch() { return this.shown.dress === 3; }
   set popup(v: boolean) { this.setDress(v ? 4 : this.shown.dress === 4 ? 0 : this.shown.dress); }
   get popup() { return this.shown.dress === 4; }
+  // The modern dress in clay, its boxes soft-edged: made the first time it is worn.
+  set clay(v: boolean) { if (v && !this.dressed[5].length) this.mould?.(); this.setDress(v ? 5 : this.shown.dress === 5 ? 0 : this.shown.dress); }
+  get clay() { return this.shown.dress === 5; }
+  private mould: (() => void) | null = null;
   private setDress(i: number) {
     if (i === this.shown.dress || (i > 0 && !this.dressed[i].length)) return;
     this.shown.dress = i; this.show();

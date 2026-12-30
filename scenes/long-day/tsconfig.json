@@ -2,5 +2,5 @@
   "extends": "../../tsconfig.base.json",
   "include": ["src/**/*.ts", "src_world/**/*.ts", "test/*.ts", "tools/*.ts", "tools/dress/*.ts", "tools/rows/*.ts", "../../types/tickr-scene.d.ts"],
   "//": "The cities' contents files are data the packer checks (tools/pack.ts); typed, they took the checker 4.5 GB.",
-  "exclude": ["src_world/city-*/*/*-contents.ts", "tools/pack.ts", "tools/finish.ts", "tools/rows/designs.ts", "tools/rows/same.ts", "tools/rows/size.ts", "tools/rows/table.ts", "tools/rows/times.ts"]
+  "exclude": ["src_world/city-*/*/*-contents.ts", "tools/pack.ts", "tools/claypack.ts", "tools/finish.ts", "tools/rows/designs.ts", "tools/rows/same.ts", "tools/rows/size.ts", "tools/rows/table.ts", "tools/rows/times.ts"]
 }

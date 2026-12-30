@@ -1,4 +1,4 @@
-// World road r45: metro-empire-point (gate g1) to brick-foundry-falls (gate g5). Drafted by
+// World road r45: metro-empire-point (gate g1) to putty-kneadham (gate g5). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
@@ -257,16 +257,16 @@ export const ROAD_R45: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   ],
   pieces: [
-    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING FOUNDRY FALLS", way: -1 },
+    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING KNEADHAM", way: -1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "EMPIRE POINT  1 MI", way: -1 },
     { kind: "welcome", s: 2820, side: 1, len: 40, variant: 0, text: "WELCOME TO EMPIRE POINT", way: -1 },
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING EMPIRE POINT", way: 1 },
-    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "FOUNDRY FALLS  1 MI", way: 1 },
+    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "KNEADHAM  1 MI", way: 1 },
     { kind: "truckstop", s: 900, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "watertower", s: 1310.85, side: 1, len: 90, variant: 2, way: 1 },
     { kind: "billboards", s: 1628.38, side: -1, len: 320, variant: 3, way: 1 },
     { kind: "attraction", s: 2022, side: -1, len: 120, variant: 45, way: 1 },
-    { kind: "welcome", s: 2820, side: 1, len: 40, variant: 0, text: "WELCOME TO FOUNDRY FALLS", way: 1 },
+    { kind: "welcome", s: 2820, side: 1, len: 40, variant: 0, text: "WELCOME TO KNEADHAM", way: 1 },
   ],
   items: {
     trees: [

@@ -58,6 +58,34 @@ const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 const FINE_FAR = 110;   // m, unless a material's userData.fineFar has another
 export interface Bounds3 { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 const NO_VERTS = new Float32Array(0);
+// A unit cube with its edges and corners cut back by SOFT_CUT and its normals bent round them, so that it shades as a soft
+// lump does. It has 44 triangles.
+const SOFT_CUT = 0.2, SOFT_BEND = 0.55;
+function softBox(): THREE.BufferGeometry {
+  const pos: number[] = [], nrm: number[] = [], idx: number[] = [], S = [-1, 1];
+  // (A corner has a vertex on each of the three faces it joins: corner c's on axis a is 3c + a.)
+  for (const x of S) for (const y of S) for (const z of S) for (let a = 0; a < 3; a++) {
+    const s = [x, y, z], n = s.map((v, i) => v * (i === a ? 1 : SOFT_BEND)), l = Math.hypot(...n);
+    pos.push(...s.map((v, i) => v * (i === a ? 0.5 : 0.5 - SOFT_CUT))); nrm.push(...n.map((v) => v / l));
+  }
+  const at = (s: number[], a: number) => ((s[0] > 0 ? 4 : 0) + (s[1] > 0 ? 2 : 0) + (s[2] > 0 ? 1 : 0)) * 3 + a;
+  const tri = (i: number, j: number, k: number) => {
+    const p = (v: number) => pos.slice(v * 3, v * 3 + 3), [A, B, C] = [p(i), p(j), p(k)], u = B.map((v, q) => v - A[q]), w = C.map((v, q) => v - A[q]);
+    const out = (u[1] * w[2] - u[2] * w[1]) * (A[0] + B[0] + C[0]) + (u[2] * w[0] - u[0] * w[2]) * (A[1] + B[1] + C[1]) + (u[0] * w[1] - u[1] * w[0]) * (A[2] + B[2] + C[2]);
+    if (out > 0) idx.push(i, j, k); else idx.push(i, k, j);
+  };
+  const put = (a: number, va: number, b: number, vb: number, c: number, vc: number) => { const s = [0, 0, 0]; s[a] = va; s[b] = vb; s[c] = vc; return s; };
+  for (let a = 0; a < 3; a++) {
+    const b = (a + 1) % 3, c = (a + 2) % 3;
+    for (const v of S) { const q = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([m, n]) => at(put(a, v, b, m, c, n), a)); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }
+    for (const m of S) for (const n of S) { const q = [at(put(a, -1, b, m, c, n), b), at(put(a, 1, b, m, c, n), b), at(put(a, 1, b, m, c, n), c), at(put(a, -1, b, m, c, n), c)]; tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }
+  }
+  for (const x of S) for (const y of S) for (const z of S) { const s = [x, y, z]; tri(at(s, 0), at(s, 1), at(s, 2)); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
+  return g;
+}
+export function softCube(material: THREE.Material): THREE.BufferGeometry { const b = new Batch(); b.soft = true; b.box(0, 0, 0, 1, 1, 1, 0xffffff); return b.build(material)!.geometry; }
 // Each of a colour's 256 levels as three.js makes it linear.
 let LINEAR: Float64Array | null = null;
 const linear = () => (LINEAR ??= Float64Array.from({ length: 256 }, (_, i) => new THREE.Color(i * 0x010101).r));
@@ -89,12 +117,16 @@ export class Batch {
   private cHex: unknown = NaN;
   private paint(color: number) {
     if (color === this.cHex) return;
-    if (typeof color === "number") { const h = Math.floor(color), L = linear(); this.c.r = L[h >> 16 & 255]; this.c.g = L[h >> 8 & 255]; this.c.b = L[h & 255]; } else this.c.set(color);
+    if (typeof color === "number") { const h = this.tones?.get(color) ?? Math.floor(color), L = linear(); this.c.r = L[h >> 16 & 255]; this.c.g = L[h >> 8 & 255]; this.c.b = L[h & 255]; } else this.c.set(color);
     this.cHex = color;
   }
 
+  // What it draws in place of a colour (themebuild.ts ThemeBuild.tones).
+  tones: ReadonlyMap<number, number> | null = null;
+  // Whether boxes have soft edges, as clay's do (softBox).
+  soft = false;
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
-    this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
+    this.emit(this.soft ? batchTemplate("softBox", softBox) : batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
   }
   // A box's top alone, for a painted line whose sides are too low to see.
   boxTop(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
@@ -111,7 +143,7 @@ export class Batch {
   }
   // Box with full rotation (radians, XYZ order), for slopes and tilted parts.
   boxR(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotX: number, rotY: number, rotZ: number) {
-    this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, rotX, rotZ, w, h, d);
+    this.emit(this.soft ? batchTemplate("softBox", softBox) : batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, rotX, rotZ, w, h, d);
   }
   // Box from min/max corners, which reads more naturally for panels laid out by edges.
   span(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color = 0xffffff) {

@@ -18,6 +18,8 @@ import { STYLE_POST } from "../src/city-post/post-style.ts";
 import { setCityStyle } from "../src/palette.ts";
 import { NIGHT_GLOW } from "../src/nightlight.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
+import { useClay } from "../src/clay.ts";
+import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const PS_TYPES: string = "*";
@@ -26,6 +28,7 @@ const PS_LOOK: string = "std";
 const PS_TILES = [0xe4572e, 0xf2b632, 0x3f7f86, 0xe88a4a, 0x27406b, 0xc2483a, 0x7a3550], PS_ROOFS = [0x3f7f86, 0x7a3550, 0xc2483a, 0x27406b], PS_FOV = PS_LOOK === "far" ? 3 : 24;
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
+  useClay(assets[PACKED_CLAY.asset].bytes);
   setWorldBytes(assets[WORLD_ASSET].bytes);
   setCityStyle(STYLE_POST, null);
   const want = PS_TYPES === "*" ? Object.keys(BUILDING_TYPES).filter((t) => /^po[A-Z]/.test(t)) : PS_TYPES.split(",");

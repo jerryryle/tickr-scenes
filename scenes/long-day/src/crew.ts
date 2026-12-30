@@ -361,6 +361,7 @@ export class Crew {
     d.sketch = this.helper.sketch = !road0 && j.plan.style.theme?.id === "sketch";
     // (In the pop-up town, flat card on split pins: city-popup/popup-figures.ts PFG_DRIVER, PFG_MATE.)
     d.popup = this.helper.popup = !road0 && j.plan.style.theme?.id === "popup";
+    d.clay = this.helper.clay = road0 ? road0.themeAt("putty", j.countryS) > 0.5 : j.plan.style.theme?.id === "putty";   // (moulded in clay: character.ts)
     d.vestOn = false;   // (on for a dock stop, below: set on every update, so a scrub back takes it off)
     // (A tractor-trailer's door dwell before or after a dock stop, journey.ts doorDwell: the driver
     // at its doors only, the stop's loads and the dock's worker not in it.)

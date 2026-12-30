@@ -21,7 +21,7 @@ import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
-import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
+import { keepStrapsWarm, toonAs, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
@@ -38,6 +38,7 @@ import { Skirmishes } from "./city-post/skirmish.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
+import { applyClay, clayCream } from "./clay.ts";
 import { BLOCK, RING } from "./grid.ts";
 import type { CityMaterials } from "./city.ts";
 import { siteLayout } from "./facilities.ts";
@@ -229,7 +230,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function prepareNextCity() {
     // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
     const ex = journey.exitRoadAhead;
-    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
+    if (ex && ex !== fleetRoad) { fleetRoad = ex; toonAs(ex.geo.endA, ex.geo.endB); for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
     journey.prepareKerb();   // (the door search for the kerb stop ahead: journey.ts)
     const P = journey.prepareNext(2);
     if (!P) return;
@@ -265,6 +266,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     backdrop.build(journey.plan.style, journey.st.citySeed, journey.climate.snowCover);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
+    toonAs(journey.plan.style.theme?.id);
     fleet.aheadCity(look);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
     // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
@@ -905,6 +907,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // drawn in the sketch's tones: sketch.ts applySketchTone.)
       for (const m of [movers, rigs, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, rigs, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
+      // (And in clay in Kneadham, with the trucks' own: clay.ts applyClay.)
+      for (const m of [kit.paint, kit.paintInstanced, kit.doorInside, kit.slatInside, ...Object.values(kit.livery), movers, rigs, people, crewMat]) applyClay(m, false, true);
+      clayCream(kit.paint, kit.paintInstanced, ...Object.values(kit.livery));
       traffic = run.life.traffic;
       trafficView = new TrafficView(engine.scene, movers, rigs, (model, look) => fleet.vehicle(model, look));
       crowd = run.life.crowd;
@@ -1089,14 +1094,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // (A city's own mist is the least fog it has at this hour, and thins out with its skyline on the road.)
       if (journey.plan.style.mist) weather.fog = Math.max(weather.fog, journey.plan.style.mist(journey.hourAt(shown)) * inTown);
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
-      atmosphere.update(t, engine, backdrop, sky, weather, truck.toon, Math.max(truck.toon, truck.carriage, truck.atomic));
+      atmosphere.update(t, engine, backdrop, sky, weather, journey.themeReach("whimsy"), Math.max(truck.toon, truck.carriage, truck.atomic));
       if (journey.plan.style.glow) NIGHT_GLOW.value = Math.max(NIGHT_GLOW.value, journey.plan.style.glow(journey.hourAt(shown)) * inTown);
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
       // (Truck.lookAhead) and the programs of what only its city draws (readyItems).
       {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
-        for (const t of [truck, other]) t?.lookAhead(soon("whimsy"), soon("fair"), soon("victorian"));
+        for (const t of [truck, other]) t?.lookAhead(soon("whimsy") || soon("putty"), soon("fair"), soon("victorian"));
         // (The ships that the trucks turn into in a flown town, one a frame, and then its vehicles' meshes and its painted textures, a step a frame, before its programs: the spare's too, which waits out of sight for its own.)
         const making = soon("post") && ([truck, other].some((t) => t?.makeShips()) || trafficView.readyAir() || postPaintAhead());
         // (Those not compiled on a sign's hold, a program a frame.)

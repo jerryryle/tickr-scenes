@@ -5,6 +5,7 @@
 //
 // The scene gets its drawers from the designs asset (rows.ts useRows). A test, a tool or a debug build gets the
 // designs as they are written: src_world/designs/all.ts, which such a build loads first, puts them here.
+import { PUTTY_BUILD, puttyGoods } from "./city-putty/putty-build.ts";
 import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { CargoBuild } from "./cargomodels.ts";
@@ -31,10 +32,11 @@ const designNamed = (name: string) => { const d = find?.(name); if (!d) throw ne
 export const buildingDrawer = (type: string) => designNamed(type) as BuildingDrawer;
 export const drawHillHouse = (type: string, s: Batch, R: Recipe, b: Rect, rnd: Rand) => (designNamed(type) as HillDrawer)(s, R, b, rnd);
 // How a cargo is built, by its id, and the attractions in road order.
-export const goodsDesign = (id: string) => (designNamed("goods") as Record<string, CargoBuild>)[id];
+export const goodsDesign = (id: string): CargoBuild => puttyGoods(id) ?? (designNamed("goods") as Record<string, CargoBuild>)[id];
 export const attractionDesigns = () => designNamed("attractions") as Attraction[];
 // What a themed city draws in place of the shared pieces, and the parts of its landmark that stand still.
-export const themeDesign = (id: ThemeId) => designNamed(`${id}-build`) as ThemeBuild;
+// (Kneadham's are in the scene, src/city-putty/putty-build.ts, and so are its goods: they place models from the clay asset.)
+export const themeDesign = (id: ThemeId) => (id === "putty" ? PUTTY_BUILD : designNamed(`${id}-build`) as ThemeBuild);
 export const landmarkDesign = <T>(name: string) => designNamed(name) as T;
 // How a themed city's vehicles are built: the rigid parts of each, by its name (whimsyvehicles.ts poses them). `lite`
 // asks for the plainer parts of a parked car.

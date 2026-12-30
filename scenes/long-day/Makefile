@@ -85,7 +85,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads streets storybrooklots restyle clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
+.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads streets storybrooklots restyle kneadtown clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -189,6 +189,11 @@ overposttown: | prebuild $(DEPS)
 fizztown: | prebuild $(DEPS)
 	@$(call node-program,tools/fizztown.ts,build/fizztown)
 	@node build/fizztown/fizztown.mjs
+
+# Kneadham's lots filled from its history (tools/kneadtown.ts), written into its contents file.
+kneadtown: | prebuild $(DEPS)
+	@$(call node-program,tools/kneadtown.ts,build/kneadtown)
+	@node build/kneadtown/kneadtown.mjs
 
 # A new city of another style drafted on a catalogue city's street plan (tools/restyle.ts).
 restyle: | prebuild $(DEPS)

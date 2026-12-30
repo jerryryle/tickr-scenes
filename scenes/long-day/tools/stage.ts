@@ -20,6 +20,8 @@ import { doorWindow, kerbDoorLeaves } from "../src/doors.ts";
 import { FIG_STYLE } from "../src/bodies.ts";
 import { whimsyKerbDoor } from "../src_world/designs/themes/whimsy-buildings-town.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
+import { useClay } from "../src/clay.ts";
+import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const STAGE_SPEC: string = "box26 boxes drop";
@@ -28,6 +30,7 @@ const STAGE_FROM: number = 0;
 const STAGE_SPEED: number = 1;
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
+  useClay(assets[PACKED_CLAY.asset].bytes);
   setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, crew: Crew, truck: Truck, kit: TruckKit;
   let door: FrontDoorFx | null = null, shut: THREE.Mesh | null = null;

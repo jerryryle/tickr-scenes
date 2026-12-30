@@ -32,7 +32,7 @@ const CATALOGUE_IDS = [
   "desert-saguaro-springs",
   "desert-sun-mesa",
   "brick-brickport",
-  "brick-foundry-falls",
+  "putty-kneadham",
   "brick-ironworks",
   "brick-millbrook",
   "brick-steelton",

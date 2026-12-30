@@ -324,7 +324,19 @@ const TOON_TRIM: [number, number][] = [
   [TC.frame, 0x5a2a7a], [TC.mud, 0x3a1a5a], [TC.chrome, 0xffc94a], [TC.tank, 0x6fe0e8], [TC.grille, 0x6a3a8a],
   [TC.step, 0x5a2a7a], [TC.black, 0x3a1a5a], [TC.skirt, 0xff7fb5], [TC.alu, 0xf3e07a],
 ];
-const TOON_RIM = 0xff7fb5, TOON_PUFFS = [0xffb8de, 0xd9b8ff, 0xb8f0e0, 0xfff0a8];
+// Kneadham's trucks are the same cartoon in the clay town's colours, with no key. Which of the two a cartoon is made as is set
+// for the city or the road at hand (toonAs), and no road joins the two towns.
+const CLAY_TRIM: [number, number][] = [
+  [TC.frame, 0x2c2440], [TC.mud, 0x2c2440], [TC.chrome, 0xf5b01a], [TC.tank, 0x62bfe8], [TC.grille, 0xfff0d0],
+  [TC.step, 0x2c2440], [TC.black, 0x2c2440], [TC.skirt, 0xe23a26], [TC.alu, 0xffd978],
+];
+const TOON_LOOKS = {
+  whimsy: { kind: "whimsy", trim: TOON_TRIM, rim: 0xff7fb5, puffs: [0xffb8de, 0xd9b8ff, 0xb8f0e0, 0xfff0a8], key: true, strips: [0, 0.35, 0.7] },
+  putty: { kind: "putty", trim: CLAY_TRIM, rim: 0xffd978, puffs: [0xfff0d0, 0xffd978], key: false, strips: [0, 0.5] },
+};
+let TOON_LOOK = TOON_LOOKS.whimsy;
+export function toonAs(...themes: (string | null | undefined)[]) { for (const t of themes) if (t === "whimsy" || t === "putty") TOON_LOOK = TOON_LOOKS[t]; }
+export const toonKind = () => TOON_LOOK.kind;
 const TOON_HOOD = 0.7, TOON_CAB = 1.2;   // (These are the hood's length and the cab's height, as a cartoon's.)
 // toonRegions gives the shells a model's cartoon rounds off, in the truck's frame (x forward from the rear axle).
 // The rear frame, its lamps and a trailer's doors stand up to REAR_REACH behind a box's end, and
@@ -963,7 +975,7 @@ export class Truck {
       if (K !== this.toonShown) for (const [m, i] of this.toonMeshes) m.morphTargetInfluences![i] = K;
       if (KA !== this.atomicShown) for (const [m, i] of this.atomicMeshes) m.morphTargetInfluences![i] = KA;
       this.toonShown = K; this.atomicShown = KA;
-      this.toonCol.setHex(0xffffff).lerp(this.puffVel2.setHex(TOON_RIM), K).lerp(this.puffVel2.setHex(ATOMIC_RIM), KA);
+      this.toonCol.setHex(0xffffff).lerp(this.puffVel2.setHex(TOON_LOOK.rim), K).lerp(this.puffVel2.setHex(ATOMIC_RIM), KA);
       for (let j = 0; j < this.wheelSlots.length; j++) this.wheels.setColorAt(j, this.toonCol);
       this.wheels.instanceColor!.needsUpdate = true;
       this.poseAnchors();
@@ -1064,7 +1076,7 @@ export class Truck {
           this.v3.copy(p).applyMatrix4(this.body.matrixWorld);
           const vel = this.puffVel.fromArray(PUFF_VEL[s.exhaust]).applyQuaternion(this.root.quaternion), k = hard ? PUFF_HARD : PUFF_IDLE;
           // (The cartoon's puffs are pastel clouds, their colours by turns.)
-          const col = K > 0 ? this.toonCol.setHex(k.color).lerp(this.puffVel2.setHex(TOON_PUFFS[Math.floor(this.time * 5) % TOON_PUFFS.length]), K).getHex() : k.color;
+          const col = K > 0 ? this.toonCol.setHex(k.color).lerp(this.puffVel2.setHex(TOON_LOOK.puffs[Math.floor(this.time * 5) % TOON_LOOK.puffs.length]), K).getHex() : k.color;
           this.puffs.emit(this.v3, vel, col, k.size * (1 + 0.6 * K) * (1 - KC), k.life, K >= 0.5);   // (a carriage's fade away with it)
         }
       }
@@ -1327,7 +1339,7 @@ export class Truck {
       keepPrims(m.geometry);
       for (const [R, RA] of pairs(trailer)) {
         // (The parts near the cartoon's shell, unless only the atomic truck's is wanted.)
-        const c0 = toon ? toonCuts(R) : [[], [], []], c1 = atomic ? toonCuts(RA, ATOMIC_STRIPS) : [[], [], []], K = toon ? R : RA;
+        const c0 = toon ? toonCuts(R, TOON_LOOK.strips) : [[], [], []], c1 = atomic ? toonCuts(RA, ATOMIC_STRIPS) : [[], [], []], K = toon ? R : RA;
         for (const axis of [0, 1, 2] as const) {
           const P0 = m.geometry.getAttribute("position") as THREE.BufferAttribute;
           const sliced = yield* toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
@@ -1453,9 +1465,9 @@ export class Truck {
       if (!trailer) cabShape(p);
       return p;
     };
-    yield* this.morphLook({ tag: "toon", warp, keep: fridgeKeep(s, fridge), lift: (TOON_CAB - 1) * (s.cabTop - s.cabFloor), trim: TOON_TRIM, out: this.toonMeshes });
+    yield* this.morphLook({ tag: "toon", warp, keep: fridgeKeep(s, fridge), lift: (TOON_CAB - 1) * (s.cabTop - s.cabFloor), trim: TOON_LOOK.trim, out: this.toonMeshes });
     this.lookAnchor("toon", (p) => warp(p, false));
-    this.toonKey();   // (after the parts are morphed: the key keeps its own shape)
+    if (TOON_LOOK.key) this.toonKey();   // (after the parts are morphed: the key keeps its own shape)
     this.rimColours();
     this.toonShown = -1;
   }
