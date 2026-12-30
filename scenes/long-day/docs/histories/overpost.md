@@ -359,6 +359,6 @@ The hulls under a deck were the same colours once. They have weathered to a dull
 more of the street's green dirt is on it.
 
 The air is chartreuse. Every reactor and vent in the city breathes out into the same streets, and by day the smog lies
-thick at the bottom of them and thins towards the crowns. At dusk it turns a greenish gold under a dark blue sky. After dark
+thick at the bottom of them and thins towards the crowns. At dusk it turns a dirty amber under a dark blue sky. After dark
 a green light comes up through it from the old town's lamps, the portholes of up to six hulls and a good deal of tired
 neon, and it shines on the keels from below.
