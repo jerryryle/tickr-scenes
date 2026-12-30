@@ -67,7 +67,7 @@ const vpRiders: Subject = {
   },
 };
 const vpBalloon: Subject = {
-  about: "Overpost's parcel balloon: seed=n for its advert",
+  about: "Overpost's drifting freighter: seed=n for its advert",
   make(ctx, p): Built {
     const B = new ParcelBalloon(), root = new THREE.Group(); root.add(B.root);
     const frame = (t: number) => { B.place(0, 9, -45, t, num(p, "seed", 1)); };

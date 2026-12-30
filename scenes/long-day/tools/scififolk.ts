@@ -1,6 +1,6 @@
 // Test scene for Overpost's people and its buildings' moving parts (src/city-scifi/folk.ts, moving.ts), on a strip of deck before a
 // wall. FOLK_MODE is "line" (all of them in a row at the size they have on the board, then a few at a time close up, a page a
-// second), "walk" (they walk past), "parts" (one of each moving part), "knots" (the knots of people), or the name of a scene beside the route (life.ts). FOLK_NIGHT is 1 for after dark.
+// second), "walk" (they walk past), one of their names (four of that one walk on the spot, close up, each turned another way), "parts" (one of each moving part), "knots" (the knots of people), or the name of a scene beside the route (life.ts). FOLK_NIGHT is 1 for after dark.
 //   make -f build/life/folk.mk folk MODE=line OUT=<name> SECS=<pages> STEP=1
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
@@ -13,6 +13,7 @@ import { plSetClock } from "../src/city-scifi/clock.ts";
 import { plBreathe, plHammer, plMovingMesh, plPuff, plSlide, plSwing, plTurn, plWave } from "../src/city-scifi/moving.ts";
 import { PLS_KNOTS, PLS_SCENES, PlsStage } from "../src/city-scifi/life.ts";
 import type { PlsKind } from "../src/city-scifi/life.ts";
+import { PO_LOOK } from "../src/city-scifi/scifi-palette.ts";
 import { NIGHT_GLOW } from "../src/nightlight.ts";
 
 const FOLK_MODE: string = "line";
@@ -26,11 +27,11 @@ export default function createScene({ sys }: SceneInputs): Scene {
     setup() {
       const gl = sys.gl({ antialias: true });
       r = new THREE.WebGLRenderer({ canvas: gl.canvas as any, context: gl }); r.setSize(sys.width, sys.height, false);
-      const sun = new THREE.DirectionalLight(N ? 0x8898e8 : 0xffecc4, N ? 0.7 : 3.1); sun.position.set(-20, 30, 26);
-      scene.add(sun, new THREE.HemisphereLight(N ? 0x6464a8 : 0xdcecf4, N ? 0x5c3c38 : 0xb8a090, N ? 0.95 : 2.1)); scene.background = new THREE.Color(N ? 0x2c2c54 : 0xcfe0c0); NIGHT_GLOW.value = FOLK_NIGHT;
+      const [, low, , sunC, sunK, up, down, hemiK] = N ? PO_LOOK.night : PO_LOOK.day, sun = new THREE.DirectionalLight(sunC, sunK); sun.position.set(-20, 30, 26);
+      scene.add(sun, new THREE.HemisphereLight(up, down, hemiK)); scene.background = new THREE.Color(low); NIGHT_GLOW.value = FOLK_NIGHT;
       const b = new Batch(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-      b.box(0, 0.05, 0, 120, 0.12, 12, 0xd8c39a); b.box(0, 6, -4.5, 120, 12, 1, 0xe2cfa4); for (let i = -9; i < 10; i++) b.box(i * 6, 1.8, -3.98, 2.4, 2.2, 0.1, [0x3f7f86, 0x7a3550, 0xc2483a][(i + 9) % 3]);
-      scene.add(b.build(mat)!); F = new Figures(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), 2400); FIG_STYLE.theme = "scifi";
+      b.box(0, 0.05, 0, 120, 0.12, 12, PO_LOOK.pave); b.box(0, 6, -4.5, 120, 12, 1, PO_LOOK.pale); for (let i = -9; i < 10; i++) b.box(i * 6, 1.8, -3.98, 2.4, 2.2, 0.1, PO_LOOK.hulls[(i + 9) % 3]);
+      scene.add(b.build(mat)!); F = new Figures(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), 2400); FIG_STYLE.theme = "scifi"; F.lift = FOLK_NIGHT;
       if (FOLK_MODE === "parts") {
         const s = new Batch(), P = 0xe4572e, B = 0xc99a3b, C = 0xf6e8c8, K = 0x27406b;
         s.box(-13, 3, 0, 2.4, 2.4, 0.3, C); plTurn(s, [-13, 3, 0.2], "z", -6, () => s.box(-13, 3.4, 0.2, 0.2, 1, 0.1, K), 0, 12);
@@ -57,6 +58,9 @@ export default function createScene({ sys }: SceneInputs): Scene {
           b.y = 0.13 + w.bob; Object.assign(b, swingBody(w, b.s)); plfDraw(F, b, FK_ALL[i]);
         }
         tall = 7;
+      } else if ((FK_ALL as string[]).includes(FOLK_MODE)) {
+        for (let i = 0; i < 4; i++) { const w = walkSwing(f.t * 1.25 + i * 0.3), b = body(FK_ALL.indexOf(FOLK_MODE as (typeof FK_ALL)[number]), (i - 1.5) * 1.9, 0, [0, -0.8, -Math.PI / 2, 2.2][i]); b.shirt += i * 41; b.y = 0.13 + w.bob; Object.assign(b, swingBody(w, b.s)); plfDraw(F, b, FK_ALL[FK_ALL.indexOf(FOLK_MODE as (typeof FK_ALL)[number])]); }
+        tall = 2.7; cy = 1.15;
       } else if (FOLK_MODE in PLS_SCENES) {
         PLS_SCENES[FOLK_MODE as PlsKind].play(new PlsStage(F).set({ kind: FOLK_MODE as PlsKind, x: 0, y: 0.13, z: 0, h: 0, k: 1, s: 0, seed: 7 }), f.t - 0.5, f.t + 100); cy = 2.6; tall = 8.4;
       } else if (FOLK_MODE === "knots") {

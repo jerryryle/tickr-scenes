@@ -1,5 +1,5 @@
 // Draws the people tubes of a flown town (tubes.ts) in six draw calls, all of them instanced: a length of glass between
-// two rings, a tube's collar near the camera and one far off, a letter pipe's collar, the drum over a joint and the socket in a wall. The
+// two rings, a tube's collar near the camera and one far off, a freight pipe's collar, the drum over a joint and the socket in a wall. The
 // tubes in reach and in view are put in them when they change, or when the camera has gone COLLAR_CELL. The riders are rigs, drawn by trafficview.ts, whose material the collars share.
 import * as THREE from "three@0.187.0";
 import { Batch, packGeometry } from "../geom.ts";
@@ -8,7 +8,7 @@ import { COLLAR_R, GLASS_R, JOINT_HALF, PIPE_COLLAR_R, PIPE_R, SOCKET_BACK, SOCK
 import type { TubePlace, TubeRun } from "./tubes.ts";
 import { PO_LOOK, scpGlsl } from "./scifi-palette.ts";
 
-const COLLAR_RED = PO_LOOK.neonA, COLLAR_CREAM = PO_LOOK.lamp, COLLAR_BRASS = PO_LOOK.metal, SOCKET_DARK = PO_LOOK.dark, SOCKET_RIM = PO_LOOK.lamp;
+const COLLAR_RING = PO_LOOK.neonB, JOINT_RING = PO_LOOK.neonA, PIPE_RING = PO_LOOK.neonC, COLLAR_CLAMP = PO_LOOK.c.wood, COLLAR_METAL = PO_LOOK.metal, SOCKET_DARK = PO_LOOK.dark, SOCKET_RIM = PO_LOOK.lamp;
 const COLLAR_LAMPLIT = -10;          // (and of what the lamps light)
 const COLLAR_WARM = -9;              // (and of a window's warm light)
 const COLLAR_LIT = -8;               // (the tag of what shines in its own colour after dark: trafficview.ts applyRigParts)
@@ -106,16 +106,16 @@ function tubeBand(b: Batch, x0: number, x1: number, r: number, r1: number, color
     }
     b.aux.set(0, 0, -1);
   }
-// The collars, the drum and the socket, about the middle line of a tube that runs along x. The socket is 1 m long, from its mouth at 0, and has a back just inside it with a pale rim, dark by day and a warm light after dark. (White takes an instance's colour.)
+// The collars, the drum and the socket, about the middle line of a tube that runs along x. Each is a dark clamp with a ring of light in it. The socket is 1 m long, from its mouth at 0, and has a back just inside it with a pale rim, dark by day and a warm light after dark. (White takes an instance's colour.)
 const COLLAR_MODELS: ((b: Batch) => void)[] = [
-  (b) => { tubeBand(b, -0.24, 0.24, COLLAR_R, GLASS_R, COLLAR_RED); tubeBand(b, -0.46, -0.24, COLLAR_R - 0.07, GLASS_R, COLLAR_CREAM, COLLAR_LIT, [-1]); tubeBand(b, 0.24, 0.46, COLLAR_R - 0.07, GLASS_R, COLLAR_CREAM, COLLAR_LIT, [1]); },
+  (b) => { tubeBand(b, -0.15, 0.15, COLLAR_R - 0.07, GLASS_R, COLLAR_RING, COLLAR_LIT, []); tubeBand(b, -0.46, -0.15, COLLAR_R, GLASS_R, COLLAR_CLAMP, COLLAR_LAMPLIT); tubeBand(b, 0.15, 0.46, COLLAR_R, GLASS_R, COLLAR_CLAMP, COLLAR_LAMPLIT); },
   (b) => tubeBand(b, -0.12, 0.12, PIPE_COLLAR_R, PIPE_R, 0xffffff),
-  (b) => { tubeBand(b, -JOINT_HALF, JOINT_HALF, COLLAR_R + 0.12, 0.01, COLLAR_RED); for (const x of [-JOINT_HALF, 0, JOINT_HALF]) tubeBand(b, x - 0.22, x + 0.22, COLLAR_R + 0.24, GLASS_R, COLLAR_CREAM); },
-  (b) => { tubeBand(b, 0, 1, SOCKET_R - 0.12, GLASS_R - 0.04, COLLAR_RED, COLLAR_LAMPLIT, []); tubeBand(b, -0.02, 0.24, SOCKET_R, GLASS_R - 0.04, COLLAR_CREAM); tubeBand(b, SOCKET_BACK, 0.3, GLASS_R + 0.02, 0.01, SOCKET_DARK, COLLAR_WARM, [-1], false); tubeBand(b, SOCKET_BACK - 0.04, SOCKET_BACK, GLASS_R + 0.02, GLASS_R - 0.42, SOCKET_RIM, COLLAR_LIT, [-1], false); },
-  // (A tube's collar from COLLAR_PLAIN or more: its outside alone, cream with a red band.)
-  (b) => { tubeBand(b, -0.46, 0.46, COLLAR_R - 0.07, GLASS_R, COLLAR_CREAM, COLLAR_LIT, []); tubeBand(b, -0.24, 0.24, COLLAR_R + 0.03, GLASS_R, COLLAR_RED, COLLAR_LIT, []); },
+  (b) => { tubeBand(b, -JOINT_HALF, JOINT_HALF, COLLAR_R + 0.12, 0.01, COLLAR_CLAMP, COLLAR_LAMPLIT); for (const x of [-JOINT_HALF, 0, JOINT_HALF]) tubeBand(b, x - 0.16, x + 0.16, COLLAR_R + 0.24, GLASS_R, x ? COLLAR_RING : JOINT_RING); },
+  (b) => { tubeBand(b, 0, 1, SOCKET_R - 0.12, GLASS_R - 0.04, COLLAR_CLAMP, COLLAR_LAMPLIT, []); tubeBand(b, -0.02, 0.16, SOCKET_R, GLASS_R - 0.04, JOINT_RING); tubeBand(b, SOCKET_BACK, 0.3, GLASS_R + 0.02, 0.01, SOCKET_DARK, COLLAR_WARM, [-1], false); tubeBand(b, SOCKET_BACK - 0.04, SOCKET_BACK, GLASS_R + 0.02, GLASS_R - 0.42, SOCKET_RIM, COLLAR_LIT, [-1], false); },
+  // (A tube's collar from COLLAR_PLAIN or more: its outside alone.)
+  (b) => { tubeBand(b, -0.46, 0.46, COLLAR_R - 0.07, GLASS_R, COLLAR_CLAMP, COLLAR_LAMPLIT, []); tubeBand(b, -0.18, 0.18, COLLAR_R + 0.03, GLASS_R, COLLAR_RING, COLLAR_LIT, []); },
 ];
-const COLLAR_PLAIN = 55, PIPE_COLLARS = 95, COLLAR_CELL = 15;   // m; where a letter pipe's collars are left out, about a pixel wide; and how far the camera goes before the collars are sorted again
+const COLLAR_PLAIN = 55, PIPE_COLLARS = 95, COLLAR_CELL = 15;   // m; where a freight pipe's collars are left out, about a pixel wide; and how far the camera goes before the collars are sorted again
 // A place of one of them: which model, how far along its tube, and its colour.
 interface CollarAt { model: number; s: number; color: number; to?: number }   // (`to`: where a socket ends, which begins at s)
 
@@ -150,10 +150,10 @@ export class TubeView {
     const L = this.lines[i], post = !!L.run.post, n = Math.max(1, Math.round(L.length / (post ? PIPE_COLLAR_EVERY : COLLAR_EVERY))), joints = tubeJoints(this.lines, i), out: CollarAt[] = joints.map((s) => ({ model: 2, s, color: 0xffffff })), E = L.run.ends;
     if (E?.[1]) out.push({ model: 3, s: E[1], to: 0, color: 0xffffff });
     if (E?.[3]) out.push({ model: 3, s: L.length - E[3], to: L.length, color: 0xffffff });
-    for (let k = 0; k < n; k++) { const s = (k + 0.5) * L.length / n; if (s > L.mouths[0] + 2.2 && s < L.length - L.mouths[1] - 2.2 && !joints.some((j) => Math.abs(j - s) < JOINT_HALF + 0.6)) out.push({ model: post ? 1 : 0, s, color: post ? (k % 2 ? COLLAR_RED : COLLAR_BRASS) : 0xffffff }); }
+    for (let k = 0; k < n; k++) { const s = (k + 0.5) * L.length / n; if (s > L.mouths[0] + 2.2 && s < L.length - L.mouths[1] - 2.2 && !joints.some((j) => Math.abs(j - s) < JOINT_HALF + 0.6)) out.push({ model: post ? 1 : 0, s, color: post ? (k % 2 ? PIPE_RING : COLLAR_METAL) : 0xffffff }); }
     return this.collars[i] = out;
   }
-  // A socket's place: straight from its mouth to its end, as long as that, and thin on a letter pipe.
+  // A socket's place: straight from its mouth to its end, as long as that, and thin on a freight pipe.
   private socket(L: TubeLine, s: number, to: number): THREE.Matrix4 {
     const { q, m } = this, { x, y, z } = L.at(to, q); L.at(s, q);
     const len = Math.hypot(x - q.x, y - q.y, z - q.z), thin = L.run.post ? PIPE_R / GLASS_R : 1;

@@ -1,11 +1,11 @@
-// The riders of the people tubes and what goes through the letter pipes, as rigs (whimsyvehicles.ts WhimsyRig). Who is
+// The riders of the people tubes and what goes through the freight pipes, as rigs (whimsyvehicles.ts WhimsyRig). Who is
 // where is in tubes.ts, and the parts are a design, in src_world/designs/scifi/scifi-movers.ts.
-//   ptReader:  a commuter with a newspaper. Some of them travel upside down and read on.
-//   ptWaiter:  one with a bowler and a case, who looks at his watch.
+//   ptReader:  a commuter with a lit slate. Some of them travel upside down and read on.
+//   ptWaiter:  one with a helmet and a container, who looks at the time.
 //   ptEater:   one with a very large sandwich.
 //   ptSleeper: one asleep on his back.
-//   ptDog:     a dog. Its stick goes by letter pipe.
-//   ptRobot:   a robot who is a pillar box.
+//   ptDog:     a dog. Its stick goes by freight pipe.
+//   ptRobot:   an intake robot, a squat steel drum.
 //   ptLarge:   a large passenger with a cup of tea, and a queue behind.
 //   ptVisitor: a visitor who is three spheres.
 import type { VehicleKindSpec } from "../vehiclekinds.ts";

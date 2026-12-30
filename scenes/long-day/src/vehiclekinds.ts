@@ -33,12 +33,13 @@ const WHIMSY_TINTS = [WH.pink, WH.aqua, WH.mustard, WH.violet, WH.mint, WH.orang
 // Futura's concept cars share the fair's pastels: coral, aqua, pale yellow, pink, turquoise, sky, teal and a deeper coral.
 export const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
 
-// The hover vehicles of a flown town (city-scifi/hover.ts), in Overpost's glazes, and how often its traffic has each.
-const SCIFI_TINTS = PO_LOOK.traffic, [SCT_LOUD, SCT_WHITE, SCT_HULL, SCT_CAB, SCT_HULL2, SCT_METAL] = PO_LOOK.traffic;
+// The hover vehicles of a flown town (city-scifi/hover.ts), in Overpost's hulls, and how often its traffic has each. (None is in the loud accent, which is left to the
+// noodle bar's canopy, so that a Ryder ship is the warmest thing in the lane.)
+const [, SCT_WHITE, SCT_HULL, SCT_CAB, SCT_HULL2, SCT_METAL] = PO_LOOK.traffic, SCT_BLUE = PO_LOOK.hulls[2];
 export const HOVER_KINDS: RigKind[] = ([
-  ["ptLoaf", 4.0, 1.75, 11, 14, SCIFI_TINTS, 8], ["ptVan", 5.2, 2.05, 10, 8, [SCT_WHITE, SCT_WHITE, SCT_HULL, SCT_METAL], 10], ["ptTaxi", 4.6, 1.8, 11, 7, [SCT_CAB], 5],
-  ["ptMoped", 2.2, 0.9, 12, 7, [SCT_LOUD, SCT_HULL, SCT_CAB], 5], ["ptSofa", 2.6, 1.3, 5, 2, [SCT_HULL2, SCT_HULL, SCT_LOUD], 0], ["ptBus", 11.6, 2.5, 9, 3, [SCT_LOUD, SCT_HULL2], 7],
-  ["ptNoodle", 5.3, 2.05, 6, 2, [SCT_LOUD, SCT_HULL], 0], ["ptBarge", 8.1, 2.4, 8, 3, [SCT_METAL, SCT_HULL, SCT_HULL2], 7],
+  ["ptLoaf", 4.0, 1.75, 11, 14, [SCT_WHITE, SCT_HULL, SCT_HULL2, SCT_BLUE, SCT_METAL], 8], ["ptVan", 5.2, 2.05, 10, 8, [SCT_WHITE, SCT_WHITE, SCT_HULL, SCT_METAL], 10], ["ptTaxi", 4.6, 1.8, 11, 7, [SCT_CAB], 5],
+  ["ptMoped", 2.2, 0.9, 12, 7, [SCT_WHITE, SCT_HULL, SCT_CAB], 5], ["ptSofa", 2.6, 1.3, 5, 2, [SCT_HULL2, SCT_HULL, SCT_BLUE], 0], ["ptBus", 11.6, 2.5, 9, 3, [SCT_HULL2, SCT_BLUE], 7],
+  ["ptNoodle", 5.3, 2.05, 6, 2, [SCT_WHITE, SCT_HULL], 0], ["ptBarge", 8.1, 2.4, 8, 3, [SCT_METAL, SCT_HULL, SCT_HULL2], 7],
 ] as [string, number, number, number, number, number[], number][]).map(([id, len, width, vmax, cap, colors, more]) => ({ ...rig(id, len, width, vmax, cap, colors, true), more }));
 export const HOVER_TRAFFIC: Record<string, number> = { ptLoaf: 3.4, ptVan: 2.2, ptTaxi: 1.6, ptMoped: 1.5, ptSofa: 0.5, ptBus: 0.9, ptNoodle: 0.6, ptBarge: 0.9, ryder: 0.6 };   // (ryder: a Ryder ship, about one vehicle in twenty, fleet.ts)
 
