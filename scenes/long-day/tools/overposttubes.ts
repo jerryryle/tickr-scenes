@@ -19,7 +19,7 @@ import type { RecipeRow } from "../src/contents.ts";
 import { hash2 } from "../src/rng.ts";
 
 type OtPoint = [x: number, y: number, z: number];
-export interface TubeTown { seed: number; blocks: readonly { k: [number, number] }[]; levels: readonly number[]; closed: ReadonlySet<number>; doors: readonly OtDoor[][]; solid: TownWalls; room?: TownSolid; lanes: number }   // (room: the air kept clear for ships at the tube stops, tools/flownstands.ts)
+export interface TubeTown { seed: number; blocks: readonly { k: [number, number] }[]; levels: readonly number[]; closed: ReadonlySet<number>; adrift: ReadonlySet<number>; doors: readonly OtDoor[][]; solid: TownWalls; room?: TownSolid; lanes: number }   // (adrift: the blocks with a building in OT_ADRIFT. room: the air kept clear for ships at the tube stops, tools/flownstands.ts)
 // A door in the world's plan.
 export interface OtDoor { x: number; z: number }
 
@@ -36,14 +36,16 @@ const OT_CLIMB = 9.5;                // m: the most it rises or falls between a 
 const OT_RAMP = 16, OT_CORNER = 10;  // m: the length of a rise or fall, and how far from the middle of a crossing street it ends
 const OT_PIPE = 2.5, OT_APART = 4.2; // m: how far under a line its freight pipe is, or over it where there is no room under it, and tubes' middles from each other
 const OT_DOOR = 20, OT_HOVERS = 9;   // m (a ship at a tube stop hovers with its middle this high over the deck)
+const OT_ADRIFT = new Set(["powChoir"]);   // the buildings whose floors move, so that no tube ends in one
 const OT_LINES = 0.27, OT_BRIDGES = 0.3;  // how many lines and bridges there are to a block
 const OT_BRANCH = 0.6, OT_POST = 0.85;     // the share of lines with a branch, where there is room for one, and with a freight pipe
 
 // A town as its tubes are laid in it. The blocks with a dock have no tube by them.
 export function tubeTown(solid: TownWalls, lanes: number, seed: number, blocks: readonly { k: [number, number]; doors?: readonly { side: number; a: number; n: number }[] }[], levels: readonly number[], rows: Record<number, readonly unknown[]>): TubeTown {
   const closed = new Set(blocks.flatMap((_, i) => (rows[i] ?? []).some((row) => (recipeOf(row as RecipeRow) as { k: string }).k === "dock") ? [i] : []));
+  const adrift = new Set(blocks.flatMap((_, i) => (rows[i] ?? []).some((row) => OT_ADRIFT.has((recipeOf(row as RecipeRow) as { type?: string }).type ?? "")) ? [i] : []));
   const doors = blocks.map((b) => (b.doors ?? []).map((d) => { const [x, z] = frontPt(d.side, d.a, d.n); return { x: x + b.k[0] * 60, z: z + b.k[1] * 60 }; }));
-  return { seed, blocks, levels, closed, doors, solid, lanes };
+  return { seed, blocks, levels, closed, adrift, doors, solid, lanes };
 }
 
 const otSpot = (): TubePlace => ({ x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 });
@@ -112,7 +114,7 @@ export function overpostTubes(T: TubeTown): TubeRun[] {
   const ends = (w: Way, j: number, y: number, over: boolean) => {
     const i = block(w, j, over ? w.side : 0), id = `${w.alongX}|${w.side}|${w.row}|${w.k + j}|${y}|${over}`, had = holds.get(id); if (had) return had;
     const list: [number, number, number][] = [], poor: [number, number, number][] = [];
-    if (i === undefined || T.closed.has(i)) { holds.set(id, list); return list; }
+    if (i === undefined || T.closed.has(i) || (T.adrift.has(i) && y > T.levels[i])) { holds.set(id, list); return list; }
     for (const u of OT_ENDS) {
       if (over && !crosses(w, j, u, y)) continue;
       // (From over the walkway, in towards the building.)
