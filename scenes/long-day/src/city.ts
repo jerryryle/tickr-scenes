@@ -7,6 +7,7 @@
 // right: eastbound (+x) uses z in [9, 15) of its street, southbound (+z) uses x in [3, 9).
 // Every intersection is signalised (signals.ts). Districts come from CityPlan, and every
 // choice is hashed from the seed and the block, so a block is identical whenever it is rebuilt.
+import { CLAY, clayMeshes } from "./clay.ts";
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32, irange, pick, range } from "./rng.ts";
 import { Batch, BATCH, packSteps, quadGeometry } from "./geom.ts";
@@ -81,14 +82,14 @@ import type { PavementObstacle } from "./cityprobes.ts";
 
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
-export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
+export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material; clay?: THREE.Material }   // (clay: the clay models', clay.ts)
 // A StallPose places a parked truck for a rental lot or a dock, in chunk-local coordinates. longday.ts
 // bakes the trucks from the real truck models, and tests have none.
 // (y: the ground it stands on, in a hill town: its site's plateau.)
 // (`plain` marks another firm's truck at a dock and gives its colour, since it has no Ryder livery and
 // its white is repainted. `cab` gives that truck's cab colour, which repaints the cab's off-white:
 // fleet.ts CAB_WHITE.)
-export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; plain?: number; cab?: number }   // (fleet.ts describes the looks)
+export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; clay?: boolean; plain?: number; cab?: number }   // (fleet.ts describes the looks)
 const UNDER_EYE = 0.18;   // m: no camera is as low as this over a town's ground
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
@@ -114,11 +115,13 @@ function* tileParts(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot |
   // (The doors are worked out from the buildings alone, so that a city's trim moves none: tools/doorprobe.ts.)
   const dress = cityDress(plan.style.city); CITY_TRIM.on = BATCH.dry || DOOR_SPOTS.out ? null : dress?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
+  solid.tones = ground.tones = CT?.tones ?? null;
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);
   const district = plan.district(cx, cz);
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
+  CLAY.items = [];
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.masses.length = 0; PLACED.lots.length = 0;
   Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
@@ -630,6 +633,7 @@ function buildRiver(g: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: numbe
     const ax = c[0] + nx / nl * 0.01, az = c[1] + nz / nl * 0.01, bx = c[2] + nx / nl * 0.01, bz = c[3] + nz / nl * 0.01;
     g.tri(ax, y, az, bx, y, bz, bx, top, bz, QUAY, [nx, 0, nz]); g.tri(ax, y, az, bx, top, bz, ax, top, az, QUAY, [nx, 0, nz]);
   }
+  CT?.water?.(g, plan, blk, ox, oz, y);
 }
 // The part of the segment p..q (tile-local) in this tile, or null. One lying along a tile's edge
 // belongs to the tile on its far side, as inTile has it (x < BLOCK).
@@ -818,7 +822,9 @@ function riverBoats(plan: CityPlan): Map<number, RiverBoat[]> {
   return out;
 }
 function buildBoats(s: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number) {
-  for (const b of riverBoats(plan).get(blk.id) ?? []) if (inTile(b.x - ox, b.z - oz)) boatAt(s, b.kind, b.x - ox, -1.5, b.z - oz, b.yaw, b.paint);   // (Each boat is drawn by the tile it lies in.)
+  for (const b of riverBoats(plan).get(blk.id) ?? []) if (inTile(b.x - ox, b.z - oz)) {   // (Each boat is drawn by the tile it lies in.)
+    if (CT?.boat) CT.boat(b.x - ox, -1.5, b.z - oz, b.yaw, b.kind === "rowboat"); else boatAt(s, b.kind, b.x - ox, -1.5, b.z - oz, b.yaw, b.paint);
+  }
 }
 
 // The rules' builder for a block of a city with no contents file. Only the drafting tools draw
@@ -1208,12 +1214,12 @@ DRAW.billboard = (R, _g, s) => { drawBillboard(s, rectFrom(R.r), R.top as number
 // setAside is called at a pause and returns what puts it all back, since another tile, or a probe of
 // one (pavementObstacles), may be drawn during the pause.
 function setAside(plan: CityPlan, cx: number, cz: number): () => void {
-  const dc = { ...DC }, placed = { ...PLACED }, contents = { ...CONTENTS }, trim = { ...CITY_TRIM };
+  const dc = { ...DC }, placed = { ...PLACED }, contents = { ...CONTENTS }, trim = { ...CITY_TRIM }, clay = CLAY.items;
   Object.assign(PLACED, { frames: [], trees: [], foot: [], masses: [], lots: [] } satisfies typeof PLACED);   // (a tile empties the lists it finds)
   return () => {
     if (CS !== plan.style) styleOf(plan);
     setFacadeChunk(cx, cz, plan.seed);
-    Object.assign(DC, dc); Object.assign(PLACED, placed); Object.assign(CONTENTS, contents); Object.assign(CITY_TRIM, trim);
+    Object.assign(DC, dc); Object.assign(PLACED, placed); Object.assign(CONTENTS, contents); Object.assign(CITY_TRIM, trim); CLAY.items = clay;
   };
 }
 
@@ -1284,7 +1290,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }
-      if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
+      if (mesh && b === lamps) { mesh.userData.small = true; mesh.userData.tall = CT?.lampTall; }   // (chunkcull.ts)
     }
     // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
     const small = (mesh: THREE.Mesh) => { const g = new THREE.Group().add(mesh); g.userData.small = true; return g; };
@@ -1301,7 +1307,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(small(plateMesh.mesh));
+    if (plateMesh) { const g = small(plateMesh.mesh); if (CT?.lampTall) g.userData.tall = plateMesh.tall; group.add(g); }
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();
@@ -1322,10 +1328,12 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
     if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
     // (Nor a flown town's, which can be seen under.)
-    if (!plan.style.theme && !plan.flown) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
+    if ((!plan.style.theme || mats.clay) && !plan.flown) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move, but for the clay town's, which stand still)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
+    const clay = CLAY.items;
     dropped = true;
     try {
+      if (mats.clay) { yield; const c = yield* clayMeshes(clay, mats.clay); if (c) { group.add(...c.meshes); group.userData.pick = c.pick; } }
       if (pack) for (const g of toPack) { yield; yield* packSteps(g); }
       if (cards) { const g = yield* cards; if (g) cardsAt!.add(g); }
       dropped = false;

@@ -152,6 +152,8 @@ const LOAD_EXTRA: [string, number][] = [["high", 0.08], ["front", 0.1], ["right"
 // A load angle's camera keeps this far from anything mapped as tall (occlusion.ts), so no wall,
 // tree or pole close to the lens fills the frame.
 const LOAD_CLEARANCE = 3.5;
+// The kerb shot across the street keeps this far from anything tall, trying these ways along the pavement (m).
+const CURB_CLEAR = 1.2, CURB_ALONG = [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6];
 // A stop's close-up of the cargo is one of these, never the last stop's: a camera cut to that goes along beside the load, one cut to
 // that the load is carried past, the stop's own camera moving in, or its lens closing in, or none. (Humorous cargo always has one.)
 // The stop picks one of the crew's trips for it. It holds CLOSE_HOLD s (at least, and at most) for the load to be made out, and
@@ -595,7 +597,9 @@ export class Director {
         // On the far side of the street (street trees line the far sidewalk), a little ahead of centre.
         // (Up on a garage's roof, on the roof.)
         const y = j.pathY(st.stopS);
-        this.anchorPos.set(p.x + fx * (c + 4) - rx * 10.5, y + 2.6, p.z + fz * (c + 4) - rz * 10.5);
+        // Where a tree or a wall is against the lens there, it stands the least way along the pavement that is clear.
+        const across = (d: number) => this.anchorPos.set(p.x + fx * (c + 4 + d) - rx * 10.5, y + 2.6, p.z + fz * (c + 4 + d) - rz * 10.5);
+        if (!CURB_ALONG.some((d) => OCCLUSION.clearance(across(d), CURB_CLEAR) >= CURB_CLEAR)) across(0);
         this.anchorLook.set(p.x + fx * c, y + 1.5, p.z + fz * c);
         break;
       }
@@ -740,11 +744,13 @@ export class Director {
           // (Over the ground where what they came for stood.)
           const fx = Math.cos(cf.h), fz = -Math.sin(cf.h), rx = Math.sin(cf.h), rz = Math.cos(cf.h), y = j.plan.lanes.at(cf.x, cf.z);
           this.clownLook.set(cf.x + fx * 2 + rx * cf.side * 1.5, y + 1.6, cf.z + fz * 2 + rz * cf.side * 1.5);
-          // (The first of these clear of buildings, with a clear look at it (occlusion.ts); else the first.)
+          // (The first of these clear of buildings, with a clear look at it (occlusion.ts); else the best of them.)
+          let best = -Infinity;
           for (let i = 0; i < CLOWN_SPOTS.length; i++) {
             const [a, b, u] = CLOWN_SPOTS[i], c = this.v4.set(cf.x + fx * a - rx * cf.side * b, y + u, cf.z + fz * a - rz * cf.side * b);
-            if (i === 0) this.clownPos.copy(c);
-            if (OCCLUSION.clearance(c, 1.5) >= 1.5 && OCCLUSION.blocked(c, this.clownLook, [], 0.5) <= 0.2) { this.clownPos.copy(c); break; }
+            const clear = OCCLUSION.clearance(c, 1.5), hidden = OCCLUSION.blocked(c, this.clownLook, [], 0.5), score = clear / 1.5 - hidden;
+            if (score > best) { best = score; this.clownPos.copy(c); }
+            if (clear >= 1.5 && hidden <= 0.2) { this.clownPos.copy(c); break; }
           }
         }
         s.pos.copy(this.clownPos); s.look.copy(this.clownLook); s.fov = CLOWN_FOV;

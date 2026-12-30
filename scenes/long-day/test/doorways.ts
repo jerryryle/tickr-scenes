@@ -13,7 +13,7 @@ import { CityPlan } from "../src/cityplan.ts";
 import { catalogue } from "../src/world.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { doorSill } from "../src/doors.ts";
-import { doorWalls } from "../tools/doorprobe.ts";
+import { doorWalls, solidTriangles } from "../tools/doorprobe.ts";
 import { wayHeight } from "../src/doorway.ts";
 import { CARGO } from "../src/cargo.ts";
 import { facilityAt } from "../src/facilities.ts";
@@ -59,7 +59,7 @@ for (const C of catalogue()) {
     if (!B.inCity) continue;
     const every = kerbDoors(plan, B.kx, B.kz), ds = every.filter((d) => d && d.y === undefined && (all || d.look || d.way));
     if (!every.some((d) => d)) continue;
-    const tx = Math.floor(B.cx / BLOCK), tz = Math.floor(B.cz / BLOCK), P = cityBatches(plan, tx, tz, null).solid.view().pos;
+    const tx = Math.floor(B.cx / BLOCK), tz = Math.floor(B.cz / BLOCK), P = solidTriangles(plan, tx, tz);
     doorWalls(every, tx, tz, P).forEach((w, side) => {
       if (w === null) return;
       walled++;

@@ -180,9 +180,6 @@ export const FIELDS: Record<string, string[]> = {
   yardPaint: ["y", "items"],
   yardProps: ["items"],
   blastFurnace: [],
-  festoon: ["pts", "y", "sag"],
-  cafeBarge: ["x", "z", "len", "yaw", "cols", "hull"],
-  artsGate: ["x0", "z0", "x1", "z1", "word", "c"],
   stripBlade: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripArrow: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripAtom: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
@@ -197,6 +194,8 @@ export const FIELDS: Record<string, string[]> = {
   laneBollards: ["pts"],
   lanePlanter: ["x", "z", "c"],
   laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
+  ptyPark: ["pts", "kind"],
+  clay: ["name", "x", "z", "rot", "size", "hue", "y"],   // (a clay model, `size` a number or one for each of its axes: city-putty/)
   scifiDeck: ["level", "down", "look", "gaps", "doors", "yard"],
   scifiRing: ["x", "z", "y", "r"],
   ...OWN_FIELDS,   // (each city's own kinds: city-<style>/<city>-look.ts)

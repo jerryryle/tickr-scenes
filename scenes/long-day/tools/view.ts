@@ -18,6 +18,8 @@ import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
+import { useClay } from "../src/clay.ts";
+import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import { viewShots } from "./view/spec.ts";
 import type { ShotSpec } from "./view/spec.ts";
@@ -49,6 +51,7 @@ const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MO
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
+  useClay(assets[PACKED_CLAY.asset].bytes);
   setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   const shots = viewShots(VIEW_SPEC), built = new Map<string, Built>(), starts: number[] = [];
   { let t = 0; for (const s of shots) { starts.push(t); t += VIEW_VIDEO ? s.secs : 1; } }

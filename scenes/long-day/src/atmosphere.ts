@@ -546,6 +546,22 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     if (this.elevation <= -0.02) engine.sun.intensity *= 1 - 0.6 * k;   // (the moon, not the sun at dusk)
   }
 
+  // Kneadham's light, by the clay's reach w. By day it is a studio's: a warm lamp for a sun, a soft even fill, and a sky like a
+  // painted board. By night the sky is a deep plum blue, with enough light left to see the clay's colours by.
+  puttyLight(w: number, engine: Engine) {
+    if (w <= 0) return;
+    const d = w * THREE.MathUtils.smoothstep(this.elevation, 0.05, 0.3) * (1 - 0.8 * this.weather.cloud);
+    if (d > 0) {
+      engine.sun.color.lerp(this.tmp.setHex(0xfff0d2), d); engine.hemi.color.lerp(this.tmp.setHex(0xe6f2ff), d); engine.hemi.groundColor.lerp(this.tmp.setHex(0xd8a888), d);
+      engine.hemi.intensity += (1.75 - engine.hemi.intensity) * 0.6 * d;
+      this.zenith.value.lerp(this.tmp.setHex(0x3fa6e6), d); engine.sky.lerp(this.tmp, d); this.horizon.value.lerp(this.tmp.setHex(0xbfe8f4), d); engine.fog.color.lerp(this.tmp.setHex(0xb4def0), 0.7 * d);
+    }
+    const k = this.night * w * (1 - 0.6 * this.weather.cloud);
+    if (k <= 0) return;
+    engine.sky.lerp(this.tmp.setHex(0x1a1440), k); this.zenith.value.lerp(this.tmp, k); this.horizon.value.lerp(this.tmp.setHex(0x54397c), 0.8 * k);
+    engine.fog.color.lerp(this.tmp.setHex(0x2c2154), 0.7 * k); engine.hemi.color.lerp(this.tmp.setHex(0x7a70c4), k); engine.hemi.groundColor.lerp(this.tmp.setHex(0x3a2448), k); engine.hemi.intensity *= 1 + 0.6 * k;
+  }
+
   // Overpost's light (city-scifi/scifi-air.ts), by `w`, how much of the land is the city's: its own sky, haze, sun and shade at every hour.
   // The haze begins close by, but behind the ship (`clear` m off), so that each street of towers is paler than the one before it, and the backdrop's own colours give way to it.
   scifiLight(w: number, engine: Engine, backdrop: Backdrop, air: ScifiAir, clear: number) {

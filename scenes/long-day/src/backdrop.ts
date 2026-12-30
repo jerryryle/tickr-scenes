@@ -3,6 +3,7 @@
 // drawn in its own pass before the world, from a camera at the origin that shares the main
 // camera's rotation, so it never moves with the truck and sits beyond the fogged edge of the
 // streamed city. Colours are hazed towards the sky; it is unlit (MeshBasic).
+import { puttySkyline } from "./city-putty/putty-sky.ts";
 import * as THREE from "three@0.187.0";
 import { mulberry32 } from "./rng.ts";
 import { whCurve, whTube } from "./city-whimsy/whimsy-buildings-town.ts";
@@ -112,6 +113,7 @@ export class Backdrop {
         const g = glow.build(pbkGlowMat)!; g.renderOrder = 1; this.extra.push(g);
         break;
       }
+      case "putty": puttySkyline(b, { rnd: r, R: BACKDROP_R, snow, haze, at }); break;   // (city-putty/putty-sky.ts)
       case "fair": {
         // Futura's is a far World's Fair city: low white blocks along the horizon, and over them
         // slender white and aqua towers under saucers, some with a needle on top.

@@ -200,6 +200,7 @@ function warmDraw(r: THREE.WebGLRenderer, o: any, warm: THREE.Scene, camera: THR
     : o.isLineSegments ? new THREE.LineSegments(o.geometry, o.material) : o.isLineLoop ? new THREE.LineLoop(o.geometry, o.material) : o.isLine ? new THREE.Line(o.geometry, o.material)
     : o.isPoints ? new THREE.Points(o.geometry, o.material) : new THREE.Mesh(o.geometry, o.material);
   if (s.isInstancedMesh) { s.setMatrixAt(0, new THREE.Matrix4()); if (o.instanceColor) s.setColorAt(0, new THREE.Color(0xffffff)); }
+  if (o.userData.gate) { s.onBeforeRender = o.onBeforeRender; s.onAfterRender = o.onAfterRender; }   // (a stand-in that switches its material's program for the draw: clay.ts claySamples)
   s.position.y = -60; s.scale.setScalar(1e-3); s.frustumCulled = false;
   warm.add(s);
   r.render(warm, camera);

@@ -33,6 +33,9 @@ const WHIMSY_TINTS = [WH.pink, WH.aqua, WH.mustard, WH.violet, WH.mint, WH.orang
 // Futura's concept cars share the fair's pastels: coral, aqua, pale yellow, pink, turquoise, sky, teal and a deeper coral.
 export const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
 
+// Kneadham's vehicles, in its clays: tomato, mustard, cobalt, teal, coral, sky, violet, cream and brown.
+export const PUTTY_TINTS = [0xe23a26, 0xf5b01a, 0x2f55c4, 0x1f9a98, 0xf47a6a, 0x62bfe8, 0x7a4cc0, 0xfff0d0, 0x8a5230];
+
 // The hover vehicles of a flown town (city-scifi/hover.ts), in Overpost's hulls, and how often its traffic has each. (None is in the loud accent, which is left to the
 // noodle bar's canopy, so that a Ryder ship is the warmest thing in the lane.)
 const [, SCT_WHITE, SCT_HULL, SCT_CAB, SCT_HULL2, SCT_METAL] = PO_LOOK.traffic, SCT_BLUE = PO_LOOK.hulls[2];
@@ -74,6 +77,10 @@ const RIG_KINDS: RigKind[] = [
   rig("pcarLantern", 4.6, 1.9, 7, 3, [KG.blue, KG.green, KG.purple]),
   rig("pcarLorry", 7.0, 2.3, 8, 2, [KG.red, KG.blue, KG.green, KG.orange]),
   rig("pcarUmbrella", 2.8, 1.4, 5, 3, [KG.lime, KG.pink, KG.sky, KG.orange]),
+  // Kneadham's (putty-city.ts PUTTY_TRAFFIC), each body in one of the town's clays.
+  rig("kdBeetle", 3.8, 1.9, 11, 9, PUTTY_TINTS), rig("kdSaloon", 4.6, 1.9, 11, 8, PUTTY_TINTS), rig("kdBun", 3.4, 1.8, 10, 8, PUTTY_TINTS), rig("kdVan", 4.8, 2.0, 10, 6, PUTTY_TINTS),
+  rig("kdPickup", 5.0, 2.0, 10, 5, PUTTY_TINTS), rig("kdSnail", 3.6, 1.8, 6, 4, PUTTY_TINTS), rig("kdBus", 9.5, 2.4, 8, 3, PUTTY_TINTS), rig("kdLorry", 7.0, 2.3, 8, 3, PUTTY_TINTS),
+  rig("kdCone", 5.2, 2.1, 7, 2, PUTTY_TINTS), rig("kdBars", 8.0, 2.4, 8, 3, PUTTY_TINTS),
   ...HOVER_KINDS,
 ];
 

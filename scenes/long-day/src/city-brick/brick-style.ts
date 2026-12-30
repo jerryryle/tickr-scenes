@@ -4,7 +4,7 @@ import type { CityStyle } from "../styles.ts";
 import { FACADE } from "../facadetiles.ts";
 
 export const STYLE_BRICK: CityStyle = {
-  id: "brick", layouts: { grid: 0.25, warp: 0.45, organic: 0.3 }, names: ["Ironworks", "Millbrook", "Foundry Falls", "Steelton", "Brickport"],
+  id: "brick", layouts: { grid: 0.25, warp: 0.45, organic: 0.3 }, names: ["Ironworks", "Millbrook", "Steelton", "Brickport"],
   walls: {
     downtown: [0x9a5a3e, 0x7f4a34, 0xb06a48, 0xc9b79a, 0x8a6a5a],
     commercial: [0xa0523a, 0x8f4a3a, 0xb5653c, 0x7a3e2e, 0xc98b5a],

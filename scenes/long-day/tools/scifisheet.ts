@@ -22,6 +22,8 @@ import { PO_LAYERS, poTile } from "../src/city-scifi/scifi-tiles.ts";
 import { poAt, poPanel } from "../src/kit/scifi.ts";
 import { NIGHT_GLOW } from "../src/nightlight.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
+import { useClay } from "../src/clay.ts";
+import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const PS_TYPES: string = "*";
@@ -32,6 +34,7 @@ const PS_TILES = [0xe4572e, 0xf2b632, 0x3f7f86, 0xe88a4a, 0x27406b, 0xc2483a, 0x
 const psPatterns = (s: Batch, c: number) => { for (let i = 0; i < PO_LAYERS; i++) poAt(s, 30, 0, 0, Math.PI, () => { const x = (i % 8 - 3.5) * 6.2, y = Math.floor(i / 8) * 7.8 + 0.5; poPanel(s, x, y, 5.6, 7.2, c, poTile(i, [14, 13, 8, 12][i % 4]), 0.1); }); };
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
+  useClay(assets[PACKED_CLAY.asset].bytes);
   setWorldBytes(assets[WORLD_ASSET].bytes);
   setCityStyle(STYLE_SCIFI, null);
   const want = PS_TYPES === "*" ? Object.keys(BUILDING_TYPES).filter((t) => /^po[A-Z]/.test(t)) : PS_TYPES.split(",");

@@ -14,16 +14,17 @@ import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
 import { STYLE_SCIFI } from "./city-scifi/scifi-style.ts";
+import { STYLE_PUTTY } from "./city-putty/putty-style.ts";
 import type { CityTheme } from "./citytheme.ts";
 import type { Season, WeatherKind } from "./climate.ts";
 import type { C } from "./palette.ts";
 
-export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi";
+export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi" | "putty";
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
-export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi";
+export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi" | "putty";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral" | "ball" | "column";
-type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel" | "scifi";
+type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel" | "scifi" | "putty";
 
 export interface CityStyle {
   id: StyleId;
@@ -52,6 +53,7 @@ export interface CityStyle {
   cableCar?: boolean;                 // cable car tracks down some streets
   cranes?: boolean;                   // container cranes and stacks in industrial blocks
   rail?: boolean;                     // rail spurs through industrial yards
+  laneGap?: number;                   // m from the inner lane, which stays 1.5 m out, to the kerb lane, when not 3 (route.ts setLaneGap)
   townSquare?: boolean;               // courthouse clock tower and a water tower with the town name
   theme?: CityTheme;                  // a themed style's record: which theme it is, its landmark, trades, freight and traffic (citytheme.ts); its builders are themebuild.ts THEME_BUILDS[theme.id]
   townGround?: number;                // the land's colour round the town, in place of its biome's: under a whole themed town (longday.ts countryWorld.setBase), the sketch city's paper and the pop-up town's green, and over the ring's inner land in a city whose look names one (outskirts.ts)
@@ -90,8 +92,10 @@ export const hitched = (s: CityStyle) => s.theme?.parked === "carriage";
 // How a city's own Ryder trucks look, parked and in traffic (CityTheme.parked), as the truck's
 // looks take it (truck.ts toon, carriage, atomic and popupCard).
 // (`ship`: they are spaceships, as in a flown town, whose plan says so: longday.ts.)
-export interface ParkedLook { toon: number; carriage: number; atomic: number; popup: boolean; ship?: boolean }
-export function parkedLook(s: CityStyle): ParkedLook { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, popup: p === "card" }; }
+export interface ParkedLook { toon: number; carriage: number; atomic: number; body: TruckBody; ship?: boolean }
+// What a town's trucks are made of, if not steel: the pop-up town's card (truck.ts popupCard) or Kneadham's clay (clayBody).
+export type TruckBody = "card" | "clay" | null;
+export function parkedLook(s: CityStyle): ParkedLook { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, body: p === "card" || p === "clay" ? p : null }; }
 
 // Each style is defined in its folder, beside its cities (docs/long-day-cities.md).
 export const STYLES: Record<StyleId, CityStyle> = {
@@ -107,6 +111,7 @@ export const STYLES: Record<StyleId, CityStyle> = {
   popup: STYLE_POPUP,
   fair: STYLE_FAIR,
   scifi: STYLE_SCIFI,
+  putty: STYLE_PUTTY,
 };
 
 // The themes' records, and whether a cargo is one theme's alone (citytheme.ts CityTheme.own) or a

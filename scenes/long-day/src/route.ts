@@ -32,9 +32,10 @@ export type Move = "S" | "L" | "R";
 export const DIR_X = [1, 0, -1, 0], DIR_Z = [0, -1, 0, 1];
 
 export let LANE_GAP = 3, LANE_KERB = 4.5, LANE_INNER = 1.5;
-// How far apart the lanes of the town being played are (m): 3, or a flown town's (flight.ts FLOWN_LANES). A journey
+// How far apart the lanes of the town being played are (m), and how far out the inner one is: 3 and half that, or a flown
+// town's (flight.ts FLOWN_LANES), or what the town's style says (styles.ts laneGap). A journey
 // sets it as it comes to a town and before each step (Journey.setLanes), for the paths and the traffic there.
-export function setLaneGap(gap: number) { LANE_GAP = gap; LANE_KERB = 1.5 * gap; LANE_INNER = 0.5 * gap; LANE_CHANGE = 26 * gap / 3; MIN_CHANGE = 12 * gap / 3; }
+export function setLaneGap(gap: number, inner = 0.5 * gap) { LANE_GAP = gap; LANE_KERB = inner + gap; LANE_INNER = inner; LANE_CHANGE = 26 * gap / 3; MIN_CHANGE = 12 * gap / 3; }
 const R_RIGHT = 6.5, R_LEFT = 9;
 // A wide right (a tractor-trailer's): out of the inner lane, and round into the far side of the
 // inner lane, WIDE_SWING nearer the centre line, before easing back over into it (its trailer,

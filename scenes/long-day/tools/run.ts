@@ -48,6 +48,8 @@ import type { AmbushKind } from "../src/city-scifi/ambush-plan.ts";
 import { PLS_TEST } from "../src/city-scifi/life.ts";
 import { startTime } from "../src/simrun.ts";
 import { OV_SEED, overpostVisits } from "./overpostvisits.ts";
+import { useClay } from "../src/clay.ts";
+import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { parseRunSpec, runClock } from "./run/spec.ts";
 import { TestViews } from "./run/views.ts";
 import { RunLogs } from "./run/logs.ts";
@@ -60,6 +62,7 @@ export default function createScene(inputs: SceneInputs): Scene {
   setWorldBytes(assets[WORLD_ASSET].bytes);
   if (!hasDesigns()) useRows(PACKED_DESIGNS, assets[PACKED_DESIGNS.asset].bytes);   // (a debug build has them as they are written: designs.ts)
   const spec = parseRunSpec(RUN_SPEC), sc = spec.scenario;
+  useClay(assets[PACKED_CLAY.asset].bytes);
   if (spec.overpost) { sc.visits = overpostVisits({ ...spec.overpost, jobs: spec.overpost.trial ? undefined : sc.seed }); sc.seed = OV_SEED; }
   if (spec.ambush) { AMBUSH_TEST.kind = spec.ambush.kind as AmbushKind; AMBUSH_TEST.from = spec.ambush.from; }
   if (spec.scene !== undefined) { PLS_TEST.kind = (spec.scene || null) as typeof PLS_TEST.kind; PLS_TEST.log = (m) => sys.log(m); }

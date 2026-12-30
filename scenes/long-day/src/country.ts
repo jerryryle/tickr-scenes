@@ -1191,7 +1191,7 @@ export class CountryRoad {
   }
   private baseLane(s: number) {
     // (From the kerb lane of the town it leaves to the road's, and from that to the next town's.)
-    const out = kerbLaneOf(!!this.inp.fromLanes), into = kerbLaneOf(!!this.inp.toLanes);
+    const out = kerbLaneOf(!!this.inp.fromLanes, this.inp.fromStyle.laneGap), into = kerbLaneOf(!!this.inp.toLanes, this.inp.toStyle.laneGap);
     if (s < 60 && this.inp.kind === "exit") return out + (LANE - out) * smooth(THREE.MathUtils.clamp(s / 60, 0, 1));
     // Into a city by the freeway: off the highway up its on-ramp and into its right-hand lane.
     if (this.inp.toFreewayMerge) return onRampN(this.gateS - s, LANE);

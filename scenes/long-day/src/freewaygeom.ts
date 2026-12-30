@@ -112,6 +112,7 @@ export class Frame {
   // ends) on through town to the far edge (far), then the far side runs on straight from there the
   // way it left (its own line: fx + fox * d, across fr), and bends off as a straight one's does.
   curve: FwCurve | null = null; bend0 = -1e9;
+  straight = false;   // (a town street's: level, with no bend anywhere along it: freeway.ts buildFreewayStreet)
   fx: number; fz: number; fox: number; foz: number; frx: number; frz: number;
   constructor(readonly x: number, readonly z: number, h: number, readonly near = -60, readonly far = -1e9) {
     this.ox = -Math.cos(h); this.oz = Math.sin(h); this.rx = Math.sin(h); this.rz = Math.cos(h);

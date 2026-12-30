@@ -13,6 +13,7 @@ import { CityPlan } from "../src/cityplan.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { facilityAt } from "../src/facilities.ts";
 import type { FacilityId } from "../src/facilities.ts";
+import { waysFrom } from "../src/visits.ts";
 import { catalogue } from "../src/world.ts";
 
 const proc = (globalThis as any).process, seed = Number(proc.argv[2] ?? 2), fails: string[] = [];
@@ -37,7 +38,9 @@ const themed = THEMED.map((T) => cities.find((F) => themeOf(F) === T)!);
 for (const A of themed) for (const B of themed) {
   if (A === B) continue;
   pairs++;
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { 0: { city: A.id }, 1: { city: B.id } } }), cargo = j.freightFor(1)?.cargo ?? "none";
+  // (Two that no road joins are played as if one of B's roads began at A's gate of the same number, so A must have that gate.)
+  const into = cities.flatMap((F) => waysFrom(F)).filter((w) => w.to === B), way = into.find((w) => w.from === A) ?? into.find((w) => A.gates[w.out])!;
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { 0: { city: A.id }, 1: { city: B.id, arriveBy: way.road.id } } }), cargo = j.freightFor(1)?.cargo ?? "none";
   if (!themeOf(A)!.freight.out.includes(cargo)) fails.push(`${A.id} sends ${cargo} on to ${B.id}`);
   let got = false, dropped = false;
   for (let guard = 400000; guard-- > 0 && j.st.city <= 1 && !dropped;) {

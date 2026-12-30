@@ -626,19 +626,6 @@ Brickport is a brickyards' town of patterned walls and gables. Its drawing is in
 3. **What hangs on the buildings** (`bkpFront`) is placed by `tools/streetledges.ts`: tiled boards, hanging tiles with an emblem, and globe lamps by front doors.
 4. **The woods** on the slopes are thinned where trees crowd together (`thinWoods` in `tools/dress/hillhouses.ts`), which keeps the town within its budget of triangles.
 
-#### Foundry Falls' dressing
-
-Foundry Falls is a foundry city of pale walls and glass roofs, which glow after dark. Its drawing is in `src_world/designs/dress/brick-foundry-falls.ts` and
-its places are in `src/city-brick/foundry-falls-look.ts`.
-
-1. **The buildings** come from the city's history ("Streets with a history"). `src_world/designs/forge/houses.ts` draws its houses and flats,
-   `src_world/designs/forge/shops.ts` its shops and works, and `src_world/designs/forge/towers.ts` its offices, hotels and halls.
-2. **The works' trim** is what most of the industrial streets show. A works, dock or warehouse has one of five roofs of glass and one of four kinds of
-   wall, chosen by its seed, and neighbours differ. A wall with a mural and a roof with a billboard are left bare.
-3. **The landmarks** (`FFL_MARKS`) are two blast furnaces, three water towers like lanterns and two bell towers. `tools/dress/brick-foundry-falls.ts`
-   keeps trees and gardens off them and stops if one is on water or not on open ground.
-4. **What hangs on the buildings** (`fflFront`) is placed by `tools/streetledges.ts`: cast-iron plates, hanging signs with one of twelve emblems, and lanterns by front doors.
-
 #### Millbrook's dressing
 
 Millbrook is a mill town of white clapboard, grey granite and slate. Its drawing is in `src_world/designs/dress/brick-millbrook.ts` and its places are in
@@ -1181,9 +1168,7 @@ drawn without them (`Batch.fineFrom`).
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
-the contents file like any other item. Three cities have one. Foundry Falls' arts quarter lines its
-canal's east quay with festoons, café barges and painted murals (`src_world/designs/shared/artsquarter.ts`, and
-`mural` in `src_world/designs/shared/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
+the contents file like any other item. Two cities have one. Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
 to the one at x = 549. Steelton's Anvil Lane is an old brick lane on 44th St's two blocks from the
 junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
 
@@ -1231,7 +1216,7 @@ about 16k triangles, 7.3k to each of its two street chunks, and no draw call, ob
 
 ### Streets with a history
 
-The houses, shops and offices of Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
+The houses, shops and offices of Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1258,7 +1243,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, the kinds that went with the old buildings (`Town.gone`), and a piece standing on the ground that a new building now covers. Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
@@ -2267,6 +2252,65 @@ Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan
 that town's five roads (r19, r27, r49, r64 and r87), whose maps were then drafted again, and its
 streets were given names of the period by hand. Its Circle of Nations was widened to 90 m by hand, for the pavilions
 that stand round it (`docs/histories/futura.md`).
+
+## Kneadham, the clay town
+
+Kneadham (`putty-kneadham`) is a town made of modelling clay. Its history is in `docs/histories/kneadham.md`. It took Foundry
+Falls' place in the catalogue, with that town's five roads (r8, r25, r45, r57 and r77). Its street plan is its own, and it has no
+sea and no freeway. It has 267 blocks, of which 34 are water.
+
+1. **The models.** Nearly everything that stands or drives in the town is a finished clay model, sculpted on the Mac by the tool in
+   `src_clay/tool/` from the files in `src_clay/models/`. `tools/claypack.ts` packs them into
+   an asset of their own, `clay_<hash>`, which is uploaded with the scene as the world asset is.
+2. **Three levels.** Each model has a near and a far version, and a building, a tree and a street lamp have a distant one too.
+   `clayMeshes` in `src/clay.ts` merges a tile's models, and `CLAY_FAR` there says how far off each level begins. A tile far off
+   is a single draw.
+3. **The finish.** `applyClay` in `src/clay.ts` adds the finger marks and the soft light to the scene's own materials. The trucks'
+   and the crew's materials have it only while Kneadham's land is near, so no other town pays for it.
+4. **The street plan.** `puttyPlan` in `tools/puttytown.ts` draws it. Every block grows round a seed and reaches as far as is nearer
+   to that seed than to any other, and each quarter sets its seeds in a pattern of its own. `make kneadplan` writes the city file and an empty
+   contents file from the plan, over any edit made by hand, and places the street furniture by the shared rules (`src/decor.ts`). `make kneadtown` then fills the lots from the history (`tools/kneadtown.ts`). The doors,
+   the pavements at the stops, the tractor's turns and the paths follow as in "Authoring".
+5. **The trades and goods.** Every trade is a kerb stop, and its id in `src/facilities.ts` starts with `kd`. Every job draws from
+   `PUTTY_TOWN` in `src/cargo.ts`. Teapots and doorsteps go on as freight to the next city (`PUTTY_FREIGHT`), and the city before
+   brings in what `PUTTY_FREIGHT_IN` lists. All of the goods fit a box truck, so the reefer's lift gate never works there.
+6. **The trucks.** On the way into town the Ryder truck turns to clay that was pressed into shape with a thumb: a mustard cab like an
+   egg, and a cream box with dents and a red band (`src/city-putty/putty-truck.ts`, and `clayBody` in `src/truck.ts`). Every size of truck has
+   one (`truck-thumb.ts` among the models). Its cargo box, doors, ramp and lift gate stay the size they were, so the crew work as they
+   do anywhere. The town's other Ryder trucks, and those parked at a truck stop on its land, are clay too. A lorry made of rolled
+   modelling-clay bars (`kdBars`) drives in the town's own traffic.
+7. **The lanes** stand 2.7 m apart, where other towns have 3 m (`laneGap` in `putty-style.ts`), so that the truck's fat wheels keep
+   off the kerb.
+8. **The River Slip and its canals.** `putty-build.ts` draws ribbons of colour on the water, and its barges and pinched boats.
+9. **No cast shadows.** Clay models cast none, since shadows took the night drive from 28.6 to 38.4 ms a frame (the
+   median) on test board 03 on 2026-12-29, when the models stood on Foundry Falls' streets.
+
+The finished town was timed on the same board on 2026-12-30, from 15 s into each run. These runs were made before
+the town's traffic lights and stop signs were drawn:
+
+| Run | Median | 90th percentile, at worst | Most triangles | Most draws | Frames over 33 ms |
+|---|---|---|---|---|---|
+| Delivery in Slabside, day | 15.6 ms | 20.5 ms | 179,400 | 77 | 1 of 457 |
+| Delivery in Slabside, night | 17.5 ms | 21.9 ms | 185,652 | 74 | 1 of 699 |
+| Delivery in Pinchbeck, day | 15.3 ms | 20.3 ms | 200,950 | 71 | 1 of 519 |
+| Delivery in Coilham, night | 18.3 ms | 21.5 ms | 229,605 | 97 | 2 of 824 |
+| Drive in, noon | 17.3 ms | 34.5 ms | 251,595 | 128 | 9 of 1,651 |
+| Drive in, evening | 20.7 ms | 41.7 ms | 216,991 | 118 | 23 of 1,658 |
+| The road where the town's programs compile | 13.6 ms | 291.2 ms | 144,543 | 89 | 26 of 1,571 |
+
+The road's stalls, of up to 291 ms, are the town's programs compiling on open road, before the town comes into view.
+
+Street furniture cost nothing measurable. It was timed on the same board on 2026-12-30, with the traffic lights and stop signs
+drawn, against the same town without furniture. Each version ran twice, and the figures are each run's mean frame from 5 s on:
+
+| Run | Without furniture | With furniture |
+|---|---|---|
+| Delivery in Slabside, day | 17.1 and 16.9 ms | 16.6 and 16.9 ms |
+| Delivery in Pinchbeck, day | 17.4 and 16.8 ms | 17.9 and 17.4 ms |
+| Delivery in Coilham, night | 19.8 and 19.1 ms | 19.1 and 19.9 ms |
+| Drive in, evening | 21.8 and 21.6 ms | 21.9 and 21.3 ms |
+
+The most triangles in a frame rose from 271,302 to 280,376, in Coilham.
 
 ## Overpost, the flown town
 

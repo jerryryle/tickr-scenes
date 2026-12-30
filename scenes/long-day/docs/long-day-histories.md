@@ -5,7 +5,7 @@ The history decides what stands on every lot, so two neighbours differ, or match
 says why its zones lie where they do, why each building law says what it says, and why what breaks the rules still stands.
 
 The rules that carry the histories out are `TOWNS` in `tools/streettowns.ts`, which holds every number except Overpost's
-(`tools/overposttown.ts` has those), and "Streets with a history" in
+(`tools/overposttown.ts` has those) and Kneadham's (`tools/kneadtown.ts`), and "Streets with a history" in
 `docs/long-day-cities.md` explains how the streets are built from them. A new city gets its history here first, and its rules follow it.
 The counts are of the buildings in the city files, and a change to a city's rules changes them. What a history calls for and the streets
 do not show yet is listed in `docs/long-day-city-changes.md`.
@@ -47,7 +47,7 @@ A lot passes through the same steps in every city.
 11. [Red Rock](histories/red-rock.md). Red Rock is a quarry town that became the gate of a canyon park, and a law about its skyline taught its builders to work in ledges, as the rock does.
 12. [Dry Gulch](histories/dry-gulch.md). Dry Gulch is a silver town that went from boards to brick in one good decade, and it has patched itself with sheet iron ever since.
 13. [Brickport](histories/brickport.md). Brickport is a brickyards' town on a river gorge. Its yards each dug a clay of another colour, so everything is brick and few walls match.
-14. [Foundry Falls](histories/foundry-falls.md). Foundry Falls is a foundry city whose roofs and windows are shaped to catch daylight, because a moulder has to see the sand.
+14. [Kneadham](histories/kneadham.md). Kneadham is a town of modelling clay that four parties of builders put up in four ways, where nothing is knocked down because it can be rolled up and used again.
 15. [Millbrook](histories/millbrook.md). Millbrook is a New England cotton town on a terraced hill, built of clapboard, granite and slate, where no new roof may stand above the mill bell.
 16. [Steelton](histories/steelton.md). Steelton is a company town that builds with what it makes: enamelled panels, rusting plate and bare frames.
 17. [Fogcrest](histories/fogcrest.md). Fogcrest is a redwood port that paints its houses so that they can be found in the fog.

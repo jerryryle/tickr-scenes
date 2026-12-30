@@ -14,7 +14,7 @@
 import { pavementObstacles } from "../src/city.ts";
 import type { CityPlan } from "../src/cityplan.ts";
 import type { CityGraph, CNode } from "../src/citygraph.ts";
-import { Path } from "../src/route.ts";
+import { Path, setLaneGap } from "../src/route.ts";
 import type { Pose } from "../src/route.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "../src/truckspec.ts";
@@ -35,6 +35,7 @@ export interface TractorClash { din: number; dout: number; into: number; hits: s
 // driven on its own, in from just past the junction before it.
 export function tractorClashes(plan: CityPlan): TractorClash[] {
   const G = plan.graph, out: TractorClash[] = [];
+  setLaneGap(plan.style.laneGap ?? 3, 1.5);   // (the lanes that a journey drives in the town: journey.ts setLanes)
   for (const N of G.nodes) {
     if (N.arms.length < 2) continue;
     const near = sweepNear(plan, N);

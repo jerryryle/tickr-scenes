@@ -18,7 +18,7 @@ import type { StyleId } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const CITIES = argv.length ? argv : ["metro-new-harbor-city", "port-north-harbor", "coastal-seacliff", "desert-red-rock", "mainstreet-willow-creek"];
+const CITIES = argv.length ? argv : ["metro-new-harbor-city", "port-north-harbor", "coastal-seacliff", "desert-red-rock", "mainstreet-willow-creek", "putty-kneadham"];
 const VIEWS = 60, W = 384, H = 128, CULL_REACH = 3;
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 let faults = 0;
@@ -43,9 +43,9 @@ function draw(root: THREE.Object3D, cam: THREE.PerspectiveCamera, z: Float32Arra
   root.traverse((o: any) => {
     if (!o.isMesh || o.isInstancedMesh) return;
     const e = m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(o.matrixWorld).elements;
-    const P = o.geometry.attributes.position.array as Float32Array, ix = o.geometry.index?.array as ArrayLike<number> | undefined, c = ix ? ix.length : P.length / 3;
-    n += c / 3;
-    for (let i = 0; i < c; i += 3) {
+    const P = o.geometry.attributes.position.array as Float32Array, ix = o.geometry.index?.array as ArrayLike<number> | undefined, range = o.geometry.drawRange, from = ix ? range.start : 0, c = ix ? Math.min(ix.length, from + range.count) : P.length / 3;   // (a clay mesh holds its models at several distances, and draws a stretch of them: src/clay.ts)
+    n += (c - from) / 3;
+    for (let i = from; i < c; i += 3) {
       // (Its corners in clip space, cut at the near plane.)
       const t: number[][] = [];
       for (let k = 0; k < 3; k++) { const j = (ix ? ix[i + k] : i + k) * 3, x = P[j], y = P[j + 1], h = P[j + 2]; t.push([e[0] * x + e[4] * y + e[8] * h + e[12], e[1] * x + e[5] * y + e[9] * h + e[13], e[3] * x + e[7] * y + e[11] * h + e[15]]); }
@@ -82,7 +82,7 @@ for (const id of CITIES) {
   const F = cityById(id);
   if (!F) throw new Error(`no city ${id}`);
   cityDress(F.id);   // (which puts its own drawers in place: its plan here has the plain style)
-  const plan = new CityPlan(F.key, STYLES[F.style as StyleId]), build = makeCityChunkBuilder(mat, plan), chunks = new Map<string, { obj: THREE.Object3D }>(), rnd = mulberry32(7);
+  const plan = new CityPlan(F.key, STYLES[F.style as StyleId]), build = makeCityChunkBuilder(plan.style.id === "putty" ? { ...mat, clay: new THREE.MeshLambertMaterial() } : mat, plan), chunks = new Map<string, { obj: THREE.Object3D }>(), rnd = mulberry32(7);
   plan.climate = { season: "summer", weather: "clear", snowCover: false };
   const chunk = (cx: number, cz: number) => {
     const key = `${cx},${cz}`; let c = chunks.get(key);
@@ -105,7 +105,9 @@ for (const id of CITIES) {
     pieces.forEach((o, k) => { let seen = false; o.traverse((c: any) => { if (c.isMesh && ball.intersectsObject(c)) seen = true; }); if (!seen) return; const n = draw(o, cam, depth, at, k); all += n; if (o.visible) kept += n; });
     const n = new Array(pieces.length).fill(0);
     for (const k of at) if (k >= 0) n[k]++;
-    pieces.forEach((o, k) => { if (!o.visible && n[k]) { bad++; faults++; if (bad < 4) console.log(`FAULT ${id}: view ${i} at ${x.toFixed(1)},${y.toFixed(1)},${zz.toFixed(1)} yaw ${yaw.toFixed(2)}: piece ${o.parent!.children.indexOf(o)} of chunk ${o.parent!.position.x / BLOCK},${o.parent!.position.z / BLOCK} shows ${n[k]} px and was left out`); } });
+    // (Lamps and plates lower than 0.4 of a pixel are left out on purpose, though one may hold the middle of a pixel: chunkcull.ts LEAST_PX.)
+    const tiny = (o: THREE.Object3D) => o.userData.tall * H / 2 * cam.projectionMatrix.elements[5] / new THREE.Box3().setFromObject(o).distanceToPoint(cam.position) < 0.4;
+    pieces.forEach((o, k) => { if (!o.visible && n[k] && !tiny(o)) { bad++; faults++; if (bad < 4) console.log(`FAULT ${id}: view ${i} at ${x.toFixed(1)},${y.toFixed(1)},${zz.toFixed(1)} yaw ${yaw.toFixed(2)}: piece ${o.parent!.children.indexOf(o)} of chunk ${o.parent!.position.x / BLOCK},${o.parent!.position.z / BLOCK} shows ${n[k]} px and was left out`); } });
   }
   console.log(`${id}: ${VIEWS} views, ${bad} faults, ${(100 * (1 - kept / all)).toFixed(0)}% of the triangles in view left out, ${(ms / VIEWS).toFixed(3)} ms a frame`);
 }

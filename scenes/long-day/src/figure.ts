@@ -4,9 +4,10 @@
 // A body's frame: +x forward (yaw as elsewhere: forward is (cos yaw, -sin yaw)), +z its right.
 import type { ThemeId } from "./styles.ts";
 import * as THREE from "three@0.187.0";
-import { Batch, markInstances, packGeometry } from "./geom.ts";
+import { Batch, markInstances, packGeometry, softCube } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
+import { ptgPerson } from "./city-putty/putty-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
 import { plfPerson } from "./city-scifi/folk.ts";
 import { FIG_STYLE, SKIRT_LAP } from "./bodies.ts";
@@ -129,7 +130,14 @@ export class Figures {
 
   get cap() { return this.mesh.instanceMatrix.count; }
   room(k: number) { return this.n + k <= this.cap; }
-  begin() { this.n = 0; this.g = 0; this.b = 0; this.f = 0; }
+  // In Kneadham every box has soft edges, as clay does. (The geometry is swapped between frames, and both are kept.)
+  private cubes: [THREE.BufferGeometry, THREE.BufferGeometry] | null = null; private soft = false;
+  private soften(on: boolean) {
+    if (on === this.soft) return;
+    this.cubes ??= [this.mesh.geometry, packGeometry(softCube(this.mesh.material as THREE.Material))];
+    this.soft = on; this.mesh.geometry = this.cubes[on ? 1 : 0];
+  }
+  begin() { this.soften(FIG_STYLE.theme === "putty"); this.n = 0; this.g = 0; this.b = 0; this.f = 0; }
   end_() {
     this.mesh.count = this.n; markInstances(this.mesh);
     this.flareMesh.count = this.f; markInstances(this.flareMesh);
@@ -217,6 +225,7 @@ export class Figures {
     if (FIG_STYLE.theme === "sketch" && b.dress !== "own") { this.skPerson(b); return; }
     if (FIG_STYLE.theme === "popup" && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
     if (FIG_STYLE.theme === "fair" && this.costumes && b.dress !== "own") { ffgPerson(this, b); return; }   // (early-1960s dress: city-fair/fair-figures.ts)
+    if (FIG_STYLE.theme === "putty" && this.costumes && b.dress !== "own") { ptgPerson(this, b); return; }   // (clay figures: city-putty/putty-figures.ts)
     if (FIG_STYLE.theme === "scifi" && this.costumes && b.dress !== "own") { plfPerson(this, b); return; }   // (the postal town's people and robots: city-scifi/folk.ts)
     this.personBody(b);
   }

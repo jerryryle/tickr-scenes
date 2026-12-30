@@ -27,6 +27,9 @@ export interface ThemeBuild {
   // The ground shader's tags for its roads and pavements (citykit.ts roadTag, walkTag; -1 for none),
   // and whether it paves its lots and lanes its own way in place of the modern city's (modernPave).
   paving?: { road: number; walk: number; own: boolean; plaza?: number };
+  // The colours that take the place of the shared builders' own, by the colour each replaces: a bridge's stone,
+  // a railing's iron, a river's water.
+  tones?: ReadonlyMap<number, number>;
   // The extra paving its blocks' ground material draws, beside the modern pavings (longday.ts
   // cityGround): the setts and flags, or the candy stripes.
   groundPaving?: "setts" | "candy";
@@ -34,6 +37,8 @@ export interface ThemeBuild {
   chunkMaterials?(lamp: THREE.Material): CityMaterials;
   // A tree of kind `kind` at (x, y, z), h tall with crown r (citykit.ts drawTree).
   tree?(s: Batch, x: number, y: number, z: number, h: number, r: number, kind: string, color: number, rnd: Rand): void;
+  // How high its largest lamp bulb is, in m: a tile's lamps are left out once that is too small to show (chunkcull.ts).
+  lampTall?: number;
   // A streetlight at (px, pz), its lamp out over (hx, hz) (city.ts DRAW.lamp).
   lamp?(s: Batch, px: number, pz: number, hx: number, hz: number): void;
   // A street tree's pit at (x, z), drawn into the ground batch g (city.ts DRAW.pit).
@@ -148,6 +153,10 @@ export interface ThemeBuild {
   lampPool?: number;
   // Whether a narrowboat is moored in place of a cruiser (city.ts buildRiver).
   narrowboats?: boolean;
+  // What lies on the water of a river's block, with its surface at y, in the tile at (ox, oz) (city.ts buildRiver).
+  water?(g: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, y: number): void;
+  // A boat moored at (x, z) with its water at y, in place of the usual one: a small one, or not (city.ts buildBoats).
+  boat?(x: number, y: number, z: number, yaw: number, small: boolean): void;
 }
 
 // A signal at a pole (signallamps.ts buildSignals): the pole at (px, pz) faces its traffic (fx, fz),

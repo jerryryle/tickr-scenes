@@ -1,4 +1,4 @@
-// World road r77: brick-foundry-falls (gate g7) to desert-palm-vista (gate g3). Drafted by
+// World road r77: putty-kneadham (gate g7) to desert-palm-vista (gate g3). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
@@ -274,9 +274,9 @@ export const ROAD_R77: RoadMap = {
   ],
   pieces: [
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING PALM VISTA", way: -1 },
-    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "FOUNDRY FALLS  2 MI", way: -1 },
-    { kind: "welcome", s: 3030, side: 1, len: 40, variant: 0, text: "WELCOME TO FOUNDRY FALLS", way: -1 },
-    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING FOUNDRY FALLS", way: 1 },
+    { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "KNEADHAM  2 MI", way: -1 },
+    { kind: "welcome", s: 3030, side: 1, len: 40, variant: 0, text: "WELCOME TO KNEADHAM", way: -1 },
+    { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING KNEADHAM", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "PALM VISTA  2 MI", way: 1 },
     { kind: "truckstop", s: 901.2, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "watertower", s: 1402.1, side: -1, len: 90, variant: 0, way: 1 },

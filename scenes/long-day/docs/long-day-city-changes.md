@@ -18,8 +18,8 @@ Three principles decide what belongs here.
 
 ## Cities with no special quarter
 
-These cities have no `quarter` in `tools/streettowns.ts`, so no old district stands out in them: Ironworks, Midtown, Foundry
-Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place for one, the rule it breaks, and the people who kept it.
+These cities have no `quarter` in `tools/streettowns.ts`, so no old district stands out in them: Ironworks, Midtown,
+Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place for one, the rule it breaks, and the people who kept it.
 
 ## Cities whose quarter is not protected
 
@@ -139,16 +139,6 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 3. A builder would buy from the nearest yard, so each part of town would have its own clay. The code gives each tract
    a few colours and has no yards on the map. Empire Point's `kilns` field does this.
 4. The Chimney Rule allows nine storeys, and the tallest building has six. `weavetower` stands on no lot.
-
-### Foundry Falls
-
-1. The city has no protected quarter. The history calls for one of whitewashed `lampshop`, `moldercottage` and
-   `mastervilla` buildings round the first furnace. The north-west holds more of the oldest buildings than any other
-   part. It would break the shop limit of 1932 and, with its exchanges, the Light Law. It needs a `quarter` entry.
-2. The Light Law asks every new building over four storeys to step back or open to a court. The code does not test for
-   that. `beaconblock`, `daylightworks` and `skylightflats` have designs that step. `glowtower`, `truss`,
-   `furnacehotel` and `foundrylofts` of five storeys or more should be checked and given a step or a court.
-3. Renewed glass roofs look the same as old ones, so nothing needs to change there.
 
 ### Millbrook
 
