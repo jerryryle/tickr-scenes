@@ -8,6 +8,7 @@ import { puttyMaterials } from "./putty-build.ts";
 export const PUTTY: Theme = {
   id: "putty",
   samples() { const { clay, solid, ground } = puttyMaterials(); return [...claySamples(), claySpeck(clay), materialSpeck(solid), materialSpeck(ground)]; },
-  looks(S) { const k = S.journey.themeReach("putty"); S.truck.clayBody(k); S.other?.clayBody(k); },
+  // (By the moment drawn, which `frac` puts between two of the journey's steps: the trucks change within a few of them.)
+  looks(S) { const k = S.journey.themeReachAhead("putty", S.journey.frac); S.truck.clayBody(k); S.other?.clayBody(k); },
   frame(S) { const k = S.journey.themeReach("putty"); clayReach(k); CLAY_SNOW.value = S.journey.climate.snowCover ? 1 : 0; S.atmosphere.puttyLight(k, S.engine); },
 };

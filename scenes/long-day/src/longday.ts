@@ -910,6 +910,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       for (const m of [kit.paint, kit.doorInside, kit.slatInside, ...Object.values(kit.livery), movers, people, crewMat]) applyClay(m, false, true);
       applyClay(rigs, false, "fleet");
       applyClay(kit.paintInstanced, false, "plain");
+      puffs.clay.material = people;   // (the clay trucks' smoke has the clay finish and the lamplight, in a program that is already made)
       clayCream(kit.paint, kit.paintInstanced, ...Object.values(kit.livery));
       traffic = run.life.traffic;
       trafficView = new TrafficView(engine.scene, movers, rigs, (model, look) => fleet.vehicle(model, look));
