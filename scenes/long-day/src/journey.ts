@@ -557,6 +557,7 @@ export class Journey {
     const G = this.plan.graph, gt = G.gates[this.entry]!, st = G.streets[gt.street];
     return { d: st.id * 2 + (gt.out === 1 ? 1 : 0), before: st.len - GATE_TRIM };
   }
+  private atGate(at: { d: number; before: number }) { const g = this.gateIn(); return at.d === g.d && at.before === g.before; }
 
   // The freight city N arrives with (city 0 starts empty): a common cargo, from the seed. The
   // city before it picks this up last, in this truck (swapping first if it must).
@@ -1152,7 +1153,7 @@ export class Journey {
   private routeTo(stop: Stop, looking = false) {
     const st = this.st;
     const dock = this.dockPlan(stop);
-    let flying: Goal[] = [];   // (a flown town's goals, for flightSteps)
+    let flying: Goal[] = [], moves = this.movesFor(st.truck);   // (a flown town's goals and the moves it may make, for flightSteps)
     if (stop.kind === "depart") {
       // Out of town: to the end of the nearest gate street that heads the right way for the next
       // city (never straight away from it), without stopping; the country road starts there.
@@ -1186,7 +1187,9 @@ export class Journey {
       // would cut across the corner, signal pole and all.
       const noRight = SPECS[st.truck].fifthWheel !== undefined && st.at.before < PULL_RIGHT_MIN ? G.movesFrom(st.at.d).find((m) => m.move === "R")?.to : undefined;
       // (A tractor-trailer never takes a move that would drag its trailer across a corner: citygraph.ts noTractor.)
-      const moveOk = this.movesFor(st.truck);
+      // (Coming in at a flown town's gate it goes straight on over the first junction, which leaves the ambush there its room: ambush-plan.ts gateAmbush.)
+      const may = this.movesFor(st.truck), gate = this.plan.flown && this.atGate(st.at) ? st.at.d : -1, over = (d: number, e: number) => (d !== gate || G.movesFrom(d).some((m) => m.to === e && m.move === "S")) && (!may || may(d, e));
+      const moveOk = moves = gate >= 0 && planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, over) ? over : may;
       st.route = noRight === undefined ? null : planRoute(G, st.at.d, st.at.before, goals, 6000, (d) => d !== noRight && this.drivable(d), moveOk);
       st.route ??= planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, moveOk);
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
@@ -1215,7 +1218,7 @@ export class Journey {
       if (over) { R.hover = over; R.sideIn = TUBE_SIDE; }
       if (!flying.length) flying = [{ d: R.edges[R.edges.length - 1], after: R.after }];
       const level = dock ? dock.R + dock.pull + dock.trail : 0, key = JSON.stringify([R, flying, y0, y1, level, st.truck, st.city]);
-      if (this.leg?.key !== key) this.leg = { key, steps: flightSteps(this.plan.graph, F, R, flying, y0, y1, E.front, E.rear, level, this.drivable, this.movesFor(st.truck)) };
+      if (this.leg?.key !== key) this.leg = { key, steps: flightSteps(this.plan.graph, F, R, flying, y0, y1, E.front, E.rear, level, this.drivable, moves) };
       if (looking) return;
       st.route = this.leg.route !== undefined ? this.leg.route : drain(this.leg.steps); this.leg = null;
       if (!st.route) throw new Error(`flown town ${this.visit.city.id}: no way from ${y0} to ${y1} m on the way to ${stop.site?.name ?? "the gate"}`);
@@ -1224,7 +1227,7 @@ export class Journey {
     this.path = new Path(this.plan.graph, st.route);
     st.ambush = null;
     if (F) {
-      const had = st.ambushes?.city === st.city ? st.ambushes : { city: st.city, n: 0, at: -1e9 }, A = st.ambush = planAmbush(this.path, this.plan.graph, F, this.visit.jobs, st.stopsDone - st.city * 1000, st.simTime, had);
+      const had = st.ambushes?.city === st.city ? st.ambushes : { city: st.city, n: 0, at: -1e9 }, A = st.ambush = planAmbush(this.path, this.plan.graph, F, this.visit.jobs, st.stopsDone - st.city * 1000, st.simTime, had, this.atGate(st.route));
       if (A) { const at = st.simTime + (A.s0 - s0) / VMAX; st.ambushes = { city: st.city, n: had.n + 1, at }; this.log(`a billboard ambush (${A.kind}) at about ${at.toFixed(0)} s`); }
     }
     st.s = s0; st.committed = ""; st.stopGo = ""; st.redWait = 0; st.holdT = 0; st.jamT = 0; st.jamGo = 0; st.jamMoved = 0;

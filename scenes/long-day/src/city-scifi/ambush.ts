@@ -57,7 +57,7 @@ export const ambShip = (t: number) => t * AMB_V - AMB_LEAD;
 // and `push` is how hard its rockets work.
 export function ambSign(p: AmbushPlan, t: number, second: boolean, out: AmbPose): AmbPose {
   ambSignLevel(p, t, second, out);
-  out.y += ambRise(p, out.x);   // (it keeps to the ship's way where that climbs or dives)
+  if (!p.drop) out.y += ambRise(p, out.x);   // (it keeps to the ship's way where that climbs or dives, but on the way in it stays under the ring over the junction)
   return out;
 }
 function ambSignLevel(p: AmbushPlan, t: number, second: boolean, out: AmbPose) {
@@ -534,7 +534,8 @@ export class Ambushes extends AmbStage {
     let fov: number, roll = 0, sx = 0, sy = 0;
     if (t >= B.cut) {
       const c = t - B.cut, boom = ambShip(B.fire) + AMB_AHEAD;
-      pos.set(boom + 14, 1.7, p.lat - 4.4); look.set(boom - 4, ambMix(4.2, 3.4, ambEase(c, 0.1, 0.8)), p.lat - 1.6 + 0.8 * ambEase(c, 0.6, 1.5));
+      // (It stands as far to the ship's left where the ship is moving over.)
+      pos.set(boom + 14, 1.7, p.lat - 4.4 + (p.drift ?? 0)); look.set(boom - 4, ambMix(4.2, 3.4, ambEase(c, 0.1, 0.8)), p.lat - 1.6 + 0.8 * ambEase(c, 0.6, 1.5));
       fov = ambMix(42, 50, ambEase(c, 0.7, 1.7));
       // (Rocked as the ship goes by.)
       sx = 0.02 * ambRing(c - 1.25, 26, 2.5); sy = 0.03 * ambRing(c - 1.22, 33, 2.5);
@@ -552,7 +553,7 @@ export class Ambushes extends AmbStage {
         sx += 0.03 * w * Math.sin(61 * x); sy += 0.045 * w * Math.cos(53 * x); roll += 0.05 * w * Math.sin(37 * x + 1);
       }
     }
-    pos.y += ambRise(p, pos.x); look.y += ambRise(p, look.x);
+    pos.y += ambRise(p, pos.x); look.y += ambRise(p, p.drop && t < B.cut ? S : look.x);
     this.toWorld(pos); this.toWorld(look).sub(pos);
     cam.position.copy(pos); cam.rotation.set(Math.atan2(look.y, Math.hypot(look.x, look.z)) + sy, Math.atan2(-look.x, -look.z) + sx, roll, "YXZ");
     cam.fov = fov; cam.near = 0.5; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
