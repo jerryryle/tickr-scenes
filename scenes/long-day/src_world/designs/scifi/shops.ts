@@ -25,10 +25,10 @@ const posOpen = (L: PoLot) => (L.shut(1) ? -1 : L.shut(3) ? 1 : posHand(L));
 const posSteamer = (s: Batch, x: number, y: number, z: number, r: number, phase: number) => { for (const k of [0, 0.5]) plPuff(s, [1.6, 7, 0.6], 8, () => s.ico(x, y, z, r, 0xe8f2fa, 0.85), (phase + k) % 1); };
 
 // A word in neon on a dark plate that stands by itself and reads from the front and from behind, its foot at y in poAt's frame. The plate is 0.83 h a letter and
-// 0.7 h more wide, and 1.8 h high. 16 triangles, and the letters twice, which are about 12 each.
-const posBoard = (s: Batch, word: string, y: number, h: number, c: number, rim: number) => {
+// 0.7 h more wide, and 1.8 h high. `sides` leaves out its front (0) or its back (1). 16 triangles, and the letters twice, which are about 12 each.
+const posBoard = (s: Batch, word: string, y: number, h: number, c: number, rim: number, sides: readonly number[] = [0, 1]) => {
   const w = word.length * h * 0.833 + h * 0.7, H = h * 1.8; poLit(s, "own", () => s.box(0, y + H / 2, 0, w + 0.4, H + 0.4, 0.5, rim));
-  for (const k of [0, 1]) poAt(s, 0, y, 0, k * Math.PI, () => { poPanel(s, 0, 0, w, H, PO_C.hullDark, -1, 0.29); poWord(s, word, 0, h * 0.4, h, c, 0.35); });
+  for (const k of sides) poAt(s, 0, y, 0, k * Math.PI, () => { poPanel(s, 0, 0, w, H, PO_C.hullDark, -1, 0.29); poWord(s, word, 0, h * 0.4, h, c, 0.35); });
 };
 
 // ---- great lots ----
@@ -87,7 +87,7 @@ const posTin = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   // The band of offices, which stands out all the way round, and the word.
   poTurn(s, x, 0, yc - bh / 2, [[r, 0, PO_C.hullDark], [r + 1.4, 0.8, PO_C.hullDark], [r + 1.4, bh - 0.8, PO_C.hullDark, POS_WIN(PO.CURTAIN)], [r, bh, PO_C.hullDark, PO.BLANK]], 10);
   for (const k of [-1, 1]) poNeonRing(s, x, yc + k * (bh / 2 - 0.5), 0, r + 1.4, 0.55, L.neon, 10);
-  for (const k of [-1, 1]) poAt(s, x, yc - 3.3, k * (r + 1.9), 0, () => posBoard(s, "SOUP", 0, 3.6, PO_C.neonC, L.neon));
+  for (const k of [-1, 1]) poAt(s, x, yc - 3.3, k * (r + 1.9), 0, () => posBoard(s, "SOUP™", 0, 3.3, PO_C.neonC, L.neon, [k > 0 ? 0 : 1]));
   // (A gauge of light on each side shows how full it is.)
   for (const k of [-1, 1]) poFine(s, () => poRoundAt(s, x, 0, r * 0.97, y0 + 5, k * m * 1.05 + (k > 0 ? 0 : Math.PI), () => { const lo = h * 0.5 - bh / 2 - 5.6; s.boxOpen(5, 0, lo / 2, 0.2, 2.2, lo, 0.5, PO_C.hullDark); poNeonBar(s, 0, 0.5, 1.2, lo - 1, L.neon, 0.5); }));
   poFine(s, () => poTurn(s, x, 0, yc + bh / 2 + (h * 0.5 - bh / 2 - 5) * 0.5, [[r + 0.05, 0, L.c], [r + 0.05, 3, L.c, POS_WIN(PO.CAPSULE)]], 10, 3));
