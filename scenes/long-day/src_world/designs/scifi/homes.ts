@@ -274,7 +274,7 @@ const pohHoles = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
       for (const [p, q, t] of [[7, 0, [0, 0]], [1, 2, [1, 0]], [3, 4, [1, 1]], [5, 6, [0, 1]]] as [number, number, [number, number]][]) s.poly([P(t[0], t[1]), P(O[q][0], O[q][1]), P(O[p][0], O[p][1])], null, c);
       const nz = f * 0.12, line = (p: [number, number]) => { const w = P(0.5 + (p[0] - 0.5) * 0.98, 0.5 + (p[1] - 0.5) * 0.98); return [w[0], w[1], w[2] + nz]; }, inn = (p: [number, number]) => { const w = P(0.5 + (p[0] - 0.5) * 0.76, 0.5 + (p[1] - 0.5) * 0.76); return [w[0], w[1], w[2] + nz]; };
       poLit(s, "own", () => { for (let j = 0; j < 8; j++) { const p = O[j], q = O[(j + 1) % 8]; s.poly([line(p), line(q), inn(q), inn(p)], null, L.neon); } });
-      if (f > 0) { const e0 = edge(i, -1), e1 = edge(i + 1, -1), B = (u: number, v: number) => [e0[0] + (e1[0] - e0[0]) * u, ya + v * F, e0[1] + (e1[1] - e0[1]) * u]; for (let j = 0; j < 8; j++) { const p = O[j], q = O[(j + 1) % 8]; s.poly([P(p[0], p[1]), B(p[0], p[1]), B(q[0], q[1]), P(q[0], q[1])], null, poDark(c, j === 0 ? 0.8 : 0.5)); } }
+      if (f > 0) { const e0 = edge(i, -1), e1 = edge(i + 1, -1), B = (u: number, v: number) => [e0[0] + (e1[0] - e0[0]) * u, ya + v * F, e0[1] + (e1[1] - e0[1]) * u]; for (let j = 0; j < 8; j++) { const p = O[j], q = O[(j + 1) % 8]; s.poly([P(p[0], p[1]), P(q[0], q[1]), B(q[0], q[1]), B(p[0], p[1])], null, poDark(c, j === 0 ? 0.8 : 0.5)); } }
     }
     const top = y1 + tall[i] * F, bot = y1 + foot(i) * F, A = edge(i, 1), B = edge(i + 1, 1), D = edge(i + 1, -1), E = edge(i, -1), flat = [A, B, D, E]; poLid(s, flat, top, poDark(c, 0.7)); poLid(s, flat, bot, poDark(c, 0.45), true);
     // (The cheeks, where a column stands higher than the next.)

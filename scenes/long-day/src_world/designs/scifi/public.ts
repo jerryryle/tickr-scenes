@@ -22,10 +22,10 @@ function popTilt(s: Batch, x: number, y: number, a: number, f: () => void) {
   const { pos, nrm } = s as unknown as Record<"pos" | "nrm", Float32Array>, c = Math.cos(a), q = Math.sin(a), n1 = s.mark() * 3;
   for (let o = n0 * 3; o < n1; o += 3) { const u = pos[o] - x, v = pos[o + 1] - y, i = nrm[o], j = nrm[o + 1]; pos[o] = x + u * c + v * q; pos[o + 1] = y - u * q + v * c; nrm[o] = i * c + j * q; nrm[o + 1] = j * c - i * q; }
 }
-// The delivery entrance in a plain block of its own, `w` wide and `h` high, that runs from z out to the lot's front.
-function popPorch(s: Batch, L: PoLot, z: number, h: number, c: number, c2: number, w = 8) {
+// The delivery entrance in a plain block of its own, `w` wide and `h` high, that runs from z out to the lot's front. `foot` is how high the plate is that it stands on.
+function popPorch(s: Batch, L: PoLot, z: number, h: number, c: number, c2: number, foot = 0, w = 8) {
   const k = L.w / 2 - w / 2, x = Math.max(-k, Math.min(k, L.door)), d = L.d / 2 - z, R = poRect(w, d, 0, x, z + d / 2);
-  poWalls(s, R, R, 0, h, c, PO.HULL); poLid(s, R, h, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, R, h - 0.55, 0.55, L.neon);
+  poWalls(s, R, R, foot, h, c, PO.HULL); poLid(s, R, h, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, R, h - 0.55, 0.55, L.neon);
   poOn(s, R, 0, 0, 0, () => popDoor(s, L, L.door - x, c, c2));
 }
 const popDoor = (s: Batch, L: PoLot, x: number, c: number, c2: number) => { poNeonFrame(s, x, 0, 1.6, 2.6, 0.22, L.neon, 0.05); poFine(s, () => poEntrance(s, x, 0, c, L.trim, c2, 0, L.neon)); };
@@ -87,7 +87,7 @@ const popAllotments = (b: Building, _g: Batch, s: Batch) => popLot(b, s, (L) => 
   const H = L.h, ys = H - 5, m = popSide(L), ph = H * 0.33, B = poRect(L.w, L.d, 8), light = L.neon;
   poBlock(s, B, B, 0, 0.7, PO_C.hullMid, PO.BLANK, poDark(L.roof, 0.8)); poNeonEdge(s, B, 0.3, 0.4, light);
   // The pump house, with the door, and the hose that waters the plots.
-  poTurn(s, 0, 0, 0, [[11, 0, L.c2], [11, 4.4, L.c2, poTile(PO.SHOP, L.neonT)], [8, 6.6, L.c2, PO.HULL], [6.8, ph - 3, L.c, poTile(PO.CONDUIT, L.neonT)], [7.8, ph - 2.6, L.c2, PO.BLANK], [7.8, ph - 1], [2, ph, L.roof, PO.RIBS]], 10); popPorch(s, L, 7, 5, L.c2, L.c);
+  poTurn(s, 0, 0, 0, [[11, 0, L.c2], [11, 4.4, L.c2, poTile(PO.SHOP, L.neonT)], [8, 6.6, L.c2, PO.HULL], [6.8, ph - 3, L.c, poTile(PO.CONDUIT, L.neonT)], [7.8, ph - 2.6, L.c2, PO.BLANK], [7.8, ph - 1], [2, ph, L.roof, PO.RIBS]], 10); popPorch(s, L, 7, 5, L.c2, L.c, 0.7);
   poPipe(s, [[0, ph - 0.4, 0], [0, ph + 2, 0], [m * 2.6, ph + (ys - ph) * 0.3, 1], [-m * 0.6, ys - 9, 0.6]], 0.9, PO_C.steel, PO_C.hullDark, 5);
   for (const i of [-1, 1]) for (const k of [-1, 1]) { s.boxOpen(3, i * 12.6, 2.2, k * 12.6, 4, 3, 4, L.c, Math.PI / 4); poFine(s, () => popWinchLamp(s, i * 12.6, 3.9, k * 12.6, PO_C.neonC)); }
   // The earth, and all that is on it, rides up and down by a metre.
@@ -109,7 +109,7 @@ const popWinchLamp = (s: Batch, x: number, y: number, z: number, c: number) => p
 
 // What a park stands on: a low plate with lawn on it, and the door in a gatehouse at the front.
 function popPark(s: Batch, L: PoLot, y: number) {
-  const R = poRect(L.w, L.d, 7); poWalls(s, R, R, 0, y, PO_C.hullMid, PO.BLANK); poNeonEdge(s, R, y - 0.5, 0.4, L.neon); poLid(s, R, y, POP_LAWN); popPorch(s, L, 11.4, 4.6, L.c2, L.c);
+  const R = poRect(L.w, L.d, 7); poWalls(s, R, R, 0, y, PO_C.hullMid, PO.BLANK); poNeonEdge(s, R, y - 0.5, 0.4, L.neon); poLid(s, R, y, POP_LAWN); popPorch(s, L, 11.4, 4.6, L.c2, L.c, y);
   poFine(s, () => poLid(s, poRect(3, 9, 0, L.door, 7), y + 0.03, poDark(L.roof, 1.2)));
 }
 // ---- the Balanced Gardens ----
@@ -176,11 +176,11 @@ const popBend = (b: Building, _g: Batch, s: Batch) => popLot(b, s, (L) => {
   poFootLegs(s, L, y1);
   poTurn(s, 0, 0, y1, [[8, 0, L.c2, PO.HULL], [4.4, U * 0.22, L.c2, PO.HULL], [3.4, U + 1, L.c2, popWin(PO.DASH)]], 6);
   poSaucer(s, gx, 0, yg, 12.4, 8, 3.6, L.c, popWin(PO.CURTAIN), L.neon, 9, L.roof); poAntennas(s, gx + m * 3, H - 1.4, 0, 9, PO_C.steel, m);
-  // The first and the last wander round the pylon and rise. The middle one goes round it once on the level, and its capsules with it.
-  const yl = y1 + U * 0.52, rl = 9.4, T: [number, number, number, number, number][] = [[m * 1.2, 0.2, 0.62, 1.1, 1], [m * 3.9, 0.5, 0, 1, -1], [m * 2.9, 0.82, -0.5, 1.05, 1]];
+  // The first and the last wander round the pylon and rise. The middle one goes round it once on the level, and its capsules with it: the others bow out where they pass it, to leave the capsules room.
+  const yl = y1 + U * 0.52, rl = 8.2, T: [number, number, number, number, number][] = [[m * 1.2, 0.2, 0.62, 1.1, 1], [m * 3.9, 0.5, 0, 1, -1], [m * 2.9, 0.82, -0.5, 1.05, 1]];
   T.forEach(([g, q, up, turns, way], i) => {
     const n = 8, at = (e: number, r: number, y: number): PoP3 => [Math.sin(e) * r, y, Math.cos(e) * r], g1 = g + way * m * (0.5 + turns * Math.PI * 2), P: PoP3[] = [at(g, 17.4, y1 + U * q), at(g + way * m * 0.12, 13, y1 + U * q)];
-    for (let k = 0; k <= n; k++) { const e = g + way * m * (0.5 + k / n * turns * Math.PI * 2); P.push(i === 1 ? at(e, rl, yl) : at(e, 9.4 + Math.sin(k * 0.8 + i) * 3, y1 + U * (q + up * k / n) + Math.sin(k * 0.9 + i * 2) * 1.8)); }
+    for (let k = 0; k <= n; k++) { const e = g + way * m * (0.5 + k / n * turns * Math.PI * 2); const y = y1 + U * (q + up * k / n) + Math.sin(k * 0.9 + i * 2) * 1.8, r = 9.4 + Math.sin(k * 0.8 + i) * 3, bow = Math.max(0, Math.min(1, 1.6 - Math.abs(y - yl) / 8)); P.push(i === 1 ? at(e, rl, yl) : at(e, r + (15 - r) * bow, y)); }
     P.push(at(g1 + way * m * 0.38, 13, P[P.length - 1][1]), at(g1 + way * m * 0.5, 17.4, P[P.length - 1][1]));
     poLit(s, "own", () => s.skin(P, () => t, (k) => poDark(C[i], k % 2 ? 0.62 : 0.74), 5));
     for (const [e, y] of [[g, P[0][1]], [g1 + way * m * 0.5, P[P.length - 1][1]]]) poAt(s, Math.sin(e) * 17, y, Math.cos(e) * 17, e, () => { poFine(s, () => s.skin([[0, 0, -1], [0, 0, 1]], () => t + 0.8, () => PO_C.hull, 8)); poLit(s, "own", () => poDisc(s, 0, 0, t + 0.6, poMix(C[i], PO_C.white, 0.3), -1, 1, 6)); });
@@ -321,7 +321,7 @@ const popSchool = (b: Building, _g: Batch, s: Batch) => popLot(b, s, (L) => {
 // Half the people wished to go on facing the old street and half the sky. The lower lamp is lit for anyone who is still down there.
 const popSteeples = (b: Building, _g: Batch, s: Batch) => popLot(b, s, (L) => {
   const H = L.h, m = popSide(L), yc = H * 0.54, r = 6.8, h = 10, up = H * 0.46, dn = yc - 7.4;
-  const B = poRect(L.w, L.d, 3); poWalls(s, B, B, 0, 0.6, PO_C.hullMid, PO.BLANK); poLid(s, B, 0.6, poDark(L.roof, 0.8), false, PO.PAVE); popPorch(s, L, -5, 5, L.c2, L.c, 9); poFine(s, () => { for (const q of [1, 3]) { const R = poRect(9, 13, 0, Math.max(-3.5, Math.min(3.5, L.door)), 1.5); poOn(s, R, q, 0.8, 0, () => poPanel(s, 0, 0, 9, 2.4, L.c2, poTile(PO.SHOP, L.neonT), 0.05, 5, 2)); } });
+  const B = poRect(L.w, L.d, 3); poWalls(s, B, B, 0, 0.6, PO_C.hullMid, PO.BLANK); poLid(s, B, 0.6, poDark(L.roof, 0.8), false, PO.PAVE); popPorch(s, L, -5, 5, L.c2, L.c, 0.6, 9); poFine(s, () => { for (const q of [1, 3]) { const R = poRect(9, 13, 0, Math.max(-3.5, Math.min(3.5, L.door)), 1.5); poOn(s, R, q, 0.8, 0, () => poPanel(s, 0, 0, 9, 2.4, L.c2, poTile(PO.SHOP, L.neonT), 0.05, 5, 2)); } });
   // The posts, no two of a height, and the arms that hold the chapel off them.
   [[-1, 1, 0.62], [1, 1, 0.76], [1, -1, 0.68], [-1, -1, 0.88]].forEach(([i, k, q], n) => {
     const X = i * m * 6.8, Z = k * 6.8, c = n % 2 ? L.c : L.c2, R = poRect(2.2, 2.2, 0, X, Z); poWalls(s, R, poRect(1.5, 1.5, 0, X, Z), 0.6, H * q, c, PO.HULL, 9); s.box(X, H * q + 0.5, Z, 2.4, 1.6, 2.4, PO_C.hullDark);

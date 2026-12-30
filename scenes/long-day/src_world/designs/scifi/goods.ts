@@ -370,7 +370,7 @@ export const SCIFI_GOODS: Record<string, CargoBuild> = {
   // A comet kept frozen in a flask, with its tail still going.
   frozenComets: {
     build: (b, x, y, z, i, still) => {
-      b.cyl(x, y + 0.18, z, 0.22, 0.36, pgPick(PG_HULLS, i), 12); for (const q of [0.03, 0.34]) b.cyl(x, y + q, z, 0.245, 0.06, PGC.ink, 12); b.cyl(x, y + 0.2, z, 0.228, 0.06, PGC.cyan, 12);
+      b.cyl(x, y + 0.185, z, 0.22, 0.35, pgPick(PG_HULLS, i), 12); for (const q of [0.03, 0.34]) b.cyl(x, y + q, z, 0.245, 0.06, PGC.ink, 12); b.cyl(x, y + 0.2, z, 0.228, 0.06, PGC.cyan, 12);
       b.ico(x, y + 0.42, z, 0.22, PGC.iceDeep); b.ico(x + 0.05, y + 0.47, z + 0.05, 0.17, PGC.steam);
       if (!still) for (let k = 0; k < 4; k++) pgCometTail(b, x, y + 0.46, z, k);
     },

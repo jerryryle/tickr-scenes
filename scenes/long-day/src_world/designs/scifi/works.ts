@@ -139,7 +139,7 @@ const powBellows = (b: Building, _g: Batch, s: Batch) => powLot(b, s, (L) => {
   // The cap, with its arms out to the masts, and the exhaust off to one side.
   plSlide(s, [0, up, 0], secs, () => {
     poTurn(s, 0, 0, y3, [[7, 0, PO_C.hullDark, -1], [12, 0.9, PO_C.hullDark], [12, 2.3, PO_C.hullDark], [0, 4.7, L.c]], 12); poNeonRing(s, 0, y3 + 1.6, 0, 12, 0.6, L.neon);
-    for (const k of [-1, 1]) s.boxR(0, y3 + 1.5, 0, 33.4, 1.3, 1.5, PO_C.hullMid, 0, k * Math.PI / 4, 0);
+    for (const k of [-1, 1]) s.boxR(0, y3 + 1.5, 0, 33.4, 1.3, 1.8, PO_C.hullMid, 0, k * Math.PI / 4, 0);
     poTurn(s, m * 4.6, -2.4, y3 + 2.6, [[2.6, 0, PO_C.steel, -1], [2.8, 4.6]], 8); poLid(s, poGon(8, 2.7, m * 4.6, -2.4), y3 + 7.1, PO_C.dark);
   }, beat);
   // (Each mast is as high as the cap goes, and some a good deal higher.)
@@ -217,7 +217,7 @@ const powTubeworks = (b: Building, _g: Batch, s: Batch) => powLot(b, s, (L) => {
   if (tall) { poWalls(s, R, R, y1, a, L.c, PO.HULL); poWalls(s, R, R, a, a + F * 2, PO_C.hullMid, poTile(PO.RIBBON, PO_TRIM.hull)); poWalls(s, R, R, a + F * 2, h - F - 0.6, L.c, PO.HULL); poFine(s, () => poNeonEdge(s, R, a - 0.3, 0.5, L.neon)); } else poWalls(s, R, R, y1, h - F - 0.6, L.c, PO.HULL);
   poWalls(s, R, R, h - F - 0.6, h - 0.6, L.c, poTile(PO.CAPSULE, PO_TRIM.hull)); poWalls(s, R, poGrow(R, 0.7), h - 0.6, h, PO_C.hullMid, PO.BLANK); poLid(s, poGrow(R, 0.7), h, poDark(L.roof, 0.8), false, PO.PAVE);
   // The furnace's slit, up the whole of the front.
-  for (const k of [0, Math.PI]) poAt(s, -m * 5.4, y1, 0, k, () => { poLit(s, "own", () => poPanel(s, 0, 0.5, 2.2, h - y1 - 1.2, POW_FIRE, -1, 7.1)); if (!k) poFine(s, () => poAt(s, 0, 0, 7, 0, () => poFrame(s, 0, 0.5, 2.2, h - y1 - 1.2, 0.7, 0.9, PO_C.hullDark, false))); });
+  for (const k of [0, Math.PI]) poAt(s, -m * 5.4, y1, 0, k, () => { poLit(s, "own", () => poPanel(s, 0, 0.5, 2.2, h - y1 - 1.2, POW_FIRE, -1, 7.1)); if (!k) poFine(s, () => poAt(s, 0, 0, 7, 0, () => poFrame(s, 0, 0.5, 2.2, h - y1 - 1.3, 0.7, 0.9, PO_C.hullDark, false))); });
   // The coil. One end comes up out of the roof and the other goes over the edge of it.
   const at = (i: number): PoP3 => { const g = i / N * Math.PI * 2; return [m * (-5.6 + 19 * i / (turns * N)), cy - Math.cos(g) * r, Math.sin(g) * r]; };
   poLit(s, "own", () => s.skin([[-m * 7.4, h - 0.6, -0.6], ...Array.from({ length: turns * N + 1 }, (_, i) => at(i)), [m * 15.4, h - 0.8, 0]], () => 1.1, (i) => (i % 2 ? hot : L.neon), 4));

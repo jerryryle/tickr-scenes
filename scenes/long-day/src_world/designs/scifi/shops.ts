@@ -187,7 +187,7 @@ const posTypist = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   s.poly(I.map(([u, v]) => [u, v, z1]), I.map(([u, v]) => [u / 7 + 50, v / 6]), PO_C.dark, poTile(PO.SCREEN, L.neonT)); s.poly([...P].reverse().map(([u, v]) => [u, v, z0]), [...P].reverse().map(([u, v]) => [u / PO_BAY + 50, v / PO_FLOOR]), poDark(L.c, 0.7), PO.HULL);
   for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = P[i], q = P[j], u = I[i], v = I[j]; s.poly([[a[0], a[1], z1], [a[0], a[1], z0], [q[0], q[1], z0], [q[0], q[1], z1]], null, L.c); poLit(s, "own", () => s.poly([[u[0], u[1], z1], [a[0], a[1], z1], [q[0], q[1], z1], [v[0], v[1], z1]], null, L.neon)); }
   // The printing head, on its rail across the foot.
-  s.box(x, ys + 5.2, z1 + 0.2, w - 2.4, 0.5, 0.4, PO_C.steel); poAt(s, x - 5, ys + 5.2, z1 + 0.3, 0, () => plSlide(s, [10, 0, 0], 6, () => { s.box(0, 0, 0.1, 3, 2.2, 0.8, posPop(L, PO_C.hull)); poLit(s, "own", () => s.box(0, 1.3, 0.1, 3, 0.5, 0.7, 0xffffff)); }));
+  s.box(x, ys + 5.2, z1 + 0.2, w - 2.4, 0.5, 0.4, PO_C.steel); poAt(s, x - 5, ys + 5.2, z1 + 0.3, 0, () => plSlide(s, [10, 0, 0], 6, () => { s.box(0, 0, 0.15, 3, 2.2, 0.8, posPop(L, PO_C.hull)); poLit(s, "own", () => s.box(0, 1.3, 0.15, 3.1, 0.5, 0.7, 0xffffff)); }));
   // The offices behind it.
   const B = poRound(20, 10, 4.6, m * 5.2, -2.7), T = poRound(16, 9, 4.2, m * 3.6, -2.7); poWalls(s, poGrow(B, -1.6), B, y1, y1 + 3, poDark(L.c, 0.6), PO.BLANK); poWalls(s, B, T, y1 + 3, y1 + bh, L.c, POS_WIN(PO.CAPSULE)); poLid(s, T, y1 + bh, poDark(L.roof, 0.8)); poNeonEdge(s, T, y1 + bh - 0.9, 0.9, L.neon);
   for (const q of [0.3, 0.86]) s.box(x, y1 + bh * q, 3.2, 8, 2.4, 4.6, PO_C.hullMid);
