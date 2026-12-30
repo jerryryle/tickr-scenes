@@ -2269,8 +2269,8 @@ sea and no freeway. It has 267 blocks, of which 34 are water.
    and the crew's materials have it only while Kneadham's land is near, so no other town pays for it.
 4. **The street plan.** `puttyPlan` in `tools/puttytown.ts` draws it. Every block grows round a seed and reaches as far as is nearer
    to that seed than to any other, and each quarter sets its seeds in a pattern of its own. `make kneadplan` writes the city file and an empty
-   contents file from the plan, over any edit made by hand. `make kneadtown` then fills the lots from the history (`tools/kneadtown.ts`). The doors,
-   the furniture, the tractor's turns and the paths follow as in "Authoring".
+   contents file from the plan, over any edit made by hand, and places the street furniture by the shared rules (`src/decor.ts`). `make kneadtown` then fills the lots from the history (`tools/kneadtown.ts`). The doors,
+   the pavements at the stops, the tractor's turns and the paths follow as in "Authoring".
 5. **The trades and goods.** Every trade is a kerb stop, and its id in `src/facilities.ts` starts with `kd`. Every job draws from
    `PUTTY_TOWN` in `src/cargo.ts`. Teapots and doorsteps go on as freight to the next city (`PUTTY_FREIGHT`), and the city before
    brings in what `PUTTY_FREIGHT_IN` lists. All of the goods fit a box truck, so the reefer's lift gate never works there.
@@ -2299,6 +2299,18 @@ the town's traffic lights and stop signs were drawn:
 | The road where the town's programs compile | 13.6 ms | 291.2 ms | 144,543 | 89 | 26 of 1,571 |
 
 The road's stalls, of up to 291 ms, are the town's programs compiling on open road, before the town comes into view.
+
+Street furniture cost nothing measurable. It was timed on the same board on 2026-12-30, with the traffic lights and stop signs
+drawn, against the same town without furniture. Each version ran twice, and the figures are each run's mean frame from 5 s on:
+
+| Run | Without furniture | With furniture |
+|---|---|---|
+| Delivery in Slabside, day | 17.1 and 16.9 ms | 16.6 and 16.9 ms |
+| Delivery in Pinchbeck, day | 17.4 and 16.8 ms | 17.9 and 17.4 ms |
+| Delivery in Coilham, night | 19.8 and 19.1 ms | 19.1 and 19.9 ms |
+| Drive in, evening | 21.8 and 21.6 ms | 21.9 and 21.3 ms |
+
+The most triangles in a frame rose from 271,302 to 280,376, in Coilham.
 
 ## Overpost, the flown town
 

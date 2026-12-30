@@ -83,6 +83,8 @@ import type { PuttyCell, PuttyPoint, PuttyQuarter } from "./puttytown.ts";
   const misses = { none: 0, paths: 0 }; setLaneGap(style.laneGap ?? 3, 1.5);
   for (const n of plan.graph.nodes) { signalPoles(plan.graph, n, misses); stopSignPosts(plan.graph, n, misses); }
   if (misses.none) throw new Error(`Kneadham: ${misses.none} ways into a junction have nowhere for a signal or a stop sign`);
+  // (Nor does it list any street furniture. With no streets listed at all, the furniture is placed by the shared rules, as a drafted city's is: city.ts fileFurniture.)
+  Object.defineProperty(plan, "full", { value: { ...bare, streets: [] } });
   const F = cityFileOfPlan(plan, old.id, old.name);
   fs.writeFileSync(cityPath(F), cityFileText(F, ["// Kneadham, a putty city (docs/long-day-cities.md, \"Kneadham, the clay town\"). Laid out by tools/kneadplan.ts and built up by", "// tools/kneadtown.ts from its history (docs/histories/kneadham.md)."]));
   fs.writeFileSync(contentsPath(F), contentsFileText(F, contentsRowsOf(plan, cityContentsOf(plan))!));
