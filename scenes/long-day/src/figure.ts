@@ -73,8 +73,8 @@ export class Figures {
     const c = this.col.set(color), k = this.lift, P = this.p3, S = this.shine;
     if (S && k > 0) { const w = k * (this.lamp ? 1 - 0.6 * Math.min(1, this.lamp(P.x, P.y, P.z)) : 1); c.r *= 1 + (S[0] - 1) * w; c.g *= 1 + (S[1] - 1) * w; c.b *= 1 + (S[2] - 1) * w; return c; }
     if (k > 0) {
-      const by = this.lamp ? Math.min(1, this.lamp(P.x, P.y, P.z)) : 0, m = 1 + 2.2 * k * (1 - by), w = k * (1 - 0.75 * by), dark = 0.4 * w * Math.max(0, 1 - 2.5 * Math.max(c.r, c.g, c.b));
-      c.multiplyScalar(m); c.r += 0.1 * w + dark; c.g += 0.07 * w + 0.72 * dark; c.b += 0.05 * w + 0.5 * dark;
+      const top = Math.max(c.r, c.g, c.b), by = this.lamp ? Math.min(1, this.lamp(P.x, P.y, P.z)) : 0, m = 1 + 2.2 * k * (1 - by) * Math.max(0, 1 - 1.3 * top), w = k * (1 - 0.75 * by), dark = 0.1 * w * Math.max(0, 1 - 2.5 * top);   // (pale colours are lifted least: they would burn out to white)
+      c.multiplyScalar(m); c.r += 0.04 * w + dark; c.g += 0.03 * w + 0.8 * dark; c.b += 0.03 * w + 0.8 * dark;
     }
     return c;
   }

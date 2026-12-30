@@ -1,6 +1,6 @@
 // Test scene for Overpost's people and its buildings' moving parts (src/city-scifi/folk.ts, moving.ts), on a strip of deck before a
 // wall. FOLK_MODE is "line" (all of them in a row at the size they have on the board, then a few at a time close up, a page a
-// second), "walk" (they walk past), "parts" (one of each moving part), "knots" (the knots of people), or the name of a scene beside the route (life.ts). FOLK_NIGHT is 1 for after dark.
+// second), "walk" (they walk past), one of their names (four of that one walk on the spot, close up, each turned another way), "parts" (one of each moving part), "knots" (the knots of people), or the name of a scene beside the route (life.ts). FOLK_NIGHT is 1 for after dark.
 //   make -f build/life/folk.mk folk MODE=line OUT=<name> SECS=<pages> STEP=1
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
@@ -58,6 +58,9 @@ export default function createScene({ sys }: SceneInputs): Scene {
           b.y = 0.13 + w.bob; Object.assign(b, swingBody(w, b.s)); plfDraw(F, b, FK_ALL[i]);
         }
         tall = 7;
+      } else if ((FK_ALL as string[]).includes(FOLK_MODE)) {
+        for (let i = 0; i < 4; i++) { const w = walkSwing(f.t * 1.25 + i * 0.3), b = body(FK_ALL.indexOf(FOLK_MODE as (typeof FK_ALL)[number]), (i - 1.5) * 1.9, 0, [0, -0.8, -Math.PI / 2, 2.2][i]); b.shirt += i * 41; b.y = 0.13 + w.bob; Object.assign(b, swingBody(w, b.s)); plfDraw(F, b, FK_ALL[FK_ALL.indexOf(FOLK_MODE as (typeof FK_ALL)[number])]); }
+        tall = 2.7; cy = 1.15;
       } else if (FOLK_MODE in PLS_SCENES) {
         PLS_SCENES[FOLK_MODE as PlsKind].play(new PlsStage(F).set({ kind: FOLK_MODE as PlsKind, x: 0, y: 0.13, z: 0, h: 0, k: 1, s: 0, seed: 7 }), f.t - 0.5, f.t + 100); cy = 2.6; tall = 8.4;
       } else if (FOLK_MODE === "knots") {

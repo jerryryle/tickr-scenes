@@ -7,7 +7,7 @@
 // city's are (figure.ts vicPerson), so they stay theirs frame to frame and on a scrub, and the
 // colours are the fair's pastels, navy and greys. A hat colour given (hat) colours the hat.
 import type { Figures } from "../figure.ts";
-import { SKIRT_LAP } from "../bodies.ts";
+import { SKIRT_LAP, skirtStride } from "../bodies.ts";
 import type { Body } from "../bodies.ts";
 import { CURB_H } from "../grid.ts";
 
@@ -35,10 +35,6 @@ const SKIRT = {
   shift: { up: 0.3, down: 0.52, deep: 0.45, wide: 0.51 },
   girl: { up: 0.02, down: 0.36, deep: 0.6, wide: 0.66 },
 };
-const stride = ([a, b]: [number, number], lim: number): [number, number] => {
-  const m = (a + b) / 2, c = (v: number) => m + Math.max(-lim, Math.min(lim, v - m));
-  return [c(a), c(b)];
-};
 
 // ffgDress is what a person wears, from their colours and size.
 export function ffgDress(b: Body): FairDress {
@@ -53,8 +49,8 @@ export function ffgPerson(F: Figures, b: Body) {
   const dress = ffgDress(b);
   const woman = dress === "swing" || dress === "shift", frock = pk(FF_DRESS, 1), legs = b.legs ?? [0, 0];
   const q: Body = { ...b, hat: undefined, hatH: undefined, coat: undefined };
-  if (woman) { q.shirt = frock; q.pants = b.skin; q.legs = stride([legs[0] * 0.7, legs[1] * 0.7], SKIRT_STRIDE[dress]); }
-  else if (dress === "girl") { q.shirt = frock; q.pants = b.skin; q.legs = stride(legs, SKIRT_STRIDE.girl); }
+  if (woman) { q.shirt = frock; q.pants = b.skin; q.legs = skirtStride([legs[0] * 0.7, legs[1] * 0.7], SKIRT_STRIDE[dress]); }
+  else if (dress === "girl") { q.shirt = frock; q.pants = b.skin; q.legs = skirtStride(legs, SKIRT_STRIDE.girl); }
   else if (dress === "boy") { q.shirt = pk(FF_DRESS, 2); q.pants = b.skin; }
   else if (dress === "sleeves") { q.shirt = pk(FF_SLEEVES, 1); q.pants = pk(FF_LIGHT, 2); }
   else { q.shirt = dress === "suit" ? pk(FF_SUIT, 1) : pk(FF_SPORT, 1); q.pants = dress === "suit" ? q.shirt : pk(FF_SLACKS, 2); }

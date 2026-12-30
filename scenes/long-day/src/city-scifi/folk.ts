@@ -2,7 +2,7 @@
 // label, and each kind is known at 20 pixels tall by one bold outline and one part that lights up after dark (plfLit):
 //   clerk     a dispatcher in a pale jumpsuit with a coloured yoke, a lit visor and a lit slate under the arm
 //   postie    a courier in a dark flight suit and a round helmet, with three lit canisters standing in a wide backpack
-//   shopper   a coat that flares to a lit hem, under a saucer of a hat, with a container that floats on a cord
+//   shopper   a short pale coat that flares to a lit hem, under a thin saucer with a lit rim, with a container that floats on a cord
 //   carrier   a short jacket and big gloves behind a tower of containers that is taller than they are
 //   matron    round, in a padded travel suit with the helmet pushed back, and a container under each arm
 //   child     in hop boots with a lit coil under them, or with a toy ship
@@ -11,6 +11,7 @@
 // pressure suit, one with a long neck). Who somebody is comes from their own colours, as in the other dressed towns, so they stay it from
 // frame to frame and on a scrub. Everything is drawn in boxes into the crowd's own mesh. The scenes beside the route (life.ts) use the same cast.
 import type { Figures } from "../figure.ts";
+import { SKIRT_LAP, skirtStride } from "../bodies.ts";
 import type { Body } from "../bodies.ts";
 import { CURB_H } from "../grid.ts";
 import { plNow } from "./clock.ts";
@@ -23,15 +24,17 @@ export const PL_ROBOTS: PlRobot[] = ["pillar", "cabinet", "stamp", "sorter", "sc
 export const PL_DRESSES: PlDress[] = ["clerk", "postie", "shopper", "carrier", "matron", "child"];
 export const PLC = { ...PO_LOOK.c, cream: PO_LOOK.c.white };
 const PLF_COATS = [PLC.accentA, PLC.accentB, PLC.teal, PLC.apricot, PLC.plum, PLC.brick, PLC.lilac];
+const PLF_STRIDE = 0.36;   // how far a thigh swings inside a coat or a tunic (radians, bodies.ts skirtStride)
+const PLF_LIGHT = [PLC.accentB, PLC.lilac, PLC.mint, PLC.accentA, PLC.steel];   // the shoppers' coats
 const PLF_TROUSERS = PO_LOOK.trousers;
 export const PLF_CARGO = [PLC.kraft, PLC.accentA, PLC.cream, PLC.apricot, PLC.lilac];   // the shells of the containers that people carry
 const PLF_HEAD = 1.35;
 const PLF_ODD = 6;   // (one in this many is no person)
 
-// What lights up: `f` draws its boxes, which after dark are as bright as their own colour whatever the light round them is. (The night's
+// What lights up: `f` draws its boxes, which after dark are nearly as bright as their own colour whatever the light round them is. (The night's
 // light on a side is the mean of what comes from above and from below, atmosphere.ts scifiLight, and this undoes it.)
 const PLF_SHINE = ((): readonly [number, number, number] => {
-  const lin = (hex: number, q: number) => ((hex >> q & 255) / 255) ** 2.2, N = PO_LOOK.night, of = (q: number) => Math.min(60, 0.9 * Math.PI / (N[7] * (lin(N[5], q) + lin(N[6], q)) / 2));
+  const lin = (hex: number, q: number) => ((hex >> q & 255) / 255) ** 2.2, N = PO_LOOK.night, of = (q: number) => Math.min(60, 0.65 * Math.PI / (N[7] * (lin(N[5], q) + lin(N[6], q)) / 2));
   return [of(16), of(8), of(0)];
 })();
 export function plfLit(F: Figures, f: () => void) { F.shine = PLF_SHINE; f(); F.shine = null; }
@@ -69,12 +72,12 @@ export function plfRing(F: Figures, x: number, y: number, z: number, d: number, 
 // ---- people ------------------------------------------------------------------------------------
 function plfHuman(F: Figures, b: Body, who: PlDress) {
   const s = b.s ?? 1, h = plfKey(b), t = plNow(), own = (h >>> 3) % 100 * 0.37, pk = <T>(a: readonly T[], i: number) => a[(h >>> (i * 3)) % a.length];
-  const legs = b.legs ?? [0, 0], arms = b.arms ?? [0, 0], coat = b.coat ?? pk(PLF_COATS, 2), busy = !!b.fore || Math.max(...arms) > 1 || !!b.armOut;
+  const legs = b.legs ?? [0, 0], arms = b.arms ?? [0, 0], coat = b.coat ?? pk(who === "shopper" ? PLF_LIGHT : PLF_COATS, 2), busy = !!b.fore || Math.max(...arms) > 1 || !!b.armOut;
   const q: Body = { ...b, hat: undefined, hatH: undefined, coat: undefined, pants: pk(PLF_TROUSERS, 4) };
   let hop = 0;
   if (who === "clerk") { q.shirt = PLC.cream; q.pants = PO_LOOK.pale; if (!busy) { q.arms = [arms[0], 0.25]; q.fore = [arms[0] + 0.15, 1.35]; } }
   else if (who === "postie") { q.shirt = PLC.ink; q.pants = PLC.ink; }
-  else if (who === "shopper") { q.shirt = coat; q.pants = PLC.dark; q.legs = [legs[0] * 0.6, legs[1] * 0.6]; if (!busy) { q.arms = [arms[0], 0.5]; q.fore = [arms[0], 2.3]; } }
+  else if (who === "shopper") { q.shirt = coat; q.legs = skirtStride([legs[0] * 0.7, legs[1] * 0.7], PLF_STRIDE); if (!busy) { q.arms = [arms[0], 0.5]; q.fore = [arms[0], 2.3]; } }
   else if (who === "carrier") { q.shirt = coat; q.lean = (b.lean ?? 0) - 0.1; if (!busy) { q.arms = [0.35, 0.35]; q.fore = [1.5, 1.5]; } }
   else if (who === "matron") { q.shirt = coat; q.pants = coat; q.bulk = 1.5; q.s = s * 0.92; q.legs = [legs[0] * 0.5, legs[1] * 0.5]; if (!busy) q.armOut = [0.35, 0.35]; q.tilt = (b.tilt ?? 0) + (legs[1] - legs[0]) * 0.12; }
   else if ((h >>> 14) % 3) {   // (in hop boots: the bounces are the steps')
@@ -87,7 +90,7 @@ function plfHuman(F: Figures, b: Body, who: PlDress) {
   // T: a box on the torso, d up it from the hips, f forward of its middle and r to its right. L: one on the thighs, u down along their mean line.
   const T = (d: number, f: number, r: number, sx: number, sy: number, sz: number, c: number, roll = 0) =>
     F.box(px + (fx * (sl * d + cl * f) + rx * r) * z, py + (cl * d - sl * f) * z, pz + (fz * (sl * d + cl * f) + rz * r) * z, sx * z, sy * z, sz * z, yaw, -lean, c, roll);
-  const lq = q.legs ?? [0, 0], m = (lq[0] + lq[1]) / 2, sm = Math.sin(m), cm = Math.cos(m), sway = (lq[1] - lq[0]) * 0.12;
+  const lq = q.legs ?? [0, 0], m = (lq[0] + lq[1]) / 2, sm = Math.sin(m), cm = Math.cos(m), sway = (lq[1] - lq[0]) * 0.1;
   const L = (u: number, sx: number, sy: number, sz: number, c: number) => F.box(px + fx * sm * u * z, py - cm * u * z, pz + fz * sm * u * z, sx * z, sy * z, sz * z, yaw, m, c, sway);
   // H: a box on the head, d up from its middle, f forward of it and r to its right. Heads and hats are PLF_HEAD times as large as life, to read
   // on the board.
@@ -109,10 +112,13 @@ function plfHuman(F: Figures, b: Body, who: PlDress) {
     T(0.3, -0.27, 0, 0.28, 0.5, 0.72, PLC.kraft); T(0.3, -0.27, 0, 0.3, 0.12, 0.74, PLC.dark);
     for (const r of [-0.23, 0, 0.23]) { lit(() => T(0.68, -0.27, r, 0.15, 0.3, 0.15, PLC.neonC)); T(0.84, -0.27, r, 0.17, 0.06, 0.17, PLC.dark); }
   } else if (who === "shopper") {
-    const trim = coat === PLC.accentB ? PLC.plum : PLC.accentB;
-    L(0.08, 0.32, 0.26, 0.42, coat); L(0.3, 0.46, 0.24, 0.58, coat); L(0.47, 0.58, 0.14, 0.7, coat); lit(() => L(0.56, 0.6, 0.06, 0.72, PLC.neonA));   // the coat, wider as it falls
-    T(0.58, -0.05, 0, 0.3, 0.2, 0.44, trim);
-    H(0.15, 0, 0, 0.62, 0.05, 0.36, trim); H(0.15, 0, 0, 0.36, 0.05, 0.62, trim); H(0.151, 0, 0, 0.5, 0.06, 0.5, trim); H(0.195, 0, 0, 0.34, 0.05, 0.34, coat); lit(() => H(0.24, 0, 0, 0.12, 0.05, 0.12, PLC.neonA));   // the saucer of a hat
+    const trim = coat === PLC.accentB ? PLC.plum : PLC.ink;
+    // (The coat, and a short flare hung inside it, whose lit hem shows under the coat's.)
+    if (m < SKIRT_LAP) { F.skirt(z, yaw, m, 0.04, 0.4, 0.62, 0.7, coat, sway); lit(() => F.skirt(z, yaw, m, -0.3, 0.455, 0.64, 0.72, PLC.neonA, sway)); }
+    else { L(0.16, 0.36, 0.32, 0.46, coat); lit(() => L(0.34, 0.38, 0.06, 0.48, PLC.neonA)); }
+    boots(PLC.dark);
+    T(0.12, 0, 0, 0.27, 0.08, 0.39, trim); T(0.61, -0.02, 0, 0.28, 0.12, 0.42, trim);
+    lit(() => { H(0.135, 0, 0, 0.6, 0.035, 0.36, PLC.neonB); H(0.135, 0, 0, 0.36, 0.035, 0.6, PLC.neonB); H(0.135, 0, 0, 0.5, 0.036, 0.5, PLC.neonB); }); H(0.165, 0, 0, 0.5, 0.03, 0.3, trim); H(0.165, 0, 0, 0.3, 0.03, 0.5, trim); H(0.165, 0, 0, 0.42, 0.032, 0.42, trim);   // the saucer, over its lit rim
     if (!busy) {   // the container, up over the hand, blown about a little and always behind the walk
       const bob = 0.07 * Math.sin(t * 2.1 + own), back = 0.18 + 0.1 * Math.sin(t * 1.3 + own), bx = hr[0] + (rx * 0.18 - fx * back) * z, by = ay + (0.95 + bob) * z, bz = hr[2] + (rz * 0.18 - fz * back) * z, u = (h >>> 17) % 3;
       F.seg(hr[0], hr[1], hr[2], bx, by - 0.2, bz, 0.025, PLC.cream);
@@ -120,7 +126,7 @@ function plfHuman(F: Figures, b: Body, who: PlDress) {
       lit(() => F.box(bx, by - 0.24, bz, 0.3, 0.06, 0.34, yaw, 0, PLC.neonB));   // (its lifter)
     }
   } else if (who === "carrier") {
-    L(-0.02, 0.32, 0.16, 0.44, coat); T(0.1, 0, 0, 0.3, 0.07, 0.42, PLC.dark); T(0.6, 0, 0, 0.29, 0.1, 0.4, PLC.dark); boots(PLC.dark);
+    if (m < SKIRT_LAP) F.skirt(z, yaw, m, 0.08, 0.14, 0.44, 0.56, coat, sway); else L(0.02, 0.32, 0.18, 0.44, coat); T(0.1, 0, 0, 0.3, 0.07, 0.42, PLC.dark); T(0.6, 0, 0, 0.29, 0.1, 0.4, PLC.dark); boots(PLC.dark);
     H(0.13, 0, 0, 0.27, 0.1, 0.27, PLC.accentB); H(0.2, 0, 0, 0.19, 0.07, 0.19, PLC.accentB); lit(() => H(0.13, 0.13, 0, 0.06, 0.09, 0.12, PLC.lamp));   // a hard hat and its lamp
     for (const e of [hl, hr]) F.box(e[0], e[1], e[2], 0.18 * z, 0.18 * z, 0.18 * z, yaw, 0, PLC.accentB);
     if (!busy) {   // the tower, each container a little behind the one below it as it sways
@@ -191,14 +197,17 @@ function plfRobot(F: Figures, b: Body, who: PlRobot) {
   const lit = (f: () => void) => plfLit(F, f), LEG = PLC.brass;
   const head = (u: number) => { const p = P(0, u, 0); F.head[0] = p[0]; F.head[1] = p[1]; F.head[2] = p[2]; };
   if (who === "pillar") {
-    // The intake robot is a fat drum on two legs, with a slot as wide as itself for a mouth, a lit throat, and a domed lid with one aerial.
-    leg(-0.18, 0.38, 0.13, LEG, PLC.dark, 0); leg(0.18, 0.38, 0.13, LEG, PLC.dark, 1);
-    O(0, 0.42, 0, 0.66, 0.14, PLC.dark); O(0, 0.78, 0, 0.88, 0.62, PLC.accentB);
-    const open = act < 0 ? 0.13 : 0.13 + 0.3 * act;
-    O(0, 1.17, 0, 0.82, 0.2, PLC.dark); lit(() => B(0.31, 1.24 - open / 2, 0, 0.24, open, 0.56, PLC.neonB)); B(0.445, 0.76, 0, 0.03, 0.2, 0.3, PLC.cream);
-    O(0, 1.4, 0, 0.88, 0.28, PLC.accentB); eyes(0.45, 1.42, 0.15, 0.2); O(0, 1.6, 0, 0.7, 0.14, PLC.accentB); O(0, 1.7, 0, 0.42, 0.1, PLC.accentB);
-    B(0, 1.86, 0.12, 0.05, 0.28, 0.05, PLC.dark); lit(() => B(0, 2.02, 0.12, 0.13, 0.13, 0.13, PLC.neonB));
-    arm(0, 1.1, -0.48, 0, 0.55, LEG, PLC.dark); arm(0, 1.1, 0.48, 1, 0.55, LEG, PLC.dark); head(1.55);
+    // The intake robot is a squat steel drum on two short legs, wider than it is tall. It has a slot as wide as itself for a mouth, a lit throat,
+    // one large eye and one small one, and an aerial.
+    leg(-0.22, 0.34, 0.15, PLC.dark, PLC.dark, 0); leg(0.22, 0.34, 0.15, PLC.dark, PLC.dark, 1);
+    O(0, 0.38, 0, 0.8, 0.12, PLC.dark); O(0, 0.64, 0, 1.12, 0.42, PLC.steel); O(0, 0.5, 0, 1.15, 0.1, PLC.accentA);
+    const open = act < 0 ? 0.14 : 0.14 + 0.3 * act;
+    O(0, 0.93, 0, 1.0, 0.2, PLC.dark); lit(() => B(0.4, 1.0 - open / 2, 0, 0.24, open, 0.7, PLC.neonB));
+    O(0, 1.16, 0, 1.12, 0.3, PLC.steel); O(0, 1.35, 0, 0.8, 0.1, PLC.brass);
+    const eye = (r: number, u: number, d: number) => { B(0.55, u, r, 0.1, d + 0.1, d + 0.1, PLC.dark); if (blink) return; lit(() => B(0.6, u, r, 0.04, d, d, PLC.lamp)); B(0.625, u - (b.nod ?? 0) * 0.08, r - turn * 0.06, 0.03, d * 0.45, d * 0.45, PLC.dark); };
+    eye(-0.2, 1.24, 0.26); eye(0.22, 1.17, 0.12);
+    B(-0.1, 1.54, 0.26, 0.05, 0.32, 0.05, PLC.dark); lit(() => B(-0.1, 1.72, 0.26, 0.13, 0.13, 0.13, PLC.neonA));
+    arm(0, 0.94, -0.6, 0, 0.55, PLC.brass, PLC.dark); arm(0, 0.94, 0.6, 1, 0.55, PLC.brass, PLC.dark); head(1.3);
   } else if (who === "cabinet") {
     // The records robot is a tall dark box whose three trays slide out lit as it thinks of things, with one round eye on a jointed neck.
     leg(-0.16, 0.34, 0.12, LEG, PLC.dark, 0); leg(0.16, 0.34, 0.12, LEG, PLC.dark, 1);
@@ -283,8 +292,9 @@ function plfRobot(F: Figures, b: Body, who: PlRobot) {
   } else {
     // A visitor with a very long neck, in a stack of lit rings.
     const c = PLC.leaf;
-    F.personBody({ ...b, shirt: PLC.plum, pants: PLC.dark, skin: PLC.plum, hair: PLC.plum, hat: undefined });
-    B(0, 0.78, 0, 0.36, 0.46, 0.48, PLC.plum); B(0, 1.36, 0, 0.34, 0.16, 0.42, PLC.dark);
+    const l = skirtStride(legs, PLF_STRIDE), m = (l[0] + l[1]) / 2;
+    F.personBody({ ...b, legs: l, shirt: PLC.plum, pants: PLC.dark, skin: PLC.plum, hair: PLC.plum, hat: undefined });
+    if (m < SKIRT_LAP) F.skirt(s, yaw, m, 0.1, 0.36, 0.56, 0.64, PLC.plum, (l[1] - l[0]) * 0.1); else B(0, 0.78, 0, 0.36, 0.46, 0.48, PLC.plum);   // (its tunic) B(0, 1.36, 0, 0.34, 0.16, 0.42, PLC.dark);
     let q = P(0, 1.42, 0); const n = 6;
     for (let i = 0; i < n; i++) {
       const u = (i + 1) / n, w = Math.sin(t * 1.2 + own + u * 2) * 0.1 * u + turn * 0.12 * u, e = P(0.24 * Math.sin(u * 2.6) + (b.nod ?? 0) * 0.5 * u * u, 1.42 + 1.0 * u - Math.abs(b.nod ?? 0) * 0.3 * u * u, w);

@@ -111,7 +111,7 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
     if (q > 0) for (let i = 0; i < 44; i++) {
       const a = (S.r() - 0.5) * 1.1 - face * 0.55, v = 5 + 9 * S.r(), rise = 1.5 + 5 * S.r(), p = q - 0.25 * S.r(), spin = 3 + 6 * S.r(), ph = S.r() * 6;
       if (p <= 0) continue;
-      const d = plsDrift(v, p, 1.9), y = 1.55 + plsDrift(rise, p, 1.6) - 1.5 * p * p / (1 + 0.5 * p) + 0.08 * Math.sin(p * 5 + ph), U = u + 0.5 + Math.cos(a) * d, W = 0.3 + Math.sin(a) * d;
+      const d = plsDrift(v, p, 1.9), y = 1.2 + plsDrift(rise, p, 1.6) - 1.5 * p * p / (1 + 0.5 * p) + 0.08 * Math.sin(p * 5 + ph), U = u + 0.5 + Math.cos(a) * d, W = 0.3 + Math.sin(a) * d;
       if (y < 0.05 && W < 1.9) S.capsule(U, 0.08, W, ph); else if (y > -14) S.capsule(U, y, W, spin * p, 0.8 * Math.sin(p * 4 + ph), 0.8 * Math.cos(p * 3 + ph));
     }
     const hit = plsHold(t, 3.12, 3.2, 3.6, 4.1), give = plsEase(t, 4.3, 4.7), c = 1.75 + 0.4 * plsEase(t, 3.12, 3.4), sway = 0.1 * Math.sin(T * 4);
@@ -154,15 +154,16 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
   // A traffic robot stops a whole lane for a family of ducks, the last of whom has a tiny lifter on its back.
   duckling: { len: 7.6, turn: 3.6, span: [-7, 7], air: true, fly: true, play(S, t, T) {
     const hold = plsHold(t, 0.5, 0.75, 6.0, 6.4), bob = 0.08 * Math.sin(T * 2.2);
-    for (const [i, c, a] of [[0, PLC.red, 0.7], [1, PLC.teal, 1.05], [2, PLC.saffron, 1.4]]) {
+    for (const [i, c, a] of [[0, PLC.lilac, 0.7], [1, PLC.cream, 1.05], [2, PLC.saffron, 1.4]]) {
       const stop = plsEase(t, a - 0.7, a), nose = 0.28 * plsHold(t, a - 0.5, a - 0.1, a, a + 0.25) - 0.1 * plsRing(t, a, 10, 4), w = -3.0 - i * 5.2 - 9 * (1 - stop), hb = 0.1 * Math.sin(T * 1.9 + i * 2);
-      // (A vehicle that hovers, seen from the front: a round-shouldered box behind a wide dark windscreen, two lamps, and the light of its lifters under it.)
+      // (A runabout, seen from the front: a low wide body with its driver in a bubble on it, two fins, two lamps, and the light of its lifters under it.)
       const V = (u: number, y: number, z: number, su: number, sy: number, sz: number, k: number) => S.box(u + 1.2, y + hb - z * nose * 0.9, w + z, su, sy, sz, k, 0, 0, nose);
-      V(0, 1.4, -1.4, 2.5, 1.7, 2.8, c); V(0, 1.45, -1.4, 2.0, 2.3, 2.8, c); V(0, 0.85, 0.5, 2.4, 0.9, 1.3, c); V(0, 0.9, 0.7, 1.9, 0.9, 1.3, c); V(0, 1.72, 0.2, 2.2, 0.8, 1.1, PLC.dark); V(0, 1.75, 0.3, 1.7, 1.0, 1.1, PLC.dark);
+      V(0, 0.95, -0.4, 2.6, 0.56, 3.3, c); V(0, 0.95, -0.4, 1.9, 0.9, 3.6, c); for (const k of [-1, 1]) V(k * 1.0, 1.75, -1.7, 0.14, 1.3, 1.0, c);
+      V(0, 1.75, -0.5, 1.7, 0.8, 1.5, PLC.glass); V(0, 1.75, -0.5, 1.25, 1.15, 1.3, PLC.glass); V(0, 1.42, -0.5, 1.8, 0.14, 1.9, PLC.steel); V(0, 1.85, 0.27, 0.42, 0.42, 0.05, PLC.dark); V(0, 1.55, 0.27, 0.86, 0.24, 0.05, PLC.dark);
       V(0, 0.3, -0.4, 2.2, 0.26, 3.8, PLC.dark); S.lit(() => { for (const k of [-1, 1]) { V(k * 0.95, 0.24, -0.4, 0.4, 0.2, 3.4, PLC.neonB); V(k * 0.78, 0.85, 1.36, 0.46, 0.24, 0.1, PLC.lamp); } });
     }
     // (The robot on its stand, with a lit ring like those over the junctions.)
-    const arm = 1.0 + 2.0 * hold, ph: Pls3 = [-2.75, bob + 1.6 - 0.9 * Math.cos(arm), -0.1], pt: Pls3 = [ph[0] + 0.25, ph[1] + 1.5 * hold - 0.5, 0];
+    const arm = 1.0 + 2.0 * hold, ph: Pls3 = [-2.75, bob + 1.27 - 0.74 * Math.cos(arm), -0.1], pt: Pls3 = [ph[0] + 0.25, ph[1] + 1.5 * hold - 0.5, 0];
     S.box(-3.4, bob - 0.12, -0.6, 1.5, 0.24, 1.0, PLC.dark); S.box(-3.4, bob - 0.12, -0.6, 1.0, 0.24, 1.5, PLC.dark); S.ring(-3.4, bob - 0.32, -0.6, 1.1, 0.16, PLC.neonB);
     S.who("pillar", 4, -3.4, -0.6, PLS_FRONT + 0.5 * hold, { y: bob, s: 1.35, arms: [2.9 * plsHold(t, 6.7, 6.9, 7.3, 7.5), arm], armOut: [0.15, 0.4], act: 0 });
     S.bar(ph, [pt[0], pt[1] - 0.1, pt[2]], 0.1, PLC.brass); S.lit(() => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; S.box(pt[0] + 0.5 * Math.cos(a), pt[1] + 0.4 + 0.5 * Math.sin(a), pt[2], 0.17, 0.44, 0.14, hold > 0.3 ? PLC.neonA : PLC.neonC, 0, a); } });
