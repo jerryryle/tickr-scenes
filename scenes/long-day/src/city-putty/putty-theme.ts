@@ -1,5 +1,5 @@
 // Kneadham's theme (theme.ts): the trucks, the people, the traffic and the land take the clay finish as the town comes near
-// (clay.ts clayReach), the trucks turn to beasts of burden (putty-truck.ts), and the town has a light of its own.
+// (clay.ts clayReach), the trucks turn to clay (putty-truck.ts), and the town has a light of its own.
 import type { Theme } from "../theme.ts";
 import { CLAY_SNOW, clayReach, claySamples, claySpeck } from "../clay.ts";
 import { materialSpeck } from "../geom.ts";

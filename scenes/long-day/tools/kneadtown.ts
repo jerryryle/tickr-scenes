@@ -1,6 +1,5 @@
 // Fills Kneadham's lots from its history (docs/histories/kneadham.md): each block's faces are built up with clay models of
-// the quarter's own kinds, its trades are ones that the quarter's buildings suit, the Kiln goes on the green, and the
-// streets take the town's names. Everything else on file stays as it is. Run
+// the quarter's own kinds, its trades are ones that the quarter's buildings suit, and the Kiln goes on the green. Everything else on file stays as it is. Run
 //   make kneadtown
 // and then the steps that "Authoring" in docs/long-day-cities.md gives for doors, furniture, turns and paths. It leaves
 // out the buildings that it put there before, so it can be run again after a change to its rules.
@@ -18,7 +17,7 @@ import { hash2 } from "../src/rng.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { cityFileText, cityPath, contentsFileText, contentsPath } from "./cityfiles.ts";
-import { PUTTY_GREEN, puttyQuarter, puttyStreet } from "./puttytown.ts";
+import { PUTTY_GREEN, puttyQuarter } from "./puttytown.ts";
 import type { PuttyQuarter } from "./puttytown.ts";
 
 type KtZone = "houses" | "shops" | "works" | "downtown";
@@ -89,11 +88,8 @@ function ktMeet(a: KtBox, b: KtBox): boolean {
   const plan = new CityPlan(F.key, cityStyleOf(F), F.key, F), G = plan.graph, count: Record<string, number> = {}; let short = 0, dropped = 0;
   const wide = (m: string) => clayFacts(m).size[0] * CLAY_M, deep = (m: string) => clayFacts(m).size[2] * CLAY_M;
 
-  // The streets' names, by which side of the river each is on.
-  for (const s of F.streets as { name?: string; a: number; b: number }[]) { const n = F.nodes.find((q) => q.id === s.a)!; if (s.name) s.name = puttyStreet(s.name, n.x); }
-
   const blocks = F.blocks.map((L, i) => ({ L, i, B: G.blockAt(L.at[0], L.at[1])! })).filter(({ L, B }) => B?.inCity && !L.water && !L.outside);
-  const green = blocks.find(({ L }) => Math.hypot(L.at[0] - PUTTY_GREEN[0], L.at[1] - PUTTY_GREEN[1]) < 5)!;
+  const green = blocks.find(({ L }) => Math.hypot(L.at[0] - PUTTY_GREEN[0], L.at[1] - PUTTY_GREEN[1]) < 20)!;
   const zoneOf = (d: string): KtZone => d === "downtown" ? "downtown" : d === "commercial" ? "shops" : d === "industrial" ? "works" : "houses";
   const once = new Map<number, string>();
   for (const [model, quarter, zone] of KT_ONCE) {
@@ -123,7 +119,21 @@ function ktMeet(a: KtBox, b: KtBox): boolean {
       C.blocks[bi] = [...stay.filter((t) => t[0] !== "tree"), ...trees, ...out.map(rowOf)] as CityFileContents["blocks"][number];
       continue;
     }
-    if (L.park || L.district === "park") { C.blocks[bi] = stay as CityFileContents["blocks"][number]; continue; }
+    if (L.park) {
+      // A park is a pit that clay was dug from: it holds a print, slip or beds, with trees along its edge.
+      const kind = L.facility === "kdAllotments" ? "beds" : L.facility === "kdSculptureGarden" ? "pit" : "print", pts = B.poly.map(([x, z]) => { const l = Math.hypot(x - B.cx, z - B.cz); return [ktCm(x + ((B.cx - x) / l) * 1.2), ktCm(z + ((B.cz - z) / l) * 1.2)]; });
+      const inner = Math.min(...B.poly.map(([x, z], i) => { const [u, v] = B.poly[(i + 1) % B.poly.length]; return Math.abs((u - x) * (z - B.cz) - (x - B.cx) * (v - z)) / Math.hypot(u - x, v - z); }));
+      out.push({ k: "ptyPark", at: [0, 0, 0], pts, kind } as unknown as Recipe);
+      if (kind === "print") clay("statue", B.cx + inner * 0.09, B.cz, H(3) * 6.28, 1.7, 0);
+      const ring = (name: string, n: number, k: number, size: number) => { for (let j = 0; j < n; j++) { const a = (j / n) * 2 * Math.PI + H(4), x = B.cx + Math.cos(a) * inner * k, z = B.cz + Math.sin(a) * inner * k; clay(name, x, z, Math.atan2(B.cx - x, B.cz - z), ktCm(size * (0.85 + 0.3 * H(20 + j))), 0); } };
+      // (The garden's pieces are ones that nobody would own up to.)
+      if (kind === "pit") { ring("rolledBall", 3, 0.86, 1.7); clay("fountain", B.cx, B.cz, 0, 1.5, 0); }
+      if (kind === "beds") ring("planter", 5, 0.93, 1.3);
+      ring("bench", 4, kind === "print" ? 0.62 : 0.97, 1);
+      const trees: Recipe[] = []; B.poly.forEach(([x, z], j) => { const l = Math.hypot(x - B.cx, z - B.cz), d = l - 7.5; trees.push({ k: "tree", at: [0, 0, 0], x: ktCm(B.cx + ((x - B.cx) / l) * d), z: ktCm(B.cz + ((z - B.cz) / l) * d), h: ktCm(8 + H(30 + j) * 3), r: 2.4, kind: 0 } as unknown as Recipe); });
+      C.blocks[bi] = [...stay.filter((r) => r[0] === "ground"), ...[...out, ...trees].map(rowOf)] as CityFileContents["blocks"][number];
+      continue;
+    }
     if (L.facility !== "kdRyderDepot") {
       const trades = KT_TRADES[quarter][zone];
       L.facility = (own && own.endsWith("Hall") ? "kdTownHall" : trades[Math.floor(H(1) * trades.length)]) as FacilityId;

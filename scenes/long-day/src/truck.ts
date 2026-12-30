@@ -65,6 +65,7 @@ const TC = {
 // What of a truck's painted parts a clay truck keeps (truck.ts clayBody): all but its painted outside and what stands ahead of its
 // windscreen. The chassis under its cab is drawn in to stay behind the clay.
 const CLAY_KNEAD = 0.1;   // how much of the town's reach the change takes, either side of a half
+const CLAY_CEILING = 0.24;   // m: how far under a box's top its lining and its light end, clear of the thumb dents in the roof
 const CLAY_DROPS = new Set<number>([TC.white, TC.reefer, TC.wood, TC.chrome, TC.grille, TC.step, TC.skirt, TC.mud, TC.tank, TC.alu, TC.black, TC.cabin]);
 function clayInside(g: THREE.BufferGeometry, cab: TruckSpec | null, top: number): THREE.BufferGeometry | null {
   const P = g.getAttribute("position") as THREE.BufferAttribute, C = g.getAttribute("color") as THREE.BufferAttribute, ids = primIds(g), out = new Set<number>(), keep: number[] = [];
@@ -79,7 +80,7 @@ function clayInside(g: THREE.BufferGeometry, cab: TruckSpec | null, top: number)
     n.setAttribute(k, new THREE.BufferAttribute(to, a.itemSize));
   }
   const Y = n.getAttribute("position") as THREE.BufferAttribute;
-  keep.forEach((i, o) => { if (Y.getY(o) > top - 0.24 && tcOf(C, i) === TC.plywood) Y.setY(o, top - 0.24); });   // (the box's lining, under the rounded roof)
+  keep.forEach((i, o) => { if (Y.getY(o) > top - CLAY_CEILING && tcOf(C, i) === TC.plywood) Y.setY(o, top - CLAY_CEILING); });   // (the box's lining, under the rounded roof)
   if (cab) {
     const Q = n.getAttribute("position") as THREE.BufferAttribute, x1 = cab.cabFront - 0.35, z1 = cab.cabHW - 0.3;
     keep.forEach((i, o) => { if (tcOf(C, i) === TC.frame && Q.getX(o) > cab.frontAxle - 1.6 && Q.getY(o) < cab.cabFloor + 0.02) Q.setXYZ(o, Math.min(Q.getX(o), x1), Q.getY(o), THREE.MathUtils.clamp(Q.getZ(o), -z1, z1)); });
@@ -923,7 +924,7 @@ export class Truck {
     for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) {
       this.v3.set(0.6 + k * 0.4, 0.45, sz * 1.0).applyMatrix4(this.root.matrixWorld);
       const vel = new THREE.Vector3(0, 0.4, sz * 1.2).applyQuaternion(this.root.quaternion);
-      this.puffs.emit(this.v3, vel, 0xf0f0f0, 0.22, 0.9, this.toon >= 0.5);
+      this.puffs.emit(this.v3, vel, 0xf0f0f0, 0.22, 0.9, this.toon >= 0.5 || this.clayShown);
     }
   }
 
@@ -2113,7 +2114,7 @@ export class Truck {
   cargoLight(out: THREE.Vector4[], on: boolean) {
     const c = this.boxSpec, ib = this.toonR.findIndex((R) => R.x0 === c?.x0);
     if (c && this.boxParent) this.domeBox(out, 0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
-       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, on, this.trailer ? this.domeRegion(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? this.domeRegion(this.toonR[ib], this.atomicR[ib]) : null, 1, 0); else out[1].w = 0;
+       c.floor - 0.01, c.top - (this.clayShown ? CLAY_CEILING - 0.01 : 0.07), c.hw - 0.06, on, this.trailer ? this.domeRegion(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? this.domeRegion(this.toonR[ib], this.atomicR[ib]) : null, 1, 0); else out[1].w = 0;
   }
   // The cab's light stays off the edges round its door and windows (CAB_DOME_IN): lit, they were
   // strips a centimetre wide, which sparkled as the view moved.

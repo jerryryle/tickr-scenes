@@ -14,10 +14,10 @@ const PUTTY_NAMES: Partial<Record<FacilityId, string[]>> = {
   kdStraightening: ["The Straightening Parlour", "Lean No More"], kdPictureHouse: ["The Frame by Frame", "The Twelve a Second"], kdHotel: ["The Cushion Hotel", "The Soft Landing"],
 };
 const PUTTY_PEOPLE = ["Ida Spatling's", "Old Wedge's", "Mrs. Dollop's", "Pinch & Daughters'", "Mr. Smudge's", "Aunt Blob's", "Doctor Dent's", "The Squash Brothers'"];
-const PUTTY_PLACES = ["The Wheel", "Pinchbeck", "Coilham", "The Canes", "Slabside", "Brownend", "Thumb Green", "The Wire"];
-const PUTTY_STREETS = ["Pinch Avenue", "Thumb Avenue", "Dimple Avenue", "Crumb Avenue", "Rolling Pin Avenue", "Fold Avenue", "Dent Avenue", "Spatling Avenue"];
+const PUTTY_PLACES = ["The Wheel", "Pinchbeck", "Coilham", "The Canes", "Slabside", "Brownend", "Thumb Green", "The Heap"];
+const PUTTY_STREETS = ["Long Fold", "Thumb Street", "Pinch Street", "Humbug Cut", "Rope Way", "Mould Road", "West Quay", "Outer Ring"];
 const PUTTY_PUBLIC = new Set<FacilityId>(["kdTownHall", "kdMuseum", "kdSchool", "kdColourOffice", "kdAllotments", "kdThumbGreen", "kdSculptureGarden", "kdColourMixer"]);
-const PUTTY_TRAFFIC: Record<string, number> = { kdBeetle: 2, kdSaloon: 1.6, kdBun: 1.6, kdVan: 1.1, kdPickup: 0.9, kdSnail: 0.6, kdBus: 0.5, kdLorry: 0.5, kdCone: 0.4, ryder: 0.7 };
+const PUTTY_TRAFFIC: Record<string, number> = { kdBeetle: 2, kdSaloon: 1.6, kdBun: 1.6, kdVan: 1.1, kdPickup: 0.9, kdSnail: 0.6, kdBus: 0.5, kdLorry: 0.5, kdCone: 0.4, kdBars: 0.6, ryder: 0.7 };
 
 export const PUTTY_CITY: CityTheme = {
   id: "putty", landmark: "kdKiln", town: "clay",

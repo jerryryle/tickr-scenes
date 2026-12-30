@@ -153,6 +153,10 @@ export interface ThemeBuild {
   lampPool?: number;
   // Whether a narrowboat is moored in place of a cruiser (city.ts buildRiver).
   narrowboats?: boolean;
+  // What lies on the water of a river's block, with its surface at y, in the tile at (ox, oz) (city.ts buildRiver).
+  water?(g: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, y: number): void;
+  // A boat moored at (x, z) with its water at y, in place of the usual one: a small one, or not (city.ts buildBoats).
+  boat?(x: number, y: number, z: number, yaw: number, small: boolean): void;
 }
 
 // A signal at a pole (signallamps.ts buildSignals): the pole at (px, pz) faces its traffic (fx, fz),

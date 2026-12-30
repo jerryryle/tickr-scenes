@@ -53,6 +53,7 @@ export interface CityStyle {
   cableCar?: boolean;                 // cable car tracks down some streets
   cranes?: boolean;                   // container cranes and stacks in industrial blocks
   rail?: boolean;                     // rail spurs through industrial yards
+  laneGap?: number;                   // m from the inner lane, which stays 1.5 m out, to the kerb lane, when not 3 (route.ts setLaneGap)
   townSquare?: boolean;               // courthouse clock tower and a water tower with the town name
   theme?: CityTheme;                  // a themed style's record: which theme it is, its landmark, trades, freight and traffic (citytheme.ts); its builders are themebuild.ts THEME_BUILDS[theme.id]
   townGround?: number;                // the land's colour round the town, in place of its biome's: under a whole themed town (longday.ts countryWorld.setBase), the sketch city's paper and the pop-up town's green, and over the ring's inner land in a city whose look names one (outskirts.ts)

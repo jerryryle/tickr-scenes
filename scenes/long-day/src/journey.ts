@@ -358,7 +358,7 @@ export class Journey {
   private planNow!: CityPlan;
   get plan() { return this.planNow; }
   set plan(p: CityPlan) { this.planNow = p; this.setLanes(); }
-  private setLanes() { setLaneGap(this.planNow.flown ? FLOWN_LANES : 3); }
+  private setLanes() { const { flown, style } = this.planNow; if (flown) setLaneGap(FLOWN_LANES); else setLaneGap(style.laneGap ?? 3, 1.5); }
   path: Path | null = null;
   readonly pose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   lastStep = 0;          // distance moved in the last update (for wheels and the trailer)

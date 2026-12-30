@@ -236,7 +236,39 @@ function rolledBall(): Model {
   return m;
 }
 
+/** The rim of a boat: a roll of clay round an oval, `l` and `b` its half length and half beam, rising to both ends. */
+const gunwale = (l: number, b: number, y: number, rise: number, r: number, n: number): Shape =>
+  tube(Array.from({ length: n + 1 }, (_, i): V3 => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * l, y + rise * Math.cos(a) ** 4, Math.sin(a) * b]; }), r, r, { sides: [6, 3], every: 2 });
+
+/** A barge that brings slip and clay to the presses: a trough with lumps heaped in it, and a hut at the stern. */
+function slipBarge(): Model {
+  const m = new Model("street", [600, 180], 418, 0.5);
+  m.add(ball(0, 0.12, 0, 0.98, 0.26, 0.3, [14, 7]), C.cobalt, { lumps: 0.6 });
+  m.add(ball(0, 0.27, 0, 0.88, 0.12, 0.25, [12, 6]), C.cream, { lumps: 0.3 });
+  m.add(gunwale(0.95, 0.3, 0.26, 0.09, 0.05, 20), C.tomato, { lumps: 0.4 });
+  ([[0.52, 0.36, 0.02, 0.17, C.mustard], [0.24, 0.38, -0.05, 0.2, C.coral], [-0.06, 0.36, 0.05, 0.18, C.violet], [0.36, 0.55, 0.0, 0.14, C.clay], [0.08, 0.55, 0.0, 0.13, C.sky]] as [number, number, number, number, number][]).forEach(([x, y, z, r, hue], i) => m.add(ball(x, y, z, r, r * 0.86, r, [8, 5]), hue, { lumps: 0.7, only: i > 3 ? "near" : undefined }));
+  m.add(block(-0.56, 0.45, 0, 0.36, 0.34, 0.34, 0.05), C.butter, { lumps: 0.5 });
+  m.add(ball(-0.56, 0.62, 0, 0.25, 0.09, 0.23, [9, 4]), C.tomato, { lumps: 0.4 });
+  for (const s of [-1, 1]) m.add(at(turnY(block(0, 0, 0, 0.14, 0.13, 0.02, 0.01), s > 0 ? 0 : Math.PI), -0.56, 0.48, s * 0.175), C.lamp, { glow: true, lumps: 0 });
+  m.add(tube([[-0.66, 0.64, 0.06], [-0.67, 0.8, 0.06], [-0.74, 0.88, 0.06]], 0.045, 0.05, { sides: [6, 3], every: 1 }), C.plum, { lumps: 0.2 });
+  m.warp = hand(0.8, { lean: [0.01, 0], wander: 0.02, seed: 15 });
+  return m;
+}
+
+/** A rowing boat pinched out of a bowl, with a plank across it and two spoons for oars. */
+function pinchBoat(): Model {
+  const m = new Model("street", [300, 100], 419, 0.4);
+  m.add(ball(0, 0.1, 0, 0.42, 0.17, 0.17, [11, 6]), C.mustard, { lumps: 0.9 });
+  m.add(ball(0, 0.17, 0, 0.36, 0.055, 0.13, [9, 4]), C.cocoa, { lumps: 0.2 });
+  m.add(gunwale(0.41, 0.165, 0.17, 0.06, 0.032, 14), C.butter, { lumps: 0.6 });
+  m.add(block(0.02, 0.23, 0, 0.1, 0.03, 0.3, 0.01), C.tomato, { lumps: 0.2 });
+  for (const s of [-1, 1]) m.add(tube([[-0.05, 0.25, s * 0.02], [-0.02, 0.21, s * 0.2], [0.03, 0.12, s * 0.36]], 0.014, (t) => (t > 0.8 ? 0.04 : 0.014), { sides: [5, 3], every: 2 }), C.cream, { lumps: 0, only: "near" });
+  m.warp = hand(0.4, { wander: 0.02, seed: 16 });
+  return m;
+}
+
 export const buildings: Record<string, () => Model> = {
+  slipBarge, pinchBoat,
   treeRoundAutumn, treeSwirlAutumn, treeBare, treeRoundSnow, treeSwirlSnow, treeBlossom,
   bin, parkMeter, newsBox, bikeRack, bollard, planter, shelter, stopSign, cafeTable, fountain, statue, rolledBall,
 };

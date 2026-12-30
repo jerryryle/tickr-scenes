@@ -1,4 +1,4 @@
-// Kneadham's own trucks: the beast of burden, sculpted in clay (scripts/boardbench/clay/models/truck.ts), in place of the
+// Kneadham's own trucks: pressed out of clay with a thumb (scripts/boardbench/clay/models/truck-thumb.ts), in place of the
 // truck's painted outside. The truck keeps its frame, the insides of its box and cab, its back doors and its places (truck.ts
 // Truck.clayBody), so the crew loads and drives it as any other.
 import * as THREE from "three@0.187.0";
@@ -8,10 +8,10 @@ import { SHIP_LOGO } from "../ship.ts";
 import { SPECS, TRAILER } from "../truckspec.ts";
 import type { TruckModel } from "../truckspec.ts";
 
-const BEASTS: Record<TruckModel, string> = { box16: "beast16", box26: "beast26", reefer: "beastReefer", flatbed: "beastFlat", tractor: "beastTractor" };
-const BEAST_DOORS: Record<TruckModel, string> = { box16: "beast16.door", box26: "beast26.door", reefer: "beast26.door", flatbed: "beast26.door", tractor: "beastTractor.door" };
-// Where the Ryder logo goes on each side: its middle and its width. (On the flatbed it is on the saddle blanket.)
-const BEAST_LOGOS: Partial<Record<TruckModel | "trailer", [x: number, y: number, w: number]>> = {
+const CLAY_TRUCKS: Record<TruckModel, string> = { box16: "thumb16", box26: "thumb26", reefer: "thumbReefer", flatbed: "thumbFlat", tractor: "thumbTractor" };
+const CLAY_DOORS: Record<TruckModel, string> = { box16: "thumb16.door", box26: "thumb26.door", reefer: "thumb26.door", flatbed: "thumb26.door", tractor: "thumbTractor.door" };
+// Where the Ryder logo goes on each side: its middle and its width. (On the flatbed it is on a plaque at the deck's edge.)
+const CLAY_LOGOS: Partial<Record<TruckModel | "trailer", [x: number, y: number, w: number]>> = {
   box16: [0.75, 2.1, 3.3], box26: [1.35, 2.58, 5.4], reefer: [1.35, 2.58, 5.4], flatbed: [2.4, 0.88, 2.1], trailer: [-5.4, 2.75, 7.4],
 };
 
@@ -73,13 +73,13 @@ export function buildClayTruck(model: TruckModel, coats: ClayCoats, level = 0): 
     return { body, near };
   };
   const all = (name: string) => new THREE.Mesh(clayPart(load(name), () => true)!, coats.paint), c = spec.cargo;
-  const own = dress(BEASTS[model], c?.kind === "box" ? c : null, BEAST_LOGOS[model]);
-  const T = spec.fifthWheel !== undefined ? dress("beastTrailer", { x0: TRAILER.rear, x1: TRAILER.front, floor: TRAILER.floor, top: TRAILER.top, hw: TRAILER.hw }, BEAST_LOGOS.trailer) : null;
+  const own = dress(CLAY_TRUCKS[model], c?.kind === "box" ? c : null, CLAY_LOGOS[model]);
+  const T = spec.fifthWheel !== undefined ? dress("thumbTrailer", { x0: TRAILER.rear, x1: TRAILER.front, floor: TRAILER.floor, top: TRAILER.top, hw: TRAILER.hw }, CLAY_LOGOS.trailer) : null;
   return {
-    ...own, door: [all(BEAST_DOORS[model])], trailer: T?.body ?? [], trailerNear: T?.near ?? [],
-    ramp: spec.loader === "ramp" ? all(c!.floor > 1 ? "beast.ramp36" : "beast.ramp3") : null, gate: spec.loader === "liftgate" ? [all("beast.gate"), all("beast.gate")] : null,
+    ...own, door: [all(CLAY_DOORS[model])], trailer: T?.body ?? [], trailerNear: T?.near ?? [],
+    ramp: spec.loader === "ramp" ? all(c!.floor > 1 ? "thumb.ramp36" : "thumb.ramp3") : null, gate: spec.loader === "liftgate" ? [all("thumb.gate"), all("thumb.gate")] : null,
   };
 }
 // The wheel, of radius 1 as a truck's is. One, as wide as a pair, stands for each pair.
 const clayWheels: (THREE.BufferGeometry | undefined)[] = [];
-export function clayWheel(level = 0): THREE.BufferGeometry { return clayWheels[level] ??= clayPart(clayModel("beast.wheel", level, Math.PI / 2), () => true)!.scale(2, 2, 2); }
+export function clayWheel(level = 0): THREE.BufferGeometry { return clayWheels[level] ??= clayPart(clayModel("thumb.wheel", level, Math.PI / 2), () => true)!.scale(2, 2, 2); }

@@ -633,6 +633,7 @@ function buildRiver(g: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: numbe
     const ax = c[0] + nx / nl * 0.01, az = c[1] + nz / nl * 0.01, bx = c[2] + nx / nl * 0.01, bz = c[3] + nz / nl * 0.01;
     g.tri(ax, y, az, bx, y, bz, bx, top, bz, QUAY, [nx, 0, nz]); g.tri(ax, y, az, bx, top, bz, ax, top, az, QUAY, [nx, 0, nz]);
   }
+  CT?.water?.(g, plan, blk, ox, oz, y);
 }
 // The part of the segment p..q (tile-local) in this tile, or null. One lying along a tile's edge
 // belongs to the tile on its far side, as inTile has it (x < BLOCK).
@@ -821,7 +822,9 @@ function riverBoats(plan: CityPlan): Map<number, RiverBoat[]> {
   return out;
 }
 function buildBoats(s: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number) {
-  for (const b of riverBoats(plan).get(blk.id) ?? []) if (inTile(b.x - ox, b.z - oz)) boatAt(s, b.kind, b.x - ox, -1.5, b.z - oz, b.yaw, b.paint);   // (Each boat is drawn by the tile it lies in.)
+  for (const b of riverBoats(plan).get(blk.id) ?? []) if (inTile(b.x - ox, b.z - oz)) {   // (Each boat is drawn by the tile it lies in.)
+    if (CT?.boat) CT.boat(b.x - ox, -1.5, b.z - oz, b.yaw, b.kind === "rowboat"); else boatAt(s, b.kind, b.x - ox, -1.5, b.z - oz, b.yaw, b.paint);
+  }
 }
 
 // The rules' builder for a block of a city with no contents file. Only the drafting tools draw

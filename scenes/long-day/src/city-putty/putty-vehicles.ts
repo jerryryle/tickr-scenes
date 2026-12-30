@@ -7,7 +7,7 @@ import { rigAxles } from "../whimsyvehicles.ts";
 import type { WhimsyRig } from "../whimsyvehicles.ts";
 
 // Each kind's model, whose nose points along +z: a rig's points along +x.
-const CLAY_MODELS: Record<string, string> = { kdBeetle: "carBeetle", kdSaloon: "carSaloon", kdBun: "carBun", kdVan: "carVan", kdPickup: "carPickup", kdSnail: "carSnail", kdBus: "busCoil", kdLorry: "lorrySlip", kdCone: "iceCream" };
+const CLAY_MODELS: Record<string, string> = { kdBeetle: "carBeetle", kdSaloon: "carSaloon", kdBun: "carBun", kdVan: "carVan", kdPickup: "carPickup", kdSnail: "carSnail", kdBus: "busCoil", kdLorry: "lorrySlip", kdCone: "iceCream", kdBars: "lorryBars" };
 let puttyRigsMade: WhimsyRig[] | null = null;
 export function puttyRigs(): WhimsyRig[] {
   return puttyRigsMade ??= Object.entries(CLAY_MODELS).map(([id, model]) => {

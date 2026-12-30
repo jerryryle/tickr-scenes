@@ -80,7 +80,7 @@ const RIG_KINDS: RigKind[] = [
   // Kneadham's (putty-city.ts PUTTY_TRAFFIC), each body in one of the town's clays.
   rig("kdBeetle", 3.8, 1.9, 11, 9, PUTTY_TINTS), rig("kdSaloon", 4.6, 1.9, 11, 8, PUTTY_TINTS), rig("kdBun", 3.4, 1.8, 10, 8, PUTTY_TINTS), rig("kdVan", 4.8, 2.0, 10, 6, PUTTY_TINTS),
   rig("kdPickup", 5.0, 2.0, 10, 5, PUTTY_TINTS), rig("kdSnail", 3.6, 1.8, 6, 4, PUTTY_TINTS), rig("kdBus", 9.5, 2.4, 8, 3, PUTTY_TINTS), rig("kdLorry", 7.0, 2.3, 8, 3, PUTTY_TINTS),
-  rig("kdCone", 5.2, 2.1, 7, 2, PUTTY_TINTS),
+  rig("kdCone", 5.2, 2.1, 7, 2, PUTTY_TINTS), rig("kdBars", 8.0, 2.4, 8, 3, PUTTY_TINTS),
   ...HOVER_KINDS,
 ];
 

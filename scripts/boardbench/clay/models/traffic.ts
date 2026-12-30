@@ -24,7 +24,7 @@ function wheel(r: number, w: number, hub: number, seed: number): Model {
   return m;
 }
 /** A body `tall` high. `long` draws it out or in along z, to its exact length. */
-const body = (seed: number, tall: number, long: number): Model => {
+export const body = (seed: number, tall: number, long: number): Model => {
   const m = new Model("vehicle", [980, 230], seed, 0.3, null), bend = hand(tall, { wander: 0.012, seed });
   m.warp = (x, y, z) => { const p = bend(x, y, z); return [p[0], p[1], p[2] * long]; };
   return m;
@@ -35,7 +35,7 @@ const mover = (m: Model, seed: number, [x, r, front, rear]: [number, number, num
 };
 
 /** A side view drawn as [z, y] points, anticlockwise with the front to the right, `w` thick across x. */
-const side = (pts: V2[], w: number, r: number, edge: number): Shape =>
+export const side = (pts: V2[], w: number, r: number, edge: number): Shape =>
   turnY(facing(loft(outline(pts.map(([z, y]): V2 => [-z, y]).reverse(), r), [[edge, -w / 2], [0, -w / 2 + edge], [0, w / 2 - edge], [edge, w / 2]], { far: [[edge * 0.5, -w / 2], [edge * 0.5, w / 2]] })), Math.PI / 2);
 /** A front view drawn as [x, y] points and carried from z0 to z1. */
 const front = (pts: V2[], z0: number, z1: number, r: number, edge: number): Shape =>
@@ -55,7 +55,7 @@ function curved([cx, cy, cz]: V3, [rx, ry, rz]: V3, turn: number, half: number, 
   return { ...fine, skin: (f) => (f ? few : fine).skin(f) };
 }
 /** Lamps at the front and the back, and a fat bumper under each. */
-function ends(m: Model, x: number, y: number, z0: number, z1: number, bumper: number, wide = x + 0.03): void {
+export function ends(m: Model, x: number, y: number, z0: number, z1: number, bumper: number, wide = x + 0.03): void {
   for (const s of [-1, 1]) {
     m.add(ball(s * x, y, z1, 0.05, 0.05, 0.04, [8, 4]), C.lamp, lit);
     m.add(ball(s * x, y, z0, 0.036, 0.036, 0.028, [6, 4]), C.tomato, { ...lit, only: "near" });

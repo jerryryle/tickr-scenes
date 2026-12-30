@@ -60,7 +60,7 @@ export const TUBE_AT = -4.3, TUBE_ROOM = 1.7;   // m: where the tube is along th
 // lane, and as far from a corner in a right turn. (A street's `half` less its `kerb` is to be DECK_FROM.)
 export const DECK_CORNER = 3;
 export const FLOWN_LANES = 4.6;   // m: between a flown town's lanes, so that a ship with its wings out clears a bus beside it by 0.53 m
-export const kerbLaneOf = (flown: boolean) => 1.5 * (flown ? FLOWN_LANES : 3);   // m: a town's kerb lane, from the middle of its street
+export const kerbLaneOf = (flown: boolean, gap = 3) => flown ? 1.5 * FLOWN_LANES : 1.5 + gap;   // m: a town's kerb lane, from the middle of its street
 export const DECK_SIDE = 2.3, DECK_FROM = kerbLaneOf(true) + DECK_SIDE;
 export const TUBE_SIDE = DECK_SIDE + TUBE_IN;   // m: how far to the right of its lane it hovers there
 // How far ahead of a stop's door the truck's rear axle stops (m): at a tube stop, where a ship lets its tail down as the ramp, and

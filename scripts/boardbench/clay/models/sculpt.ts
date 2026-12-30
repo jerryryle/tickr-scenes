@@ -12,13 +12,14 @@ import { buildings as townWorks } from "./town-works";
 import { movers } from "./movers";
 import { ground, street } from "./street";
 import { traffic } from "./traffic";
-import { buildings as trucks } from "./truck";
+import { lorryBars } from "./truck-strips";
+import { buildings as trucks } from "./truck-thumb";
 
 await ready;
 const pack = new Pack();
 for (const [name, build] of Object.entries({ ...buildings, ...wheel, ...slab, ...east, ...west, ...townEast, ...townWest, ...townWorks, ...street, ...streetMore, ...goods, ...trucks })) pack.add(name, build());
 for (const name of ["road", "pavement", "kerb"] as const) pack.meshes(name, "street", [ground(name, 0), ground(name, 1)]);
-for (const [name, build] of Object.entries({ ...movers, ...traffic })) {
+for (const [name, build] of Object.entries({ ...movers, ...traffic, lorryBars })) {
   const { body, parts, share = {} } = build();
   pack.add(name, body);
   for (const [part, sculpt] of Object.entries(parts)) pack.add(`${name}.${part}`, sculpt());
