@@ -371,7 +371,7 @@ const poPorch = (s: Batch, L: PoLot, z: number, h: number, c: number, c2: number
 // the lot are left open. 700 triangles, 90 from afar.
 export function poFootDrum(s: Batch, L: PoLot, r: number, r1: number, h: number, c: number = L.c2, c2: number = L.c, seed = 0) {
   const k0 = Math.floor(L.M(70) * 8) + seed; poTurn(s, 0, 0, 0, [[r, 0, c], [r, 3.8, c, poTile(PO.SHOP, L.neonT)], [r1, h, c, PO.HULL]], 12, 3.8, 3.4); poLid(s, poGon(12, r1), h, poDark(L.roof, 0.8), false, PO.PAVE); poPorch(s, L, r * 0.6, 5, c, c2);
-  poFine(s, () => { for (const [i, g] of [[0, 1.05], [1, -1.05], [2, Math.PI - 0.52]]) if (Math.abs(Math.sin(g) * r - L.door) > 7 || i === 2) poRoundAt(s, 0, 0, r * 0.966, 0, g, () => poShop(s, 0, 0, 4.6, 3.4, k0 + i * 3, c, c2)); });
+  poFine(s, () => { for (const [i, g] of [[0, 1.05], [1, -1.05], [2, Math.PI - 0.52]]) if (i === 2 ? !L.shut(2) : Math.abs(Math.sin(g) * r - L.door) > 7) poRoundAt(s, 0, 0, r * 0.966, 0, g, () => poShop(s, 0, 0, 4.6, 3.4, k0 + i * 3, c, c2)); });
 }
 // The third foot: a deck at h held off the ground by four raked legs, with the walkway going on under it round a small lit lobby. Neon runs round the deck's edge. 330 triangles, 100 from afar.
 export function poFootLegs(s: Batch, L: PoLot, h: number, c: number = L.c2, c2: number = L.c) {

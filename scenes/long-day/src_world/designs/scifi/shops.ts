@@ -2,10 +2,10 @@
 // large places, such as a lit passage, a wall of text or the underside of a saucer. The guide to the kit is at the top of scifi.ts.
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBeam, poCollar, poDark, poDisc, poFin, poFine, poFrame, poGon, poGrow, poLid, poLit, poMix, poMove, poNeon, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poRect, poRound, poRoundAt, poSaucer, poScale, poSignBoard, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBeam, poCollar, poDark, poDisc, poFin, poFine, poGon, poGrow, poLid, poLit, poMix, poMove, poNeon, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poRect, poRound, poRoundAt, poSaucer, poScale, poSignBoard, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poAntennas, poAwning, poBladeSign, poCore, poDish, poEntrance, poFlapDoor, poFoot, poFootDrum, poFootLegs, poHoop, poLot, poNameBoard, poPad, poRoundel, poShop, poShopRow, poWord } from "./scifi.ts";
+import { PO_C, poAntennas, poBladeSign, poCore, poDish, poEntrance, poFoot, poFootDrum, poFootLegs, poHoop, poLot, poNameBoard, poPad, poRoundel, poShop, poShopRow, poWord } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
 import { plPuff, plSlide, plTurn } from "../../../src/city-scifi/moving.ts";
 
@@ -307,117 +307,3 @@ export const SCIFISHOP_TYPES: Record<string, BuildingType> = {
   posCuckoo: { draw: posCuckoo, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [9, 14], mats: ["tile"], corner: "may" },
   posTwist: { draw: posTwist, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [15, 26], mats: ["tile"], corner: "may" },
 };
-
-// ---- retired ----
-// posFront and the helpers above it are the first town's shop fronts. office.ts still draws them, and all of this goes when it does not.
-const POS_BALL: [number, number][] = [[0, 0], [0.76, 0.15], [1, 0.5], [0.76, 0.85], [0, 1]];
-const POS_SHOP = poTile(PO.SHOP, PO_TRIM.cream), posMod = (i: number, n: number) => ((i % n) + n) % n;
-const posRoll = (s: Batch, x: number, y: number, z: number, r: number, w: number, c: number, seg = 10) => s.cyl(x, y, z, r, w, c, seg, 0, Math.PI / 2);
-function posLadder(s: Batch, a: PoP3, b: PoP3, w: number, c: number) {
-  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.75));
-  for (const k of [-0.5, 0.5]) poBeam(s, [a[0] + k * w, a[1], a[2]], [b[0] + k * w, b[1], b[2]], 0.13, c);
-  poFine(s, () => { for (let i = 1; i < n; i++) { const q = i / n; s.boxFaces(0b010100, a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q, w, 0.1, 0.1, c); } });
-}
-function posSteam(s: Batch, x: number, y: number, z: number, h: number, r: number) { for (let i = 0; i < 3; i++) s.ico(x + (i % 2 - 0.5) * r * 1.4, y + h * (0.14 + i * 0.33), z, r * (2 - i * 0.45), 0xfff6e4, 0.85, i); }
-function posTopHat(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, band: number, seg = 12) {
-  const B = poGon(seg, r, x, z), C = poGon(seg, r * 0.6, x, z), T = poGon(seg, r * 0.7, x, z), q = r * 0.09, C1 = poScale(C, 1.04);
-  poWalls(s, B, B, y, y + q, poDark(c, 1.2), PO.BLANK); poLid(s, B, y + q, c); poLid(s, B, y, poDark(c, 0.6), true);
-  poLit(s, "own", () => poWalls(s, C1, C1, y + q, y + q + h * 0.24, band, -1)); poLid(s, C1, y + q + h * 0.24, band); poWalls(s, C, T, y + q, y + q + h, c, PO.BLANK); poLid(s, T, y + q + h, poDark(c, 1.35));
-}
-function posName(s: Batch, x: number, y: number, w: number, name: string, o = 0.3) { s.boxOpen(5, x, y + w * 3 / 16, o / 2, w + 0.2, w * 3 / 8 + 0.2, o, PO_C.cream); poSignBoard(s, x, y, w, name, o + 0.03); }
-// ---- the shop fronts ----
-// A shop front of kind k (posMod 15), about w wide and 4 high, its foot at (x, y) in a wall's frame. Each has the shape of what it sells:
-//   0 a dinner jacket (the robot tailor)    1 a door up a ladder (ladders)       2 crates under a moon (the off-world grocer)   3 a bell jar with a tree in it (the nursery)
-//   4 a shop upside down (gravity)          5 a wall of front doors (doors)      6 lamps like planets (lamps)                    7 a box in a box in a box (boxes)
-//   8 a drum and flying shirts (laundry)    9 a teacup with a window (the café)  10 an armchair (furniture)                      11 slots under a locked tin (SOUP™)
-//   12 a door under a hat (hats)            13 a strongroom door ajar (savings)  14 a brass barrel over the door (lasers)
-export function posFront(s: Batch, x: number, y: number, w: number, k: number, c: number, c2: number) {
-  const a = w / 2, h = 4, cream = PO_C.cream, box = (px: number, py: number, pz: number, bw: number, bh: number, bd: number, bc: number) => s.boxOpen(5, px, py, pz, bw, bh, bd, bc);
-  const door = (at: number, dc: number, up = 0, z = 0.22) => poAt(s, at, up, z, 0, () => poFlapDoor(s, 0, 0, 1.05, 2.25, dc, cream)), win = (at: number, y0: number, ww: number, hh: number, o = 0.07, wc = c) => poPanel(s, at, y0, ww, hh, wc, POS_SHOP, o, Math.max(1, Math.round(ww / 1.6)), 2);
-  const T: ((s: Batch) => void)[] = [
-    () => {
-      const d = PO_C.ink, l = poMix(d, 0xffffff, 0.22), V: [number, number][] = [[0, 0.5], [a * 0.52, h], [-a * 0.52, h]];
-      box(0, h / 2, 0.18, w, h, 0.36, d); s.poly(V.map((p) => [p[0], p[1], 0.4]), V.map((p) => [p[0] / a * 1.6 + 1, p[1] / h * 2]), cream, POS_SHOP);
-      s.poly([[0, 0.5, 0.52], [-a * 0.52, h, 0.52], [-a * 0.86, h * 0.72, 0.52], [-a * 0.6, h * 0.6, 0.52]], null, l); s.poly([[0, 0.5, 0.52], [a * 0.6, h * 0.6, 0.52], [a * 0.86, h * 0.72, 0.52], [a * 0.52, h, 0.52]], null, l);
-      poLit(s, "own", () => { for (const q of [-1, 1]) { const B = [[0, h - 0.35, 0.75], [q * 1.25, h - 1.05, 0.75], [q * 1.25, h + 0.35, 0.75]]; s.poly(q > 0 ? B : B.reverse(), null, PO_C.red); } });
-      box(0, h - 0.35, 0.5, 0.5, 0.6, 0.7, poDark(PO_C.red, 0.75)); s.poly([[-a * 0.8, 1.9, 0.42], [-a * 0.45, 1.9, 0.42], [-a * 0.5, 2.5, 0.42], [-a * 0.7, 2.3, 0.42]], null, PO_C.saffron);
-      door(a * 0.68, PO_C.red, 0, 0.4); posName(s, -Math.min(a * 0.52, a - 1.09), 0.95, 1.9, "tailor", 0.56); for (const q of [0.3, 0.75]) poDisc(s, 0.12, q, 0.17, PO_C.brass, -1, 0.42, 6);
-    },
-    () => {
-      box(0, h / 2, 0.12, w, h, 0.24, c); win(-a * 0.42, 0.7, w * 0.48, 2.3, 0.28); door(a * 0.5, c2, 2.7, 0.26); box(a * 0.5, 2.6, 0.5, 1.8, 0.2, 1, cream);
-      posLadder(s, [a * 0.5, 0, 1.39], [a * 0.5, 2.7, 0.99], 0.8, PO_C.saffron); posLadder(s, [-a * 0.75, 0, 1.4], [-a * 0.55, 7.6, 0.4], 0.85, PO_C.red); posLadder(s, [-a * 0.2, 0, 1.2], [-a * 0.32, 4.9, 0.4], 0.75, PO_C.kraft); posName(s, -a * 0.3, h - 1.0, 2.7, "ladders", 0.38);
-    },
-    () => {
-      win(-0.6, 0.4, w - 1.5, 2.5); door(a - 0.65, c2); poAwning(s, 0, 3.4, w, 1.4, PO_C.green, PO_TRIM.cream, true);
-      for (let i = 0; i < 3; i++) { const at = -a + 0.65 + i * 1.15; if (at > a - 1.8) break; s.boxR(at, 0.62, 0.85, 1.05, 0.5, 0.9, PO_C.kraft, 0.35, 0, 0); for (const q of [0]) s.ico(at + q, 1.0, 0.85, 0.48, [PO_C.plum, PO_C.saffron, PO_C.mint][i], 1, i + q); }
-      poLit(s, "own", () => s.lathe("posMoon", POS_BALL, -a * 0.25, 3.5, 0.75, 1.15, 2.3, 0xffe49a, 9)); for (const [u, v, r] of [[-0.3, 1.45, 0.24], [0.35, 1.0, 0.18], [0.15, 1.75, 0.15]]) poDisc(s, -a * 0.25 + u, 3.5 + v, r, 0xd0a04a, -1, 1.86, 6); posName(s, a * 0.58, 3.65, 2.1, "grocer", 0.6);
-    },
-    () => {
-      const r = a * 0.88, H = 4.6, G = poGon(8, r * 1.08, 0, 0.25, 0, r * 0.52); poLit(s, "dim", () => poPanel(s, 0, 0, w, h + 0.4, 0xb9dcc0, -1, 0.08)); poWalls(s, G, G, 0, 0.6, c, PO.BLANK, 9, 9, [6, 7, 0, 1, 2]); poLid(s, G, 0.6, 0x6a4a34);
-      for (let i = 0; i < 5; i++) { const g = i / 4 * Math.PI, X = Math.cos(g), Z = Math.sin(g) * 0.42; s.skin([[X * r, 0.6, 0.25 + Z * r], [X * r, H * 0.62, 0.25 + Z * r], [X * r * 0.72, H * 0.88, 0.25 + Z * r * 0.72], [0, H, 0.25]], () => 0.09, () => cream, 3); }
-      poBeam(s, [0, 0.6, 0.7], [0, 2.2, 0.7], 0.28, 0x7a5a40); s.ico(0, 2.6, 0.75, 1.05, PO_C.leaf, 1); s.ico(0.35, 3.35, 0.7, 0.65, poMix(PO_C.leaf, 0xffffff, 0.2), 1, 1); s.ico(0, H + 0.2, 0.25, 0.32, PO_C.brass); poAt(s, 0, 0.02, 0.27 + r * 0.52 * Math.cos(Math.PI / 8), 0, () => posName(s, 0, 0.05, 1.7, "belljar", 0.2));
-    },
-    () => {
-      box(0, h / 2, 0.12, w + 0.06, h, 0.24, c); win(-0.6, 1.35, w - 1.8, 2.3, 0.28); door(a - 0.75, c2, h - 2.3);
-      for (const f of [0, 1]) { const P = [[-a, 0.75, 0.25], [a, 0.75, 0.25], [a, 1.5, 1.45], [-a, 1.5, 1.45]], U = [[0, 0], [5, 0], [5, 1], [0, 1]]; s.poly(f ? [...P].reverse() : P, f ? null : U, f ? poDark(c2, 1) : c2, f ? -1 : poTile(PO.STRIPE, PO_TRIM.cream)); }
-      s.poly([[-a, 1.5, 1.46], [a, 1.5, 1.46], [a, 1.85, 1.46], [-a, 1.85, 1.46]], [[0, 0], [5, 0], [5, 0.3], [0, 0.3]], c2, poTile(PO.STRIPE, PO_TRIM.cream));
-      // (Its sign's picture is upside down too, and a chair stands on the underside of its cornice.)
-      box(0, 0.365, 0.2, w, 0.78, 0.4, c2); posName(s, 0.7, 0.05, 1.8, "gravity", 0.45); s.poly([[-1.75, -0.05, 0.42], [-0.85, -0.05, 0.42], [-0.85, 0.85, 0.42], [-1.75, 0.85, 0.42]], [[1, 1], [0, 1], [0, 0], [1, 0]], c2, poTile(PO.ICONS, PO_TRIM.cream));
-      box(0, h + 0.2, 0.7, w + 0.4, 0.3, 1.4, cream); s.box(-a * 0.5, h - 0.65, 0.95, 0.8, 0.12, 0.7, PO_C.kraft); s.box(-a * 0.5 - 0.35, h - 1.1, 0.95, 0.1, 0.8, 0.7, PO_C.kraft); for (const q of [-0.3, 0.3]) s.boxFaces(0b110011, -a * 0.5 + q, h - 0.3, 1.15, 0.09, 0.6, 0.09, PO_C.kraft);
-    },
-    () => {
-      box(0, h / 2 + 0.2, 0.1, w, h + 0.4, 0.2, c); const n = 3, q = w / n, C = [PO_C.red, PO_C.saffron, PO_C.teal, PO_C.plum, PO_C.apricot, PO_C.mint];
-      for (let i = 0; i < 6; i++) { const at = -a + (i % 3 + 0.5) * q, up = i > 2 ? 2.35 : 0.12, H = i > 2 ? 1.85 : 2.1, W = q * (0.62 + 0.14 * posMod(i * 7, 3) / 2); box(at, up + H / 2, 0.24, Math.min(W + 0.24, q - 0.08), H + 0.2, 0.3, cream); poPanel(s, at, up, W, H, C[posMod(i * 5 + 1, 6)], i % 2 ? poTile(PO.FLAP, PO_TRIM.cream) : -1, 0.43); poDisc(s, at + W * 0.32, up + H * 0.46, 0.11, PO_C.brass, -1, 0.5, 6); }
-      box(0, 2.3, 0.45, w + 0.06, 0.12, 0.9, PO_C.brass); box(0, h + 0.6, 0.3, w + 0.3, 0.4, 0.6, c2);
-    },
-    () => {
-      box(0, h / 2, 0.1, w, h, 0.2, PO_C.ink); win(-0.6, 0.6, w - 1.9, 1.6, 0.24, PO_C.ink); door(a - 0.7, c2); poBeam(s, [-a, h + 0.1, 0.9], [a, h + 0.1, 0.9], 0.18, PO_C.brass);
-      const P = [[-0.78, 0.85, 0.5, 0xf2b632], [-0.32, 1.6, 0.74, 0xe88a4a], [0.12, 0.7, 0.36, 0xe4572e], [0.42, 1.25, 0.5, 0xa8d8c0], [0.82, 0.75, 0.4, 0xffe9b0]];
-      for (const [u, d, r, q] of P) { poBeam(s, [u * a, h + 0.1, 0.9], [u * a, h - d + r * 0.8, 0.9], 0.07, PO_C.brass); poLit(s, "always", () => s.lathe("posMoon", POS_BALL, u * a, h - d - r, 0.9, r, 2 * r, q, 6)); }
-      const S = poGon(10, 1.25, -0.32 * a, 0.9); poLid(s, S, h - 1.5, cream); poLid(s, S, h - 1.54, PO_C.apricot, true);
-    },
-    () => {
-      const K = [0xb9824e, 0xe4572e, 0xf2b632]; for (let i = 0; i < 3; i++) { const q = 1 - i * 0.25; poFrame(s, 0, h * (1 - q) * 0.36, w * q - 0.5, h * q, 0.25, 1.3 - i * 0.4, K[i], i > 0); poPanel(s, 0, h * (1 - q) * 0.36, w * q - 0.5, h * q, poDark(K[i], 0.55), -1, 0.08 + i * 0.03); }
-      win(0, h * 0.2, w * 0.4, h * 0.42, 0.18, PO_C.ink); const e = 1.3, A = a, flap = (P: number[][]) => { s.poly(P, null, 0xd8a468); s.poly([...P].reverse(), null, 0x9a6a3c); };
-      flap([[-A, h + 0.2, e], [A, h + 0.2, e], [A * 0.9, h + 1.7, e - 0.5], [-A * 0.9, h + 1.7, e - 0.5]]); for (const k of [-1, 1]) flap([[k * A, 0.1, e], [k * A, h + 0.2, e], [k * (A + 0.8), h - 0.2, e - 0.3], [k * (A + 0.8), 0.5, e - 0.3]]);
-      poAt(s, 0, h + 0.75, 1.12, 0, () => { poPanel(s, -a * 0.45, -0.4, 1.3, 0.8, 0xfff0d0, -1, 0.1); poPanel(s, a * 0.4, -0.45, 0.9, 0.9, PO_C.red, -1, 0.13); });
-    },
-    () => {
-      const at = -a * 0.22, r = Math.min(1.5, a * 0.66); box(0, h / 2, 0.12, w, h, 0.24, cream); poPanel(s, 0, 0, w, 0.5, PO_C.teal, -1, 0.26); poDisc(s, at, 1.95, r, PO_C.teal, POS_SHOP, 0.28); poHoop(s, at, 1.95, r, 0.3, 0.55, PO_C.teal, 12); door(a - 0.65, c2, 0, 0.3);
-      const S: [number, number][] = [[-0.38, -0.7], [0.38, -0.7], [0.36, 0.1], [0.75, -0.12], [0.95, 0.25], [0.4, 0.7], [-0.4, 0.7], [-0.95, 0.25], [-0.75, -0.12], [-0.36, 0.1]];
-      const F: [number, number, number, number, number][] = [[-0.7, 3.7, 0.9, 0.4, PO_C.red], [0.1, 4.7, 1.1, -0.35, PO_C.saffron], [-0.5, 5.9, 0.95, 0.25, PO_C.teal], [0.45, 6.8, 0.8, -0.5, 0xfff6e4]];
-      for (const [u, v, k0, g, q] of F) { const P = S.map(([p, t]) => [(p * Math.cos(g) - t * Math.sin(g)) * k0, (p * Math.sin(g) + t * Math.cos(g)) * k0] as [number, number]); poStar(s, u * a, v, P, q, 0.8 + v * 0.04); poStar(s, u * a, v, [...P].reverse(), poDark(q, 0.7), 0.78 + v * 0.04); }
-      box(0, 0.13, 0.8, w * 0.7, 0.24, 1.1, PO_C.iron);
-    },
-    () => {
-      const O = poGon(10, a * 0.5, -a * 0.16, 0.2, 0, a * 0.3), M = poGon(10, a * 0.78, -a * 0.16, 0.2, 0, a * 0.46), t = 3.3, K = [8, 9, 0, 1, 2]; box(0, h / 2 + 0.3, 0.1, w, h + 0.6, 0.2, c); poWalls(s, O, M, 0.35, 1.2, cream, PO.BLANK, 9, 9, K); poWalls(s, M, poScale(M, 1.08), 1.2, t - 0.5, cream, POS_SHOP, 0.8, 0.9, K); poWalls(s, poScale(M, 1.12), poScale(M, 1.12), t - 0.5, t, c2, PO.BLANK, 9, 9, K); poLid(s, poScale(M, 1.12), t, 0x8a4a28);
-      poWalls(s, poGon(10, a * 0.95, 0, 0.1, 0, a * 0.55), poGon(10, a * 0.95, 0, 0.1, 0, a * 0.55), 0, 0.3, c2, PO.BLANK, 9, 9, K); poLid(s, poGon(10, a * 0.95, 0, 0.1, 0, a * 0.55), 0.3, c2); poHoop(s, a * 0.76, 2.0, 0.5, 0.25, 0.7, cream, 9);
-      posSteam(s, -a * 0.4, t, 1.1, 2.3, 0.24); posSteam(s, -a * 0.05, t, 1.1, 2.6, 0.24); posName(s, Math.min(a * 0.5, a - 1.16), 3.5, 2, "lounge", 0.3);
-    },
-    () => {
-      box(0, h * 0.62, 0.3, w * 0.86, h * 1.1, 0.6, c); posRoll(s, 0, h * 1.17, 0.35, 0.62, w * 0.86 + 0.05, c, 9); win(0, 1.6, w * 0.6, 2.2, 0.62, c); box(0, 0.8, 0.73, w * 0.7, 1.4, 1.46, poDark(c, 0.8)); s.box(0, 1.6, 0.8, w * 0.66, 0.35, 1.6, poMix(c, 0xffffff, 0.2));
-      for (const q of [-1, 1]) { box(q * a * 0.82, 1.0, 0.75, 0.75, 1.9, 1.5, c); s.cyl(q * a * 0.82, 2.0, 0.78, 0.52, 1.6, poMix(c, 0xffffff, 0.12), 9, Math.PI / 2); poDisc(s, q * a * 0.82, 2.0, 0.34, c2, -1, 1.6, 8); poDisc(s, q * a * 0.32, h * 1.17, 0.16, c2, -1, 0.99, 6); }
-      poPanel(s, 0, 0.1, 1.3, 1.15, PO_C.cream, poTile(PO.FLAP, PO_TRIM.cream), 1.53);
-    },
-    () => {
-      box(0, h / 2, 0.15, w, h, 0.3, PO_C.wax); poPanel(s, 0, 1.0, w - 0.5, 1.9, PO_C.wax, poTile(PO.SLOT, PO_TRIM.cream), 0.33, Math.round(w / 1.6), 1); box(0, 0.85, 0.6, w + 0.06, 0.16, 1.2, PO_C.brass); box(0, h - 0.7, 0.8, w + 0.2, 0.28, 1.6, cream);
-      const G = poGon(10, 1.05, 0, 0.85), g1 = poGrow(G, 0.12), y0 = h - 0.55; poWalls(s, G, G, y0, y0 + 2.5, cream, PO.BLANK); poWalls(s, poGrow(G, 0.03), poGrow(G, 0.03), y0 + 0.45, y0 + 2.0, PO_C.red, PO.BLANK); poLid(s, g1, y0 + 2.6, 0xd8c8a0); poWalls(s, g1, g1, y0 + 2.35, y0 + 2.6, 0xc8b48c, PO.BLANK);
-      poAt(s, 0, y0 + 1.2, 1.95, 0, () => { box(0, -0.3, 0.1, 0.95, 0.75, 0.3, PO_C.brass); poHoop(s, 0, 0.12, 0.26, 0.13, 0.2, PO_C.iron, 8); poPanel(s, 0, -0.5, 0.16, 0.4, PO_C.dark, -1, 0.27); });
-    },
-    () => {
-      box(0, 1.54, 0.1, w, 3.08, 0.2, c); win(-a * 0.55, 0.6, w * 0.36, 2.1, 0.24); win(a * 0.55, 0.6, w * 0.36, 2.1, 0.24); door(0, c2); poAt(s, 0, 3.05, 0.35, 0, () => posTopHat(s, 0, 0, 0, a * 0.98, 2.45, 0x3a2a3c, PO_C.red, 10));
-      poBeam(s, [a * 0.55, 3.6, 0.7], [a * 0.95, 6.1, 0.9], 0.26, PO_C.saffron);
-    },
-    () => {
-      const r = Math.min(1.5, a * 0.68); box(0, h / 2, 0.2, w, h, 0.4, PO_C.ink); for (const q of [-1, 1]) box(q * (a - 0.3), h / 2, 0.4, 0.5, h - 0.04, 0.8, cream); box(0, h + 0.2, 0.45, w + 0.4, 0.5, 0.9, cream);
-      poLit(s, "lamp", () => poDisc(s, -0.2, 1.8, r, 0xf6d890, -1, 0.42)); poHoop(s, -0.2, 1.8, r, 0.26, 0.62, PO_C.brass, 12);
-      poAt(s, -0.2 + r, 1.8, 0.65, -0.95, () => { poDisc(s, -r, 0, r, 0xb9a070, -1, 0.27); poHoop(s, -r, 0, r * 0.97, 0.08, 0.3, PO_C.brass, 12); for (let i = 0; i < 3; i++) s.boxR(-r, 0, 0.42, r * 1.3, 0.14, 0.14, PO_C.red, 0, 0, i / 3 * Math.PI); }); poPanel(s, 0, 0, 1.6, 0.25, cream, -1, 0.7);
-    },
-    () => {
-      box(0, h / 2, 0.12, w, h, 0.24, PO_C.ink); win(-0.6, 1.05, w - 1.9, 2, 0.28, PO_C.red); door(a - 0.7, PO_C.red); posName(s, -0.7, 0.05, 2.3, "lasers", 0.4); const Q = [[-0.95, 3.5], [-0.9, 3.52], [-0.5, 3.8], [-0.3, 3.95], [0.35, 4.4], [0.4, 4.42], [0.85, 4.75], [0.95, 4.82], [1.02, 4.86]];
-      s.skin(Q.map(([u, v]) => [u * a, v, 0.95]), (i) => [0.05, 0.75, 0.8, 0.55, 0.5, 0.72, 0.5, 0.95, 0.8][i], (i) => (i === 4 || i === 6 ? PO_C.red : i < 2 ? PO_C.brass : 0xd8ae52), 7);
-      for (const u of [-0.55, 0.25]) box(u * a, 3.45, 0.7, 0.4, 0.9, 0.9, PO_C.iron); poLit(s, "always", () => { s.ico(1.03 * a, 4.88, 0.95, 0.62, 0xffe49a); poAt(s, a * 1.05, 5.0, 1.25, 0, () => poStar(s, 0, 0, Array.from({ length: 12 }, (_, i) => { const g = i / 12 * Math.PI * 2, r = i % 2 ? 0.4 : 1.15; return [Math.cos(g) * r, Math.sin(g) * r] as [number, number]; }), 0xfff0b0)); });
-    },
-  ];
-  poAt(s, x, y, 0, 0, () => T[posMod(k, 15)](s));
-}

@@ -353,7 +353,7 @@ const pohDrawers = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
 // whoever holds number 1 has the only key.
 const pohSpiral = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = PO_FLOOR * 1.5, m = L.M(1) < 0.5 ? 1 : -1, top = L.h - 5, per = 5, step = 5.8, rows = (top - y1 - 8) / step, n = Math.max(per, Math.min(20, Math.floor(rows * per))), r = 6.6, C = [L.c, PO_C.hull, L.c, L.c2, L.c, PO_C.hull, L.c2];
-  poFoot(s, L, poRect(L.w, L.d, 5), y1);
+  poFoot(s, L, poRect(L.w, L.d, 5), y1, pohSecond(L));
   poTurn(s, 0, 0, y1, [[10.5, 0, L.roof, PO.HULL], [r, 4.4, L.roof], [r, top - y1, poDark(L.roof, 0.8), poTile(PO.CONDUIT, L.neonT)]], 12);
   // (Every so often a place stands empty, and its socket is all there is to see.)
   for (let i = 0; i < n; i++) {
