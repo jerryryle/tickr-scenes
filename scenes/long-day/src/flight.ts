@@ -29,7 +29,7 @@ export interface FlownTown {
   lanes: number;         // m: how far the lanes are over the land
   grade: number;         // the steepest a truck climbs or dives (rise over run)
   levels: number[];      // each block's deck over the lanes, in the order of the file's blocks
-  tubes?: TubeRun[];     // its people tubes and letter pipes (city-scifi/tubes.ts), which `hanging` has too (tubeHanging)
+  tubes?: TubeRun[];     // its people tubes and freight pipes (city-scifi/tubes.ts), which `hanging` has too (tubeHanging)
   stops?: number[];      // the sides of its blocks (dedges) where a ship can hover at a tube stop and fly in and out (tools/flownstands.ts)
   ramps?: number[];      // the sides of its blocks that a ship can fly to and from at deck height, for a ramp stop
   fronts?: number[][];   // where something at body height stands out from a deck's buildings over its walkway: [side, a0, a1, how far in from the deck's edge it comes, ...] (tools/overposttown.ts)

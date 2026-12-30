@@ -15,7 +15,7 @@ import { applyLampLight } from "./atmosphere.ts";
 import { applySketchTone } from "./sketch.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
 import { applyScifiShade } from "./city-scifi/scifi-air.ts";
-import { SHIP_AMBER, SHIP_BRASS, SHIP_COLD, SHIP_CREAM, SHIP_DARK, SHIP_DECK, SHIP_PLY, SHIP_RED, SHIP_STEEL, SHIP_WELL, SHIP_WHITE, ShipRig, shipBand, shipCap, shipSheet, shipSkin, shipSteps, shipTurned } from "./city-scifi/ship-shape.ts";
+import { SHIP_AMBER, SHIP_TRIM, SHIP_COLD, SHIP_PALE, SHIP_DARK, SHIP_DECK, SHIP_LINING, SHIP_RED, SHIP_STEEL, SHIP_WELL, SHIP_WHITE, ShipRig, shipBand, shipCap, shipSheet, shipSkin, shipSteps, shipTurned } from "./city-scifi/ship-shape.ts";
 import type { ShipPart } from "./city-scifi/ship-shape.ts";
 import { SHIP_SPECS } from "./city-scifi/ship-specs.ts";
 import type { ShipBed, ShipSpec } from "./city-scifi/ship-specs.ts";
@@ -119,14 +119,14 @@ export const shipPilot = (m: TruckModel) => SHIP_SPECS[m].head!.pilot;
 export const SHIP_LOGO = { uv: [185 / 1024, 1 - 252 / 350, 838 / 1024, 1 - 70 / 350], shape: 1.6 / 5.75 };
 // The foot of the cockpit's window at x, as the point round the hull's section it is at.
 export const visorK = (H: NonNullable<ShipSpec["head"]>, x: number, grow: number) => { const v = shipClamp01((x - H.visor + grow) / (H.long + 2 * grow)); return SHIP_RIDGE - (6.0 + 2 * grow) * Math.sin(Math.PI * v ** 0.8) ** 0.62; };
-// One side of a nose, its window with a brass rim, and the cockpit behind it. (The skin stops at the window's foot.)
+// One side of a nose, its window with a steel rim, and the cockpit behind it. (The skin stops at the window's foot.)
 function noseSide(b: Batch, F: ShipForm, H: NonNullable<ShipSpec["head"]>, side: number) {
   const v0 = H.visor, v1 = v0 + H.long, back = v0 - 0.1, foot = (x: number) => visorK(H, x, 0), all = () => SHIP_RIDGE;
   const xs = [...new Set([...noseX(F), ...shipSteps(v0, v1, 14)])].sort((p, q) => p - q);
   shipSkin(b, F, xs, () => 0, () => SHIP_BELT, SHIP_BELT, side, 0, () => SHIP_RED); shipSkin(b, F, xs, () => SHIP_BELT, foot, SHIP_RIDGE - SHIP_BELT, side, 0, () => SHIP_WHITE);
   shipSkin(b, F, shipSteps(back, F.nose1 - 0.08 * (F.nose1 - F.nose0), 9), () => 0, foot, 6, side, -0.05, () => COCKPIT, true);
   shipSheet(b, [shipSteps(0, all(), all()).map((k) => hullAt(F, back, k, side, -0.04)), shipSteps(0, all(), all()).map(() => [back, H.pilot.y - 0.1, 0] as SHIP_P3)], () => 0x3a4258, side > 0);
-  shipSkin(b, F, shipSteps(v0 - 0.06, v1 + 0.06, 14), (x) => visorK(H, x, 0.06), foot, 1, side, 0.012, () => SHIP_BRASS);
+  shipSkin(b, F, shipSteps(v0 - 0.06, v1 + 0.06, 14), (x) => visorK(H, x, 0.06), foot, 1, side, 0.012, () => SHIP_TRIM);
 }
 // The nose's stations, closer together towards its tip.
 const noseX = (F: ShipForm) => shipSteps(0, Math.PI / 2, 12).map((a) => F.nose0 + (F.nose1 - F.nose0) * Math.sin(a));
@@ -142,14 +142,14 @@ function hullSide(b: Batch, F: ShipForm, bed: ShipBed | null, side: number) {
 function engineDrum(b: Batch, S: ShipSpec, side: number) {
   const { y, z, x0, x1, r } = S.engine!, q = r / 0.44;
   shipTurned(b, y, side * z, ([[x1 + 0.34, 0], [x1 + 0.28, 0.16], [x1 + 0.12, 0.27], [x1, 0.31], [x1 - 0.02, 0.4], [x1 + 0.05, 0.43], [x1 - 0.12, 0.44], [x1 - 0.3, 0.42], [x1 - 0.55, 0.41], [x0 + 0.42, 0.39], [x0 + 0.4, 0.43], [x0 + 0.2, 0.44], [x0, 0.41], [x0, 0.34], [x0 + 0.15, 0.3], [x0 + 0.15, 0]] as [number, number][]).map(([x, w]) => [x, w * q]),
-    (i) => (i < 4 ? SHIP_RED : i < 7 ? SHIP_BRASS : i === 7 ? SHIP_RED : i < 9 ? SHIP_WHITE : i < 13 ? SHIP_BRASS : SHIP_DARK), 12, S.bed ? S.bed.hw - 0.02 : undefined);   // (cut off flat at the wall of the hold)
+    (i) => (i < 4 ? SHIP_RED : i < 7 ? SHIP_TRIM : i === 7 ? SHIP_RED : i < 9 ? SHIP_WHITE : i < 13 ? SHIP_TRIM : SHIP_DARK), 12, S.bed ? S.bed.hw - 0.02 : undefined);   // (cut off flat at the wall of the hold)
 }
 
 // One side's half of the hold's lining: its wall and half its roof.
 function holdSide(b: Batch, B: ShipBed, side: number) {
   const z = side * (B.hw - 0.07), top = B.top - 0.1;
-  shipSheet(b, [[[B.x0, B.floor, z], [B.x1, B.floor, z]], [[B.x0, top, z], [B.x1, top, z]]], () => SHIP_PLY, side > 0);
-  shipSheet(b, [[[B.x0, top, z], [B.x1, top, z]], [[B.x0, top, 0], [B.x1, top, 0]]], () => SHIP_PLY, side > 0);
+  shipSheet(b, [[[B.x0, B.floor, z], [B.x1, B.floor, z]], [[B.x0, top, z], [B.x1, top, z]]], () => SHIP_LINING, side > 0);
+  shipSheet(b, [[[B.x0, top, z], [B.x1, top, z]], [[B.x0, top, 0], [B.x1, top, 0]]], () => SHIP_LINING, side > 0);
   for (const y of [B.floor + 0.9, B.floor + 1.6]) b.span(B.x0 + 0.1, y, side * (B.hw - 0.1), B.x1 - 0.1, y + 0.08, side * (B.hw - 0.072), SHIP_DARK);
 }
 
@@ -166,10 +166,10 @@ function petal(b: Batch, iris: number, leaf: number, hw: number, axis: number) {
   };
   const T = 0.09, as = shipSteps(0, 2 * Math.PI, LEAF_SEG), row = (f: (a: number) => [number, number]) => as.map((a) => { const [r, y] = f(a); return [at + r * Math.cos(a), y, r * Math.sin(a)] as SHIP_P3; });
   const edge = (q: number, y: number) => row((a) => { const [r0, r1] = ray(a); return [r0 + (r1 - r0) * q, y]; });
-  shipSheet(b, [edge(0, 0), edge(0.86, 0)], () => SHIP_CREAM); shipSheet(b, [edge(0.86, 0), edge(1, 0)], () => SHIP_BRASS);
-  shipSheet(b, [edge(1, 0), edge(1, -T)], () => SHIP_BRASS);
+  shipSheet(b, [edge(0, 0), edge(0.86, 0)], () => SHIP_PALE); shipSheet(b, [edge(0.86, 0), edge(1, 0)], () => SHIP_TRIM);
+  shipSheet(b, [edge(1, 0), edge(1, -T)], () => SHIP_TRIM);
   shipSheet(b, [edge(1, -T), edge(0.88, -T)], () => SHIP_RED); shipSheet(b, [edge(0.88, -T), edge(0, -T)], () => SHIP_WHITE);
-  shipSheet(b, [edge(0, -T), edge(0, 0)], () => SHIP_BRASS);
+  shipSheet(b, [edge(0, -T), edge(0, 0)], () => SHIP_TRIM);
 }
 
 const VAPOUR = 12;   // how many puffs of cold there are at once
@@ -219,7 +219,7 @@ export class Ship {
       const { x, y } = head.pilot;
       b.span(x - 0.3, y - 1, -0.3, x + 0.3, y - 0.1, 0.3, 0x5a2a24); b.span(x - 0.42, y - 0.2, -0.28, x - 0.26, y + 0.5, 0.28, 0x7a3a30); b.span(x + 0.6, y - 0.8, -head.desk, x + 0.9, y - 0.1, head.desk, 0x4a5268);
     } else shipCap(b, bow, bow.nose1, 1, (j) => (j < SHIP_BELT ? SHIP_RED : SHIP_WHITE));
-    for (const x of spec.pads) { const y = shipBelly(formAt(x), x); b.cyl(x, y - 0.05, 0, spec.padR, 0.12, SHIP_BRASS, 12); }
+    for (const x of spec.pads) { const y = shipBelly(formAt(x), x); b.cyl(x, y - 0.05, 0, spec.padR, 0.12, SHIP_TRIM, 12); }
     for (const s of [-1, 1]) {
       // (The rim and the dark of the laser's hatch, and the wells the wheels fold into, dark behind their doors.)
       if (spec.hatch) { const [h0, h1] = spec.hatch; shipSkin(b, bow, shipSteps(h0, h1, 2), () => 10.6, () => SHIP_RIDGE, 3, s, 0.012, () => SHIP_STEEL); shipSkin(b, bow, shipSteps(h0 + 0.1, h1 - 0.1, 2), () => 10.75, () => SHIP_RIDGE, 3, s, 0.02, () => SHIP_WELL); }
@@ -235,7 +235,7 @@ export class Ship {
       // would flicker. A sheet carries its top out to the rim.)
       b.span(bed.x0 + 0.03, bed.floor - 0.1, -bed.hw + 0.03, bed.x1, bed.floor, bed.hw - 0.03, SHIP_DECK);
       shipSheet(b, [bed.x0, bed.x0 + 0.03].map((x) => [[x, bed.floor, -bed.hw + 0.03], [x, bed.floor, bed.hw - 0.03]] as SHIP_P3[]), () => SHIP_DECK, true);
-      b.span(bed.x1 - 0.06, bed.floor, -bed.hw + 0.03, bed.x1, bed.top - 0.1, bed.hw - 0.03, SHIP_PLY);
+      b.span(bed.x1 - 0.06, bed.floor, -bed.hw + 0.03, bed.x1, bed.top - 0.1, bed.hw - 0.03, SHIP_LINING);
       holdSide(b, bed, 1); this.holdFar = b.view().count; holdSide(b, bed, -1);
       this.hold = b.build(hold)!; this.hold.frustumCulled = false; this.root.add(this.hold);
     }
@@ -268,7 +268,7 @@ export class Ship {
       }
       for (const x of spec.axles) { const F = formAt(x); this.gears.push({ x, side, hinge: hullAt(F, x, 3.35, side),
         door: S.add((b) => { shipSkin(b, F, shipSteps(x - 0.6, x + 0.6, 2), () => 1.05, () => 3.35, 2, side, 0.022, () => SHIP_RED); shipSkin(b, F, shipSteps(x - 0.6, x + 0.6, 2), () => 1.05, () => 3.35, 2, side, 0, () => SHIP_STEEL, true); }),
-        leg: S.add((b) => { b.box(0, -0.2, 0, 0.16, 0.5, 0.14, SHIP_STEEL); b.cyl(0, -0.45, 0, 0.09, 0.5, SHIP_STEEL, 6, Math.PI / 2); b.boxR(0.28, -0.18, 0, 0.09, 0.6, 0.09, SHIP_BRASS, 0, 0, -0.75); }) }); }
+        leg: S.add((b) => { b.box(0, -0.2, 0, 0.16, 0.5, 0.14, SHIP_STEEL); b.cyl(0, -0.45, 0, 0.09, 0.5, SHIP_STEEL, 6, Math.PI / 2); b.boxR(0.28, -0.18, 0, 0.09, 0.6, 0.09, SHIP_TRIM, 0, 0, -0.75); }) }); }
       if (spec.engine) this.flames.push({ side, out: G.add((b) => b.cone(-0.5, 0, 0, 0.33, 1, 0xff8a2a, 10, 0, 0, Math.PI / 2)), core: G.add((b) => b.cone(-0.5, 0, 0, 0.19, 1, 0xffe08a, 8, 0, 0, Math.PI / 2)) });
     }
     if (bed) {
@@ -286,8 +286,8 @@ export class Ship {
     // (What is seldom shown comes last in each mesh: ShipRig.put.)
     const hatch = spec.hatch, lids = hatch ? [1, -1].map((s) => S.add((b) => { for (const inside of [false, true]) shipSkin(b, bow, shipSteps(hatch[0] + 0.1, hatch[1] - 0.1, 2), () => 10.75, () => SHIP_RIDGE, 3, s, inside ? 0.022 : 0.03, () => (inside ? SHIP_STEEL : SHIP_WHITE), inside); })) : [];
     if (spec.tube) {
-      this.collar = S.add((b) => { shipBand(b, 0, -0.34, -0.1, TUBE_R - 0.02, RING_R, SHIP_CREAM); shipBand(b, 0, -0.42, -0.34, TUBE_R - 0.02, RING_R + 0.05, SHIP_RED); });
-      for (let i = 0; i < TUBE_BANDS; i++) this.bands.push(S.add((b) => shipBand(b, 0, 0, i ? 0.13 : 0.26, TUBE_R - 0.02, TUBE_R + (i ? 0.05 : 0.09), i % 2 ? SHIP_CREAM : SHIP_RED)));
+      this.collar = S.add((b) => { shipBand(b, 0, -0.34, -0.1, TUBE_R - 0.02, RING_R, SHIP_PALE); shipBand(b, 0, -0.42, -0.34, TUBE_R - 0.02, RING_R + 0.05, SHIP_RED); });
+      for (let i = 0; i < TUBE_BANDS; i++) this.bands.push(S.add((b) => shipBand(b, 0, 0, i ? 0.13 : 0.26, TUBE_R - 0.02, TUBE_R + (i ? 0.05 : 0.09), i % 2 ? SHIP_PALE : SHIP_RED)));
     }
     if (hatch) { const x = (hatch[0] + hatch[1]) / 2, h = hullAt(bow, x, 10.75, 1); this.gun = new ShipGun(S, G, x, bow.roof, lids, [h[1], h[2]]); }
     // Its lit windows: a row high on each side, a running light along each shoulder, and

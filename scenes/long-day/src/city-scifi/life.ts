@@ -29,7 +29,7 @@ import type { ClimbOn, Path, Pose } from "../route.ts";
 import { SCENE_LAMPS } from "../nightlight.ts";
 import { SIM_DT } from "../sim.ts";
 import { plNow } from "./clock.ts";
-import { PLC, PLF_ACT, plfCart, plfDraw, plfHorn, plfLetter, plfParcel } from "./folk.ts";
+import { PLC, PLF_ACT, PLF_CARGO, plfCart, plfDraw, plfCapsule, plfHorn, plfLit, plfParcel, plfRing } from "./folk.ts";
 import type { PlFolk } from "./folk.ts";
 
 export type PlsKind = "sneeze" | "posts" | "queue" | "duckling" | "spheres" | "tower" | "lift" | "sneaky";
@@ -56,18 +56,23 @@ export class PlsStage {
     this.box(u, y, w, d, d * 0.55 * tall, d * 0.55, c); this.box(u, y, w, d * 0.55, d * tall, d * 0.55, c); this.box(u, y, w, d * 0.55, d * 0.55 * tall, d, c); this.box(u, y, w, d * 0.82, d * 0.82 * tall, d * 0.82, c);
   }
   parcel(u: number, y: number, w: number, su: number, sy: number, sw: number, c: number, tie: number = PLC.red, yaw = 0, pitch = 0, roll = 0) { const p = this.at(u, y, w), k = this.k; plfParcel(this.F, p[0], p[1], p[2], su * k, sy * k, sw * k, this.h + yaw, c, tie, pitch, roll); }
-  letter(u: number, y: number, w: number, yaw = 0, pitch = 0, roll = 0, big = 1.3) { const p = this.at(u, y, w); plfLetter(this.F, p[0], p[1], p[2], this.h + yaw, pitch, roll, big * this.k); }
+  capsule(u: number, y: number, w: number, yaw = 0, pitch = 0, roll = 0, big = 1.3, c: number = PLC.neonC) { const p = this.at(u, y, w); plfCapsule(this.F, p[0], p[1], p[2], this.h + yaw, pitch, roll, big * this.k, c); }
   cart(u: number, w: number) { const p = this.at(u, 0, w); plfCart(this.F, p[0], p[2], this.h + PLS_FRONT, p[1]); }
-  // Somebody who plays the post horn at time T.
+  // Somebody who plays the ring of light at time T, a hand to each side of it.
   horn(look: number, u: number, w: number, face: number, T: number) {
-    const p = this.at(u, 0, w), arms: Pls2 = [1.0, 1.1]; this.who("clerk", look, u, w, face, { coat: PLC.plum, arms, fore: [1.9, 1.9], tilt: 0.06 * Math.sin(T * 3.5) });
+    const p = this.at(u, 0, w), play = (k: number) => 0.3 * Math.sin(T * 3.1 + k); this.who("clerk", look, u, w, face, { coat: PLC.plum, arms: [0.9 + play(0), 0.9 + play(2)], armOut: [0.5, 0.5], fore: [1.6 + play(0), 1.6 + play(2)], tilt: 0.06 * Math.sin(T * 3.5) });
     plfHorn(this.F, { x: p[0], z: p[2], h: this.h + face, phase: T }, { x: p[0], y: p[1], z: p[2], yaw: 0, shirt: 0, pants: 0, skin: 0, hair: 0 });
   }
-  // A pigeon that looks to the left, its wings beating or folded.
-  bird(u: number, y: number, w: number, T: number, flies: boolean) {
-    const f = Math.sin(T * 24), c = 0xfff6e2;
-    this.box(u, y + 0.2, w, 0.5, 0.3, 0.28, c, 0, -0.15); this.box(u - 0.26, y + 0.42, w, 0.2, 0.22, 0.2, c); this.box(u - 0.42, y + 0.4, w, 0.14, 0.08, 0.1, PLC.red); this.box(u - 0.3, y + 0.45, w, 0.06, 0.06, 0.22, PLC.dark);
-    if (flies) for (const s of [-1, 1]) this.box(u, y + 0.32 + 0.1 * f, w + s * 0.32, 0.34, 0.05, 0.5, PLC.cream, 0, 0, -s * 0.7 * f);
+  // Has what `f` draws light up after dark. A lit ring that lies flat, `d` across.
+  lit(f: () => void) { plfLit(this.F, f); }
+  ring(u: number, y: number, w: number, d: number, thick: number, c: number) { const p = this.at(u, y, w), k = this.k; plfRing(this.F, p[0], p[1], p[2], d * k, thick * k, this.h, c); }
+  // A small round delivery drone that looks to the left, its fins beating and its lifter lit, or at rest on its feet.
+  drone(u: number, y: number, w: number, T: number, flies: boolean) {
+    const f = Math.sin(T * 24);
+    this.ball(u, y + 0.34, w, 0.56, PLC.cream, 0.86); this.box(u, y + 0.34, w, 0.59, 0.09, 0.42, PLC.dark); this.box(u, y + 0.34, w, 0.42, 0.09, 0.59, PLC.dark);
+    this.box(u - 0.24, y + 0.38, w, 0.12, 0.26, 0.3, PLC.dark); this.lit(() => this.box(u - 0.31, y + 0.38, w, 0.03, 0.15, 0.17, PLC.neonB));
+    for (const s of [-1, 1]) this.box(u + 0.04, y + 0.4 + (flies ? 0.07 * f : -0.06), w + s * 0.38, 0.32, 0.05, 0.3, PLC.accentA, 0, 0, -s * (flies ? 0.6 * f : 0.7));
+    if (flies) this.ring(u, y + 0.03, w, 0.46, 0.07, PLC.neonB); else for (const s of [-1, 1]) this.box(u, y + 0.06, w + s * 0.14, 0.24, 0.12, 0.07, PLC.dark);
   }
   // One of the cast, standing at (u, w), y up, or walking there. `look` picks their colours where `coat` does not say.
   who(who: PlFolk, look: number, u: number, w: number, face: number, o: PlsWho = {}) {
@@ -98,7 +103,7 @@ const plsIn = (t: number, a: number, b: number) => t > a && t < b;
 interface PlsScene { len: number; turn: number; span: Pls2; tall?: boolean; air?: boolean; fly?: boolean; play(S: PlsStage, t: number, T: number): void }
 const PLS_PLAIN: PlsWho = { armOut: [0.08, 0.08] };   // (empty hands)
 export const PLS_SCENES: Record<PlsKind, PlsScene> = {
-  // A pillar box has a cold, and sneezes its letters all over a clerk, who offers it a handkerchief.
+  // The intake robot has a cold, and sneezes its lit capsules all over a dispatcher, who offers it a cloth.
   sneeze: { len: 6.8, turn: 3.0, span: [-2.6, 2.7], fly: true, play(S, t, T) {
     const a1 = plsHold(t, 0.6, 1.0, 1.1, 1.35), a2 = plsHold(t, 1.7, 2.5, 2.9, 2.98), go = plsHold(t, 2.96, 3.04, 3.3, 3.9), bow = plsHold(t, 5.6, 5.9, 6.3, 6.7);
     const u = -1.5 - 0.55 * plsEase(t, 3.0, 3.25), face = -0.55, q = t - 3.0, up = 2.2 * a2 - 0.6 * go;
@@ -106,31 +111,35 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
     if (q > 0) for (let i = 0; i < 44; i++) {
       const a = (S.r() - 0.5) * 1.1 - face * 0.55, v = 5 + 9 * S.r(), rise = 1.5 + 5 * S.r(), p = q - 0.25 * S.r(), spin = 3 + 6 * S.r(), ph = S.r() * 6;
       if (p <= 0) continue;
-      const d = plsDrift(v, p, 1.9), y = 1.55 + plsDrift(rise, p, 1.6) - 1.5 * p * p / (1 + 0.5 * p) + 0.08 * Math.sin(p * 5 + ph), U = u + 0.5 + Math.cos(a) * d, W = 0.3 + Math.sin(a) * d;
-      if (y < 0.05 && W < 1.9) S.letter(U, 0.04, W, ph, Math.PI / 2); else if (y > -14) S.letter(U, y, W, spin * p, 0.8 * Math.sin(p * 4 + ph), 0.8 * Math.cos(p * 3 + ph));
+      const d = plsDrift(v, p, 1.9), y = 1.2 + plsDrift(rise, p, 1.6) - 1.5 * p * p / (1 + 0.5 * p) + 0.08 * Math.sin(p * 5 + ph), U = u + 0.5 + Math.cos(a) * d, W = 0.3 + Math.sin(a) * d;
+      if (y < 0.05 && W < 1.9) S.capsule(U, 0.08, W, ph); else if (y > -14) S.capsule(U, y, W, spin * p, 0.8 * Math.sin(p * 4 + ph), 0.8 * Math.cos(p * 3 + ph));
     }
     const hit = plsHold(t, 3.12, 3.2, 3.6, 4.1), give = plsEase(t, 4.3, 4.7), c = 1.75 + 0.4 * plsEase(t, 3.12, 3.4), sway = 0.1 * Math.sin(T * 4);
     S.who("clerk", 8, c, 0.1, Math.PI, { coat: PLC.teal, lean: -0.5 * hit, arms: [0.1 + 1.6 * hit, 0.1 + 1.6 * hit + 1.35 * give], fore: [0.3 + 2 * hit, 0.3 + 2 * hit + 1.25 * give], nod: 0.2 * give });
-    if (t > 3.15) for (const [y, w, f] of [[1.15, 0.12, 0.3], [1.5, -0.1, -0.4], [0.7, 0.05, 0.1]]) S.letter(c - 0.2 + 0.25 * hit * y, y, w, 0, 0.1, f, 1);
-    if (give > 0.3) { S.box(c - 0.75, 1.16, -0.15, 0.05, 0.42, 0.42, PLC.red, 0.2, sway); S.box(c - 0.76, 1.16, -0.15, 0.06, 0.12, 0.12, PLC.cream, 0.2, sway); }
+    if (t > 3.15) for (const [y, w, f] of [[1.15, 0.12, 0.3], [1.5, -0.1, -0.4], [0.7, 0.05, 0.1]]) S.capsule(c - 0.2 + 0.25 * hit * y, y, w, 0, 0.1, f, 1);
+    if (give > 0.3) { S.box(c - 0.75, 1.16, -0.15, 0.05, 0.46, 0.46, PLC.cream, 0.2, sway); S.box(c - 0.76, 1.02, -0.15, 0.06, 0.07, 0.47, PLC.accentA, 0.2, sway); }
   } },
-  // A filing cabinet puts a stamp on itself, takes a run, and posts itself. The box swallows, and gives a receipt.
+  // The records robot puts a label on itself, takes a run, and dives into a freight intake. The intake swallows, and gives a receipt.
   posts: { len: 7.4, turn: 4.0, span: [-5.7, 3.3], fly: true, play(S, t) {
     const gulp = plsHold(t, 4.3, 4.45, 4.5, 4.75), burp = plsHold(t, 5.6, 5.7, 5.75, 5.95), w = 1 + 0.16 * gulp + 0.08 * burp, y = 0.45 * plsHop(t, 4.75, 0.35), X = 2.0;
-    const B = (u: number, v: number, z: number, su: number, sy: number, sz: number, c: number) => S.box(X + u * w, y + v, z * w, su * w, sy, sz * w, c);
-    B(0, 0.14, 0, 2.2, 0.28, 1.36, PLC.dark); B(0, 0.86, 0, 2.0, 1.2, 1.3, PLC.red); B(0.06, 1.86, 0, 1.86, 0.86, 1.1, PLC.dark); B(0, 2.6, 0, 2.0, 0.66, 1.3, PLC.red); B(0, 3.02, 0, 2.3, 0.2, 1.4, PLC.brick); B(0, 3.2, 0, 1.6, 0.2, 1.0, PLC.red);
-    for (const z of [-0.6, 0.6]) B(0, 1.86, z, 1.98, 0.88, 0.12, PLC.red);
-    B(0.94, 1.86, 0, 0.12, 0.88, 1.1, PLC.red); B(0, 1.5, 0.66, 1.1, 0.74, 0.06, 0xfff6de); for (const k of [-1, 1]) S.box(X + k * 0.26 * w, y + 1.66, 0.71 * w, 0.62, 0.07, 0.04, PLC.red, 0, k * 0.5);   // (its sign is an envelope)
-    const flap = plsHold(t, 3.5, 3.6, 4.2, 4.3); S.box(X - 1.05 * w - 0.22 * flap, y + 2.3 + 0.05 * flap, 0, 0.07, 0.8 - 0.3 * flap, 1.1, PLC.brass, 0, -1.2 * flap);
+    const turned = 0.42, tc = Math.cos(turned), ts = Math.sin(turned), B = (u: number, v: number, z: number, su: number, sy: number, sz: number, c: number) => S.box(X + (u * tc + z * ts) * w, y + v, (z * tc - u * ts) * w, su * w, sy, sz * w, c, turned);   // (its mouth is turned a little to the viewer)
+    // (The intake is a fat length of tube that lies on two feet, with a lit ring round its open end and a small dome on its back.)
+    for (const u of [-0.55, 0.65]) B(u, 0.4, 0, 0.36, 0.8, 1.2, PLC.dark); B(0.05, 0.08, 0, 2.1, 0.16, 1.36, PLC.dark); B(0.06, 1.86, 0, 1.5, 0.86, 0.9, PLC.dark);
+    for (const z of [-0.66, 0.66]) B(0.05, 1.86, z, 1.9, 1.1, 0.2, PLC.teal); for (const v of [1.0, 2.72]) B(0.05, v, 0, 1.9, 0.6, 1.02, PLC.teal);
+    for (const v of [1.17, 2.55]) B(0.05, v, 0, 1.88, 0.36, 1.36, PLC.teal); B(0.98, 1.86, 0, 0.1, 1.5, 1.0, PLC.teal); B(1.02, 1.86, 0, 0.12, 0.9, 0.6, PLC.brass);
+    for (const [v, tall, wide] of [[1.86, 1.2, 1.6], [1.86, 1.72, 1.46], [1.86, 2.06, 1.12]]) { B(0.42, v, 0, 0.3, tall, wide, PLC.dark); S.lit(() => B(0.42, v, 0, 0.12, tall + 0.04, wide + 0.04, PLC.neonB)); }
+    B(0.2, 3.1, 0, 0.8, 0.22, 0.7, PLC.brass); S.lit(() => B(0.2, 3.27, 0, 0.44, 0.18, 0.4, gulp > 0.1 || burp > 0.1 ? PLC.neonA : PLC.neonC));
+    // (Its mouth, a ring of eight lengths, which flares as the robot goes in.)
+    const flap = plsHold(t, 3.5, 3.6, 4.2, 4.3); S.lit(() => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; B(-1.02 - 0.12 * flap, 1.86 + 0.88 * Math.sin(a), 0.68 * Math.cos(a), 0.24 + 0.14 * flap, i % 4 === 0 ? 0.74 : i % 2 ? 0.44 : 0.26, i % 4 === 2 ? 0.66 : i % 2 ? 0.36 : 0.24, PLC.neonB); } });
     if (t < 4.35) {
       const come = plsEase(t, -0.4, 1.0), back = plsEase(t, 2.1, 2.6), run = pls01((t - 2.75) / 0.65), fly = pls01((t - 3.4) / 0.35), slide = plsEase(t, 3.75, 4.35), slap = plsHop(t, 1.35, 0.4), high = fly > 0 ? 1.55 * plsEase(t, 3.4, 3.72) : 0, l = 1.5 * plsEase(t, 3.38, 3.7);
       const u = plsMix(-5.2, -1.7, come) - 0.9 * back + 1.75 * run * run + 0.85 * fly + 1.0 * slide, face = -0.75 * (1 - plsEase(t, 2.65, 2.85)), moving = come > 0 && come < 1 || back > 0 && back < 1 || run > 0 && run < 1, kick = fly * (1 - slide) * Math.sin(t * 34) * 0.7;
       S.who("cabinet", 5, u, 0, face, { s: 1.0 - 0.35 * plsEase(t, 3.5, 4.1), y: high, lean: l, walk: moving ? u * (run > 0 ? 1.4 : 1) : undefined, ...(fly > 0 ? { legs: [kick, -kick] as Pls2, arms: [2.6, 2.6] as Pls2 } : slap > 0 ? { arms: [0.2, 1.5 * slap] as Pls2 } : {}), act: 0 });
-      if (plsIn(t, 1.5, 3.6)) { const f = 0.4 * Math.cos(l) + 1.36 * Math.sin(l), v = high + 1.36 * Math.cos(l) - 0.4 * Math.sin(l); S.box(u + f * Math.cos(face), v, -f * Math.sin(face), 0.05, 0.5, 0.5, PLC.cream, face, -l); S.box(u + (f + 0.03) * Math.cos(face), v, -(f + 0.03) * Math.sin(face), 0.05, 0.34, 0.34, PLC.red, face, -l); }
+      if (plsIn(t, 1.5, 3.6)) { const f = 0.4 * Math.cos(l) + 1.36 * Math.sin(l), v = high + 1.36 * Math.cos(l) - 0.4 * Math.sin(l); S.box(u + f * Math.cos(face), v, -f * Math.sin(face), 0.05, 0.5, 0.5, PLC.dark, face, -l); S.lit(() => S.box(u + (f + 0.03) * Math.cos(face), v, -(f + 0.03) * Math.sin(face), 0.05, 0.36, 0.36, PLC.neonC, face, -l)); }
     }
-    const r = t - 5.7; if (r > 0) { const v = 2.1 - 0.55 * r + 0.12 * Math.sin(r * 6); S.letter(X - 1.2 - plsDrift(1.9, Math.min(r, 4), 1.6), Math.max(0.05, v), 0.1, 0.4, v > 0.05 ? 0.7 * Math.sin(r * 6) : Math.PI / 2, 0, 1.7); }
+    const r = t - 5.7; if (r > 0) { const v = 2.1 - 0.55 * r + 0.12 * Math.sin(r * 6); S.capsule(X - 1.2 - plsDrift(1.9, Math.min(r, 4), 1.6), Math.max(0.12, v), 0.1, 0.4, v > 0.12 ? 0.7 * Math.sin(r * 6) : 0, 0, 1.7); }
   } },
-  // A clerk stops to tie a shoe, and a queue forms behind. The clerk gets up, sees a queue, and goes to the end of it.
+  // A dispatcher stops to fasten a boot, and a queue forms behind. The dispatcher gets up, sees a queue, and goes to the end of it.
   queue: { len: 8.6, turn: 4.4, span: [-3.3, 11.2], play(S, t, T) {
     const cast: [PlFolk, number][] = [["shopper", 4], ["pillar", 2], ["strider", 6], ["matron", 9]];
     cast.forEach(([k, look], i) => {
@@ -142,38 +151,41 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
     S.who("clerk", 1, u, w, going ? 0 : Math.PI * (g >= 1 ? plsEase(t, 6.9, 7.15) : 1 - plsEase(t, 4.05, 4.35)), { coat: PLC.saffron, y: up + (going ? 0.2 * Math.abs(Math.sin(t * 12)) : 0), lean: 0.75 * down + (going ? 0.25 : 0), nod: 0.5 * down, arms: low ? [0.5, 0.5] : [(2.6 + wave) * wild, (2.6 - wave) * wild], armOut: [0.08 + 0.5 * wild, 0.08 + 0.5 * wild],
       ...(low ? { legs: [1.45 * down, -0.1] as Pls2, shins: [-0.15, -1.45 * down] as Pls2, hip: 0.86 - 0.4 * down } : {}), ...(going ? { walk: u * 0.8 } : {}) });
   } },
-  // A traffic robot stops a whole lane for a family of ducks, the last of whom has a tiny fan.
+  // A traffic robot stops a whole lane for a family of ducks, the last of whom has a tiny lifter on its back.
   duckling: { len: 7.6, turn: 3.6, span: [-7, 7], air: true, fly: true, play(S, t, T) {
     const hold = plsHold(t, 0.5, 0.75, 6.0, 6.4), bob = 0.08 * Math.sin(T * 2.2);
-    for (const [i, c, a] of [[0, PLC.red, 0.7], [1, PLC.teal, 1.05], [2, PLC.saffron, 1.4]]) {
+    for (const [i, c, a] of [[0, PLC.lilac, 0.7], [1, PLC.cream, 1.05], [2, PLC.saffron, 1.4]]) {
       const stop = plsEase(t, a - 0.7, a), nose = 0.28 * plsHold(t, a - 0.5, a - 0.1, a, a + 0.25) - 0.1 * plsRing(t, a, 10, 4), w = -3.0 - i * 5.2 - 9 * (1 - stop), hb = 0.1 * Math.sin(T * 1.9 + i * 2);
-      // (A van that hovers, seen from the front: its cab, its glass, two lamps and a box behind.)
+      // (A runabout, seen from the front: a low wide body with its driver in a bubble on it, two fins, two lamps, and the light of its lifters under it.)
       const V = (u: number, y: number, z: number, su: number, sy: number, sz: number, k: number) => S.box(u + 1.2, y + hb - z * nose * 0.9, w + z, su, sy, sz, k, 0, 0, nose);
-      V(0, 1.2, -1.4, 2.5, 2.5, 2.8, c); V(0, 0.75, 0.6, 2.4, 1.5, 1.3, c); V(0, 1.75, 0.3, 2.1, 0.8, 1.1, PLC.dark); V(0, 0.15, -0.4, 2.7, 0.3, 4.2, PLC.dark); V(0, 0.7, 1.28, 1.2, 0.4, 0.08, PLC.cream);
-      for (const k of [-0.85, 0.85]) V(k, 0.7, 1.28, 0.42, 0.42, 0.1, 0xfff3c0);
+      V(0, 0.95, -0.4, 2.6, 0.56, 3.3, c); V(0, 0.95, -0.4, 1.9, 0.9, 3.6, c); for (const k of [-1, 1]) V(k * 1.0, 1.75, -1.7, 0.14, 1.3, 1.0, c);
+      V(0, 1.75, -0.5, 1.7, 0.8, 1.5, PLC.glass); V(0, 1.75, -0.5, 1.25, 1.15, 1.3, PLC.glass); V(0, 1.42, -0.5, 1.8, 0.14, 1.9, PLC.steel); V(0, 1.85, 0.27, 0.42, 0.42, 0.05, PLC.dark); V(0, 1.55, 0.27, 0.86, 0.24, 0.05, PLC.dark);
+      V(0, 0.3, -0.4, 2.2, 0.26, 3.8, PLC.dark); S.lit(() => { for (const k of [-1, 1]) { V(k * 0.95, 0.24, -0.4, 0.4, 0.2, 3.4, PLC.neonB); V(k * 0.78, 0.85, 1.36, 0.46, 0.24, 0.1, PLC.lamp); } });
     }
-    // (The robot on its stand, with a paddle.)
-    const arm = 1.0 + 2.0 * hold, ph: Pls3 = [-2.75, bob + 1.6 - 0.9 * Math.cos(arm), -0.1], pt: Pls3 = [ph[0] + 0.25, ph[1] + 1.5 * hold - 0.5, 0];
-    S.box(-3.4, bob - 0.12, -0.6, 1.5, 0.24, 1.5, PLC.ink); S.box(-3.4, bob - 0.4, -0.6, 0.9, 0.34, 0.9, PLC.brass);
+    // (The robot on its stand, with a lit ring like those over the junctions.)
+    const arm = 1.0 + 2.0 * hold, ph: Pls3 = [-2.75, bob + 1.27 - 0.74 * Math.cos(arm), -0.1], pt: Pls3 = [ph[0] + 0.25, ph[1] + 1.5 * hold - 0.5, 0];
+    S.box(-3.4, bob - 0.12, -0.6, 1.5, 0.24, 1.0, PLC.dark); S.box(-3.4, bob - 0.12, -0.6, 1.0, 0.24, 1.5, PLC.dark); S.ring(-3.4, bob - 0.32, -0.6, 1.1, 0.16, PLC.neonB);
     S.who("pillar", 4, -3.4, -0.6, PLS_FRONT + 0.5 * hold, { y: bob, s: 1.35, arms: [2.9 * plsHold(t, 6.7, 6.9, 7.3, 7.5), arm], armOut: [0.15, 0.4], act: 0 });
-    S.bar(ph, pt, 0.1, PLC.brass); for (const [a, b] of [[1.15, 0.7], [0.7, 1.15], [0.95, 0.95]]) S.box(pt[0], pt[1] + 0.35, pt[2], a, b, 0.1, PLC.red, 0.2); S.box(pt[0], pt[1] + 0.35, pt[2] + 0.07, 0.8, 0.2, 0.04, PLC.cream, 0.2);
+    S.bar(ph, [pt[0], pt[1] - 0.1, pt[2]], 0.1, PLC.brass); S.lit(() => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; S.box(pt[0] + 0.5 * Math.cos(a), pt[1] + 0.4 + 0.5 * Math.sin(a), pt[2], 0.17, 0.44, 0.14, hold > 0.3 ? PLC.neonA : PLC.neonC, 0, a); } });
     // (The ducks paddle on the air. The last is a long way behind, and stops to look at the vans.)
     for (let i = 0; i < 4; i++) {
       const lost = i === 3, k = i ? 0.62 : 1.15, wait = lost ? plsHold(t, 3.3, 3.5, 4.2, 4.4) : 0, u = lost ? plsMix(-7, 7, pls01((t - 1.2 - 0.9 * plsEase(t, 3.3, 4.3)) / 4.4)) : plsMix(-6, 9, pls01((t - 0.5 - i * 0.38) / 3.9));
       if (u <= -5.9 || u >= 6.9) continue;
-      const y = 0.9 + (lost ? 0.35 : 0) + 0.12 * Math.abs(Math.sin(T * 7 + i)), wad = 0.14 * Math.sin(T * 9 + i * 2), w = 1.2, c = i ? PLC.saffron : 0xfff6e2, turn = 1.4 * wait, hx = Math.cos(turn), hz = -Math.sin(turn);
+      const y = 0.9 + (lost ? 0.35 : 0) + 0.12 * Math.abs(Math.sin(T * 7 + i)), wad = 0.14 * Math.sin(T * 9 + i * 2), w = 1.2, c = i ? PLC.saffron : PLC.white, turn = 1.4 * wait, hx = Math.cos(turn), hz = -Math.sin(turn);
       const H = (f: number, v: number, a: number, b: number, d: number, q: number) => S.box(u + f * k * hx, y + v * k, w + f * k * hz, a * k, b * k, d * k, q, turn);
       S.box(u, y, w, 0.9 * k, 0.5 * k, 0.6 * k, c, 0, 0, wad); S.box(u - 0.45 * k, y + 0.2 * k, w, 0.3 * k, 0.24 * k, 0.4 * k, c, 0, 0.5, wad);
-      H(0.4, 0.5, 0.4, 0.6, 0.4, c); H(0.72, 0.56, 0.34, 0.13, 0.32, PLC.red); H(0.5, 0.68, 0.12, 0.1, 0.44, PLC.dark);
-      if (lost) { S.bar([u - 0.05, y + 0.2, w], [u - 0.05, y + 0.72, w], 0.07, PLC.ink); for (const a of [0, Math.PI / 2]) S.box(u - 0.05, y + 0.74, w, 1.0, 0.05, 0.16, PLC.red, T * 13 + a); }
+      H(0.4, 0.5, 0.4, 0.6, 0.4, c); H(0.72, 0.56, 0.34, 0.13, 0.32, i ? PLC.dark : PLC.accentA); H(0.5, 0.68, 0.12, 0.1, 0.44, PLC.dark);
+      if (lost) { S.box(u - 0.1, y + 0.3, w, 0.4, 0.16, 0.44, PLC.dark); S.ring(u - 0.1, y + 0.42 + 0.03 * Math.sin(T * 13), w, 0.8, 0.09, PLC.neonB); }
     }
   } },
   // A visitor made of three balls pays three fares, and puts itself together upside down on the other side.
   spheres: { len: 7.8, turn: 4.9, span: [-6.3, 2.4], play(S, t, T) {
     const D = [0.92, 0.7, 0.5], C = [PLC.plum, PLC.apricot, PLC.saffron], u0 = plsMix(-6, -1.5, plsEase(t, -0.4, 1.1)), paid = [1.6, 2.6, 3.6];
-    const spin = paid.reduce((a, b) => a + plsEase(t, b + 0.15, b + 0.5), 0) * Math.PI / 2;
-    for (const k of [-1, 1]) S.box(0, 0.5, k * 0.65, 0.24, 1.0, 0.36, PLC.ink);
-    for (let i = 0; i < 4; i++) S.box(0.3 * Math.cos(spin + i * Math.PI / 2), 0.85, -0.3 * Math.sin(spin + i * Math.PI / 2), 0.6, 0.08, 0.09, PLC.brass, spin + i * Math.PI / 2);
+    // (The gate is a tall lit hoop that they go through, which changes colour as each fare is paid.)
+    const lets = paid.some((a) => plsIn(t, a, a + 0.6));
+    for (const k of [-1, 1]) S.box(0, 0.12, k * 0.7, 0.5, 0.24, 0.4, PLC.dark);
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) * Math.PI / 6, v = 1.85 + 1.72 * Math.sin(a), q = 0.98 * Math.cos(a), lean = Math.atan2(1.72 * Math.cos(a), -0.98 * Math.sin(a)), len = 0.52 * Math.hypot(1.72 * Math.cos(a), 0.98 * Math.sin(a)) + 0.08; S.box(0, v, q, 0.34, len, 0.16, PLC.dark, 0, 0, Math.PI / 2 - lean); S.lit(() => S.box(0, v, q, 0.14, len, 0.2, lets ? PLC.neonC : PLC.neonA, 0, 0, Math.PI / 2 - lean)); }
+    S.box(-0.35, 0.55, 0.95, 0.3, 1.1, 0.24, PLC.brass); S.lit(() => S.box(-0.35, 1.12, 0.95, 0.24, 0.1, 0.18, PLC.neonB));   // (where the fares go)
     S.who("clerk", 2, 0.5, -0.5, PLS_FRONT, { coat: PLC.red, arms: [0.1, 1.25], armOut: [0.1, 0.2], nod: 0.25 * paid.reduce((a, b) => a + plsHop(t, b, 0.4), 0), turn: 0.7 * (1 - plsEase(t, 1.6, 4)) - 0.5 * plsEase(t, 4, 4.6) });
     // (Which ball stands where: before the gate from the largest up, and after it in the order they came through, until they change places.)
     const again = plsEase(t, 5.9, 6.5), wob = 0.1 * plsHold(t, 4.4, 4.7, 5.8, 6.2) * Math.sin(t * 9), under = (list: number[], d: number) => list.reduce((x, e) => x + e * 0.95, 0) + d / 2;
@@ -181,32 +193,32 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
       const a = paid[2 - i], j = pls01((t - a) / 0.75), before = under(D.slice(0, i), D[i]), after = under(D.slice(i + 1), D[i]), swap = plsHop(t, 5.9, 0.6);
       const y = plsMix(plsMix(before, after, j), before, again) + 1.5 * plsHop(t, a, 0.75) + (i === 1 ? 0 : 0.5) * swap, u = plsMix(u0, 1.7, j) + wob * after * 1.2 + (i - 1) * 0.9 * swap;
       S.ball(u, y, 0, D[i], C[i], 1 + 0.16 * plsRing(t, a + 0.75, 16, 6) + 0.03 * Math.sin(T * 2 + i));
-      if (i === 2) { for (const k of [-1, 1]) { S.box(u + 0.08 + k * 0.1, y + 0.06, 0.27, 0.14, 0.16, 0.05, 0xfffbec); S.box(u + 0.1 + k * 0.1, y + 0.05, 0.31, 0.07, 0.08, 0.04, PLC.dark); } S.box(u, y + 0.27, 0, 0.5, 0.05, 0.5, PLC.ink); S.box(u, y + 0.38, 0, 0.3, 0.2, 0.3, PLC.ink); }
-      const q = (t - a - 0.05) / 0.6; if (q > 0 && q < 1) S.box(plsMix(-1, 0.55, q), 1.2 + 4 * q * (1 - q), -0.5 * q, 0.22, 0.22, 0.06, PLC.saffron, t * 14);
+      if (i === 2) { for (const k of [-1, 1]) { S.box(u + 0.08 + k * 0.1, y + 0.06, 0.27, 0.14, 0.16, 0.05, PLC.lamp); S.box(u + 0.1 + k * 0.1, y + 0.05, 0.31, 0.07, 0.08, 0.04, PLC.dark); } S.box(u, y + 0.27, 0, 0.56, 0.06, 0.34, PLC.accentA); S.box(u, y + 0.27, 0, 0.34, 0.06, 0.56, PLC.accentA); S.lit(() => S.box(u, y + 0.33, 0, 0.18, 0.08, 0.18, PLC.neonB)); }
+      const q = (t - a - 0.05) / 0.6; if (q > 0 && q < 1) S.lit(() => S.box(plsMix(-1, -0.35, q), 1.2 + 4 * q * (1 - q), 0.95 * q, 0.2, 0.2, 0.08, PLC.neonB, t * 14));
     }
   } },
-  // A tower of parcels sways all the way along, and is brought to a stop by a hair. A pigeon lands on it.
+  // A tower of containers sways all the way along, and is brought to a stop by a hair. A small delivery drone lands on it.
   tower: { len: 7.4, turn: 4.4, span: [-5.9, 3], fly: true, play(S, t, T) {
     const N = 11, H = 0.4, go = pls01((t + 1.2) / 3.4), u = plsMix(-5.5, 0, 1 - (1 - go) ** 1.6), still = plsEase(t, 2.0, 3.1), fall = t - 4.35, bury = plsEase(t, 4.4, 4.75);
     const sway = (i: number) => i * i * 0.014 * (Math.sin(t * 3.0 - i * 0.16) * (1 - still) + 0.05 * Math.sin(T * 5) * still + 0.35 * plsEase(t, 3.95, 4.3));
     if (bury < 1) S.who("clerk", 6, u, 0, 0, { coat: PLC.brick, y: -0.9 * bury, walk: go > 0 && go < 1 ? u : undefined, lean: -0.1, arms: [0.4, 0.4], fore: [1.5, 1.5] });
     for (let i = 0; i < N; i++) {
-      const w = 0.85 - 0.25 * S.r(), yaw = 0.5 * (S.r() - 0.5), c = [PLC.kraft, 0xd9b27a, PLC.cream, 0x9fb8b0][Math.floor(S.r() * 4)], vu = (S.r() - 0.35) * 3.2, vw = (S.r() - 0.4) * 2.2, spin = (S.r() - 0.5) * 7, x = u + 0.6 + sway(i);
+      const w = 0.85 - 0.25 * S.r(), yaw = 0.5 * (S.r() - 0.5), c = PLF_CARGO[Math.floor(S.r() * 5)], vu = (S.r() - 0.35) * 3.2, vw = (S.r() - 0.4) * 2.2, spin = (S.r() - 0.5) * 7, x = u + 0.6 + sway(i);
       const q = Math.max(0, fall - 0.025 * (N - i)), rest = i < 5 ? 0.2 : i < 9 ? 0.6 : 1.0, from = 1.0 + H * (i + 0.5), tl = Math.sqrt(Math.max(0.01, from - rest) / 5), qq = Math.min(q, tl), out = i < 5 ? 0.9 : i < 9 ? 0.55 : 0.25, g = qq / tl;
-      S.parcel(plsMix(x, u + 0.5 + vu * out, g), from - 5 * qq * qq + 0.25 * plsHop(q, tl, 0.3), g * (0.1 + vw * out), w, H * 0.98, 0.7, c, [PLC.red, PLC.teal, PLC.plum][i % 3], yaw + spin * 0.3 * qq, q > 0 && q < tl ? spin * qq : 0);
+      S.parcel(plsMix(x, u + 0.5 + vu * out, g), from - 5 * qq * qq + 0.25 * plsHop(q, tl, 0.3), g * (0.1 + vw * out), w, H * 0.98, 0.7, c, [PLC.neonB, PLC.neonA, PLC.neonC][i % 3], yaw + spin * 0.3 * qq, q > 0 && q < tl ? spin * qq : 0);
     }
-    // (His hat comes down last, on the heap, and the pigeon on the hat.)
+    // (The dispatcher's visor cap comes down last, on the heap, and the drone on the cap.)
     const top = 1.0 + N * H, hat = plsMix(2.8, 1.28, plsEase(t, 4.7, 5.3));
-    if (t > 4.6) { S.box(u + 0.5, hat, 0.1, 0.62, 0.06, 0.62, PLC.dark, 0.3); S.box(u + 0.5, hat + 0.18, 0.1, 0.38, 0.32, 0.38, PLC.dark, 0.3); S.box(u + 0.5, hat + 0.08, 0.1, 0.4, 0.09, 0.4, PLC.red, 0.3); }
+    if (t > 4.6) { S.box(u + 0.5, hat + 0.17, 0.1, 0.5, 0.24, 0.36, PLC.dark, 0.3); S.box(u + 0.5, hat + 0.17, 0.1, 0.36, 0.24, 0.5, PLC.dark, 0.3); S.lit(() => S.box(u + 0.47, hat + 0.04, 0.12, 0.5, 0.13, 0.46, PLC.neonB, 0.3)); }
     const come = plsEase(t, 2.7, 3.85), down = plsEase(t, 5.2, 6.2);
-    if (t > 2.6) S.bird(plsMix(plsMix(4.5, u + 0.6 + (t < 4.4 ? sway(N) : 0), come), u + 0.5, down), plsMix(plsMix(top + 3.2, top, come), 1.62, down) + 0.6 * plsHold(t, 4.38, 4.6, 5.2, 6.2), 0.05, T, come < 1 || plsIn(t, 4.38, 6.2));
+    if (t > 2.6) S.drone(plsMix(plsMix(4.5, u + 0.6 + (t < 4.4 ? sway(N) : 0), come), u + 0.5, down), plsMix(plsMix(top + 3.2, top, come), 1.57, down) + 0.6 * plsHold(t, 4.38, 4.6, 5.2, 6.2), 0.05, T, come < 1 || plsIn(t, 4.38, 6.2));
   } },
-  // A parcel is lighter than air, and carries off a shopper, the postman who holds on to her, and the lady who holds on to him. A pigeon lands
-  // on it, and they all come down.
+  // Somebody left the lifter of a container on, and it carries off a shopper, the courier who holds on to the shopper, and a third who holds on to
+  // the courier. A delivery drone lands on it, and they all come down.
   lift: { len: 8.4, turn: 5.0, span: [-6.4, 6.4], tall: true, fly: true, play(S, t, T) {
     const up = 1.55 * plsEase(t, 0.5, 1.5) + 1.7 * plsEase(t, 1.9, 3.0) + 1.3 * plsEase(t, 3.2, 4.2), down = plsEase(t, 5.2, 7.2), air = Math.min(1, up / 2) * (1 - down), y = up * (1 - down) + 0.1 * Math.sin(T * 1.7) * air, sway = 0.22 * Math.sin(T * 1.3) * air;
     const top = y + 3.8 - 0.12 * plsRing(t, 4.95, 12, 4), x = sway * 1.4, hang = 1.9, kicks = (k: number): PlsWho => { const a = 0.45 * Math.sin(T * 7 + k) * (y > 0.3 ? 1 : 0); return { arms: [3.0, 3.0], armOut: [0.1, 0.1], legs: [a, -a] }; };
-    S.bar([sway, y + 2.0, 0.1], [x, top - 0.6, 0], 0.05, PLC.cream); S.parcel(x, top, 0, 1.7, 1.3, 1.4, PLC.kraft, PLC.red, 0.3, 0, 0.08 * Math.sin(T * 1.3)); S.box(x, top + 0.75, 0, 0.7, 0.2, 0.25, PLC.red, 0.3); S.box(x, top + 0.75, 0, 0.25, 0.2, 0.7, PLC.red, 0.3);
+    S.bar([sway, y + 2.0, 0.1], [x, top - 0.5, 0], 0.05, PLC.cream); S.parcel(x, top, 0, 1.7, 1.3, 1.4, PLC.kraft, PLC.neonC, 0.3, 0, 0.08 * Math.sin(T * 1.3)); S.ring(x, top - 0.78, 0, 1.6, 0.16, PLC.neonB);
     S.who("shopper", 4, sway, 0.1, PLS_FRONT + 0.4, { coat: PLC.red, y, ...kicks(0) });
     // (Each comes running, takes hold of the feet above at t0, and comes down beside the others.)
     for (const [who, look, coat, t0, from, n] of [["postie", 5, PLC.ink, 1.8, 6, 1], ["matron", 9, PLC.teal, 3.2, -6, 2]] as const) {
@@ -214,17 +226,17 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
       S.who(who, look, u, 0.1, runs ? (from > 0 ? Math.PI : 0) : PLS_FRONT - 0.3, { coat, y: yy, walk: runs ? u * 0.8 : undefined, armOut: [0.1, 0.1], ...(t > t0 - 0.15 && y > n * hang - 1.2 ? kicks(n * 2) : {}), ...(yy < 0.05 && !runs ? { legs: [0, 0] as Pls2 } : {}) });
     }
     const come = plsEase(t, 3.9, 4.95);
-    if (t > 3.8) S.bird(plsMix(6, x, come), plsMix(top + 3, top + 0.8, come), 0, T, come < 1);
+    if (t > 3.8) S.drone(plsMix(6, x, come), plsMix(top + 3, top + 0.64, come), 0, T, come < 1);
   } },
-  // A parcel follows the postman, and is only a parcel whenever he looks round. He sits down on it for a rest.
+  // A container follows the courier, and is only a container whenever the courier looks round. The courier sits down on it for a rest.
   sneaky: { len: 11, turn: 5.2, span: [-7.3, 4], play(S, t, T) {
-    // (One look round, a sit down, and it is off with him, to and fro for as long as anybody watches.)
+    // (One look round, a sit down, and it is off with its rider, to and fro for as long as anybody watches.)
     const walk = plsEase(t, 0.2, 2.0), look = plsHold(t, 2.2, 2.4, 3.3, 3.5), sit = plsEase(t, 4.1, 4.6), off = Math.max(0, t - 5.2), rides = off > 0, swing = off * 1.25, back = rides && Math.cos(swing) < 0;
     const m = plsMix(-4.2, 0.4, walk), p = plsMix(-6.6, -1.9, plsEase(t, 0.3, 2.1)) + 1.9 * plsEase(t, 3.6, 4.05) + 3.2 * Math.sin(swing), tip = plsIn(t, 0.3, 2.1) || plsIn(t, 3.6, 4.05) || rides;
     const land = 0.16 * plsHold(t, 2.1, 2.16, 2.2, 2.45), up = tip ? 0.5 + 0.14 * Math.abs(Math.sin(t * 13)) : 0, wob = tip ? 0.16 * Math.sin(t * 13) : 0, face = back ? -1 : 1, top = up + 1.25 * (1 - land);
     if (tip) for (const k of [-1, 1]) { const a = 0.75 * Math.sin(t * 13) * k, f: Pls3 = [p + 0.48 * Math.sin(a), Math.max(0.06, up - 0.5 * Math.cos(a)), k * 0.3]; S.bar([p, up + 0.02, k * 0.3], f, 0.13, PLC.ink); S.box(f[0] + 0.09 * face, f[1], f[2], 0.36, 0.13, 0.24, PLC.ink); }
-    S.parcel(p, (up + top) / 2, 0, 1.4 * (1 + land), top - up, 1.3, PLC.kraft, PLC.red, 0, 0, wob);
-    if (tip || t > 4.8) for (const k of [-1, 1]) { S.box(p + 0.36 * face + k * 0.17, up + 0.86, 0.68, 0.27, 0.3, 0.05, 0xfffbec); S.box(p + 0.42 * face + k * 0.17, up + 0.84, 0.71, 0.13, 0.15, 0.04, PLC.dark); }   // (its eyes, which it shuts)
+    S.parcel(p, (up + top) / 2, 0, 1.4 * (1 + land), top - up, 1.3, PLC.kraft, PLC.neonC, 0, 0, wob);
+    if (tip || t > 4.8) for (const k of [-1, 1]) { S.lit(() => S.box(p + 0.36 * face + k * 0.18, up + 0.95, 0.72, 0.29, 0.3, 0.05, PLC.lamp)); S.box(p + 0.42 * face + k * 0.18, up + 0.93, 0.75, 0.13, 0.15, 0.04, PLC.dark); }   // (its eyes, which it shuts)
     const wave = 0.6 * Math.sin(T * 13), n = plsMix(m, p, sit);
     S.who("postie", 10, n, 0.05, look > 0.5 ? Math.PI * 0.98 : back ? Math.PI : -0.5 * sit * (rides ? 0 : 1), { ...PLS_PLAIN, y: walk > 0 && walk < 1 ? 0.12 * Math.abs(Math.sin(t * 9)) : sit * top - 0.42 * sit, lean: 0.4 * look - (rides ? 0.3 : 0), walk: walk > 0 && walk < 1 ? m : undefined, ...(sit > 0.1 ? { legs: [1.45 * sit, 1.45 * sit] as Pls2, shins: [0.05, 0.05] as Pls2, hip: 0.86 } : {}),
       arms: rides ? [2.5 + wave, 2.5 - wave] : [0.05, 0.05], armOut: rides ? [0.7, 0.7] : [0.08, 0.08] });
@@ -236,10 +248,10 @@ export const PLS_SCENES: Record<PlsKind, PlsScene> = {
 // on a stage like a scene's, for as long as the ship is near. They only stand there: a scene is where something happens.
 type PlsKnot = "stall" | "gossip" | "horn" | "scales" | "map" | "bench" | "bounce";
 export const PLS_KNOTS: Record<PlsKnot, (S: PlsStage, T: number) => void> = {
-  // The soup cart, with somebody eating, somebody being served and somebody who cannot choose.
+  // The noodle counter, with somebody eating, somebody being served and somebody who cannot choose.
   stall(S, T) {
     const n = Math.floor(S.r() * 90), eat = Math.max(0, Math.sin(T * 1.9)), hop = Math.max(0, Math.sin(T * 1.1)); S.cart(0, -0.1);
-    S.who("clerk", n, -0.3, -0.9, PLS_FRONT, { coat: 0xfff8ea, arms: [0.3, 0.9 + 0.3 * Math.sin(T * 2.3)], fore: [1.3, 1.6], turn: 0.4 * Math.sin(T * 0.7) });
+    S.who("clerk", n, -0.3, -0.9, PLS_FRONT, { coat: PLC.accentA, arms: [0.3, 0.9 + 0.3 * Math.sin(T * 2.3)], fore: [1.3, 1.6], turn: 0.4 * Math.sin(T * 0.7) });
     S.who("matron", n + 1, 0.6, 1.1, Math.PI / 2 - 0.2, { ...PLS_PLAIN, nod: 0.1, arms: [0, 1.3 * hop] }); S.who("postie", n + 2, -1.5, 0.9, 0.9, { arms: [0.5, 0.6 + 0.3 * eat], fore: [1.5, 1.6 + 0.9 * eat], nod: 0.15 - 0.1 * eat });
     S.box(-1.25, 1.12, 0.65, 0.24, 0.12, 0.24, PLC.cream); S.who("strider", n + 3, 2.2, 0.3, Math.PI - 0.5, { turn: 0.5 * Math.sin(T * 0.6), nod: 0.2 });
   },
@@ -248,29 +260,29 @@ export const PLS_KNOTS: Record<PlsKnot, (S: PlsStage, T: number) => void> = {
     const n = Math.floor(S.r() * 90), told = Math.sin(T * 2.7), laugh = Math.max(0, Math.sin(T * 0.9)) ** 3, kinds: PlFolk[] = S.r() < 0.5 ? ["matron", "shopper", "pillar"] : ["sorter", "matron", "clerk"];
     S.who(kinds[0], n, -0.85, 0, -0.5, { arms: [1.3 + 0.7 * told, 1.3 - 0.7 * told], armOut: [0.4, 0.4], lean: 0.08 }); S.who(kinds[1], n + 1, 0.75, 0.35, Math.PI - 0.1, { lean: -0.25 * laugh, tilt: 0.06 * Math.sin(T * 11) * laugh }); S.who(kinds[2], n + 2, 0.2, -0.85, PLS_FRONT - 0.2, { lean: -0.14 * laugh, turn: 0.3 * told });
   },
-  // A post horn, two who listen, and one who dances to it.
+  // A ring of light that is played with the hands, two who listen, and one who dances to it.
   horn(S, T) {
     const n = Math.floor(S.r() * 90), beat = Math.abs(Math.sin(T * 3.5)); S.horn(n, -1.1, -0.4, -0.5, T);
     S.who("sack", n + 1, 1.2, 0.2, Math.PI - 0.3, { y: 0.1 * beat, tilt: 0.14 * Math.sin(T * 3.5) }); S.who("shopper", n + 2, 1.9, -0.45, Math.PI + 0.2, { tilt: 0.05 * Math.sin(T * 3.5) }); S.who("child", 4, 0.4, 1.0, 2.4, { s: 0.62, ...PLS_PLAIN, y: 0.16 * beat, arms: [2.4, 2.4], tilt: 0.1 * Math.sin(T * 3.5) });
   },
-  // A robot weighs a parcel for its sender, with a tower of them still to come.
+  // The weighing robot weighs a container for its sender, with a tower of them still to come.
   scales(S, T) {
     const n = Math.floor(S.r() * 90); S.who("scales", n, 0, -0.5, PLS_FRONT, { turn: 0.4 * Math.sin(T * 0.8) }); S.who("shopper", n + 1, -1.7, 0.3, 0.3, { nod: 0.12, ...PLS_PLAIN, arms: [0.2, 0.2] }); S.who("carrier", n + 2, 1.9, 0.2, Math.PI - 0.2, {});
   },
-  // Two from far away and a map. Each points the other way.
+  // Two from far away and a map of light, which floats between them. Each points the other way.
   map(S, T) {
     const n = Math.floor(S.r() * 90), a = plsHold(T % 6, 0.4, 0.8, 2.2, 2.6), b = plsHold(T % 6, 3.0, 3.4, 5.0, 5.4);
     S.who("longneck", n, -0.75, 0, 0.1, { arms: [0.2 + 1.4 * a, 0.9], armOut: [0.5 * a, 0], nod: 0.5 * (1 - a), turn: 1.2 * a }); S.who("clerk", n + 1, 0.8, 0, Math.PI - 0.1, { arms: [1.0, 0.9 + 0.7 * b], fore: [1.3, 1.3 + 0.3 * b], nod: 0.3 * (1 - b), turn: -1.0 * b });
-    S.box(0, 1.12, 0.1, 0.8, 0.03, 0.95, 0xfff6de, 0, 0.12); S.box(0, 1.14, 0.1, 0.1, 0.03, 0.9, PLC.red, 0.6, 0.12); S.box(0.15, 1.14, -0.05, 0.5, 0.03, 0.09, PLC.teal, 0.3, 0.12);
+    S.lit(() => S.box(0, 1.12 + 0.03 * Math.sin(T * 2), 0.1, 0.8, 0.04, 0.95, PLC.neonB, 0, 0.12)); S.box(0, 1.15 + 0.03 * Math.sin(T * 2), 0.1, 0.1, 0.03, 0.9, PLC.ink, 0.6, 0.12); S.box(0.1, 1.15 + 0.03 * Math.sin(T * 2), -0.05, 0.6, 0.03, 0.1, PLC.ink, 0.3, 0.12);
   },
-  // A bench, with a newspaper at one end of it and somebody asleep at the other.
+  // A bench, with somebody reading a lit slate at one end of it and somebody asleep at the other.
   bench(S, T) {
     const n = Math.floor(S.r() * 90), nod = 0.45 + 0.12 * Math.sin(T * 1.3), sat: PlsWho = { legs: [1.5, 1.5], shins: [0, 0], hip: 0.52 };
-    S.box(0, 0.46, -0.6, 2.6, 0.08, 0.55, PLC.wood); S.box(0, 0.86, -0.9, 2.6, 0.4, 0.07, PLC.wood); for (const k of [-1, 1]) S.box(k * 1.1, 0.22, -0.6, 0.1, 0.44, 0.5, PLC.ink);
-    S.who("postie", n, -0.75, -0.6, PLS_FRONT, { ...sat, arms: [0.8, 0.8], fore: [1.6, 1.6], nod: 0.1 }); S.box(-0.75, 1.1, -0.05, 0.9, 0.6, 0.03, 0xfff6de); for (const y of [1.28, 1.1, 0.95]) S.box(-0.75, y, -0.02, 0.7, 0.07, 0.02, y > 1.2 ? PLC.dark : 0xa89a88);
+    S.box(0, 0.44, -0.6, 2.7, 0.14, 0.6, PLC.brass); S.lit(() => S.box(0, 0.35, -0.6, 2.4, 0.05, 0.4, PLC.neonB)); for (const k of [-1, 1]) S.box(k * 0.85, 0.18, -0.7, 0.16, 0.36, 0.3, PLC.dark);
+    S.who("postie", n, -0.75, -0.6, PLS_FRONT, { ...sat, arms: [0.8, 0.8], fore: [1.6, 1.6], nod: 0.1 }); S.box(-0.75, 1.1, -0.05, 0.86, 0.6, 0.06, PLC.dark); S.lit(() => S.box(-0.75, 1.1, -0.05, 0.74, 0.48, 0.09, PLC.neonB)); for (const y of [1.22, 1.08, 0.96]) S.box(-0.75 - (y < 1 ? 0.12 : 0), y, -0.03, y < 1 ? 0.36 : 0.6, 0.06, 0.08, PLC.ink);
     S.who("matron", n + 1, 0.75, -0.6, PLS_FRONT, { ...sat, ...PLS_PLAIN, arms: [0.5, 0.5], nod, tilt: 0.12 });
   },
-  // Children on springs round a rubber stamp, who would like a turn.
+  // Children in hop boots round the approvals robot, who would like a turn.
   bounce(S, T) {
     const n = Math.floor(S.r() * 90); S.who("stamp", n, 0, -0.5, PLS_FRONT, { y: 0.06 * Math.abs(Math.sin(T * 5)), turn: 0.6 * Math.sin(T * 1.6), nod: 0.2 });
     for (const [i, u, w] of [[0, -1.3, 0.2], [1, 1.3, 0.35], [2, 0.3, 1.1]]) S.who("child", [2, 3, 7][i], u, w, 0.4 + i * 2, { s: 0.62, jig: T * (6.6 + i * 0.7) + i });

@@ -97,10 +97,10 @@ const OP_FEW: [FacilityId, District, number][] = [["poTownHall", "downtown", 1],
 const OP_WALK = 4.2, OP_N = DECK_FROM + OP_WALK - STREET_HALF, OP_A0 = DECK_FROM + OP_WALK, OP_A1 = 60 - OP_A0;   // (a lot's front line from the street's edge, and a block's buildings' ends along a side)
 const OP_SMALL = 16, OP_SLAB = 16, OP_FLOOR = 3.6;
 const OP_TILES = [0xe4572e, 0xf2b632, 0x27406b, 0x3f7f86, 0xc2483a, 0x7a3550, 0xe88a4a, 0xf0dfb8], OP_CREAM = 0xf0dfb8;
-const OP_NAMES = ["Quill Street", "Return Road", "Gummed Lane", "Parcel Row", "Second-Class Mews", "Perforation Way", "Capsule Crescent", "Forwarding Way", "Bent Tube Hill", "Fragile Terrace", "Postmark Road",
-  "Sealing Wax Lane", "Twine Street", "Undelivered Road", "Pigeon Loft Row", "Damp Sponge Lane", "Letterbox Street", "Treble Bend", "Airmail Approach", "Franking Street", "Brown Paper Row", "Doorstep Rise", "Sorting Street",
-  "Stampede Road", "Redirected Lane", "Express Way", "Registered Row", "Handle With Care", "This Way Up", "Postscript Lane", "Envelope Street", "Dead Letter Lane", "First Post Road", "Last Post Road", "Bundle Street",
-  "Poste Restante", "Knot Street", "Ink Pad Lane", "Satchel Street", "Whistle Road", "Label Lane", "Flap Street", "Slot Street", "Counter Row", "Telegram Hill", "Ribbon Road", "Overdue Street", "Wrong Address Lane", "Carbon Copy Row", "Bulk Rate Road"];
+const OP_NAMES = ["Tare Street", "Return Road", "Gantry Lane", "Parcel Row", "Standby Mews", "Perimeter Way", "Capsule Crescent", "Forwarding Way", "Bent Tube Hill", "Fragile Terrace", "Airlock Road",
+  "Sealant Lane", "Tether Street", "Undelivered Road", "Crew Loft Row", "Damp Vent Lane", "Intake Street", "Treble Bend", "Final Approach", "Refusal Street", "Bulkhead Row", "Doorstep Rise", "Sorting Street",
+  "Backlog Road", "Redirected Lane", "Express Way", "Registered Row", "Handle With Care", "This Way Up", "Small Print Lane", "Manifest Street", "Dead Freight Lane", "First Stage Road", "Last Stage Road", "Bundle Street",
+  "Demurrage Row", "Node Street", "Launch Pad Lane", "Ballast Street", "Siren Road", "Label Lane", "Hatch Street", "Slot Street", "Counter Row", "Antenna Hill", "Runway Road", "Overdue Street", "Wrong Address Lane", "Backup Row", "Bulk Rate Road"];
 
 const opCm = (v: number) => Math.round(v * 100) / 100;
 const opPick = <T>(a: [T, number][], u: number): T => { let r = u * a.reduce((s, [, w]) => s + w, 0); for (const [v, w] of a) if ((r -= w) < 0) return v; return a[a.length - 1][0]; };

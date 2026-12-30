@@ -28,7 +28,7 @@ import type { Obstacle } from "./traffic.ts";
 import type { Path, Pose } from "./route.ts";
 import { TRAILER } from "./truckspec.ts";
 import { Clowns } from "./clowns.ts";
-import { plfCart, plfHorn, plfParcel } from "./city-scifi/folk.ts";
+import { PLC, plfCart, plfHorn, plfParcel } from "./city-scifi/folk.ts";
 import type { StreetProbes } from "./cityprobes.ts";
 import { FaceDrape, FLAT } from "./ground.ts";
 import type { Ground } from "./ground.ts";
@@ -662,7 +662,7 @@ export class Crowd {
     if (p.balloon) {
       const bl = p.balloon, dr = F.drape;
       if (bl.free) F.drape = null;   // (its own height: walk)
-      if (FIG_STYLE.theme === "scifi") plfParcel(F, bl.x, bl.y, bl.z, 0.5, 0.4, 0.6, h * 0.5 + this.time, 0xb98650);   // (a parcel that got away)
+      if (FIG_STYLE.theme === "scifi") plfParcel(F, bl.x, bl.y, bl.z, 0.5, 0.4, 0.6, h * 0.5 + this.time, PLC.kraft);   // (a container that got away)
       else this.box(bl.x, bl.y, bl.z, 0.42, 0.5, 0.42, 0, 0, 0xe8202a);
       F.drape = dr;
       if (!bl.free) { const mx = (bl.x + p.x) / 2, mz = (bl.z + p.z) / 2; this.box(mx, (bl.y + 1.5) / 2, mz, 0.02, bl.y - 1.5, 0.02, 0, 0, 0xeeeeee); }

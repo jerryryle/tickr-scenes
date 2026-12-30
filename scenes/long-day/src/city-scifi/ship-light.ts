@@ -7,7 +7,7 @@ import type { SHIP_P3, ShipForm } from "./ship-hulls.ts";
 import { Batch } from "../geom.ts";
 import type { BatchModel } from "../geom.ts";
 import type { TruckModel } from "../truckspec.ts";
-import { SHIP_AMBER, SHIP_BRASS, SHIP_DARK, SHIP_RED, SHIP_WHITE, shipSkin, shipSteps, shipTurned } from "./ship-shape.ts";
+import { SHIP_AMBER, SHIP_TRIM, SHIP_DARK, SHIP_RED, SHIP_WHITE, shipSkin, shipSteps, shipTurned } from "./ship-shape.ts";
 import { SHIP_LOGO, visorK } from "../ship.ts";
 import { SHIP_SPECS } from "./ship-specs.ts";
 import type { ShipSpec } from "./ship-specs.ts";
@@ -42,8 +42,8 @@ function lightBody(b: Batch, spec: ShipSpec) {
     for (const R of P) for (let j = 0; j < LIGHT_ROUND; j++) b.tri(F.tail, (shipBelly(F, F.tail) + F.roof) / 2, 0, ...R[j], ...R[j + 1], hue(j), [-1, 0, 0]);
   }
   if (head) for (const s of [1, -1]) {
-    // (The pane, over its wider brass rim, with a streak of light across it.)
-    shipSkin(b, bow, shipSteps(head.visor - 0.07, head.visor + head.long + 0.07, 7), (x) => visorK(head, x, 0.08), () => SHIP_RIDGE, 3, s, 0.03, () => SHIP_BRASS);
+    // (The pane, over its wider steel rim, with a streak of light across it.)
+    shipSkin(b, bow, shipSteps(head.visor - 0.07, head.visor + head.long + 0.07, 7), (x) => visorK(head, x, 0.08), () => SHIP_RIDGE, 3, s, 0.03, () => SHIP_TRIM);
     shipSkin(b, bow, shipSteps(head.visor, head.visor + head.long, 7), (x) => visorK(head, x, 0), () => SHIP_RIDGE, 3, s, 0.05, (i) => (i === 1 ? LIGHT_GLINT : LIGHT_PANE));
   }
   if (bed) {
@@ -51,7 +51,7 @@ function lightBody(b: Batch, spec: ShipSpec) {
     leaf(0.05, 0, SHIP_RED); leaf(0.08, 0.16, SHIP_WHITE);
   }
   for (const s of [1, -1]) {
-    if (E) shipTurned(b, E.y, s * E.z, [[E.x1 + 0.34, 0], [E.x1, 0.92 * E.r], [E.x1 - 0.3, E.r], [E.x1 - 0.55, 0.94 * E.r], [E.x0 + 0.4, 0.94 * E.r], [E.x0, E.r], [E.x0 + 0.05, 0]], (i) => [SHIP_RED, SHIP_BRASS, SHIP_RED, SHIP_WHITE, SHIP_BRASS, SHIP_DARK][i], 8, bed ? bed.hw - 0.02 : undefined);
+    if (E) shipTurned(b, E.y, s * E.z, [[E.x1 + 0.34, 0], [E.x1, 0.92 * E.r], [E.x1 - 0.3, E.r], [E.x1 - 0.55, 0.94 * E.r], [E.x0 + 0.4, 0.94 * E.r], [E.x0, E.r], [E.x0 + 0.05, 0]], (i) => [SHIP_RED, SHIP_TRIM, SHIP_RED, SHIP_WHITE, SHIP_TRIM, SHIP_DARK][i], 8, bed ? bed.hw - 0.02 : undefined);
     if (W) {
       // (Its wing and the red tip that stands up from the end of it. Both sides of each are drawn.)
       const at = (x: number, o: number, u: number): SHIP_P3 => [W.x + x * W.k, W.y + (u + 0.08 * o) * W.k, s * (W.z + o * W.k)];

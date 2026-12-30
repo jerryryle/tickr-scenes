@@ -3,7 +3,7 @@
 import type { Batch } from "../../../src/geom.ts";
 import type { FacilityId } from "../../../src/facilities.ts";
 import { NAME_BOARD } from "../../../src/city-scifi/name-boards.ts";
-import { poAt, poBeam, poFine, poSignBoard } from "../../../src/kit/scifi.ts";
+import { poAt, poBeam, poFine, poNeonBar, poSignBoard } from "../../../src/kit/scifi.ts";
 import { PO_C } from "./scifi.ts";
 
 const NB_PAINTED: Partial<Record<FacilityId, string>> = {
@@ -17,9 +17,9 @@ const LETTERED = { w: 7.2, h: 0.9 };
 function nameBoard(s: Batch, fac: FacilityId, x: number, z: number, y0: number, yaw: number): boolean {
   const name = NB_PAINTED[fac], N = NAME_BOARD, [w, h] = name ? [N.w, N.h] : [LETTERED.w, LETTERED.h], foot = N.y + (N.h - h) / 2;
   poAt(s, x, y0, z, yaw, () => {
-    s.box(0, foot + h / 2, N.out - 0.12, w + 0.24, h + 0.24, 0.16, PO_C.brass);
+    s.box(0, foot + h / 2, N.out - 0.12, w + 0.24, h + 0.24, 0.16, PO_C.hullDark); poNeonBar(s, 0, foot - 0.12, w + 0.24, 0.12, PO_C.neonB, N.out - 0.02);
     if (name) poSignBoard(s, 0, foot, w, name, N.out);
-    poFine(s, () => { for (const k of [-1, 1]) poBeam(s, [k * w * 0.36, foot + h * 0.8, N.out - 0.2], [k * w * 0.36, foot + h * 0.8, -0.6], 0.1, PO_C.ink); });
+    poFine(s, () => { for (const k of [-1, 1]) poBeam(s, [k * w * 0.36, foot + h * 0.8, N.out - 0.2], [k * w * 0.36, foot + h * 0.8, -0.6], 0.1, PO_C.steel); });
   });
   return !!name;
 }

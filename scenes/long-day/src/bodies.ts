@@ -89,6 +89,11 @@ export function walkSwing(phase: number, run = false, whimsy = FIG_STYLE.theme =
   const k = phase * (run ? 3.2 : 4.6), w = Math.sin(k), sw = w * (run ? 0.75 : 0.5);
   return { legs: [-sw, sw], arms: [sw * 0.8, -sw * 0.8], bob: Math.abs(Math.cos(k)) * (run ? 0.08 : 0.04), jig: k };
 }
+// The legs of a stride in a skirt: each thigh swings at most `lim` radians from the thighs' mean line, which the skirt hangs along.
+export const skirtStride = ([a, b]: [number, number], lim: number): [number, number] => {
+  const m = (a + b) / 2, c = (v: number) => m + Math.max(-lim, Math.min(lim, v - m));
+  return [c(a), c(b)];
+};
 export const SKIRT_LAP = 0.7;   // thighs raised past this (radians) are a lap, which a skirt lies over in boxes (Figures.skirt hangs it otherwise)
 // Standing about at time t: the weight shifting from foot to foot. In the whimsy city they
 // fidget too, now and then tapping a toe for a moment and bouncing on their heels, each in their own
