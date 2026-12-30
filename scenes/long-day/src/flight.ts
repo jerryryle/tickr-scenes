@@ -258,26 +258,23 @@ export function roadClimb(lanes: number, d: number): number {
 // How much a flying truck and its camera act up, as a cartoon's would: raise an amount for more of it, 0
 // for none. (Angles in radians, lengths in metres.)
 export const ANTICS = {
-  crouch: 0.13, dip: 0.45,         // before a climb the nose goes down and the hull sinks; before a dive, the other way
-  kick: 0.2,                       // then the nose goes this far past the slope
-  over: 0.13,                      // and past level as it levels off, rocking as it settles
+  lead: 0.07, reach: 0.04,         // in a climb or a dive: how far the nose leans past the slope, and how much longer the hull is
   bank: 0.42, gain: 2.8,           // the most it banks, and how much sooner than a balanced turn would have it
   rear: 0.09, brake: 0.07,         // nose up as it hops away, and down as it stops
-  stretch: 0.12,                   // longer and lower as it springs away, shorter and taller as it crouches (a share of its length)
+  stretch: 0.12,                   // longer and lower as it springs away (a share of its length)
   bob: 0.09, sway: 0.028, nod: 0.013, turn: 0.015, every: 3.1,   // hovering: up and down, its roll, pitch and yaw, and s a bob
   sag: 0.07, squash: 0.01, sags: 7.5, slow: 3.6,   // and how far it sinks now and then, how much longer and lower it is then, s from one to the next, and s down and up again
   floatLock: 0.12,                 // how many times all that while an airlock's collar holds it
   floatTube: 2.6, floatRamp: 1.7,  // and how many times all that while it stands off a deck with its tube or its ramp down
-  lag: 0.3, swing: 1.5,            // the camera behind: left this share further back by a pull-away or a kick, and swung this wide by a full bank
-  lean: 0.45, whip: 0.2,           // the camera leans this share of the bank, and is this late (of half a frame) to follow a kick
+  lag: 0.3, swing: 1.5,            // the camera behind: left this share further back by a pull-away, half as much by a climb or a dive, and swung this wide by a full bank
+  lean: 0.45, whip: 0.2,           // the camera leans this share of the bank, and is this late (of half a frame) to follow a turn
 };
 // The way a truck's hull is drawn as it flies (Journey.flight): how high it is over the land, its bank
 // (less than 0 to the left), its pitch over its path's slope (nose up), its yaw off its heading, how far it is lifted, how much it is
-// stretched; and `spring`, how hard it is springing away (0 to 1), and `jolt`, how far a kick has thrown it up
-// (or down) ahead of its camera (-1 to 1). It is all worked out from where the truck is and the time, and none
+// stretched; and `spring`, how hard it is springing away (0 to 1). It is all worked out from where the truck is and the time, and none
 // of it moves the truck's place, its doors or the ground its crew walk on: truck.ts moves the body alone.
-export interface Hull { over: number; bank: number; pitch: number; yaw: number; heave: number; stretch: number; spring: number; jolt: number }
-export const stillHull = (): Hull => ({ over: 0, bank: 0, pitch: 0, yaw: 0, heave: 0, stretch: 0, spring: 0, jolt: 0 });
+export interface Hull { over: number; bank: number; pitch: number; yaw: number; heave: number; stretch: number; spring: number }
+export const stillHull = (): Hull => ({ over: 0, bank: 0, pitch: 0, yaw: 0, heave: 0, stretch: 0, spring: 0 });
 const BANK_SPAN = 5, BANK_LEAD = 3;       // m each way along its path that its bank is taken over, and how far ahead of the turn it is
 const HOVER_EASE = 12;                    // m from a stop over which its hover and its bank settle
 const REAR_FROM = 3, REAR_LEN = 14, BRAKE_LEN = 9;   // m: where a pull-away's rear begins and how long it is, and how far from a stop it brakes
@@ -292,36 +289,28 @@ function bankAt(P: Path, s: number, v: number): number {
   for (const d of [-BANK_SPAN, -BANK_SPAN / 2, 0, BANK_SPAN / 2, BANK_SPAN]) { const a = h(d + 3) - h(d - 3); turn += Math.atan2(Math.sin(a), Math.cos(a)) / 30; }
   return ANTICS.bank ? -ANTICS.bank * Math.tanh(ANTICS.gain * v * v * turn / (9.8 * ANTICS.bank)) : 0;
 }
-// A climb (dir 1) or dive (-1) from s0 to s1 along the way, as it is acted: a crouch and a hold, the kick
-// and a hold, then over and settling as it levels off. `w` is the metres the crouch or the kick takes.
-function actClimb(H: Hull, s: number, s0: number, s1: number, dir: number, w: number, amount = 1) {
-  const d = (s - s0) / w - 0.2 * (s1 - s0) / w, e = (s - s0) / w - 0.85 * (s1 - s0) / w;
-  const crouch = eased(d, -1.4, -0.8) * (1 - eased(d, -0.2, 0.15));
-  const kick = eased(d, -0.2, 0.3) * (1 - 0.6 * eased(d, 1.1, 2.1)) * (1 - eased(e, -0.7, -0.1));
-  const over = eased(e, -0.6, 0) * (e < 0 ? 1 : Math.cos(Math.PI * 2 * e / 1.1) * Math.exp(-1.5 * e)), thrown = (x: number) => (x > 0 && x < 1 ? Math.sin(Math.PI * x) * (1 - 1.6 * x) * 1.6 : 0);
-  const spring = eased(d, -0.2, 0.2) * (1 - eased(d, 0.5, 1.6)), A = ANTICS, k = dir * amount;
-  H.pitch += k * (A.kick * kick - A.crouch * crouch - A.over * over);
-  H.heave += k * A.dip * (0.5 * spring - crouch);
-  H.stretch += amount * A.stretch * (spring - crouch);
-  H.spring = Math.max(H.spring, spring); H.jolt += k * (thrown((d + 0.2) / 1.9) - 0.6 * thrown((e + 0.6) / 1.9));
+// A climb (dir 1) or dive (-1) from s0 to s1 along the way, as it is acted: the nose leans a little further than the
+// slope, most of all halfway, and the hull reaches out with it. It is one slow swell, so the nose never turns back on itself.
+function actClimb(H: Hull, s: number, s0: number, s1: number, dir: number, amount = 1) {
+  const u = Math.min(1, Math.max(0, (s - s0) / (s1 - s0))), swell = amount * smooth(Math.min(1, 2 * u, 2 - 2 * u));
+  H.pitch += dir * ANTICS.lead * swell; H.stretch += ANTICS.reach * swell; H.spring = Math.max(H.spring, 0.5 * swell);
 }
 // The hull of a truck s metres along a town's path at speed v, `ends` whether it stops at the end of it.
 export function hullOnPath(H: Hull, P: Path, s: number, v: number, ends: boolean): Hull {
   const c = P.route.climb, rear = eased(s, REAR_FROM, REAR_FROM + 0.3 * REAR_LEN) * (1 - eased(s, REAR_FROM + 0.45 * REAR_LEN, REAR_FROM + REAR_LEN)), left = P.length - s;
   H.bank = bankAt(P, s, v) * eased(hoverShare(Math.min(s, left)), 0, 1);
   H.pitch = ANTICS.rear * rear - ANTICS.brake * eased(left, BRAKE_LEN, ends ? 1.5 : 5) * (ends ? 1 : eased(left, 0, 4));
-  H.jolt = 0;
   H.heave = 4.5 * ANTICS.rear * rear + 2.5 * HULL_HW * H.bank * H.bank;   // (its low end and its low side keep their height over a deck)
   H.stretch = ANTICS.stretch * rear; H.spring = rear;
-  if (c && c.s1 > c.s0) actClimb(H, s, c.s0, c.s1, Math.sign(c.y1 - c.y0), 9);
-  for (let t = c?.then, y = c?.y1 ?? 0; t; y = t.y1, t = t.then) actClimb(H, s, t.s0, t.s1, Math.sign(t.y1 - y), 9);
+  if (c && c.s1 > c.s0) actClimb(H, s, c.s0, c.s1, Math.sign(c.y1 - c.y0));
+  for (let t = c?.then, y = c?.y1 ?? 0; t; y = t.y1, t = t.then) actClimb(H, s, t.s0, t.s1, Math.sign(t.y1 - y));
   return H;
 }
 // The hull on the road in or out, climbing from the road or down to it, d metres from the town's gate.
 export function hullOnRoad(H: Hull, d: number, lanes: number, inward: boolean) {
   H.over += roadClimb(lanes, d);
   const low = eased(roadClimb(lanes, d), 0.5, 4);
-  if (inward) actClimb(H, -d, -ROAD_CLIMB_FAR, -ROAD_CLIMB_NEAR, 1, 16, low); else actClimb(H, d, ROAD_CLIMB_NEAR, ROAD_CLIMB_FAR, -1, 16, low);
+  if (inward) actClimb(H, -d, -ROAD_CLIMB_FAR, -ROAD_CLIMB_NEAR, 1, low); else actClimb(H, d, ROAD_CLIMB_NEAR, ROAD_CLIMB_FAR, -1, low);
 }
 // A truck stopped t seconds ago, coming level from its braking: from rest, and once a little past it.
 export function hullRock(H: Hull, t: number) { H.pitch = -ANTICS.brake * (Math.cos(SETTLE_RATE * t) + SETTLE_FADE / SETTLE_RATE * Math.sin(SETTLE_RATE * t)) * Math.exp(-SETTLE_FADE * t); }

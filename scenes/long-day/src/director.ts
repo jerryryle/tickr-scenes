@@ -1323,7 +1323,7 @@ export class Director {
     const up = kind === "chase" ? high : up0;
     let k = 1, wide = 0;
     if (P && j.st.mode === "drive" && kind !== "track") {
-      // (Left behind by a pull-away or a kick, or caught up from ahead, and swung wide of a turn: flight.ts ANTICS.)
+      // (Left behind by a pull-away, a climb or a dive, or caught up from ahead, and swung wide of a turn: flight.ts ANTICS.)
       const H = hullOnPath(this.airHull, P, j.st.s - (1 - j.alpha) * j.lastStep + d, Math.max(j.st.v, d ? HUNG_V : 0), !P.route.dock);
       k = 1 + (kind === "lead" ? -0.6 : 1) * ANTICS.lag * H.spring;
       wide = ANTICS.bank ? -ANTICS.swing * H.bank / ANTICS.bank : 0;
@@ -1349,11 +1349,11 @@ export class Director {
     [this.dodge, this.dodgeV] = springStep(this.dodge, this.dodgeV, to[0], AIR_EASE, dt);
     [this.dodgeUp, this.dodgeUpV] = springStep(this.dodgeUp, this.dodgeUpV, to[1], AIR_EASE, dt);
   }
-  // How far the camera's aim is behind a flying truck that kicks up, drops or turns: off the frame's middle by `k` of ANTICS.whip.
+  // How far the camera's aim is behind a flying truck that turns: off the frame's middle by `k` of ANTICS.whip.
   private late(inp: DirectorInput, s: Shot, k: number) {
     const H = inp.truck.hull;
     if (!H || !ANTICS.bank) return;
-    s.sy = (s.sy ?? 0) + k * ANTICS.whip * H.jolt; s.sx = (s.sx ?? 0) + 0.6 * k * ANTICS.whip * H.bank / ANTICS.bank * this.facing(s);
+    s.sx = (s.sx ?? 0) + 0.6 * k * ANTICS.whip * H.bank / ANTICS.bank * this.facing(s);
   }
   // How far a shot looks the way the truck points (1) or back at it (-1).
   private facing(s: Shot) { const x = s.look.x - s.pos.x, z = s.look.z - s.pos.z; return (x * this.F.x + z * this.F.z) / Math.max(1e-3, Math.hypot(x, z)); }

@@ -1257,7 +1257,7 @@ export class Journey {
   private readonly hull: Hull = stillHull();
   flight(): Hull {
     const st = this.st, H = this.hull, r = this.country, t = st.simTime + this.frac;
-    H.over = H.bank = H.pitch = H.yaw = H.heave = H.stretch = H.spring = H.jolt = 0;
+    H.over = H.bank = H.pitch = H.yaw = H.heave = H.stretch = H.spring = 0;
     if (r) {
       const s = this.countryS, { fromLanes, toLanes } = r.inp;
       if (fromLanes) hullOnRoad(H, s, fromLanes, false);

@@ -73,6 +73,9 @@ export function setLampReach(hill: boolean, peak = 0) {
 // metres, so its texels stay put as the truck moves and it is painted again only when a lamp, the
 // corner or the floor changes.
 const LM_SIZE = 256, LM_TEXEL = 1, LM_SNAP = 8, LM_LIT_MAX = 1.3, LM_POOL = 8;
+// The light fades out from LM_FADE_BELOW metres under the highest lamp to LM_FADE_ABOVE over it, so it
+// leaves no line on a wall or a tree. It ends below a freeway's deck, 2.4 m over most lamps (FW_TOP).
+const LM_FADE_BELOW = 2.5, LM_FADE_ABOVE = 2;
 const lmData = new Uint8Array(LM_SIZE * LM_SIZE * 4);
 const lmLit = new Float32Array(LM_SIZE * LM_SIZE), lmHi = new Float32Array(LM_SIZE * LM_SIZE).fill(-Infinity), lmLo = new Float32Array(LM_SIZE * LM_SIZE).fill(Infinity);
 const LAMP_MAP = { value: (() => { const t = new THREE.DataTexture(lmData, LM_SIZE, LM_SIZE); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
@@ -83,7 +86,7 @@ const lmKey: number[] = [];   // what the map was painted from: its corner, floo
 // How much lamplight falls at a point, as lampPools reads it for a pixel: 0 to LM_LIT_MAX.
 export function lampLightAt(x: number, y: number, z: number): number {
   const i = Math.floor(x - LAMP_MAP_BOX.value.x), j = Math.floor(z - LAMP_MAP_BOX.value.y), t = j * LM_SIZE + i;
-  return i < 0 || j < 0 || i >= LM_SIZE || j >= LM_SIZE || y > lmHi[t] || y < lmLo[t] ? 0 : Math.min(LM_LIT_MAX, lmLit[t]);
+  return i < 0 || j < 0 || i >= LM_SIZE || j >= LM_SIZE || y < lmLo[t] ? 0 : Math.min(LM_LIT_MAX, lmLit[t]) * (1 - THREE.MathUtils.smoothstep(y, lmHi[t] - LM_FADE_BELOW, lmHi[t] + LM_FADE_ABOVE));
 }
 type Lamp = { d: number; x: number; y: number; z: number; w: number; fill?: true };   // (`fill`: where others light a place as well as it would, it adds nothing)
 function paintLampMap(lamps: Lamp[], x0: number, z0: number, y0: number) {
@@ -171,6 +174,8 @@ export function updateLampLights(at: THREE.Vector3) {
   // scrubbed frame must light the same lamps as the played one.)
   best.sort((a, b) => a.d - b.d || a.x - b.x || a.z - b.z || a.y - b.y);
   if (best.length > LAMP_N) best.length = LAMP_N;
+  // (The chosen lamps are put in order of position, so two that swap places by distance as the truck moves leave the key as it was.)
+  best.sort((a, b) => a.x - b.x || a.z - b.z || a.y - b.y || a.w - b.w);
   // (Last, so each is measured against all the others.)
   if (LAMPS_ON.value > 0) for (let i = 0; i < SCENE_LAMPS.length; i += 3) best.push({ d: 0, x: SCENE_LAMPS[i], y: SCENE_LAMPS[i + 1], z: SCENE_LAMPS[i + 2], w: SCENE_LAMP, fill: true });
   // (The map's middle within LM_SNAP / 2 of the point, so a lamp's pool, 110 m from it at most, stays inside the map.)
@@ -190,10 +195,10 @@ export function updateLampLights(at: THREE.Vector3) {
 // frame. A headlight skips its arithmetic outside its oval, and a dome light outside its box's
 // bounding sphere.
 const LAMP_GLSL = `
-float lampPools() {   // the pools at this pixel: lit below the highest lamp and no lower than its light reaches
+float lampPools() {   // the pools at this pixel: fading out round the highest lamp's height, and no lower than its light reaches
   vec4 m = texture2D(uLampMap, (vLampWP.xz - uLampMapBox.xy) * uLampMapBox.z);
   float y = (vLampWP.y - uLampMapY.x) / uLampMapY.y;
-  return m.r * ${LM_LIT_MAX.toFixed(2)} * step(y, m.g) * step(m.b, y);
+  return m.r * ${LM_LIT_MAX.toFixed(2)} * (1.0 - smoothstep(m.g - ${LM_FADE_BELOW.toFixed(1)} / uLampMapY.y, m.g + ${LM_FADE_ABOVE.toFixed(1)} / uLampMapY.y, y)) * step(m.b, y);
 }
 // Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what is under
 // it: the street under a freeway). A face standing up in it is lit only where it faces back
@@ -287,7 +292,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v19`;
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v20`;
   mat.needsUpdate = true;
 }
 

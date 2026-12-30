@@ -11,7 +11,8 @@
 // comes to a pole. (Not covered: a tractor-trailer pulling out of a dock or a kerb stop just short
 // of a right, too short a leg to swing wide, whose trailer drags in across the corner's sidewalk,
 // pole and all, as offtrack.ts notes: seed 11, 11 minutes in.)
-// A city's file lists its poles and posts, so a file with none at all would show none: that is a fault too.
+// A city's file lists its poles and posts, and the town shows what the file lists. Each junction must list as
+// many as the rules give it.
 // Args (all optional): minutes driven, seeds driven...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -23,7 +24,7 @@ import { Path, LANE_KERB, LANE_INNER, setLaneGap } from "../src/route.ts";
 import { signalPoles, stopSignPosts, POLE_PATH_CLEAR, STOP_POST_CLEAR, STOP_PLATE } from "../src/signals.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
-import type { CityGraph } from "../src/citygraph.ts";
+import type { CityGraph, CNode } from "../src/citygraph.ts";
 import { inPoly, polyDist } from "../src/citygraph.ts";
 import { hitched } from "../src/styles.ts";
 
@@ -51,13 +52,16 @@ import { hitched } from "../src/styles.ts";
         if (d > 0.02 && d < o.r + r + 0.1 && errs.length < 400) { errs.push(`${city}: ${what} at (${x.toFixed(1)}, ${z.toFixed(1)}) in the sidewalk's furniture (kind ${o.kind}, ${d.toFixed(2)} m from it)`); return; }
       }
     };
-    const want = [0, 0], has = [0, 0];   // (how many poles and posts the rules give the city, and how many its file lists)
+    // (Whether node n's file lists as many poles, or stop signs, as the rules give it.)
+    const counted = (n: CNode, listed: number, given: number, what: string) => {
+      if (listed !== given && !UNPOSTED.has(F.style) && errs.length < 400) errs.push(`${city}: node ${n.id}'s file lists ${listed} ${what} where the rules give ${given}`);
+    };
     for (const n of G.nodes) {
       // (An all-way stop's sign posts, too: clear of every way through.)
       if (n.control === "stop") {
         const listed = stopSignPosts(G, n).size, posts = [...stopSignPosts(G, n, stopMisses).values()], q2 = { x: 0, z: 0, h: 0, k: 0 };
         stopPosts += posts.length;
-        want[1] += posts.length; has[1] += listed;
+        counted(n, listed, posts.length, "stop signs");
         // (None past its street's far mouth, in the next junction; and, in FURNISHED, none
         // in the sidewalk's furniture: furnished, below.)
         for (const [i, [x, z]] of stopSignPosts(G, n)) {
@@ -82,7 +86,7 @@ import { hitched } from "../src/styles.ts";
       }
       if (n.control !== "signal" || F.style === "scifi") continue;   // (a flown town's lights hang over its crossings on no pole)
       const listed = signalPoles(G, n).length, ps = signalPoles(G, n, misses);
-      want[0] += ps.length; has[0] += listed;
+      counted(n, listed, ps.length, "signal poles");
       poles += ps.length;
       for (const p of ps) {
         const st = G.streets[n.arms[p.i].street];
@@ -131,7 +135,6 @@ import { hitched } from "../src/styles.ts";
         if (errs.length < 400) errs.push(`${city}: node ${n.id} (${n.x.toFixed(0)}, ${n.z.toFixed(0)}, ${n.arms.length} arms), pole for ${G.streets[n.arms[p.i].street].name} at (${p.px.toFixed(1)}, ${p.pz.toFixed(1)}) ${near[k].d.toFixed(2)} m from the path of ${near[k].what}`);
       });
     }
-    ["signal poles", "stop signs"].forEach((what, k) => { if (want[k] && !has[k] && !UNPOSTED.has(F.style)) errs.push(`${city}: its file lists none of its ${want[k]} ${what}`); });
   }
   if (misses.none) errs.push(`${misses.none} approaches have no pole`);
   if (stopMisses.none) errs.push(`${stopMisses.none} stop sign posts found nowhere clear of the traffic`);
