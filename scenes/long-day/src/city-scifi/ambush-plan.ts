@@ -17,8 +17,9 @@ export const AMBUSH_TEST: { kind: AmbushKind | null; from: number } = { kind: nu
 // An ambush on a leg: its clock starts with the ship `s0` metres along the route, (x, z) is the middle of the junction,
 // `h` the ship's heading, `y` its height, `lat` how far right of the street's middle it flies, and `side` which
 // side the billboard comes from (-1 the left). Where the ship climbs or dives there, `rise` is how high over `y` its way is each AMB_RISE m, from AMB_LEAD + AMB_BEFORE
-// short of the middle on (ambRise). With `drop` the billboard comes from above (1) or below (-1), and from no side street (skirmish.ts).
-export interface AmbushPlan { s0: number; x: number; z: number; h: number; y: number; lat: number; side: -1 | 1; kind: AmbushKind; seed: number; rise?: number[]; drop?: 1 | -1 }
+// short of the middle on (ambRise). With `drop` the billboard comes from above (1) or below (-1), and from no side street (skirmish.ts, gateAmbush). `drift` is
+// how far to the right the ship has moved over by the end.
+export interface AmbushPlan { s0: number; x: number; z: number; h: number; y: number; lat: number; side: -1 | 1; kind: AmbushKind; seed: number; rise?: number[]; drop?: 1 | -1; drift?: number }
 // What a visit has had of them.
 export interface AmbushCount { city: number; n: number; at: number }
 
@@ -26,6 +27,8 @@ export const AMB_V = 11;                                // m/s: a ship's speed o
 export const AMB_LEAD = 32, AMB_BEFORE = 8, AMB_AFTER = 32;   // m: how far short of the junction it starts, and the straight needed before that and past the junction, where the ship is as it ends
 const AMB_OVER = 10, AMB_UNDER = 13;            // m: how far it must be over the lanes, or under them, for their traffic and lamps to be out of the picture
 const AMB_START = 30, AMB_END = 24;              // m: from the leg's start, gathering speed, and to its end, braking
+
+const AMB_GATE = 4;    // m: how far in from the town's edge the one on the way in starts
 
 const AMB_RISE = 4;   // m
 // How high the ship's way is over the plan's `y`, x m past the middle of the junction.
@@ -36,9 +39,11 @@ export function ambRise(p: AmbushPlan, x: number): number {
 }
 
 // The ambush of a leg `P` that begins at time `now`, or null. (Its straight goes through one junction, straight
-// on: with blocks 60 m apart there is no other, and the billboard needs a side street to come from.)
-export function planAmbush(P: Path, G: CityGraph, F: FlownTown, seed: number, leg: number, now: number, had: AmbushCount): AmbushPlan | null {
-  const test = AMBUSH_TEST.kind;
+// on: with blocks 60 m apart there is no other, and the billboard needs a side street to come from.) `gate`: the leg
+// comes in at the town's gate, and has the one on the way in.
+export function planAmbush(P: Path, G: CityGraph, F: FlownTown, seed: number, leg: number, now: number, had: AmbushCount, gate: boolean): AmbushPlan | null {
+  const test = AMBUSH_TEST.kind, first = gate && !test ? gateAmbush(P, G, F, seed, leg) : null;
+  if (first) return first;
   if (!test && (had.n >= AMBUSH.most || hash3(leg, 1, 0, seed, 0xa3b5) >= (had.n ? AMBUSH.again : AMBUSH.rate))) return null;
   const p: Pose = { x: 0, z: 0, h: 0, k: 0 }, q: Pose = { x: 0, z: 0, h: 0, k: 0 }, found: AmbushPlan[] = [];
   // (The junctions it goes straight over, in order. The path's own, Path.nodes, leaves out those it passes over or under.)
@@ -69,6 +74,26 @@ export function planAmbush(P: Path, G: CityGraph, F: FlownTown, seed: number, le
     found.push({ s0, x: node.x, z: node.z, h: p.h, y, lat, side, kind, seed: Math.floor(hash3(leg, node.id, 5, seed, 0xa3b5) * 1e9), rise });
   }
   return found.length ? found[test ? 0 : Math.floor(hash3(leg, 6, 0, seed, 0xa3b5) * found.length)] : null;
+}
+// The one on the way in, which every visit has: a plain shot, so that whoever watches knows what the other explosions are. It is on
+// the gate's street and over its first junction. The billboard drops from above, or rises where something hangs over the street, and the ship
+// may be at the height of the lanes. Null where the street bends.
+function gateAmbush(P: Path, G: CityGraph, F: FlownTown, seed: number, leg: number): AmbushPlan | null {
+  const p: Pose = { x: 0, z: 0, h: 0, k: 0 }, q: Pose = { x: 0, z: 0, h: 0, k: 0 }, s0 = AMB_GATE, node = G.nodes[G.dedgeTo(P.route.d)];
+  P.peek(s0, p);
+  const fx = Math.cos(p.h), fz = -Math.sin(p.h), lat = (p.x - node.x) * -fz + (p.z - node.z) * fx, y = P.yAt(s0), end = s0 + AMB_LEAD + AMB_AFTER;
+  // (It may begin to change lanes behind the blast, so there only its heading counts.)
+  if (P.length < end) return null;
+  for (let s = s0; s <= end; s += 3) { P.peek(s, q); if (Math.cos(q.h - p.h) < 0.95 || s < s0 + AMB_LEAD + 12 && Math.abs((q.x - p.x) * -fz + (q.z - p.z) * fx) >= 0.3) return null; }
+  const drift = (q.x - p.x) * -fz + (q.z - p.z) * fx;
+  const x = p.x + fx * AMB_LEAD + fz * lat, z = p.z + fz * AMB_LEAD - fx * lat, at = (i: number) => P.yAt(Math.max(0, s0 - AMB_BEFORE + i * AMB_RISE)) - y;
+  const rise = Array.from({ length: (AMB_BEFORE + AMB_LEAD + AMB_AFTER) / AMB_RISE + 2 }, (_, i) => at(i));
+  const over = F.hanging.some((H) => {
+    const st = G.streets[H.street], n = G.nodes[st.n1], L = Math.hypot(n.x - st.x0, n.z - st.z0), u = (H.a0 + H.a1) / 2 / L;
+    const dx = st.x0 + (n.x - st.x0) * u - x, dz = st.z0 + (n.z - st.z0) * u - z;
+    return H.y1 > y - F.lanes && Math.abs(-dx * fz + dz * fx) < 12 && Math.abs(dx * fx + dz * fz) < AMB_LEAD;
+  });
+  return { s0, x, z, h: p.h, y, lat, side: hash3(leg, node.id, 2, seed, 0xa3b5) < 0.5 ? -1 : 1, kind: "shot", seed: Math.floor(hash3(leg, node.id, 5, seed, 0xa3b5) * 1e9), rise: rise.some((r) => Math.abs(r) > 0.05) ? rise : undefined, drop: over ? -1 : 1, drift };
 }
 // Whether anything hangs over the streets where an ambush goes on, `way(d)` m over the lanes d m past the junction: along the ship's street, or the side street.
 export function ambHung(G: CityGraph, F: FlownTown, x: number, z: number, fx: number, fz: number, way: (d: number) => number): boolean {
