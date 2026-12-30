@@ -6,7 +6,7 @@ import { plHammer, plPuff, plSlide, plSwing, plTurn } from "../../../src/city-sc
 import { PO_FLOOR, poAt, poBeam, poCollar, poDark, poFin, poFine, poFrame, poGlassDome, poGon, poGrow, poIcon, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poRect, poRound, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poAntennas, poCore, poEntrance, poFoot, poFootDrum, poFootLegs, poLot, poNameBoard } from "./scifi.ts";
+import { PO_C, poAntennas, poEntrance, poFoot, poFootDrum, poFootLegs, poLot, poNameBoard } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
 
 // ---- pieces ----
@@ -101,7 +101,7 @@ const powSoup = (b: Building, _g: Batch, s: Batch) => powLot(b, s, (L) => {
   powFoot(s, L, poRect(L.w, L.d, 4), y1, PO_C.hullMid);
   // The vat: a plain foot, a lit gallery, the body, and its lid.
   const D = T - 5.2; powTurn(s, p, v, [[0, 4.6], [T * 0.36, r], [D, r]], (i) => (i ? L.c : poDark(L.c, 0.62)));
-  // (The cap is a pressure vessel's: a bolted flange, ribs, two valves, and the main that takes the soup away.)
+  // (The cap is a pressure vessel's: a bolted flange, ribs, two valves, and the main that takes the SOUP™ away.)
   powTurn(s, p, v, [[D, r + 0.7], [D + 1.3, r + 0.7], [D + 3.6, r * 0.8], [D + 5.2, r * 0.2]], (i) => (i ? L.c : PO_C.hullMid));
   const cap = (g: number, q: number, w: number): PoP3 => [p[0] + v[0] * q + Math.cos(g) * w * v[1], p[1] + v[1] * q - Math.cos(g) * w * v[0], Math.sin(g) * w], main = at(D + 7);
   poFine(s, () => { for (let i = 0; i < 6; i++) { const g = (i + 0.5) * Math.PI / 3; s.skin([cap(g, D + 1.1, r + 0.7), cap(g, D + 3.7, r * 0.82), cap(g, D + 5.3, r * 0.2)], () => 0.42, () => PO_C.hullMid, 4); } for (const g of [0.1, 2.2]) { const o = cap(g, D + 3.6, r * 0.62), u = cap(g, D + 6.6, r * 0.62); poBeam(s, o, u, 1.1, PO_C.steel); s.box(u[0], u[1], u[2], 2.2, 0.6, 2.2, PO_C.warn); } });
@@ -225,19 +225,33 @@ const powTubeworks = (b: Building, _g: Batch, s: Batch) => powLot(b, s, (L) => {
   // The chimneys.
   for (const [x, z, q, t] of [[-12.4, 1.8, 1, 2.5], [-8.6, -3.2, 0.62, 1.9]]) { const H = (L.h + 2 - h) * q; poTurn(s, m * x, z, h, [[t * 1.2, 0, PO_C.hullMid], [t * 0.8, H - 1.8, PO_C.hullMid, PO.RIBS], [t * 1.15, H, PO_C.hullDark, PO.BLANK]], 8); poLit(s, "own", () => poLid(s, poGon(8, t * 1.1, m * x, z), h + H - 0.1, POW_FIRE)); for (const k of q === 1 ? [0, 0.5] : []) powSteam(s, m * x, h + H + 1, z, t * 0.8, -m, 8, k); }
 });
-// The Hover Works, a power house. Its stacks once let go all at once and tilted the deck, so they have fired one after another ever since.
+// Leans what `f` draws towards +x by `a` radians about the point (x, y).
+function powTilt(s: Batch, x: number, y: number, a: number, f: () => void) {
+  const n0 = s.mark(); f();
+  const { pos, nrm } = s as unknown as Record<"pos" | "nrm", Float32Array>, c = Math.cos(a), q = Math.sin(a), n1 = s.mark() * 3;
+  for (let o = n0 * 3; o < n1; o += 3) { const u = pos[o] - x, v = pos[o + 1] - y, i = nrm[o], j = nrm[o + 1]; pos[o] = x + u * c + v * q; pos[o + 1] = y - u * q + v * c; nrm[o] = i * c + j * q; nrm[o + 1] = j * c - i * q; }
+}
+// A hoop of light on ring R that swells out of nothing at y, goes `by` m up (or down) and is gone.
+const powHoop = (s: Batch, R: PoRing, y: number, by: number, c: number, secs: number, phase: number) => plPuff(s, [0, by, 0], secs, () => poLit(s, "always", () => { poWalls(s, R, R, y, y + 0.5, c, -1, 999, 999); const I = R.slice().reverse(); poWalls(s, I, I, y, y + 0.5, c, -1, 999, 999); }), phase, 0.15);
+// The Hover Works makes and mends the lifters that keep the town up. Its floors stand on nothing but what is made on them. (A moving part is drawn whole at any distance, so each has few triangles.)
 const powChoir = (b: Building, _g: Batch, s: Batch) => powLot(b, s, (L) => {
-  const m = L.M(1) < 0.5 ? 1 : -1, y1 = 5.2, y2 = y1 + PO_FLOOR * Math.max(2, Math.round(L.floors * 0.22)), h = y2 - y1, B = poRound(20.6, 13.6, 6, -m * 5.4), T = poRound(32, 14.6, 7), cx = m * 10.4;
-  powFoot(s, L, poRect(L.w, L.d, 2), y1);
-  poWalls(s, B, B, y1, y2, L.c, poTile(PO.SLIT, PO_TRIM.hull), 3.4, h); poLid(s, T, y2, poDark(L.c, 0.5), true); poWalls(s, T, T, y2, y2 + 2.2, L.c, PO.BLANK); poNeonEdge(s, T, y2 + 0.5, 1.1, L.neon); poLid(s, T, y2 + 2.2, poDark(L.roof, 0.8), false, PO.PAVE);
-  // The reactor, in the open end under the roof.
-  poCore(s, cx, y1, 0, 4.2, h, PO_C.core, PO_C.hullDark, 3, 8);
-  // The stacks, up by steps to the closed end, and each one's flare.
-  const y = y2 + 2.2, n = 5; for (let i = 0; i < n; i++) {
-    const x = m * (8.4 - i * 5.5), H = Math.max(5, (L.h - y) * (0.34 + 0.165 * i)), r = 1.9 + i * 0.12, c = i % 2 ? L.c : PO_C.hullMid;
-    poTurn(s, x, 0, y, [[r * 1.25, 0, c], [r, H - 2, c, PO.RIBS], [r * 1.4, H, PO_C.steel, PO.BLANK]], 8); const lip = () => poNeonRing(s, x, y + H - 0.3, 0, r * 1.4, 0.3, L.neon, 8); if (i % 2) poFine(s, lip); else lip(); poLid(s, poGon(8, r * 1.35, x, 0), y + H - 0.1, PO_C.dark);
-    plPuff(s, [0, 4.6, 0], 7.5, () => poLit(s, "always", () => s.ico(x, y + H + 1, 0, r * 0.85, PO_C.core, 1.5)), i / n, 0.3);
-    if (i) poFine(s, () => s.box(x + m * 2.75, y + H * 0.4, 0, 4, 1, 1, PO_C.hullDark));
+  const m = L.M(1) < 0.5 ? 1 : -1, y1 = 5.2, n = 3, each = (L.h - y1 - 1) / n, t = Math.min(12, each * 0.66), glow = poMix(L.neon, PO_C.white, 0.5), W = [15.8, 12.8, 14.6], X = [0, 3, -1.6], C = [L.c, PO_C.hull, L.c2], oval = (w: number, d: number, x: number) => poGon(10, w, x, 0, 0, d);
+  powFoot(s, L, poRect(L.w, L.d, 2), y1, PO_C.hullMid);
+  // The emitter, let into the roof of the ground hall.
+  const E = oval(12.6, 6.6, 0); poWalls(s, E, poGrow(E, 0.6), y1, y1 + 1.5, PO_C.hullDark, PO.BLANK); poFine(s, () => poWalls(s, poGrow(E, 0.6), poGrow(E, -0.9), y1 + 1.5, y1 + 1.6, PO_C.steel, PO.BLANK)); poLit(s, "always", () => poLid(s, poGrow(E, 0.4), y1 + 1.55, glow));
+  for (let i = 0; i < n; i++) {
+    const y = y1 + 3.6 + i * each, w = W[i], x = X[i] * m, D = 7.9, R = oval(w, D, x), G = oval(w - 0.7, D - 0.5, x), K = oval(w * 0.52, D * 0.5, x), P = oval(w * 0.66, D * 0.6, x), c = C[i], a = t * 0.26, e = t * 0.8, ill = i === 1, lamp = ill ? PO_C.warn : L.neon;
+    plSlide(s, [0, 1.3, 0], 17 + i * 4, () => powTilt(s, x, y + t / 2, ill ? m * 0.1 : 0, () => {
+      // One floor: a keel with the lifter in it, a rim of light, a band of windows and a low roof. (The middle one's lifter is being mended.)
+      poLit(s, "always", () => poLid(s, K, y, ill ? PO_C.warn : glow, true)); poWalls(s, K, R, y, y + a, poDark(c, 0.62), -1); poLit(s, "own", () => poWalls(s, R, R, y + a, y + a + 1, lamp, -1));
+      poWalls(s, R, G, y + a + 1, y + e, c, -1); poWalls(s, G, P, y + e, y + t, poDark(c, 0.85), -1); poLid(s, P, y + t, L.roof);
+      const hw = Math.min(3.6, e - a - 2.2), yw = y + (a + 1 + e - hw) / 2, lit = [poMix(PO_C.dark, PO_C.neonB, 0.5), poMix(PO_C.dark, PO_C.lamp, 0.55), poMix(PO_C.dark, PO_C.neonB, 0.36)];
+      for (let k = 0; k < 10; k++) poOn(s, G, k, yw, 0, (l) => poLit(s, "own", () => { for (const q of [-1, 1]) if ((k * 2 + q + i) % 8 !== 1) poPanel(s, q * l * 0.23, 0, l * 0.38, hw, lit[Math.floor(L.M(100 + i * 40 + k * 2 + q) * 3) % 3], -1, 0.7); }));
+      // (On the top one, the bridge that watches the rest.)
+      if (i === n - 1) { const V = poRect(8, 5, 0, x - m * 3), U = poRect(5.6, 3.4, 0, x - m * 3); poLit(s, "own", () => poWalls(s, V, U, y + t - 0.1, y + t + 2.4, poMix(PO_C.dark, PO_C.lamp, 0.6), -1)); poLid(s, U, y + t + 2.4, L.roof); }
+    }), L.M(10 + i));
+    // What it stands on.
+    const from = i ? y - each + t + 1.6 : y1 + 1.8; powHoop(s, poGon(8, w * 0.44, x, 0, 0, 3.8), from, Math.max(1.2, y - from - 0.4), ill ? PO_C.warn : glow, 5, 0.3 * i);
   }
 });
 // Hoarding & Sons, makers and menders of billboards. One that is left unclamped takes off, and the plates behind them show which ones were.
