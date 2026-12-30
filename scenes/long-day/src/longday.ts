@@ -21,7 +21,7 @@ import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
-import { keepStrapsWarm, toonAs, Truck, TruckKit } from "./truck.ts";
+import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
@@ -230,7 +230,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function prepareNextCity() {
     // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
     const ex = journey.exitRoadAhead;
-    if (ex && ex !== fleetRoad) { fleetRoad = ex; toonAs(ex.geo.endA, ex.geo.endB); for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
+    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic, clay] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic, false, clay ? "clay" : null); }
     journey.prepareKerb();   // (the door search for the kerb stop ahead: journey.ts)
     const P = journey.prepareNext(2);
     if (!P) return;
@@ -266,13 +266,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     backdrop.build(journey.plan.style, journey.st.citySeed, journey.climate.snowCover);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
-    toonAs(journey.plan.style.theme?.id);
     fleet.aheadCity(look);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
     // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
     const theme = journey.plan.style.theme, TB = theme ? themeDesign(theme.id) : null;
     const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
-    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(look.toon || look.carriage || look.atomic ? st.map((x) => ({ ...x, toon: look.toon, carriage: look.carriage, atomic: look.atomic })) : st, look.popup));
+    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(look.toon || look.carriage || look.atomic ? st.map((x) => ({ ...x, toon: look.toon, carriage: look.carriage, atomic: look.atomic })) : st, look.body));
     const ground = journey.plan.ground;
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
@@ -1101,7 +1100,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // (Truck.lookAhead) and the programs of what only its city draws (readyItems).
       {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
-        for (const t of [truck, other]) t?.lookAhead(soon("whimsy") || soon("putty"), soon("fair"), soon("victorian"));
+        for (const t of [truck, other]) t?.lookAhead(soon("whimsy"), soon("fair"), soon("victorian"));
         // (The ships that the trucks turn into in a flown town, one a frame, and then its vehicles' meshes and its painted textures, a step a frame, before its programs: the spare's too, which waits out of sight for its own.)
         const making = soon("scifi") && ([truck, other].some((t) => t?.makeShips()) || trafficView.readyAir() || scifiPaintAhead());
         // (Those not compiled on a sign's hold, a program a frame.)

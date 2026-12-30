@@ -82,7 +82,7 @@ export function buildFreeway(b: Batch, F: Frame, d0: number, d1: number, ax: num
   };
   const keep = b.dy; b.dy = 0;
   // (Finer where the deck bends, so its pieces follow it without gaps.)
-  const bendy = (a: number) => (F.curve && a < F.bend0 + 1 && a > F.far - 1) || (a > -1 && a < FW_SHIFT_LEN + 1) || (a > FW_BEND - 1 && a < FW_BEND + FW_BEND_R * Math.PI / 2 + 1) || (a < F.far - FW_BEND_FAR + 1 && a > F.far - FW_BEND_FAR - FW_BEND_R * Math.PI / 2 - 1);
+  const bendy = (a: number) => !F.straight && ((F.curve && a < F.bend0 + 1 && a > F.far - 1) || (a > -1 && a < FW_SHIFT_LEN + 1) || (a > FW_BEND - 1 && a < FW_BEND + FW_BEND_R * Math.PI / 2 + 1) || (a < F.far - FW_BEND_FAR + 1 && a > F.far - FW_BEND_FAR - FW_BEND_R * Math.PI / 2 - 1));
   const stepAt = (a: number) => (bendy(a) ? 2 : STEP);
   const next = (a: number) => Math.min(d1, (Math.floor(a / stepAt(a) + 1e-9) + 1) * stepAt(a));
   const gore = (a: number, a2: number) => a >= RAMP_MERGE1 - 1e-6 && a2 <= ONRAMP_NOSE + 1e-6;   // where the on-ramp joins (the barrier is open)
@@ -218,7 +218,7 @@ export function buildFreewayStreet(b: Batch, axis: number, open: { a0: number; a
   gantry: { at: number; face: number; k: number; text: string; other: string; plates: PlateSet } | null = null, x0 = 0, x1 = BLOCK, rot = 0) {
   const F = axis === 0 ? new Frame(0, STREET / 2, Math.PI) : new Frame(STREET / 2, 0, Math.PI / 2);
   // (A frame with the line along +x (or along +z), level all the way: d from 0 to BLOCK.)
-  const level = Object.assign(Object.create(Frame.prototype), F, { y: () => FW_TOP, m: () => 0 }) as Frame;
+  const level = Object.assign(Object.create(Frame.prototype), F, { y: () => FW_TOP, m: () => 0, straight: true }) as Frame;
   if (gantry) freewayGantry(b, gantry.plates, level, gantry.at, 0, 0, [{ k: gantry.k, face: gantry.face, text: gantry.text }, { k: -gantry.k, face: -gantry.face, text: gantry.other }]);
   if (!open) { buildFreeway(b, level, x0, x1, 0, 0, { main: true, bents: false }, null, null, rot); return; }
   // The deck without that parapet, then the parapet where it stands.

@@ -404,11 +404,11 @@ export class PlateSet {
     this.slots.push(k);
     this.quads.push({ x, y, z, w, h, rotY, ...plateAtlas.uv(k) });
   }
-  // Its mesh (or null), and how to let it go.
-  build(): { mesh: THREE.Mesh; dispose: () => void } | null {
+  // Its mesh (or null), how high its highest plate is, and how to let it go.
+  build(): { mesh: THREE.Mesh; tall: number; dispose: () => void } | null {
     if (!this.quads.length) return null;
     const mesh = new THREE.Mesh(quadGeometry(this.quads), plateAtlas.material), m = plateAtlas.attach(mesh, this.slots), slots = this.slots.slice();
-    return { mesh, dispose: () => { for (const k of slots) plateAtlas.release(k); plateAtlas.detach(m); } };
+    return { mesh, tall: Math.max(...this.quads.map((q) => q.h)), dispose: () => { for (const k of slots) plateAtlas.release(k); plateAtlas.detach(m); } };
   }
   // (Nothing built after all: give the slots back.)
   discard() { for (const k of this.slots) plateAtlas.release(k); }

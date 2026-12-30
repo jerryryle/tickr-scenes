@@ -89,7 +89,7 @@ export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; 
 // (`plain` marks another firm's truck at a dock and gives its colour, since it has no Ryder livery and
 // its white is repainted. `cab` gives that truck's cab colour, which repaints the cab's off-white:
 // fleet.ts CAB_WHITE.)
-export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; plain?: number; cab?: number }   // (fleet.ts describes the looks)
+export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; clay?: boolean; plain?: number; cab?: number }   // (fleet.ts describes the looks)
 const UNDER_EYE = 0.18;   // m: no camera is as low as this over a town's ground
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
@@ -1287,7 +1287,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }
-      if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
+      if (mesh && b === lamps) { mesh.userData.small = true; mesh.userData.tall = CT?.lampTall; }   // (chunkcull.ts)
     }
     // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
     const small = (mesh: THREE.Mesh) => { const g = new THREE.Group().add(mesh); g.userData.small = true; return g; };
@@ -1304,7 +1304,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(small(plateMesh.mesh));
+    if (plateMesh) { const g = small(plateMesh.mesh); if (CT?.lampTall) g.userData.tall = plateMesh.tall; group.add(g); }
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();
@@ -1330,7 +1330,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     const clay = CLAY.items;
     dropped = true;
     try {
-      if (mats.clay) { yield; for (const m of yield* clayMeshes(clay, mats.clay)) group.add(m); }
+      if (mats.clay) { yield; const c = yield* clayMeshes(clay, mats.clay); if (c) { group.add(...c.meshes); group.userData.pick = c.pick; } }
       if (pack) for (const g of toPack) { yield; yield* packSteps(g); }
       if (cards) { const g = yield* cards; if (g) cardsAt!.add(g); }
       dropped = false;

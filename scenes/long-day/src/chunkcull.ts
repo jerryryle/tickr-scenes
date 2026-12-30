@@ -15,6 +15,8 @@
 //
 // Signs, plates and lamps wholly past the haze are left out too, where they lie below the line from the
 // eye to the far edge of the land: what is behind them there is as deep in the haze, and the same colour.
+// In a town that tells how large its lamps are (themebuild.ts lampTall), the lamps and street-name plates are left out sooner, once
+// less than LEAST_PX of a pixel high.
 // Buildings and ground past it are drawn, since they stand out against a sea, which fogs out farther off.
 //
 // The squares are held against the top, bottom and sides of the view too, which three.js tests with
@@ -35,12 +37,15 @@ const SIGHT_STEP = 4;        // m: buildings and chunks are taken in order of di
 const SIGHT_FAR = 480;       // m: no chunk is streamed so far off
 const SIGHT_MARGIN = 0.003;  // how much lower than a roof line a chunk must lie, as a slope (half a pixel)
 const LAND_DROP = 2;         // m: the land round a flat town, out to the camera's far plane, lies no lower than this below its streets
+const WALL_ROWS = 128;       // the picture's height, in pixels
+const LEAST_PX = 0.4;        // pixels: a plate or a lamp that would be drawn lower than this is left out
 const EYE_CLEAR = 0.7;       // m: with the eye nearer a building's walls than this, or inside it, every chunk is shown (the near plane cuts it open)
 
 // One piece of a chunk, in the chunk's frame: the corners and tops of its cells, flat
 // [x0, z0, x1, z1, top, ...] with the bounds of them all first, and the lowest height of any of it.
-// (small: its signs, plates or lamps, which the haze hides: city.ts.)
-interface PieceSight { obj: THREE.Object3D; cells: Float32Array; low: number; small: boolean }
+// (small: its signs, plates or lamps, which the haze hides: city.ts. tall: how high the highest of its plates or lamps is, in m, or
+// Infinity where that isn't told.)
+interface PieceSight { obj: THREE.Object3D; cells: Float32Array; low: number; small: boolean; tall: number }
 // A chunk's pieces, and its buildings, flat [x, z of four corners, top, ...].
 export interface ChunkSight { pieces: PieceSight[]; masses: Float32Array }
 
@@ -49,7 +54,7 @@ export function chunkSight(root: THREE.Object3D, masses: readonly number[]): Chu
   return { pieces: root.children.map((o) => pieceSight(root, o)), masses: new Float32Array(masses) };
 }
 function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
-  const small = !!obj.userData.small, m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
+  const small = !!obj.userData.small, tall = (obj.userData.tall as number | undefined) ?? Infinity, m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
   let X0 = Infinity, Z0 = Infinity, X1 = -Infinity, Z1 = -Infinity, low = Infinity, nt = 0;
   const put = (x0: number, z0: number, x1: number, z1: number, top: number) => {
     if (nt + 5 > SIGHT_TRIS.length) { const a = new Float64Array(2 * SIGHT_TRIS.length); a.set(SIGHT_TRIS); SIGHT_TRIS = a; }
@@ -72,7 +77,7 @@ function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
       put(x0, z0, x1, z1, top);
     }
   });
-  const tris = SIGHT_TRIS; if (!nt) return { obj, cells: new Float32Array(0), low: 0, small };
+  const tris = SIGHT_TRIS; if (!nt) return { obj, cells: new Float32Array(0), low: 0, small, tall };
   X0 -= CHUNK_SLACK; Z0 -= CHUNK_SLACK; X1 += CHUNK_SLACK; Z1 += CHUNK_SLACK;
   const nx = Math.max(1, Math.ceil((X1 - X0) / CHUNK_CELL)), nz = Math.max(1, Math.ceil((Z1 - Z0) / CHUNK_CELL)), top = new Float32Array(nx * nz).fill(-Infinity);
   for (let i = 0; i < nt; i += 5) {
@@ -83,7 +88,7 @@ function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
   const out: number[] = [X0, Z0, X1, Z1, Math.max(...top) + CHUNK_SLACK];
   for (let k = 0; k < nz; k++) for (let j = 0; j < nx; j++) if (top[k * nx + j] > -Infinity)
     out.push(X0 + j * CHUNK_CELL, Z0 + k * CHUNK_CELL, Math.min(X1, X0 + (j + 1) * CHUNK_CELL), Math.min(Z1, Z0 + (k + 1) * CHUNK_CELL), top[k * nx + j] + CHUNK_SLACK);
-  return { obj, cells: new Float32Array(out), low: low - CHUNK_SLACK, small };
+  return { obj, cells: new Float32Array(out), low: low - CHUNK_SLACK, small, tall };
 }
 
 interface SightChunk { obj: THREE.Object3D }
@@ -104,6 +109,7 @@ export class ChunkCull {
   private cuts: CutSpan[] = [];
   private facing = [0, 0, 0, 0];
 
+  private focal = 0;   // (how many pixels 1 m covers, 1 m off)
   private haze = Infinity; private level = 0;         // (how far off the haze hides all, and the slope down to the far edge of the land)
 
   // Show each piece that could be seen from `camera` and hide the rest. `on` false shows them all. `haze`
@@ -117,9 +123,11 @@ export class ChunkCull {
       if (!S) continue;
       roots.push(obj);
       for (const p of S.pieces) { p.obj.visible = true; list[n] = p; at[n++] = obj.position; }
+      (obj.userData.pick as ((c: THREE.Camera) => void) | undefined)?.(camera);   // (a clay tile's meshes, of which some draw nothing: clay.ts)
     }
     list.length = at.length = n;
     if (!on || !this.aim(camera)) return;
+    this.focal = WALL_ROWS / 2 * camera.projectionMatrix.elements[5];
     const h = this.eye.y + LAND_DROP;
     this.haze = h < camera.far ? haze : Infinity; this.level = -h / (camera.far - h);
     if (n > this.pieceNext.length) this.pieceNext = new Int32Array(2 * n);
@@ -142,8 +150,8 @@ export class ChunkCull {
       for (let w = this.wallHead[d - 1]; w >= 0; w = this.wallNext[w]) this.raise(w * 5);
       for (let i = this.pieceHead[d]; i >= 0; i = this.pieceNext[i]) {
         const o = list[i].obj;
-        if (this.seen(list[i], at[i])) { o.userData.sent = true; continue; }
-        if (send && !o.userData.sent) { send = false; o.userData.sent = true; continue; }
+        if (o.visible && this.seen(list[i], at[i])) { o.userData.sent = true; continue; }
+        if (send && !o.userData.sent) { send = false; o.userData.sent = o.visible = true; continue; }
         o.visible = false;
       }
     }
@@ -237,6 +245,7 @@ export class ChunkCull {
     }
     const foot = p.low + at.y - this.eye.y, top = rise * (rise > 0 ? g1 : g0);
     if (foot * (foot > 0 ? g0 : g1) > this.up || top < this.down) return false;
+    if (p.tall * g1 * this.focal < LEAST_PX) return false;
     if (p.small && g1 * this.haze <= 1 && top < this.level) return false;
     const s = top + SIGHT_MARGIN, step = 2 * this.half / SIGHT_LINES, L = this.line;
     const i0 = Math.max(0, Math.floor((u0 + this.half) / step) - 1), i1 = Math.min(SIGHT_LINES - 1, Math.floor((u1 + this.half) / step) + 1);

@@ -41,6 +41,7 @@ import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
 import { LEGS_IN, Ship, foldWheel, morphRing, morphSquash, ringSize, shipNose, shipPilot, shipTail } from "./ship.ts";
+import { buildClayTruck, clayWheel, type ClayTruck } from "./city-putty/putty-truck.ts";
 import { BARGE_SPEC, SHIP_SPECS } from "./city-scifi/ship-specs.ts";
 import type { ShipPose } from "./ship.ts";
 import type { ShipSpec } from "./city-scifi/ship-specs.ts";
@@ -61,6 +62,39 @@ const TC = {
   tank: 0xc2c6cc, step: 0x2a2a2a, wood: 0x7a5a3a, frost: 0xdcecff, mat: 0x1a1a1a, doorIn: 0xc4c8cc,
   skin: 0xd8a47f, cup: 0xe8dcc0, lid: 0x3a2a20, tree: 0x2fbf4f, paper: 0xf2f2ea, red: 0xce1126,
 };
+// What of a truck's painted parts a clay truck keeps (truck.ts clayBody): all but its painted outside and what stands ahead of its
+// windscreen. The chassis under its cab is drawn in to stay behind the clay.
+const CLAY_KNEAD = 0.1;   // how much of the town's reach the change takes, either side of a half
+const CLAY_DROPS = new Set<number>([TC.white, TC.reefer, TC.wood, TC.chrome, TC.grille, TC.step, TC.skirt, TC.mud, TC.tank, TC.alu, TC.black, TC.cabin]);
+function clayInside(g: THREE.BufferGeometry, cab: TruckSpec | null, top: number): THREE.BufferGeometry | null {
+  const P = g.getAttribute("position") as THREE.BufferAttribute, C = g.getAttribute("color") as THREE.BufferAttribute, ids = primIds(g), out = new Set<number>(), keep: number[] = [];
+  const prim = (i: number) => (g.userData.prims || g.getAttribute("aPrim") ? ids[i] : Math.floor(i / 36));   // (a box wall's batch keeps no starts, and is all boxes)
+  for (let i = 0; i < P.count; i++) if ((cab && P.getX(i) > cab.cabFront + 0.02) || CLAY_DROPS.has(tcOf(C, i))) out.add(prim(i));
+  for (let i = 0; i < P.count; i++) if (!out.has(prim(i))) keep.push(i);
+  if (!keep.length) return null;
+  const n = new THREE.BufferGeometry();
+  for (const k of Object.keys(g.attributes)) {
+    const a = g.getAttribute(k) as THREE.BufferAttribute, to = new Float32Array(keep.length * a.itemSize);
+    keep.forEach((i, o) => { for (let q = 0; q < a.itemSize; q++) to[o * a.itemSize + q] = a.getComponent(i, q); });
+    n.setAttribute(k, new THREE.BufferAttribute(to, a.itemSize));
+  }
+  const Y = n.getAttribute("position") as THREE.BufferAttribute;
+  keep.forEach((i, o) => { if (Y.getY(o) > top - 0.24 && tcOf(C, i) === TC.plywood) Y.setY(o, top - 0.24); });   // (the box's lining, under the rounded roof)
+  if (cab) {
+    const Q = n.getAttribute("position") as THREE.BufferAttribute, x1 = cab.cabFront - 0.35, z1 = cab.cabHW - 0.3;
+    keep.forEach((i, o) => { if (tcOf(C, i) === TC.frame && Q.getX(o) > cab.frontAxle - 1.6 && Q.getY(o) < cab.cabFloor + 0.02) Q.setXYZ(o, Math.min(Q.getX(o), x1), Q.getY(o), THREE.MathUtils.clamp(Q.getZ(o), -z1, z1)); });
+  }
+  return n;
+}
+// The Ryder logo on clay, printed on it: the livery's picture multiplies what is behind it, so its white is the clay's own colour.
+let clayLogo: THREE.MeshBasicMaterial | null = null;
+function clayLogoMaterial(l: THREE.MeshLambertMaterial) {
+  if (clayLogo) return clayLogo;
+  const m = new THREE.MeshBasicMaterial({ map: l.map, blending: THREE.MultiplyBlending, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false });
+  m.color.setScalar(1.12); applyDriverSpot(m);   // (Its white is a little under full.)
+  return clayLogo = m;
+}
+
 // A Batch that notes where each primitive it emits starts, so the carriage can cut down or drop
 // each box of a merged mesh on its own (makeCarriage): built, its geometry's userData.prims holds
 // the starts (and a toon's slicing carries them on as the aPrim attribute: primIds).
@@ -324,19 +358,7 @@ const TOON_TRIM: [number, number][] = [
   [TC.frame, 0x5a2a7a], [TC.mud, 0x3a1a5a], [TC.chrome, 0xffc94a], [TC.tank, 0x6fe0e8], [TC.grille, 0x6a3a8a],
   [TC.step, 0x5a2a7a], [TC.black, 0x3a1a5a], [TC.skirt, 0xff7fb5], [TC.alu, 0xf3e07a],
 ];
-// Kneadham's trucks are the same cartoon in the clay town's colours, with no key. Which of the two a cartoon is made as is set
-// for the city or the road at hand (toonAs), and no road joins the two towns.
-const CLAY_TRIM: [number, number][] = [
-  [TC.frame, 0x2c2440], [TC.mud, 0x2c2440], [TC.chrome, 0xf5b01a], [TC.tank, 0x62bfe8], [TC.grille, 0xfff0d0],
-  [TC.step, 0x2c2440], [TC.black, 0x2c2440], [TC.skirt, 0xe23a26], [TC.alu, 0xffd978],
-];
-const TOON_LOOKS = {
-  whimsy: { kind: "whimsy", trim: TOON_TRIM, rim: 0xff7fb5, puffs: [0xffb8de, 0xd9b8ff, 0xb8f0e0, 0xfff0a8], key: true, strips: [0, 0.35, 0.7] },
-  putty: { kind: "putty", trim: CLAY_TRIM, rim: 0xffd978, puffs: [0xfff0d0, 0xffd978], key: false, strips: [0, 0.5] },
-};
-let TOON_LOOK = TOON_LOOKS.whimsy;
-export function toonAs(...themes: (string | null | undefined)[]) { for (const t of themes) if (t === "whimsy" || t === "putty") TOON_LOOK = TOON_LOOKS[t]; }
-export const toonKind = () => TOON_LOOK.kind;
+const TOON_RIM = 0xff7fb5, TOON_PUFFS = [0xffb8de, 0xd9b8ff, 0xb8f0e0, 0xfff0a8];
 const TOON_HOOD = 0.7, TOON_CAB = 1.2;   // (These are the hood's length and the cab's height, as a cartoon's.)
 // toonRegions gives the shells a model's cartoon rounds off, in the truck's frame (x forward from the rear axle).
 // The rear frame, its lamps and a trailer's doors stand up to REAR_REACH behind a box's end, and
@@ -956,7 +978,8 @@ export class Truck {
       const r = w.r * R, dual = w.steer ? 0 : Math.sign(Math.abs(w.z) - (w.trailer ? TRAILER.rearZ : s.rearZ)) * Math.sign(w.z) * spread;
       this.e.set(0, w.steer ? this.steer : 0, -this.distance / r);
       this.q.setFromEuler(this.e);
-      this.m4.compose(this.v3.set(w.x, r + this.axleLift(w), w.z + dual), this.q, this.s3.set(r, r, fat));
+      this.m4.compose(this.v3.set(w.x, r + this.axleLift(w), this.clayShown && !w.steer ? Math.sign(w.z) * (w.trailer ? TRAILER.rearZ : s.rearZ) : w.z + dual), this.q,
+        this.clayShown ? this.s3.setScalar(1).multiplyScalar(!w.steer && Math.abs(w.z) < (w.trailer ? TRAILER.rearZ : s.rearZ) ? 0 : 1).multiplyScalar(r) : this.s3.set(r, r, fat));   // (One wide clay wheel stands for a pair.)
       if (w.trailer && tmat) this.m4.premultiply(tmat);
       this.wheels.setMatrixAt(i++, this.m4);
     }
@@ -975,7 +998,7 @@ export class Truck {
       if (K !== this.toonShown) for (const [m, i] of this.toonMeshes) m.morphTargetInfluences![i] = K;
       if (KA !== this.atomicShown) for (const [m, i] of this.atomicMeshes) m.morphTargetInfluences![i] = KA;
       this.toonShown = K; this.atomicShown = KA;
-      this.toonCol.setHex(0xffffff).lerp(this.puffVel2.setHex(TOON_LOOK.rim), K).lerp(this.puffVel2.setHex(ATOMIC_RIM), KA);
+      this.toonCol.setHex(0xffffff).lerp(this.puffVel2.setHex(TOON_RIM), K).lerp(this.puffVel2.setHex(ATOMIC_RIM), KA);
       for (let j = 0; j < this.wheelSlots.length; j++) this.wheels.setColorAt(j, this.toonCol);
       this.wheels.instanceColor!.needsUpdate = true;
       this.poseAnchors();
@@ -991,6 +1014,7 @@ export class Truck {
     this.body.rotation.z = THREE.MathUtils.clamp(THREE.MathUtils.lerp(this.accel * 0.0025, -this.bob.x * 0.06 * (1 + 2 * K), K), -pitchMax, pitchMax);
     const squash = 1 - 0.05 * K * THREE.MathUtils.clamp(this.accel / 3, -1, 1);
     this.body.scale.set(1 + (1 - squash) * 0.5, squash, 1);
+    if (this.claySquash < 1 || this.trailerBody?.scale.y !== 1) { const q = this.claySquash, w = 1 / Math.sqrt(q); this.body.scale.multiply(this.s3.set(1, q, w)); this.trailerBody?.scale.set(1, q, w); }
     if (this.windKey) {
       // (It turns with the road gone by, and on slowly and smoothly while the truck stands.)
       this.windKey.visible = K > 0.01 && KC < 0.99; this.windKey.scale.setScalar(Math.max(K, 0.01));
@@ -1076,8 +1100,9 @@ export class Truck {
           this.v3.copy(p).applyMatrix4(this.body.matrixWorld);
           const vel = this.puffVel.fromArray(PUFF_VEL[s.exhaust]).applyQuaternion(this.root.quaternion), k = hard ? PUFF_HARD : PUFF_IDLE;
           // (The cartoon's puffs are pastel clouds, their colours by turns.)
-          const col = K > 0 ? this.toonCol.setHex(k.color).lerp(this.puffVel2.setHex(TOON_LOOK.puffs[Math.floor(this.time * 5) % TOON_LOOK.puffs.length]), K).getHex() : k.color;
-          this.puffs.emit(this.v3, vel, col, k.size * (1 + 0.6 * K) * (1 - KC), k.life, K >= 0.5);   // (a carriage's fade away with it)
+          const round = this.clayShown ? 1 : K;   // (clay's are as round)
+          const col = round > 0 ? this.toonCol.setHex(k.color).lerp(this.puffVel2.setHex(TOON_PUFFS[Math.floor(this.time * 5) % TOON_PUFFS.length]), round).getHex() : k.color;
+          this.puffs.emit(this.v3, vel, col, k.size * (1 + 0.6 * round) * (1 - KC), k.life, round >= 0.5);   // (a carriage's fade away with it)
         }
       }
     }
@@ -1339,7 +1364,7 @@ export class Truck {
       keepPrims(m.geometry);
       for (const [R, RA] of pairs(trailer)) {
         // (The parts near the cartoon's shell, unless only the atomic truck's is wanted.)
-        const c0 = toon ? toonCuts(R, TOON_LOOK.strips) : [[], [], []], c1 = atomic ? toonCuts(RA, ATOMIC_STRIPS) : [[], [], []], K = toon ? R : RA;
+        const c0 = toon ? toonCuts(R) : [[], [], []], c1 = atomic ? toonCuts(RA, ATOMIC_STRIPS) : [[], [], []], K = toon ? R : RA;
         for (const axis of [0, 1, 2] as const) {
           const P0 = m.geometry.getAttribute("position") as THREE.BufferAttribute;
           const sliced = yield* toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
@@ -1465,9 +1490,9 @@ export class Truck {
       if (!trailer) cabShape(p);
       return p;
     };
-    yield* this.morphLook({ tag: "toon", warp, keep: fridgeKeep(s, fridge), lift: (TOON_CAB - 1) * (s.cabTop - s.cabFloor), trim: TOON_LOOK.trim, out: this.toonMeshes });
+    yield* this.morphLook({ tag: "toon", warp, keep: fridgeKeep(s, fridge), lift: (TOON_CAB - 1) * (s.cabTop - s.cabFloor), trim: TOON_TRIM, out: this.toonMeshes });
     this.lookAnchor("toon", (p) => warp(p, false));
-    if (TOON_LOOK.key) this.toonKey();   // (after the parts are morphed: the key keeps its own shape)
+    this.toonKey();   // (after the parts are morphed: the key keeps its own shape)
     this.rimColours();
     this.toonShown = -1;
   }
@@ -2023,10 +2048,50 @@ export class Truck {
     this.applyWheelLook();
     this.applySketchNear();
   }
+  // The truck in Kneadham's clay (city-putty/putty-truck.ts), once `reach` (0..1; longday.ts: on the road in, as far as the town
+  // has reached) passes a half: its outside gives way to a sculpted one, and its frame, its insides and its back doors stay.
+  // Round then it squashes like a ball of clay and springs back (claySquash). `baked` is for a truck that is flattened
+  // (fleet.ts): the level of its models, its lamps in its paint, and with no logo if it is another firm's.
+  private clay: ClayTruck | null = null; private clayShown = false; private clayHid: THREE.Object3D[] = []; private clayIn: THREE.Object3D[] = [];
+  private claySquash = 1;
+  clayBody(reach: number, baked?: { level: number; plain: boolean }) {
+    const on = reach >= 0.5, near = Math.abs(reach - 0.5) / CLAY_KNEAD;
+    this.claySquash = near < 1 ? 1 - 0.55 * (1 - near) ** 2 : 1;
+    if (on === this.clayShown) return;
+    this.clayShown = on;
+    if (on && !this.clay) {
+      const kit = this.kit, L = this.lights.mats, P = kit.paint, logo = clayLogoMaterial(kit.livery.liverySide26);
+      const C = this.clay = buildClayTruck(this.model, baked ? { paint: P, logo: baked.plain ? null : logo, head: P, tail: P, sigL: P, sigR: P } : { paint: P, logo, ...L }, baked?.level);
+      this.clayLevel = baked?.level ?? 0;
+      const own = new Set<THREE.Material>([this.glass, ...LIGHT_KEYS.map((k) => L[k]), ...Object.values(kit.livery)]);
+      for (const host of [this.body, this.driverDoor, this.nearWall, this.trailerBody]) for (const o of [...host?.children ?? []]) {
+        if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || this.rearOuter.includes(o)) continue;
+        if (own.has(o.material as THREE.Material)) this.clayHid.push(o);
+        else if (o.material === P) {
+          this.clayHid.push(o);
+          const g = clayInside(o.geometry, host === this.body ? this.spec : null, this.boxSpec?.top ?? Infinity);
+          if (g) { const m = new THREE.Mesh(g, P); this.clayIn.push(m); host!.add(m); }
+        }
+      }
+      const add = (host: THREE.Object3D | null, parts: THREE.Mesh[]) => { if (host && parts.length) { host.add(...parts); this.clayIn.push(...parts); } };
+      add(this.body, C.body); add(this.driverDoor, C.door.map((m) => (m.position.set(0, 0, 0), m)));
+      add(this.trailerBody, C.trailer); add(this.nearWall, [...C.near, ...C.trailerNear]);
+      if (this.rampGroup && C.ramp) { this.clayHid.push(this.rampGroup.children[0]); add(this.rampGroup, [C.ramp]); }
+      if (this.liftGroup && this.liftFlap && C.gate) {
+        const [deck, flap] = C.gate;
+        flap.scale.x = (GATE_FLAP - 0.005) / (GATE_LEN - GATE_FLAP - GATE_GAP); flap.position.y = 0.085;
+        this.clayHid.push(this.liftGroup.children[0], this.liftFlap.children[0]); add(this.liftGroup, [deck]); add(this.liftFlap, [flap]);
+      }
+    }
+    for (const o of this.clayHid) o.visible = !on;
+    for (const o of this.clayIn) o.visible = on;
+    this.applyWheelLook();
+  }
+  private clayLevel = 0;
   // The wheels as the look has them: drawn in the sketch city, card in the pop-up town.
   private applyWheelLook() {
     const kit = this.kit;
-    this.wheels.geometry = this.sketchShown ? (TRUCK_SKETCH_WHEEL.geo ??= sketchWheelGeometry(kit.paint))
+    this.wheels.geometry = this.clayShown ? clayWheel(this.clayLevel) : this.sketchShown ? (TRUCK_SKETCH_WHEEL.geo ??= sketchWheelGeometry(kit.paint))
       : this.popupShown ? (TRUCK_POPUP_WHEEL.geo ??= popupWheelGeometry(kit.paint)) : kit.wheelGeo;
   }
   // The box's street-side walls: its own, the sketch's and the card body's, by the look and the

@@ -9,7 +9,6 @@ import { GOODS_SET } from "./goods.ts";
 import { DISTRICT_SET } from "./shared/districts.ts";
 import { WAREHOUSE_SET } from "./shared/warehouse.ts";
 import { YARD_SET } from "./shared/yards.ts";
-import { ARTS_SET } from "./shared/artsquarter.ts";
 import { GATE_SET } from "./shared/stripgate.ts";
 import { ROADSIDE_SET } from "./shared/roadside.ts";
 import { WHIMSY_VEHICLES_SET } from "./themes/whimsy-vehicles.ts";
@@ -75,9 +74,6 @@ import { FIZZHOUSE_TYPES } from "./fizz/houses.ts";
 import { FIZZPLAIN_TYPES } from "./fizz/plain.ts";
 import { FIZZTOWER_TYPES } from "./fizz/towers.ts";
 import { FIZZWORK_TYPES } from "./fizz/works.ts";
-import { FORGEHOUSE_TYPES } from "./forge/houses.ts";
-import { FORGESHOP_TYPES } from "./forge/shops.ts";
-import { FORGETOWER_TYPES } from "./forge/towers.ts";
 import { FREIGHT_TYPES } from "./rail/shops.ts";
 import { GARDENHOUSE_TYPES } from "./garden/houses.ts";
 import { GARDENSHOP_TYPES } from "./garden/shops.ts";
@@ -158,7 +154,6 @@ import { GUIDE_TYPES } from "./ink/guide.ts";
 import { PEN_TYPES } from "./ink/pen.ts";
 import { YARD_TYPES } from "./ink/yard.ts";
 import { BKP_DRESS } from "./dress/brick-brickport.ts";
-import { FFL_DRESS } from "./dress/brick-foundry-falls.ts";
 import { IRO_DRESS } from "./dress/brick-ironworks.ts";
 import { MBK_DRESS } from "./dress/brick-millbrook.ts";
 import { STE_DRESS } from "./dress/brick-steelton.ts";
@@ -200,7 +195,7 @@ export const BUILDING_TYPES = together<BuildingType>([
   CABLEHOUSE_TYPES, CABLESHOP_TYPES, CABLETOWER_TYPES, CHERRYHOUSE_TYPES, CHERRYSHOP_TYPES, CHERRYTOWER_TYPES, CLAYHOUSE_TYPES, CLAYSHOP_TYPES,
   CLAYTOWER_TYPES, COLLEGEHOUSE_TYPES, COLLEGESHOP_TYPES, COLLEGETOWER_TYPES, DECOHOUSE_TYPES, DECOSHOP_TYPES, DECOTOWER_TYPES, EARTHHOUSE_TYPES,
   EARTHSHOP_TYPES, EARTHTOWER_TYPES, FAIRHOUSE_TYPES, FAIRSHOP_TYPES, FAIRTOWER_TYPES, HARBORHOUSE_TYPES, HARBORSHOP_TYPES, HARBORTOWER_TYPES,
-  FIZZDREAM_TYPES, FIZZHOUSE_TYPES, FIZZPLAIN_TYPES, FIZZTOWER_TYPES, FIZZWORK_TYPES, FORGEHOUSE_TYPES, FORGESHOP_TYPES, FORGETOWER_TYPES,
+  FIZZDREAM_TYPES, FIZZHOUSE_TYPES, FIZZPLAIN_TYPES, FIZZTOWER_TYPES, FIZZWORK_TYPES,
   FREIGHT_TYPES, GARDENHOUSE_TYPES, GARDENSHOP_TYPES, GARDENTOWER_TYPES, GIRDERHOUSE_TYPES, GIRDERSHOP_TYPES, GIRDERTOWER_TYPES, GREYBOARDHOUSE_TYPES,
   GREYBOARDSHOP_TYPES, GREYBOARDTOWER_TYPES, HARVESTHOUSE_TYPES, HARVESTSHOP_TYPES, HARVESTTOWER_TYPES, HOUSE_TYPES, LANTERN_TYPES, LOGHOUSE_TYPES,
   LOGSHOP_TYPES, LOGTOWER_TYPES, MILLHOUSE_TYPES, MILLTOWN_TYPES, MOSSHOUSE_TYPES, MOSSSHOP_TYPES, MOSSTOWER_TYPES, OASISHOUSE_TYPES, OASISSHOP_TYPES,
@@ -217,7 +212,6 @@ export const HILL_TYPES = together<HillType>([
 // The cities' dressings, by city.
 export const CITY_DRESSES: Record<string, CityDress> = {
   "brick-brickport": BKP_DRESS,
-  "brick-foundry-falls": FFL_DRESS,
   "brick-ironworks": IRO_DRESS,
   "brick-millbrook": MBK_DRESS,
   "brick-steelton": STE_DRESS,
@@ -253,6 +247,6 @@ const SETS: Record<string, unknown> = {
   "whimsy-landmark-flummox": FLUMMOX_SET, "whimsy-landmark-knitting-works": KNITTING_WORKS_SET, "victorian-landmark-steam-brewery": STEAM_BREWERY_SET, "sketch-landmark-printing-works": PRINTING_WORKS_SET, "popup-landmark-box-works": BOX_WORKS_SET, "fair-landmark-fairground": FAIRGROUND_SET,
   goods: GOODS_SET, attractions: ATTRACTION_SET, roadside: ROADSIDE_SET, warehouse: WAREHOUSE_SET,
   "whimsy-vehicles": WHIMSY_VEHICLES_SET, "victorian-vehicles": VICTORIAN_VEHICLES_SET, "fair-vehicles": FAIR_VEHICLES_SET, "popup-vehicles": POPUP_VEHICLES_SET, "sketch-vehicles": SKETCH_VEHICLES_SET, "scifi-movers": SCIFI_MOVERS_SET, "scifi-dock": SCIFI_DOCK_SET,
-  districts: DISTRICT_SET, yards: YARD_SET, artsquarter: ARTS_SET, stripgate: GATE_SET,
+  districts: DISTRICT_SET, yards: YARD_SET, stripgate: GATE_SET,
 };
 setDesigns((name) => (BUILDING_TYPES[name] ?? HILL_TYPES[name])?.draw ?? SETS[name]);

@@ -1,0 +1,239 @@
+   1.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+   2.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+   3.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+   4.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+   5.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+   6.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+   7.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+   8.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+   9.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  10.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.8'C arm=2400MHz v3d=0MHz throttled=0x0
+  11.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.9'C arm=2400MHz v3d=0MHz throttled=0x0
+  12.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=50.5'C arm=2400MHz v3d=0MHz throttled=0x0
+  13.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.8'C arm=2400MHz v3d=0MHz throttled=0x0
+  14.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.8'C arm=2400MHz v3d=0MHz throttled=0x0
+  15.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  16.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  17.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  18.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+  19.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=0MHz throttled=0x0
+  19.8 LOG Long Day: seed 31, starting at journey time 505.6s, clock 2026-12-30T01:57:58.000Z
+  20.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=50.5'C arm=2400MHz v3d=0MHz throttled=0x0
+  21.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=47.7'C arm=2400MHz v3d=0MHz throttled=0x0
+  21.8 LOG FIRSTDRAW ms=63 program=custom
+  21.9 LOG FIRSTDRAW ms=124 program=custom
+  22.1 LOG FIRSTDRAW ms=131 program=custom
+  22.2 LOG FIRSTDRAW ms=91 program=custom
+  22.2 LOG PERF setup ms=2371 firstDraws=9/415ms links=55 linkMs=1182 upMs=4 texMs=2
+  22.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  23.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.9'C arm=2400MHz v3d=0MHz throttled=0x0
+  24.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.8'C arm=2400MHz v3d=0MHz throttled=0x0
+  25.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=49.9'C arm=2400MHz v3d=0MHz throttled=0x0
+  26.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.8'C arm=2400MHz v3d=0MHz throttled=0x0
+  27.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  28.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  29.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=51.6'C arm=2400MHz v3d=0MHz throttled=0x0
+  29.7 LOG FIRSTDRAW ms=177 program=custom
+  30.0 LOG FIRSTDRAW ms=189 program=custom
+  30.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  30.5 LOG FIRSTDRAW ms=488 program=custom
+  30.7 LOG FIRSTDRAW ms=192 program=custom
+  30.9 LOG FIRSTDRAW ms=163 program=custom
+  31.2 LOG FIRSTDRAW ms=170 program=custom
+  31.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=47.7'C arm=2400MHz v3d=0MHz throttled=0x0
+  31.4 LOG FIRSTDRAW ms=168 program=custom
+  31.5 LOG FIRSTDRAW ms=38 program=custom
+  31.5 LOG FIRSTDRAW ms=75 program=custom
+  31.7 LOG FIRSTDRAW ms=122 program=custom
+  32.0 LOG FIRSTDRAW ms=203 program=custom
+  32.2 LOG FIRSTDRAW ms=140 program=custom
+  32.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  33.2 SEC frames=0 pictures=0 late=0 maxgap=0 temp=47.7'C arm=2400MHz v3d=0MHz throttled=0x0
+  33.6 LOG FIRSTDRAW ms=874 program=custom
+  34.1 LOG FIRSTDRAW ms=487 program=custom
+  34.3 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.3'C arm=2400MHz v3d=0MHz throttled=0x0
+  34.7 LOG FIRSTDRAW ms=463 program=custom
+  34.7 LOG FIRSTDRAW ms=40 program=custom
+  35.0 LOG FIRSTDRAW ms=175 program=custom
+  35.2 LOG FIRSTDRAW ms=176 program=custom
+  35.3 SEC frames=0 pictures=0 late=0 maxgap=0 temp=48.8'C arm=2400MHz v3d=0MHz throttled=0x0
+  35.3 LOG FIRSTDRAW ms=79 program=custom
+  35.4 LOG FIRSTDRAW ms=79 program=custom
+  35.6 LOG FIRSTDRAW ms=151 program=custom
+  35.7 LOG FIRSTDRAW ms=81 program=custom
+  35.9 LOG FIRSTDRAW ms=108 program=custom
+  36.1 LOG SLOW t=0.0 ms=13836 firstDraws=49/4940ms links=30 linkMs=932 upMs=19 texMs=967 wait=1 draws=104 tris=141822
+  36.1 LOG PERF t=0 fps=1 ms=13835.7 p90=13835.7 max=13836 wait=0.7 draws=104/104 tris=141822/141822 links=30 linkMs=932 linkMax=932 upMB=7.7 upMs=19 texMs=967 over33=1 slow=1
+  36.2 LOG SLOW t=0.0 ms=124 firstDraws=1/10ms links=1 linkMs=49 upMs=1 texMs=3 wait=0 draws=70 tris=141950
+  36.3 SEC frames=2 pictures=2 late=1 maxgap=127 temp=48.3'C arm=2400MHz v3d=1150MHz throttled=0x0
+  36.3 LOG SLOW t=0.1 ms=113 firstDraws=1/4ms links=1 linkMs=51 upMs=1 texMs=2 wait=1 draws=71 tris=132960
+THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false
+
+Material Name: 
+Material Type: MeshLambertMaterial
+
+Program Info Log: Vertex shader is not compiled.
+VERTEX
+
+ERROR: 0:152: 'instanceColor' : undeclared identifier
+ERROR: 0:152: '?:' : mismatching ternary operator operand types 'const 3-component vector of float and 'const highp float'
+ERROR: 0:152: 'return' : function return is not matching type:
+
+  147: attribute float aRow;
+  148: uniform highp sampler2D uRigPoses;
+  149: uniform float uAirMist;
+  150: varying float vAirMist;
+  151: // (What is not repainted takes white for the vehicle's colour, wherever that is read below.)
+> 152: vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
+  153: #define instanceColor rigTint()
+  154: varying vec3 vClayP; varying vec3 vClayN;
+  155: uniform float uPcfOn; varying vec3 vPcfP; varying vec3 vPcfN;
+  156: varying vec3 vLampWP;
+  157: varying vec3 vLampWN;
+  158: attribute vec3 aAux;
+
+  36.4 LOG SLOW t=0.2 ms=56 firstDraws=1/0ms links=1 linkMs=13 upMs=1 texMs=0 wait=0 draws=71 tris=133276
+  36.6 LOG FIRSTDRAW ms=187 program=custom
+  36.6 LOG SLOW t=0.3 ms=296 firstDraws=1/187ms links=1 linkMs=61 upMs=1 texMs=0 wait=1 draws=71 tris=133824
+  36.8 LOG SLOW t=0.6 ms=140 firstDraws=1/10ms links=1 linkMs=60 upMs=2 texMs=0 wait=1 draws=70 tris=134264
+  37.1 LOG FIRSTDRAW ms=182 program=custom
+  37.1 LOG SLOW t=0.7 ms=288 firstDraws=1/182ms links=1 linkMs=59 upMs=0 texMs=0 wait=1 draws=69 tris=133132
+  37.1 LOG PERF t=1 fps=6 ms=169.6 p90=296.1 max=296 wait=0.5 draws=70/71 tris=134901/141950 links=6 linkMs=293 linkMax=61 upMB=1.3 upMs=6 texMs=6 over33=6 slow=6
+  37.2 LOG FIRSTDRAW ms=40 program=custom
+  37.2 LOG SLOW t=1.0 ms=146 firstDraws=1/40ms links=1 linkMs=33 upMs=1 texMs=0 wait=0 draws=80 tris=141164
+  37.3 SEC frames=6 pictures=6 late=6 maxgap=297 temp=48.3'C arm=2400MHz v3d=1150MHz throttled=0x0
+  37.5 LOG FIRSTDRAW ms=175 program=custom
+  37.5 LOG SLOW t=1.2 ms=289 firstDraws=1/175ms links=1 linkMs=61 upMs=1 texMs=0 wait=4 draws=70 tris=140002
+  37.6 LOG SLOW t=1.4 ms=118 firstDraws=1/10ms links=1 linkMs=57 upMs=1 texMs=0 wait=1 draws=70 tris=141427
+  37.7 LOG SLOW t=1.6 ms=103 firstDraws=1/3ms links=1 linkMs=54 upMs=1 texMs=0 wait=4 draws=68 tris=141973
+  37.9 LOG FIRSTDRAW ms=26 program=custom
+  37.9 LOG SLOW t=1.7 ms=130 firstDraws=1/26ms links=1 linkMs=62 upMs=0 texMs=0 wait=4 draws=68 tris=142769
+  38.1 LOG SLOW t=1.8 ms=187 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=0 wait=4 draws=70 tris=143111
+  38.1 LOG PERF t=2 fps=7 ms=144.7 p90=288.6 max=289 wait=2.7 draws=70/80 tris=141683/143111 links=5 linkMs=268 linkMax=62 upMB=0.5 upMs=4 texMs=1 over33=7 slow=6
+  38.3 SEC frames=10 pictures=9 late=9 maxgap=290 temp=48.8'C arm=2400MHz v3d=1150MHz throttled=0x0
+  39.1 LOG PERF t=3 fps=32 ms=27.6 p90=34.3 max=43 wait=3.4 draws=70/73 tris=142674/147405 links=0 linkMs=0 linkMax=0 upMB=3.3 upMs=20 texMs=7 over33=6 slow=0
+  39.3 SEC frames=31 pictures=31 late=10 maxgap=45 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  40.2 LOG PERF t=4 fps=31 ms=25.4 p90=33.6 max=43 wait=3.1 draws=72/74 tris=145996/147784 links=0 linkMs=0 linkMax=0 upMB=3.3 upMs=15 texMs=6 over33=4 slow=0
+  40.3 SEC frames=30 pictures=30 late=1 maxgap=57 temp=48.3'C arm=2400MHz v3d=1150MHz throttled=0x0
+  41.2 LOG PERF t=5 fps=30 ms=28.5 p90=37.6 max=45 wait=3.4 draws=73/76 tris=153894/162983 links=0 linkMs=0 linkMax=0 upMB=13.0 upMs=21 texMs=6 over33=8 slow=0
+  41.3 SEC frames=30 pictures=30 late=1 maxgap=72 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  41.4 LOG FIRSTDRAW ms=41 program=custom
+  41.4 LOG SLOW t=5.3 ms=143 firstDraws=1/41ms links=1 linkMs=63 upMs=0 texMs=0 wait=4 draws=76 tris=161394
+  41.6 LOG FIRSTDRAW ms=46 program=custom
+  41.7 LOG SLOW t=5.4 ms=143 firstDraws=1/46ms links=1 linkMs=63 upMs=0 texMs=0 wait=4 draws=77 tris=172934
+  41.9 LOG SLOW t=5.8 ms=65 firstDraws=1/5ms links=1 linkMs=9 upMs=0 texMs=1 wait=4 draws=76 tris=174054
+  42.2 LOG SLOW t=6.0 ms=78 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=0 wait=4 draws=77 tris=175178
+  42.2 LOG PERF t=6 fps=20 ms=48.5 p90=142.6 max=143 wait=3.7 draws=76/78 tris=170809/175178 links=5 linkMs=151 linkMax=63 upMB=0.0 upMs=6 texMs=5 over33=12 slow=4
+  42.2 SEC frames=21 pictures=21 late=19 maxgap=144 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  42.5 LOG SLOW t=6.4 ms=59 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=0 wait=4 draws=77 tris=162566
+  42.6 LOG SLOW t=6.4 ms=98 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=1 wait=4 draws=76 tris=162246
+  42.7 LOG SLOW t=6.5 ms=88 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=0 wait=4 draws=76 tris=162246
+  42.8 LOG SLOW t=6.6 ms=64 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=1 wait=4 draws=77 tris=167079
+  42.9 LOG SLOW t=6.8 ms=85 firstDraws=1/7ms links=1 linkMs=49 upMs=0 texMs=0 wait=2 draws=77 tris=166439
+  43.2 LOG PERF t=7 fps=26 ms=36.3 p90=84.8 max=98 wait=3.9 draws=75/77 tris=165407/173382 links=2 linkMs=58 linkMax=49 upMB=0.0 upMs=6 texMs=7 over33=9 slow=5
+  43.3 SEC frames=25 pictures=24 late=16 maxgap=99 temp=49.9'C arm=2400MHz v3d=1150MHz throttled=0x0
+  44.2 LOG PERF t=8 fps=31 ms=29.3 p90=36.9 max=50 wait=3.2 draws=104/110 tris=221294/234518 links=0 linkMs=0 linkMax=0 upMB=9.1 upMs=30 texMs=6 over33=5 slow=0
+  44.3 SEC frames=29 pictures=29 late=0 maxgap=59 temp=51.0'C arm=2400MHz v3d=1150MHz throttled=0x0
+  44.6 LOG SLOW t=8.5 ms=56 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=0 wait=6 draws=109 tris=241117
+  45.2 LOG PERF t=9 fps=31 ms=27.8 p90=33.3 max=56 wait=6.2 draws=107/109 tris=239600/242271 links=0 linkMs=0 linkMax=0 upMB=0.5 upMs=14 texMs=6 over33=3 slow=1
+  45.3 SEC frames=31 pictures=29 late=1 maxgap=78 temp=49.9'C arm=2400MHz v3d=1150MHz throttled=0x0
+  46.2 LOG PERF t=10 fps=30 ms=25.7 p90=30.6 max=36 wait=6.8 draws=97/98 tris=238264/244192 links=0 linkMs=0 linkMax=0 upMB=0.9 upMs=13 texMs=6 over33=2 slow=0
+  46.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  47.2 LOG PERF t=11 fps=30 ms=25.8 p90=29.5 max=48 wait=6.6 draws=93/97 tris=235660/244259 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=12 texMs=6 over33=1 slow=0
+  47.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=49.9'C arm=2400MHz v3d=1150MHz throttled=0x0
+  48.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  48.3 LOG PERF t=12 fps=31 ms=22.9 p90=25.7 max=35 wait=6.3 draws=89/92 tris=230787/233130 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=12 texMs=6 over33=1 slow=0
+  49.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  49.3 LOG PERF t=13 fps=30 ms=20.0 p90=21.6 max=24 wait=6.0 draws=86/87 tris=228114/230220 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  50.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=49.9'C arm=2400MHz v3d=1150MHz throttled=0x0
+  50.3 LOG PERF t=14 fps=31 ms=21.4 p90=22.9 max=41 wait=6.0 draws=80/87 tris=219592/230220 links=0 linkMs=0 linkMax=0 upMB=0.3 upMs=10 texMs=6 over33=1 slow=0
+  51.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  51.3 LOG PERF t=15 fps=30 ms=20.2 p90=21.8 max=22 wait=5.8 draws=72/73 tris=204542/205831 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  52.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=48.3'C arm=2400MHz v3d=1150MHz throttled=0x0
+  52.3 LOG PERF t=16 fps=30 ms=20.7 p90=22.2 max=22 wait=6.1 draws=73/74 tris=210422/214595 links=0 linkMs=0 linkMax=0 upMB=0.1 upMs=11 texMs=6 over33=0 slow=0
+  53.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  53.3 LOG PERF t=17 fps=31 ms=21.0 p90=22.6 max=23 wait=6.2 draws=76/77 tris=214782/218743 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=12 texMs=6 over33=0 slow=0
+  54.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=49.4'C arm=2400MHz v3d=1150MHz throttled=0x0
+  54.3 LOG PERF t=18 fps=30 ms=20.4 p90=22.4 max=24 wait=5.5 draws=77/78 tris=211466/212950 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=12 texMs=6 over33=0 slow=0
+  54.5 LOG SLOW t=18.4 ms=57 firstDraws=0/0ms links=0 linkMs=0 upMs=0 texMs=0 wait=5 draws=76 tris=211705
+  55.3 SEC frames=30 pictures=29 late=0 maxgap=71 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  55.4 LOG PERF t=19 fps=31 ms=21.1 p90=21.4 max=57 wait=5.3 draws=75/77 tris=212702/216362 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=12 texMs=6 over33=1 slow=1
+  56.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=48.8'C arm=2400MHz v3d=1150MHz throttled=0x0
+  56.4 LOG PERF t=20 fps=30 ms=19.0 p90=20.7 max=27 wait=5.1 draws=74/76 tris=205432/207683 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  57.3 SEC frames=30 pictures=29 late=0 maxgap=65 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  57.4 LOG PERF t=21 fps=31 ms=17.5 p90=20.2 max=22 wait=4.4 draws=64/73 tris=191554/204875 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  58.3 SEC frames=30 pictures=30 late=1 maxgap=69 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  58.4 LOG PERF t=22 fps=31 ms=16.9 p90=18.6 max=22 wait=4.1 draws=61/62 tris=196470/203867 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=6 over33=0 slow=0
+  59.2 SEC frames=30 pictures=30 late=1 maxgap=69 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  59.4 LOG PERF t=23 fps=30 ms=18.3 p90=20.3 max=24 wait=4.3 draws=73/79 tris=221312/235018 links=0 linkMs=0 linkMax=0 upMB=0.5 upMs=10 texMs=6 over33=0 slow=0
+  60.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  60.5 LOG PERF t=24 fps=31 ms=18.5 p90=20.0 max=21 wait=4.4 draws=78/79 tris=224385/225447 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  61.2 SEC frames=30 pictures=30 late=1 maxgap=62 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  61.5 LOG PERF t=25 fps=31 ms=18.9 p90=20.5 max=21 wait=4.6 draws=78/78 tris=223821/224188 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  62.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=48.3'C arm=2400MHz v3d=1150MHz throttled=0x0
+  62.5 LOG PERF t=27 fps=31 ms=18.7 p90=20.3 max=21 wait=4.7 draws=78/79 tris=227365/231578 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  63.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  63.5 LOG PERF t=28 fps=30 ms=18.8 p90=20.5 max=21 wait=4.6 draws=79/81 tris=232063/237501 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=5 over33=0 slow=0
+  64.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.7'C arm=1900MHz v3d=1150MHz throttled=0x0
+  64.6 LOG PERF t=29 fps=31 ms=19.4 p90=21.5 max=23 wait=4.6 draws=80/81 tris=236203/237531 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=11 texMs=6 over33=0 slow=0
+  65.3 SEC frames=30 pictures=29 late=0 maxgap=66 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  65.6 LOG PERF t=30 fps=31 ms=18.4 p90=20.2 max=21 wait=4.8 draws=77/78 tris=230580/233358 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  66.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=46.1'C arm=2400MHz v3d=1150MHz throttled=0x0
+  66.6 LOG PERF t=31 fps=30 ms=19.4 p90=21.5 max=27 wait=5.0 draws=78/80 tris=224455/229186 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=5 over33=0 slow=0
+  67.3 SEC frames=30 pictures=30 late=1 maxgap=57 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  67.6 LOG PERF t=32 fps=31 ms=19.4 p90=21.0 max=22 wait=5.1 draws=81/81 tris=225180/226280 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  68.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  68.7 LOG PERF t=33 fps=31 ms=19.0 p90=20.8 max=21 wait=5.1 draws=78/80 tris=223616/225230 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  69.3 SEC frames=30 pictures=29 late=0 maxgap=68 temp=48.3'C arm=2400MHz v3d=1150MHz throttled=0x0
+  69.7 LOG PERF t=34 fps=30 ms=19.2 p90=20.6 max=23 wait=5.1 draws=78/79 tris=224338/225268 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  70.3 SEC frames=30 pictures=29 late=0 maxgap=68 temp=47.2'C arm=1900MHz v3d=1150MHz throttled=0x0
+  70.7 LOG PERF t=35 fps=31 ms=19.1 p90=21.3 max=23 wait=5.0 draws=68/75 tris=213801/224317 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=6 over33=0 slow=0
+  71.3 SEC frames=30 pictures=29 late=0 maxgap=70 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  71.7 LOG PERF t=36 fps=31 ms=17.6 p90=19.1 max=22 wait=4.9 draws=63/64 tris=198631/204204 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  72.3 SEC frames=30 pictures=29 late=0 maxgap=74 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  72.7 LOG PERF t=37 fps=30 ms=18.3 p90=20.9 max=22 wait=4.7 draws=61/63 tris=190184/199120 links=0 linkMs=0 linkMax=0 upMB=0.2 upMs=9 texMs=5 over33=0 slow=0
+  73.3 SEC frames=30 pictures=29 late=0 maxgap=67 temp=48.8'C arm=2400MHz v3d=1150MHz throttled=0x0
+  73.7 LOG PERF t=38 fps=30 ms=18.9 p90=20.6 max=21 wait=5.2 draws=68/69 tris=183019/199736 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  74.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  74.8 LOG PERF t=39 fps=31 ms=19.4 p90=20.5 max=41 wait=5.2 draws=67/71 tris=196136/204097 links=0 linkMs=0 linkMax=0 upMB=2.8 upMs=10 texMs=6 over33=1 slow=0
+  75.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  75.8 LOG PERF t=40 fps=31 ms=20.0 p90=23.2 max=24 wait=5.2 draws=70/71 tris=192325/208544 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=6 over33=0 slow=0
+  76.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  76.8 LOG PERF t=41 fps=31 ms=18.9 p90=20.8 max=22 wait=5.1 draws=70/71 tris=206808/208588 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  77.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=48.8'C arm=2400MHz v3d=1150MHz throttled=0x0
+  77.8 LOG PERF t=42 fps=30 ms=19.0 p90=21.0 max=21 wait=5.0 draws=77/86 tris=221689/231811 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  78.3 SEC frames=30 pictures=30 late=1 maxgap=62 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  78.8 LOG PERF t=43 fps=30 ms=20.0 p90=21.7 max=23 wait=5.2 draws=88/89 tris=229828/233211 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=5 over33=0 slow=0
+  79.3 SEC frames=30 pictures=30 late=1 maxgap=61 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  79.8 LOG PERF t=44 fps=30 ms=19.5 p90=21.7 max=23 wait=4.9 draws=87/89 tris=233235/235303 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=5 over33=0 slow=0
+  80.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  80.8 LOG PERF t=45 fps=30 ms=19.1 p90=21.1 max=24 wait=4.7 draws=85/86 tris=233785/234667 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  81.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  81.9 LOG PERF t=46 fps=31 ms=19.2 p90=21.0 max=22 wait=4.7 draws=85/86 tris=231354/232929 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  82.3 SEC frames=30 pictures=30 late=1 maxgap=64 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  82.9 LOG PERF t=47 fps=31 ms=19.1 p90=20.5 max=21 wait=4.9 draws=86/87 tris=228620/233617 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  83.2 SEC frames=30 pictures=30 late=1 maxgap=64 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  83.9 LOG PERF t=48 fps=31 ms=19.0 p90=20.4 max=21 wait=5.0 draws=80/83 tris=222313/230003 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  84.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  84.9 LOG PERF t=49 fps=30 ms=18.5 p90=19.9 max=20 wait=4.9 draws=73/78 tris=209363/219630 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  85.3 SEC frames=30 pictures=30 late=1 maxgap=65 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  85.9 LOG PERF t=50 fps=30 ms=18.5 p90=20.0 max=20 wait=4.9 draws=72/73 tris=206002/209610 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=5 over33=0 slow=0
+  86.2 SEC frames=30 pictures=30 late=1 maxgap=64 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  87.0 LOG PERF t=51 fps=31 ms=18.5 p90=20.3 max=22 wait=4.9 draws=72/73 tris=188613/195461 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=10 texMs=6 over33=0 slow=0
+  87.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  88.0 LOG PERF t=52 fps=30 ms=18.7 p90=20.1 max=21 wait=5.0 draws=73/73 tris=195635/196777 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=5 over33=0 slow=0
+  88.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  89.0 LOG PERF t=53 fps=31 ms=18.5 p90=19.9 max=20 wait=4.9 draws=72/73 tris=196537/196777 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=9 texMs=6 over33=0 slow=0
+  89.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  90.0 LOG PERF t=54 fps=31 ms=18.2 p90=19.8 max=20 wait=5.0 draws=59/60 tris=194252/196106 links=0 linkMs=0 linkMax=0 upMB=0.1 upMs=9 texMs=6 over33=0 slow=0
+  90.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  91.0 LOG PERF t=55 fps=30 ms=18.5 p90=20.3 max=22 wait=5.0 draws=69/70 tris=194321/194599 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=5 over33=0 slow=0
+  91.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=46.1'C arm=2400MHz v3d=1150MHz throttled=0x0
+  92.1 LOG PERF t=56 fps=31 ms=18.5 p90=20.0 max=21 wait=5.0 draws=70/70 tris=194467/203318 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  92.3 SEC frames=30 pictures=30 late=1 maxgap=63 temp=47.2'C arm=2400MHz v3d=1150MHz throttled=0x0
+  93.1 LOG PERF t=57 fps=31 ms=18.3 p90=20.1 max=21 wait=5.1 draws=70/70 tris=203688/205306 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  93.3 SEC frames=30 pictures=29 late=0 maxgap=68 temp=47.7'C arm=2400MHz v3d=1150MHz throttled=0x0
+  94.1 LOG PERF t=58 fps=31 ms=18.1 p90=19.9 max=20 wait=4.9 draws=69/70 tris=189929/196193 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  94.3 SEC frames=30 pictures=29 late=0 maxgap=69 temp=46.6'C arm=2400MHz v3d=1150MHz throttled=0x0
+  95.2 LOG PERF t=59 fps=31 ms=18.0 p90=19.7 max=21 wait=4.9 draws=69/71 tris=199940/209044 links=0 linkMs=0 linkMax=0 upMB=0.0 upMs=8 texMs=6 over33=0 slow=0
+  95.3 harness exited 0

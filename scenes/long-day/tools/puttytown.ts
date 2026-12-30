@@ -1,5 +1,5 @@
-// Kneadham's plan (docs/histories/kneadham.md): which quarter a place is in, and what the streets are called there. The
-// street plan is Foundry Falls', whose place Kneadham takes, and x and z are its city file's metres.
+// Kneadham's plan (docs/histories/kneadham.md): which quarter a place is in, and what the streets are called there. x and z
+// are its city file's metres.
 
 export type PuttyQuarter = "wheel" | "slabside" | "pinchbeck" | "coilham" | "canes" | "presses" | "brownend";
 export const PUTTY_GREEN: [number, number] = [-231, 189];   // the middle of the ring, where the wheel stopped and the Kiln stands
@@ -12,7 +12,7 @@ export function puttyQuarter(x: number, z: number): PuttyQuarter {
   return z > 310 ? "coilham" : "pinchbeck";
 }
 
-// The avenues' names, by Foundry Falls' name for each and the side of the river. The numbered streets keep their numbers.
+// The avenues' names, by the name each was drafted with and the side of the river. The numbered streets keep their numbers.
 export const PUTTY_AVENUES: Record<"west" | "east", Record<string, string>> = {
   west: {
     "Ash Ave": "Fold Ave", "Willow Ave": "Crease Ave", "Laurel Ave": "Sheet Ave", "Juniper Ave": "Lap Ave", "Market Ave": "Rolling Pin Ave", "Mission Ave": "Mould Ave",

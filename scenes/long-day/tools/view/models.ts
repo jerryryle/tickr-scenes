@@ -5,6 +5,7 @@
 // Many of them have named views of their own (cam=...), the views the old test scene for each
 // thing used (subject.ts View). A subject that moves (an animal walking, a horse in a gait, a truck honking) moves on
 // the spot through a video, and a still shows the moment t= of that motion.
+import { clayReach } from "../../src/clay.ts";
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { applyPaintTint, busBody, cableCarBody, CAR_KINDS, CAR_PAINTS, CarFleet, carModel, iceCreamTruck, parkedCar } from "../../src/cars.ts";
@@ -331,10 +332,11 @@ const vmTrail = (m: TruckModel) => m === "tractor" ? -6 : 0;
 // a rear quarter. The rest look at the body: tail from a high rear quarter, fin closer on the roof's
 // back, wheel low on the rear wheels, and whole at the whole truck broadside.
 const vmTruck: Subject = {
-  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, atomic=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it, door=0..1 its rear door, ramp, gate or swing doors open; cam=jam|front|side|low|rear|tail (a high rear quarter on the body's back)|fin (closer on the roof's back corners)|wheel (low on the rear wheels)|whole (the whole truck broadside)",
+  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, atomic=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it, work=1 its rear door and lift gate or ramp working in a loop, door=0..1 its rear door, ramp, gate or swing doors open; cam=jam|front|side|low|rear|tail (a high rear quarter on the body's back)|fin (closer on the roof's back corners)|wheel (low on the rear wheels)|whole (the whole truck broadside)",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), t = new Truck(kit, model), root = new THREE.Group();
     t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0); t.atomic = num(p, "atomic", 0);
+    if (p.clay) { t.clayBody(num(p, "clay", 1)); clayReach(1); }
     const door = num(p, "door", 0); t.rearDoor = t.trailerLeafL = t.trailerLeafR = door; t.ramp = t.liftgate = door;
     t.root.position.set(-SPECS[model].noseFront, 0, 0); t.update(0, 0); root.add(t.root);
     // (The tail, fin, wheel and whole views are placed from the truck's back, rx, and its length.)
@@ -349,7 +351,14 @@ const vmTruck: Subject = {
     const v = (x: number, y: number, z: number, fov: number) => vmView(x, y, z, -1, 1.8, 0, fov);
     return {
       root, ...B, sky: street ? 0x101828 : undefined,
-      frame(time) { kit.paintLiveries(); t.update(0, 0); t.honk(honk < 0 ? -1 : (honk + time) % 0.8); },
+      frame(time) {
+        // (work=1: the rear door goes up, the lift gate folds out and goes down and up, and all of it closes again, every 12 s.)
+        if (p.work === "1") {
+          const u = time % 12, up = (a: number, b: number) => THREE.MathUtils.clamp((u - a) / (b - a), 0, 1);
+          t.rearDoor = up(0, 1.5) - up(10.5, 12); t.ramp = t.liftgate = up(1.5, 4) - up(8, 10.5); t.liftgateDrop = up(4.5, 6) - up(6.3, 7.8);
+        }
+        kit.paintLiveries(); t.update(0, 0); t.honk(honk < 0 ? -1 : (honk + time) % 0.8);
+      },
       views: { jam: v(18, 6, -5, 40), front: v(6, 2.2, 5, 44), side: v(2, 2, 9, 44), low: v(10, 2, -3, 30), rear: v(-26, 3, 6, 40),
         tail: vmView(rx - 6.5, 5.5, 6.5, rx + 2.6, 2.6, 0, 38), fin: vmView(rx - 5, 5.6, 5, rx + 1.8, 3.4, 0, 20), fin2: vmView(rx - 5, 5.6, -5, rx + 1.8, 3.4, 0, 20), back: vmView(rx - 9, 4.4, 0, rx, 3.4, 0, 24), wheel: vmView(rx + 1, 1.2, 6, rx + 2.5, 0.7, 0, 30), whole: vmView(-len / 2, 2.4, 1.15 * len + 3, -len / 2, 2, 0, 44) },
     };
@@ -445,7 +454,7 @@ const vmCarriageFleet: Subject = {
     const kit = vmKit(), baker = new FleetBaker(kit), root = new THREE.Group();
     vmKerb(root, ctx.mats.solid);
     root.add(baker.build(VM_TRUCKS.map((model, i) => ({ model, x: i * 14 - 10, z: 9, h: 0, carriage: 1 })))!);
-    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, { toon: 0, carriage: 1, atomic: 0, popup: false })!; root.add(g); return { g, x: i * 16 }; });
+    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, { toon: 0, carriage: 1, atomic: 0, body: null })!; root.add(g); return { g, x: i * 16 }; });
     let time = 0;
     return {
       root, focus: new THREE.Vector3(), size: 10, ground: false,

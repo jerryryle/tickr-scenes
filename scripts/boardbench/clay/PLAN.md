@@ -4,10 +4,8 @@ The clay city is a special city in which everything is modelling clay: the build
 truck, the crew and the people. We sculpt it with a small tool of our own on the Mac, and the board
 only draws finished meshes. The claymation library goes away entirely.
 
-The work has five stages. The first two answer the two open risks, how good our own sculpting looks
-and what clay costs inside the real scene, and the city is not designed in full until both have passed.
-
-Nothing here is built except the prototype in this folder. Numbers called estimates have not been measured.
+The work has five stages, and the first four are done. What was built is described in `scenes/long-day/docs/long-day-cities.md`,
+"Kneadham, the clay town", which is right wherever this plan differs from it. Numbers called estimates have not been measured.
 
 ## What the prototype settled
 
@@ -177,7 +175,24 @@ The work is done and shown, and waits for a verdict:
 3. Add the sky, the weather, the seasons and the way the look fades in on the road.
 4. Show it driving and delivering, day and night, as each quarter is finished.
 
+#### Results (2026-12-29)
+
+1. The town is built, and it has replaced Foundry Falls.
+2. The borrowed cartoon trucks were turned down. Of three designs drawn for the town (a folded parcel, a coil pot and a beast of
+   burden), the user chose the beast. Seconds 15 to 44 of one delivery in Slabside by day, on the board:
+
+| Truck | Median | 90th percentile, at worst | Most triangles |
+|---|---|---|---|
+| The borrowed cartoon | 19.5 ms | 23.6 ms | 202,286 |
+| Folded parcel | 18.0 ms | 23.7 ms | 216,015 |
+| Coil pot | 19.1 ms | 22.2 ms | 220,637 |
+| Beast of burden, before its last touches | 19.0 ms | 23.2 ms | 214,782 |
+
 ### Stage 5: finish
+
+The drive in from the road was over 250,000 triangles for about 31 s in a row, against a limit of 20 s. Three changes that do not show
+brought it to about 4 s: distant versions of the buildings, trees and lamps, one mesh for a whole distant tile, and longer
+pieces in the straight freeway through a town. At most 194 draw calls are left, against a limit of 200.
 
 1. Time the whole city on a board, including the drive in from the road.
 2. Update the docs and the tests that list cities, and run the full check.

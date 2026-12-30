@@ -2,8 +2,8 @@
 // chunk, and the clay finish that any of the scene's materials can take.
 //
 // 1. A recipe's drawer places a model with placeClay, in the frame being drawn in, as it would draw into a batch.
-// 2. clayMeshes merges a tile's models into a mesh for each half of it, a few models at a time. A mesh holds each
-//    model twice, near and far, and draws one of the two by how far off the half is.
+// 2. clayMeshes merges a tile's models into a mesh for each half of it, which holds each model near and far, and one more
+//    for the whole tile, which holds them distant. Each draws what suits how far off its ground is.
 // 3. applyClay chains the finish onto a material: finger marks, light that soaks a little way in, deeper shade and a
 //    pale bloom where light skims an edge. The scene's own lights, fog, lamplight, cut-away and spotlight are
 //    patches on the same material, so clay has them all.
@@ -87,36 +87,69 @@ export function placeClay(name: string, x: number, y: number, z: number, rot: nu
   CLAY.items.push({ lods, x: tx, y: y + frameY(), z: tz, rot: r, sx, sy, sz, hue });
 }
 
-// m from the eye to a half's nearest part: past `near` it draws the far models, and past `small` it leaves out whatever is
-// less than CLAY_SMALL m tall, which is then smaller than a pixel or two.
-export const CLAY_FAR = { near: 70, small: 170 };
+// m from the eye to a quarter's nearest part: past `near` it draws the far models, and past `far` the distant ones, a building's,
+// a tree's or a lamp's coarsest, without whatever is less than CLAY_SMALL m tall, which is then smaller than a pixel or two.
+export const CLAY_FAR = { near: 70, far: 170 };
 const CLAY_SMALL = 3;
 const CLAY_VERTS = 6000;   // merged between one pause and the next
-// The tile's models as a mesh for each half of the ground they stand on, cut across its longer side, pausing every
-// CLAY_VERTS vertices. (Two, since a draw call costs the board more than the triangles that smaller meshes would save.)
-export function* clayMeshes(items: readonly ClayItem[], material: THREE.Material): Generator<void, THREE.Mesh[], void> {
-  const out: THREE.Mesh[] = [];
-  for (const half of clayCut(items)) if (half.length) out.push(yield* claySteps(clayCut(half), material));
-  return out;
+// A stretch of a mesh's index list: one quarter's models at one level (0 near, 1 far, 2 distant).
+type ClayRun = readonly [quarter: number, level: number];
+// The tile's models as its meshes, pausing every CLAY_VERTS vertices. The ground they stand on is cut in half across its longer
+// side, and each half in two again. A half is a mesh of its own, and one more holds all four quarters distant, so a tile far
+// off is a single draw. (Two halves, since a draw call costs the board more than the triangles that smaller meshes would save.)
+// `pick` chooses what each draws from a camera, and hides those that draw nothing. It runs before the frame is drawn
+// (chunkcull.ts), since three.js still makes a draw call of a mesh whose range is empty.
+export function* clayMeshes(items: readonly ClayItem[], material: THREE.Material): Generator<void, { meshes: THREE.Mesh[]; pick: (camera: THREE.Camera) => void } | null, void> {
+  if (!items.length) return null;
+  const quarters = clayCut(items).flatMap(clayCut), boxes = quarters.map(() => new THREE.Box3()), levels = [0, 0, 0, 0], parts: { mesh: THREE.Mesh; at: number[]; runs: readonly ClayRun[] }[] = [];
+  // One draw is one stretch of the index list. The runs of a half put its two quarters side by side at every pair of levels, and
+  // the distant ones go round the tile, so that any quarters next to each other are.
+  for (const runs of [...[0, 2].map((a) => [[a, 1], [a + 1, 0], [a, 0], [a + 1, 1], [a, 1]]), [0, 1, 3, 2, 0, 1].map((q) => [q, 2])] as unknown as ClayRun[][]) {
+    const made = yield* claySteps(quarters, runs, boxes, material);
+    if (made) parts.push({ ...made, runs });
+  }
+  // The shortest stretch of a mesh's runs with every quarter that is at a level of its own, and nothing else in view: its first run and
+  // how many, none if it has nothing to draw, or null if no stretch will do.
+  const stretch = (runs: readonly ClayRun[]): readonly [k: number, n: number] | null => {
+    const want = [0, 1, 2, 3].filter((q) => runs.some(([r, l]) => r === q && l === levels[q]));
+    for (let n = want.length; n <= runs.length; n++) for (let k = 0; k + n <= runs.length; k++) {
+      const l = runs.slice(k, k + n);
+      if (want.every((q) => l.some((r) => r[0] === q)) && l.every(([q, at]) => levels[q] < 0 || levels[q] === at)) return [k, n];
+    }
+    return null;
+  };
+  const all = boxes.reduce((u, b) => u.union(b), new THREE.Box3()), eye = new THREE.Vector3(), M = new THREE.Matrix4(), view = new THREE.Frustum(), { mesh: root } = parts[0];
+  const pick = (camera: THREE.Camera) => {
+    view.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld));
+    if (!view.intersectsBox(all)) return;   // (three.js leaves it out)
+    root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
+    boxes.forEach((box, q) => { const d = !box.isEmpty() && view.intersectsBox(box) ? box.distanceToPoint(eye) : -1; levels[q] = d < 0 ? -1 : d <= CLAY_FAR.near ? 0 : d <= CLAY_FAR.far ? 1 : 2; });   // (-1: out of view)
+    // (Two distant quarters across the tile from each other are drawn far, as the ones between them are.)
+    if (parts.some(({ runs }) => !stretch(runs))) for (let q = 0; q < 4; q++) levels[q] = Math.min(1, levels[q]);
+    for (const { mesh, at, runs } of parts) { const [k, n] = stretch(runs)!; mesh.visible = n > 0; mesh.geometry.setDrawRange(at[k], at[k + n] - at[k]); }
+  };
+  return { meshes: parts.map((p) => p.mesh), pick };
 }
 function clayCut(items: readonly ClayItem[]): [ClayItem[], ClayItem[]] {
   const span = (v: number[]) => [Math.min(...v), Math.max(...v)], X = span(items.map((i) => i.x)), Z = span(items.map((i) => i.z)), wide = X[1] - X[0] > Z[1] - Z[0], mid = wide ? (X[0] + X[1]) / 2 : (Z[0] + Z[1]) / 2;
   const past = (i: ClayItem) => (wide ? i.x : i.z) > mid;
   return [items.filter((i) => !past(i)), items.filter(past)];
 }
-// A mesh of two quarters, A and B, each drawn near, far or not at all. One draw is one stretch of the index list, so the
-// list runs A near, B near, A far, B far, and A near again: any two choices stand side by side in it. The far models under
-// CLAY_SMALL m are at the outer ends of the far stretch, where it can stop short of them.
-function* claySteps(quarters: [ClayItem[], ClayItem[]], material: THREE.Material): Generator<void, THREE.Mesh, void> {
-  const small = ({ lods: [l], sy }: ClayItem) => l.k * 32767 * sy < CLAY_SMALL, [A, B] = quarters, As = A.filter(small), Ab = A.filter((i) => !small(i)), Bs = B.filter(small), Bb = B.filter((i) => !small(i));
-  const runs: [readonly ClayItem[], number, number][] = [[A, 0, 0], [B, 0, 1], [As, 1, 0], [Ab, 1, 0], [Bb, 1, 1], [Bs, 1, 1]], tris = (l: readonly ClayItem[], level: number) => l.reduce((n, i) => n + i.lods[level].tris * 3, 0);
-  let nv = 0, ni = tris(A, 0);
-  for (const [l, level] of runs) for (const { lods } of l) { nv += lods[level].verts; ni += lods[level].tris * 3; }
-  const p = new Float32Array(nv * 3), n = new Int8Array(nv * 4), c = new Uint8Array(nv * 4), idx = new Uint32Array(ni), at = [0], boxes = [new THREE.Box3(), new THREE.Box3()], v = new THREE.Vector3();   // (at: where each run starts)
+// The runs as one mesh, with where each starts in its index list, or null if they hold nothing. `boxes` grows to hold each quarter. A run
+// that comes twice is written once more in the index list alone.
+function* claySteps(quarters: ClayItem[][], runs: readonly ClayRun[], boxes: THREE.Box3[], material: THREE.Material): Generator<void, { mesh: THREE.Mesh; at: number[] } | null, void> {
+  const lodOf = (i: ClayItem, level: number) => i.lods[Math.min(level, i.lods.length - 1)], first = (r: number) => runs.findIndex(([q, l]) => q === runs[r][0] && l === runs[r][1]);
+  const lists = runs.map(([q, level]) => (level === 2 ? quarters[q].filter(({ lods: [m], sy }) => m.k * 32767 * sy >= CLAY_SMALL) : quarters[q]));
+  let nv = 0, ni = 0;
+  runs.forEach(([, level], r) => { for (const i of lists[r]) { const l = lodOf(i, level); if (first(r) === r) nv += l.verts; ni += l.tris * 3; } });
+  if (!ni) return null;
+  const p = new Float32Array(nv * 3), n = new Int8Array(nv * 4), c = new Uint8Array(nv * 4), idx = new Uint32Array(ni), at = [0], v = new THREE.Vector3();   // (at: where each run starts)
   let v0 = 0, i0 = 0, since = 0;
-  for (const [l, level, quarter] of runs) {
-    for (const { lods, x, y, z, rot, sx, sy, sz, hue } of l) {
-      const { verts, tris: nt, k, pos, nrm, col, idx: ix } = lods[level], cs = Math.cos(rot), sn = Math.sin(rot);
+  for (let r = 0; r < runs.length; r++) {
+    const [quarter, level] = runs[r], k0 = first(r);
+    if (k0 < r) { idx.copyWithin(i0, at[k0], at[k0 + 1]); at.push(i0 += at[k0 + 1] - at[k0]); continue; }
+    for (const item of lists[r]) {
+      const { x, y, z, rot, sx, sy, sz, hue } = item, { verts, tris: nt, k, pos, nrm, col, idx: ix } = lodOf(item, level), cs = Math.cos(rot), sn = Math.sin(rot);
       // (Turning a colour's hue is turning it round the grey axis: this matrix's three different entries.)
       const ch = Math.cos(hue), w = (1 - ch) / 3, q = Math.sin(hue) / Math.sqrt(3), h0 = ch + w, h1 = w - q, h2 = w + q;
       for (let i = 0; i < verts; i++) {
@@ -134,22 +167,11 @@ function* claySteps(quarters: [ClayItem[], ClayItem[]], material: THREE.Material
     }
     at.push(i0);
   }
-  idx.copyWithin(i0, 0, at[1]);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(n, 4, true)); g.setAttribute("color", new THREE.BufferAttribute(c, 4, true));
   g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(idx) : idx, 1));
   g.computeBoundingSphere(); g.computeBoundingBox();
-  const mesh = new THREE.Mesh(g, material), eye = new THREE.Vector3(), M = new THREE.Matrix4(), view = new THREE.Frustum();
-  mesh.onBeforeRender = (_r, _s, camera) => {
-    mesh.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
-    view.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld));
-    // (How each quarter is drawn: 0 near, 1 far, 2 far without its small models, -1 not at all.)
-    const [a, b] = boxes.map((box) => { const d = view.intersectsBox(box) ? box.distanceToPoint(eye) : -1; return d < 0 ? -1 : d <= CLAY_FAR.near ? 0 : d <= CLAY_FAR.small ? 1 : 2; });
-    const aFar = at[a === 2 ? 3 : 2], bFar = at[b === 2 ? 5 : 6];   // (where A's far models start, and where B's end)
-    const [from, to] = a < 0 ? (b < 0 ? [0, 0] : b ? [at[4], bFar] : [at[1], at[2]]) : a ? (b < 0 ? [aFar, at[4]] : b ? [aFar, bFar] : [at[1], at[4]]) : b < 0 ? [0, at[1]] : b ? [at[4], ni] : [0, at[2]];
-    g.setDrawRange(from, to - from);
-  };
-  return mesh;
+  return { mesh: new THREE.Mesh(g, material), at };
 }
 const clayByte = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
 

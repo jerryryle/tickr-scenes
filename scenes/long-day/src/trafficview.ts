@@ -2,7 +2,6 @@
 // InstancedMesh, tinted per vehicle with instanceColor; a city's rigs are too, their parts posed in the
 // vertex shader (applyRigParts); and a Ryder truck is a baked copy of the real model. Main makes one and
 // draws the traffic with it each frame, `alpha` of the way from its last step to this one.
-import { toonKind } from "./truck.ts";
 import * as THREE from "three@0.187.0";
 import { whimsyRigs } from "./whimsyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
@@ -121,8 +120,8 @@ export class TrafficView {
   private spare = new Map<string, THREE.Object3D[]>();   // these are models of Ryder trucks that left, kept for reuse (each is new GPU geometry)
   time = 0;   // render time (the police lights)
   // How the city's Ryder trucks in traffic are drawn (styles.ts parkedLook): a carriage's team walks (draw).
-  ryder: ParkedLook = { toon: 0, carriage: 0, atomic: 0, popup: false };
-  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.popup}/${!!L.ship}/${toonKind()}`; }
+  ryder: ParkedLook = { toon: 0, carriage: 0, atomic: 0, body: null };
+  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.body}/${!!L.ship}`; }
   private drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
   private liftList: LiftDraw[] = [];
   private liftE = new THREE.Euler();

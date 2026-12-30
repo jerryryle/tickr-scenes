@@ -90,8 +90,7 @@ Water divides the town, because wet clay sticks to its neighbour and the parties
 ### The seven quarters
 
 A quarter is a way of working clay and a family of colours. The borders below are in the city file's metres, with x to
-the east and z to the south. Blocks are counted in the street plan that Kneadham takes over from Foundry Falls, without
-its 41 blocks of water. `puttyQuarter` in `tools/puttytown.ts` holds the borders, and the new street names are beside it.
+the east and z to the south. Blocks are counted without the 41 blocks of water. `puttyQuarter` in `tools/puttytown.ts` holds the borders, and the new street names are beside it.
 
 | Quarter | Where it lies | Blocks | How it builds | Wall colours |
 |---|---|---|---|---|

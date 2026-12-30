@@ -23,5 +23,5 @@ export const PUTTY_CITY: CityTheme = {
   id: "putty", landmark: "kdKiln", town: "clay",
   names: { works: "Kiln", own: PUTTY_NAMES, ownOdds: 0.7, people: PUTTY_PEOPLE, places: PUTTY_PLACES, streets: PUTTY_STREETS, public: PUTTY_PUBLIC, house: [1, 99] },
   freight: { out: PUTTY_FREIGHT, outSalt: 17, in: PUTTY_FREIGHT_IN, inSalt: 18 },
-  cargo: PUTTY_TOWN, own: PUTTY_CARGO, traffic: PUTTY_TRAFFIC, parked: "toon",
+  cargo: PUTTY_TOWN, own: PUTTY_CARGO, traffic: PUTTY_TRAFFIC, parked: "clay",
 };

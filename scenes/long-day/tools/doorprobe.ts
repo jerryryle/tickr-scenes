@@ -6,6 +6,7 @@
 // has its back; a row house or a park stand places its own (citykit.ts doorSpot), and a garage's is
 // its stair tower's.
 import * as THREE from "three@0.187.0";
+import { CLAY } from "../src/clay.ts";
 import { cityBatches, doorBase, doorKerb, kerbDoors } from "../src/city.ts";
 import type { CityPlan } from "../src/cityplan.ts";
 import { lotFace } from "../src/cityfile.ts";
@@ -199,6 +200,22 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
     }
   }
   WORKED.set(key, out);
+  return out;
+}
+
+// The triangles of tile (tx, tz) that are solid: its solid batch's, and its clay models' in Kneadham, which are meshes of their own
+// (clay.ts).
+export function solidTriangles(plan: CityPlan, tx: number, tz: number): Float32Array {
+  const solid = cityBatches(plan, tx, tz, null).solid.view().pos; if (!CLAY.items.length) return solid;
+  const out = new Float32Array(solid.length + CLAY.items.reduce((n, i) => n + i.lods[0].tris * 9, 0)); out.set(solid);
+  let o = solid.length;
+  for (const i of CLAY.items) {
+    const l = i.lods[0], c = Math.cos(i.rot), s = Math.sin(i.rot);
+    for (let k = 0; k < l.tris * 3; k++) {
+      const a = l.idx[k] * 4, x = l.pos[a] * l.k * i.sx, z = l.pos[a + 2] * l.k * i.sz;
+      out[o++] = i.x + c * x + s * z; out[o++] = i.y + l.pos[a + 1] * l.k * i.sy; out[o++] = i.z + c * z - s * x;
+    }
+  }
   return out;
 }
 

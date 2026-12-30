@@ -92,7 +92,7 @@ export const PUTTY_BUILD: ThemeBuild = {
     [PK.hydrant]: ptyPiece("hydrant", 0.6), [PK.trash]: ptyPiece("bin", 0.6), [PK.bench]: ptyPiece("bench", 0.8, true), [PK.mailbox]: ptyPiece("mailbox", 0.6),
     [PK.news]: ptyPiece("newsBox", 0.7, true), [PK.meter]: ptyPiece("parkMeter", 0.45), [PK.shelter]: ptyPiece("shelter", 1.1), [PK.rack]: ptyPiece("bikeRack", 0.8),
   },
-  signal: ptySignal,
+  signal: ptySignal, lampTall: 0.42,   // (ptySignal's lamps)
   stopSign(_s, px, pz, ux, uz) { placeClay("stopSign", px, CURB_H, pz, Math.atan2(ux, uz)); },
   // (A model has its own front door, and the one the crew opens is drawn over it as it opens: dockfx.ts.)
   kerbDoor: () => true,

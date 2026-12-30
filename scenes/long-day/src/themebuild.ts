@@ -37,6 +37,8 @@ export interface ThemeBuild {
   chunkMaterials?(lamp: THREE.Material): CityMaterials;
   // A tree of kind `kind` at (x, y, z), h tall with crown r (citykit.ts drawTree).
   tree?(s: Batch, x: number, y: number, z: number, h: number, r: number, kind: string, color: number, rnd: Rand): void;
+  // How high its largest lamp bulb is, in m: a tile's lamps are left out once that is too small to show (chunkcull.ts).
+  lampTall?: number;
   // A streetlight at (px, pz), its lamp out over (hx, hz) (city.ts DRAW.lamp).
   lamp?(s: Batch, px: number, pz: number, hx: number, hz: number): void;
   // A street tree's pit at (x, z), drawn into the ground batch g (city.ts DRAW.pit).

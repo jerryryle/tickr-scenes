@@ -32,6 +32,7 @@ const runs: [StyleId, number, string, string, boolean, string?][] = [
   ["sketch", 7.5, "spring", "clear", false], ["sketch", 12, "summer", "clear", false], ["sketch", 15, "autumn", "cloudy", false],
   ["popup", 11, "summer", "clear", false], ["popup", 16, "spring", "cloudy", false], ["popup", 21.5, "autumn", "clear", false], ["popup", 14, "autumn", "rain", false],
   ["fair", 11, "summer", "clear", false], ["fair", 15, "spring", "cloudy", false], ["fair", 21, "summer", "clear", false],
+  ["putty", 11, "summer", "clear", false], ["putty", 16, "spring", "cloudy", false], ["putty", 21, "autumn", "clear", false],
   ["brick", 13, "summer", "clear", false, "brick-millbrook"],
 ];
 const seen = new Map<string, number>();

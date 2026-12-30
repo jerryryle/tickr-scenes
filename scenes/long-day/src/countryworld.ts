@@ -127,17 +127,15 @@ const LAND_ROW = 6;
 const LAND_GONE = 0.07;          // land sunk further than this (m) toward the road is not drawn (country.ts landSink)
 const LAND_COLS = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];   // (the land's columns across the road)
 export const COUNTRY_CLEAR = 300;       // view distance in the country
-// The looks (toon, carriage, atomic) a road's truck stops park their Ryder trucks and semis in, for
+// The looks (toon, carriage, atomic, clay) a road's truck stops park their Ryder trucks and semis in, for
 // FleetBaker.ahead: the stalls' (piece "truckstop") lie within 110 m behind the stop's place and
 // 120 m ahead of it, and every look there is taken, the stretch read both ways along the road (a
 // piece the map lays the other way round is built mirrored: inWay).
 export const TRUCK_STOP_MODELS: TruckModel[] = ["box26", "box16", "tractor"];
-// (Cartoons by the whimsy city and by the clay town: truck.ts toonAs.)
-const toonAt = (R: { themeAt(id: ThemeId, s: number): number }, s: number) => Math.max(R.themeAt("whimsy", s), R.themeAt("putty", s));
-export function truckStopLooks(road: CountryRoad): [number, number, number][] {
-  const R = road.geo, out: [number, number, number][] = [];
+export function truckStopLooks(road: CountryRoad): [number, number, number, boolean][] {
+  const R = road.geo, out: [number, number, number, boolean][] = [];
   for (const p of R.pieces) if (p.kind === "truckstop")
-    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([toonAt(R, s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s)]);
+    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("whimsy", s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s), R.themeAt("putty", s) >= 0.5]);
   return out;
 }
 // A bridge's river runs this far out either side of the road (m): past the land's last column
@@ -1827,12 +1825,12 @@ export class CountryWorld {
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
-          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: toonAt(this.V, S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
+          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("whimsy", S + 95 + k * 9), clay: this.V.themeAt("putty", S + 95 + k * 9) >= 0.5, carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
         }
         const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
         for (const k of [1, 2, 4, 7, 8, 10]) {
           const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
-          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: toonAt(this.V, a), carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("whimsy", a), clay: this.V.themeAt("putty", a) >= 0.5, carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
         }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;

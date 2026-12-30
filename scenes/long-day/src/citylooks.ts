@@ -9,7 +9,6 @@ import { EMP_FIELDS, EMP_LOOK } from "./city-metro/empire-point-look.ts";
 import { MHE_FIELDS, MHE_LOOK } from "./city-metro/metropolis-heights-look.ts";
 import { NHC_FIELDS, NHC_LOOK } from "./city-metro/new-harbor-city-look.ts";
 import { BKP_FIELDS, BKP_LOOK } from "./city-brick/brickport-look.ts";
-import { FFL_FIELDS, FFL_LOOK } from "./city-brick/foundry-falls-look.ts";
 import { MBK_FIELDS, MBK_LOOK } from "./city-brick/millbrook-look.ts";
 import { TPK_FIELDS, TPK_LOOK } from "./city-coastal/twin-peaks-bay-look.ts";
 import { CDJ_FIELDS, CDJ_LOOK } from "./city-mainstreet/cedar-junction-look.ts";
@@ -48,7 +47,6 @@ export const OWN_CITIES: Record<string, OwnCity> = {
   "desert-sun-mesa": { prefix: "smn", look: SMN_LOOK, fields: SMN_FIELDS },
   "desert-dry-gulch": { prefix: "dgu", look: DGU_LOOK, fields: DGU_FIELDS },
   "brick-brickport": { prefix: "bkp", look: BKP_LOOK, fields: BKP_FIELDS },
-  "brick-foundry-falls": { prefix: "ffl", look: FFL_LOOK, fields: FFL_FIELDS },
   "mainstreet-maple-falls": { prefix: "mpf", look: MPF_LOOK, fields: MPF_FIELDS },
   "port-ferryport": { prefix: "fyp", look: FYP_LOOK, fields: FYP_FIELDS },
   "mainstreet-cedar-junction": { prefix: "cdj", look: CDJ_LOOK, fields: CDJ_FIELDS },

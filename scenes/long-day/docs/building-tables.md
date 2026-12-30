@@ -24,7 +24,7 @@ The folder a function is in decides whether it is data or code.
    because they run every frame. A file here and the file of the same name in `src/city-<theme>/` are the data
    and the code of one thing (the whimsy's vehicles have their code in `src/whimsyvehicles.ts`).
 4. `src_world/designs/shared/` holds what every city draws by the kind of its recipe (the districts' buildings, the
-   yards, an arts quarter and the strip's gateways), the plain warehouse, and what stands by the
+   yards and the strip's gateways), the plain warehouse, and what stands by the
    country roads (`roadside.ts` lists those).
 5. `src_world/designs/goods.ts` holds the cargo's models, and `src_world/designs/attractions.ts` the roadside
    attractions. `src/cargomodels.ts` and `src/countryworld.ts` ask for them.

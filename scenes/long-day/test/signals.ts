@@ -48,7 +48,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
   // Linked lights: every short street between two lights of as many phases that signalsInStep says
   // is in step shows the same colour at both ends through a whole cycle; and most such streets are.
   // (The catalogue cities that seeds 1 to 12 once drew first.)
-  const TOWNS = ["coastal-twin-peaks-bay", "mainstreet-elm-grove", "metro-metropolis-heights", "desert-red-rock", "victorian-ravensgate", "mainstreet-cedar-junction", "popup-storybrook", "port-puget-point", "brick-foundry-falls", "mainstreet-willow-creek"];
+  const TOWNS = ["coastal-twin-peaks-bay", "mainstreet-elm-grove", "metro-metropolis-heights", "desert-red-rock", "victorian-ravensgate", "mainstreet-cedar-junction", "popup-storybrook", "port-puget-point", "brick-millbrook", "mainstreet-willow-creek"];
   let pairs = 0, inStep = 0;
   for (const id of TOWNS) {
     const F = cityById(id)!, P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph;

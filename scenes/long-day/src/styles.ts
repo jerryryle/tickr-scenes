@@ -91,8 +91,10 @@ export const hitched = (s: CityStyle) => s.theme?.parked === "carriage";
 // How a city's own Ryder trucks look, parked and in traffic (CityTheme.parked), as the truck's
 // looks take it (truck.ts toon, carriage, atomic and popupCard).
 // (`ship`: they are spaceships, as in a flown town, whose plan says so: longday.ts.)
-export interface ParkedLook { toon: number; carriage: number; atomic: number; popup: boolean; ship?: boolean }
-export function parkedLook(s: CityStyle): ParkedLook { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, popup: p === "card" }; }
+export interface ParkedLook { toon: number; carriage: number; atomic: number; body: TruckBody; ship?: boolean }
+// What a town's trucks are made of, if not steel: the pop-up town's card (truck.ts popupCard) or Kneadham's clay (clayBody).
+export type TruckBody = "card" | "clay" | null;
+export function parkedLook(s: CityStyle): ParkedLook { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, body: p === "card" || p === "clay" ? p : null }; }
 
 // Each style is defined in its folder, beside its cities (docs/long-day-cities.md).
 export const STYLES: Record<StyleId, CityStyle> = {

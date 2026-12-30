@@ -735,6 +735,24 @@ make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); 
 make view VIEW=fairgoods             # the town's goods
 ```
 
+The clay city is Kneadham, a town made of modelling clay (`putty` in `src/styles.ts`, `src/city-putty/`, its city file in
+`src_world/city-putty/kneadham/`). It took Foundry Falls' place on that town's five roads. Its history is in
+`docs/histories/kneadham.md`, and docs/long-day-cities.md, "Kneadham, the clay town", tells how its models are made and drawn. The
+style's folder holds its parts.
+
+1. `putty-build.ts` places the models, and draws the traffic lights and the lamps.
+2. `putty-truck.ts` is the truck as a beast of burden, and `putty-vehicles.ts` holds the traffic.
+3. `putty-figures.ts` is how the people and the crew are dressed.
+4. `putty-sky.ts` is the skyline, of rolled hills and thumbed towers under clay clouds.
+
+To look at it:
+
+```bash
+make shot RUN='visit=city=putty-kneadham,hour=12,snow=no view=street'
+make view VIEW="truck model=reefer clay=1 cam=tail work=1 secs=12 | gate" VIDEO=1   # the lift gate working
+make view VIEW="goods town=putty"    # the town's goods
+```
+
 
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
 pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue, snow and night
