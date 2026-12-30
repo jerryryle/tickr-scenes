@@ -62,8 +62,8 @@ const pdSide = (s: Batch, E: PoRing, q: number, y: number, gaps: number[][], doo
     let from = -half;
     for (const [a, b] of [...cuts, [half, half]]) {
       if (a - from > 1) { const a0 = from; poAt(s, 0, 0, -0.3, 0, () => pdRail(s, a0, a, neon)); }
-      // (A gap has a short run of hazard stripes on the plate under it and a lit post at each end, so that a ship's crew sees where to come in.)
-      if (b > a) { poPanel(s, (a + b) / 2, -1.86, b - a, 0.6, poDark(PO_C.saffron, 0.8), PO.HAZARD, -0.06, Math.round((b - a) / 0.8), 0.75); poFine(s, () => { for (const x of [a, b]) { s.boxOpen(3, x, 0.6, -0.355, 0.34, 1.2, 0.34, PO_C.hullDark); poLit(s, "always", () => s.boxOpen(3, x, 1.32, -0.355, 0.34, 0.24, 0.34, PO_C.warn)); } }); }
+      // (A gap has a short run of hazard stripes on the plate under it and a marker at each end, a dark blade with an upright line of light in it, so that a ship's crew sees where to come in.)
+      if (b > a) { poPanel(s, (a + b) / 2, -1.86, b - a, 0.6, poDark(PO_C.saffron, 0.8), PO.HAZARD, -0.06, Math.round((b - a) / 0.8), 0.75); poFine(s, () => { for (const x of [a, b]) { s.boxOpen(3, x, 0.7, -0.355, 0.36, 1.4, 0.16, PO_C.hullDark); poLit(s, "always", () => s.boxOpen(3, x, 0.78, -0.355, 0.12, 1.0, 0.22, PO_C.neonC)); } }); }
       from = b;
     }
   });

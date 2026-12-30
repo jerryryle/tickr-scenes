@@ -61,7 +61,7 @@ const LOOSE_MOTIONS: Record<string, (g: THREE.Object3D, u: number, k: number, at
   wave: (g, u, k, at) => { g.position.z = at.z + 0.022 * k * Math.sin(u * 3.4 - k * 0.8) + 0.012 * k; g.position.x = at.x + 0.01 * k * Math.sin(u * 2.1 - k * 0.6); g.rotation.x = 0.28 * Math.cos(u * 3.4 - k * 0.8) * Math.min(1, k / 2); },
   orbit: (g, u) => { g.rotation.set(0.42 * Math.cos(u * 1.8), 0, 0.42 * Math.sin(u * 1.8)); },
   bob: (g, u, k, at) => { g.position.y = at.y + 0.035 * Math.sin(u * 2.6 + k * 1.7); g.rotation.set(0.12 * Math.sin(u * 1.9 + k), 0, 0.12 * Math.sin(u * 1.5 + k * 2)); },
-  // A door (part 0) is thrown at its catch in threes, and the arm through its letter box (part 1) waves.
+  // A hatch (part 0) is thrown at its catch in threes, and the arm through its slot (part 1) waves.
   knock: (g, u, k) => { if (k === 1) { g.rotation.x = 0.5 * Math.sin(u * 6); return; } const c = u % 2.2; g.rotation.y = c < 1.2 ? 0.3 * Math.abs(Math.sin(c * Math.PI / 0.4)) : 0; },
   drift: (g, u, _k, at) => { g.position.y = at.y + 0.06 * Math.sin(u * 1.7); g.position.x = at.x + 0.02 * Math.sin(u * 0.9); g.rotation.set(0.06 * Math.sin(u * 1.3), 0.08 * Math.sin(u * 0.8), 0.07 * Math.sin(u * 1.1)); },
   // A blanket (part 0) breathes, and Zs rise beside it.

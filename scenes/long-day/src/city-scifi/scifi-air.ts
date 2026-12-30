@@ -1,4 +1,4 @@
-// Overpost's air: its light by the hour (scifiAirAt, which atmosphere.ts scifiLight blends in as the town comes near), and the cream mist that
+// Overpost's air: its light by the hour (scifiAirAt, which atmosphere.ts scifiLight blends in as the town comes near), and the green smog that
 // fills its canyons from below (applyScifiMist). Both are nothing at all elsewhere: the mist's strength is 0.
 import * as THREE from "three@0.187.0";
 import { NIGHT_GLOW } from "../nightlight.ts";

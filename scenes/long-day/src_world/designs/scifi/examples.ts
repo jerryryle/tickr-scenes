@@ -24,10 +24,10 @@ const phGreat = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   // The pad, on its long arm out behind.
   const px = m * 10.4, pz = -10.4, yp = y1 + Math.max(4, (ya - y1) * 0.66), out = Math.hypot(px - tx, pz - tz);
   poAt(s, tx, yp, tz, Math.atan2(px - tx, pz - tz), () => { poPad(s, 0, 0, out, 5, PO_C.hull, PO_C.neonC, 1.6); s.box(0, -0.9, out / 2, 1.8, 1.5, out, PO_C.hullMid); poFine(s, () => poBeam(s, [0, -7, 4], [0, -1.6, out * 0.72], 0.9, PO_C.hullMid)); });
-  poRoundAt(s, tx, tz, 4.7, y1 + 3.5, m * 0.2, () => poBladeSign(s, "POST", 0, 0, Math.max(2, Math.min(3.4, (ya - y1) / 6)), L.neon));
+  poRoundAt(s, tx, tz, 4.7, y1 + 3.5, m * 0.2, () => poBladeSign(s, "LIST", 0, 0, Math.max(2, Math.min(3.4, (ya - y1) / 6)), L.neon));
 });
-// The Seal House, on a slab: a tower whose upper floors are bent into a ring with a reactor hung in the middle of it, and a round lift tower beside it
-// with a saucer on top. Post goes in at one side of the ring and comes out of the other cancelled.
+// The Seal House, on a slab, where a manifest is sealed once it has been checked: a tower whose upper floors are bent into a ring with a reactor hung in the middle of it, and a round lift tower beside it
+// with a saucer on top, joined to it by bridges. The ring lets the wind by and leaves the reactor in plain sight.
 const phSlab = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const F = PO_FLOOR, y1 = F * 1.5, m = L.M(1) < 0.5 ? 1 : -1, x = -m * 4.6, r = 10.8, yc = L.h - r, y2 = yc - r * 0.86, win = poTile(PO.RIBBON, PO_TRIM.hull), lo: PoRing = poRect(13, 8.6, 1.6, x), hi: PoRing = poRect(17, 9.6, 1.6, x);
   poFoot(s, L, poRect(L.w, L.d, 2), y1);

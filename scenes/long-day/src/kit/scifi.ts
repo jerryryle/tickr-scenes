@@ -45,7 +45,7 @@ export function poSide(R: PoRing, i: number): [number, number, number, number] {
 // Walls from ring `lo` at y0 to ring `hi` at y1 (as many corners; the same ring for upright walls). `tile` is poTile(pattern, trim).
 // Windows come one to a bay of about `bay` m and a floor of about `floor` m, always whole. `only` lists the sides to draw.
 export const PO_BAY = 2.8, PO_FLOOR = 3.6;
-export function poWalls(s: Batch, lo: PoRing, hi: PoRing, y0: number, y1: number, c: number, tile: number = PO.GLAZE, bay = PO_BAY, floor = PO_FLOOR, only: readonly number[] | null = null) {
+export function poWalls(s: Batch, lo: PoRing, hi: PoRing, y0: number, y1: number, c: number, tile: number = PO.HULL, bay = PO_BAY, floor = PO_FLOOR, only: readonly number[] | null = null) {
   const n = lo.length, V = Math.max(1, Math.round((y1 - y0) / floor)), v0 = Math.floor(Math.abs(y0) * 0.37);
   for (let i = 0; i < n; i++) {
     if (only && !only.includes(i)) continue;
@@ -75,8 +75,6 @@ export function poLedge(s: Batch, R: PoRing, y: number, out: number, h: number, 
     poFine(s, () => s.poly([[p[0], y, p[1]], [q[0], y, q[1]], [b[0], y, b[1]], [a[0], y, a[1]]], null, dark));
   }
 }
-// A band painted round a ring, 4 cm proud: HAZARD, CIRCUIT, SCREEN and the like. 2 triangles a side.
-export function poBand(s: Batch, R: PoRing, y: number, h: number, c: number, tile: number) { poWalls(s, poGrow(R, 0.04), poGrow(R, 0.04), y, y + h, c, tile, h * 1.0, h); }
 export const poDark = (c: number, k: number) => (Math.round((c >> 16 & 255) * k) << 16) | (Math.round((c >> 8 & 255) * k) << 8) | Math.round((c & 255) * k);
 export const poMix = (a: number, b: number, t: number) => { const f = (q: number) => Math.round((a >> q & 255) + ((b >> q & 255) - (a >> q & 255)) * t); return (f(16) << 16) | (f(8) << 8) | f(0); };
 
@@ -133,27 +131,9 @@ export function poPipe(s: Batch, pts: readonly PoP3[], r: number, c: number, ban
 }
 // A straight beam from a to b, `w` m thick, square.
 export function poBeam(s: Batch, a: PoP3, b: PoP3, w: number, c: number) { s.skin([a, b], () => w * 0.707, () => c, 4); }
-// A flat shape on a wall round (x, y) whose outline `pts` ([across, up] from there) may go in and out, such as a stamp's or a star's.
+// A flat shape on a wall round (x, y) whose outline `pts` ([across, up] from there) may go in and out, such as a star's.
 export function poStar(s: Batch, x: number, y: number, pts: readonly (readonly [number, number])[], c: number, o = 0.06) {
   for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; s.poly([[x, y, o], [x + p[0], y + p[1], o], [x + q[0], y + q[1], o]], null, c); }
-}
-// A wall w by h and `deep` m thick, its middle at (0, 0) and its foot at y 0, with a round hole of radius r whose middle is `up` m high.
-// It is a slab to put into a tower that one can see through, drawn front and back, with its hole's lining and its ends.
-export function poHoleWall(s: Batch, w: number, h: number, deep: number, r: number, up: number, c: number, lining: number, tile: number = PO.GLAZE) {
-  const N = 16, a = w / 2, z = deep / 2, rim: number[][] = [], hole: number[][] = [], uv = (p: number[]) => [p[0] / PO_BAY + 50, p[1] / PO_FLOOR];
-  for (let i = 0; i < N; i++) {
-    const g = (i + 0.5) / N * Math.PI * 2, p = Math.cos(g), q = Math.sin(g), k = Math.min(p > 0 ? a / p : -a / p, q > 0 ? (h - up) / q : -up / q);
-    rim.push([p * k, up + q * k]); hole.push([p * r, up + q * r]);
-  }
-  for (let i = 0; i < N; i++) {
-    const j = (i + 1) % N, A = rim[i], B = rim[j], C = hole[j], D = hole[i], P = [A, B, C, D];
-    // (Where the rim turns a corner of the wall between two of its points, the corner itself goes in.)
-    if (Math.abs(A[0] - B[0]) > 0.01 && Math.abs(A[1] - B[1]) > 0.01) P.splice(1, 0, [Math.sign(A[0] + B[0]) * a, A[1] + B[1] > 2 * up ? h : 0]);
-    s.poly(P.map((p) => [p[0], p[1], z]), P.map(uv), c, tile);
-    const Q = [...P].reverse(); s.poly(Q.map((p) => [p[0], p[1], -z]), Q.map(uv), c, tile);
-    s.poly([[D[0], D[1], z], [C[0], C[1], z], [C[0], C[1], -z], [D[0], D[1], -z]], null, lining);
-  }
-  for (const k of [-1, 1]) { const f = (y: number, q: number) => [k * a, y, q * k * z]; s.poly([f(0, 1), f(0, -1), f(h, -1), f(h, 1)], [[0, 0], [Math.max(1, Math.round(deep / PO_BAY)), 0], [Math.max(1, Math.round(deep / PO_BAY)), Math.round(h / PO_FLOOR)], [0, Math.round(h / PO_FLOOR)]], c, tile); }
 }
 
 // ---- turned shapes: towers, saucers, bulbs and domes ----
@@ -175,15 +155,8 @@ export function poTurn(s: Batch, x: number, z: number, y: number, P: readonly Po
     for (let o = m0 * 3; o < s.mark() * 3; o += 3) { const dx = pos[o] - x, dz = pos[o + 2] - z, h = Math.hypot(dx, dz); if (h < 0.01) continue; nrm[o] = dx / h * nr; nrm[o + 1] = ny; nrm[o + 2] = dz / h * nr; }
   }
 }
-// Outlines for poShape: [share of the radius, share of the height] pairs from the foot up. BULB swells and closes in, FLARE is a foot that narrows, WAIST is a
-// cooling tower, DOME a half ball, EGG a taller one drawn to a point, CUP opens upward to carry something wide.
-export const PO_SHAPES = {
-  bulb: [[0.42, 0], [0.8, 0.16], [1, 0.4], [0.96, 0.62], [0.72, 0.84], [0.4, 1]], flare: [[1, 0], [0.72, 0.14], [0.52, 0.36], [0.42, 0.66], [0.38, 1]], waist: [[1, 0], [0.76, 0.3], [0.64, 0.62], [0.68, 0.84], [0.78, 1]],
-  dome: [[1, 0], [0.94, 0.34], [0.77, 0.64], [0.5, 0.87], [0, 1]], egg: [[1, 0], [0.98, 0.25], [0.84, 0.52], [0.56, 0.78], [0.22, 0.95], [0, 1]], cup: [[0.34, 0], [0.4, 0.4], [0.62, 0.76], [1, 1]],
-} as const;
-export function poShape(s: Batch, shape: keyof typeof PO_SHAPES, x: number, z: number, y: number, r: number, h: number, c: number, tile: number = PO.BLANK, n = 12, floor = PO_FLOOR) {
-  poTurn(s, x, z, y, PO_SHAPES[shape].map(([a, b]): PoTurnStep => [a * r, b * h, c, tile]), n, floor);
-}
+// A dome's outline from the foot up: [share of the radius, share of the height].
+const PO_DOME = [[1, 0], [0.94, 0.34], [0.77, 0.64], [0.5, 0.87], [0, 1]] as const;
 // A ring collar round a shaft of radius r, `out` proud and h high, its foot at y. 6 n triangles, 2 n from afar.
 export function poCollar(s: Batch, x: number, z: number, y: number, r: number, out: number, h: number, c: number, n = 12) { poTurn(s, x, z, y, [[r + out, h * 0.2, c], [r + out, h * 0.8, c]], n); poFine(s, () => { poTurn(s, x, z, y, [[r, 0], [r + out, h * 0.2, poDark(c, 0.7)]], n); poTurn(s, x, z, y, [[r + out, h * 0.8], [r, h, c]], n); }); }
 // A flying saucer of a storey: a shallow cone below, a rim of neon, a band of windows leaning in over it, a low roof. r is its rim, h its whole height, its
@@ -220,7 +193,7 @@ export function poFin(s: Batch, x: number, y: number, z: number, yaw: number, pt
 // A glass dome with something in it: `inside` draws it, the dome's middle being (0, 0) and its floor y 0. No material here is clear, so the glass is drawn from
 // within: one sees only its far half, tinted `glass`, behind what stands in it, and its ribs in front. 13 n + 24 ribs triangles, 9 n from afar.
 export function poGlassDome(s: Batch, x: number, z: number, y: number, r: number, h: number, glass: number, rib: number, inside: () => void, ribs = 5, n = 10) {
-  const P = PO_SHAPES.dome;
+  const P = PO_DOME;
   poLit(s, "own", () => { for (let i = 1; i < P.length; i++) { const lo = poGon(n, P[i - 1][0] * r, x, z), hi = poGon(n, Math.max(0.01, P[i][0] * r), x, z), y0 = y + P[i - 1][1] * h, y1 = y + P[i][1] * h, c = poMix(glass, 0xffffff, 0.06 * i); for (let k = 0; k < n; k++) { const j = (k + 1) % n, Q = [[lo[j][0], y0, lo[j][1]], [lo[k][0], y0, lo[k][1]], [hi[k][0], y1, hi[k][1]], [hi[j][0], y1, hi[j][1]]]; s.poly(i + 1 === P.length ? Q.slice(0, 3) : Q, null, c); } } });
   poAt(s, x, y, z, 0, inside);
   poFine(s, () => { for (let i = 0; i < ribs; i++) { const g = (i + 0.5) / ribs * Math.PI * 2; s.skin(P.map(([a, b]) => [x + Math.cos(g) * a * r, y + b * h, z + Math.sin(g) * a * r]), () => 0.17, () => rib, 3); } });
@@ -241,7 +214,7 @@ const BARE_W = 8, BARE_H = 4.6, BARE_MOST = 2;
 export function poBareWalls(s: Batch, n0: number, f: (w: number, h: number, c: number, i: number) => void) {
   const { pos: P, nrm: N, auxArr: A, col: K } = s as unknown as Record<"pos" | "nrm" | "auxArr" | "col", Float32Array>, n1 = s.mark(), found: { x: number; y: number; z: number; yaw: number; w: number; h: number; c: number }[] = [];
   for (let v = n0; v + 5 < n1; v += 3) {
-    const o = v * 3, t = A[o + 2] % 64; if (A[o + 2] < 0 || (t !== PO.GLAZE && t !== PO.BLANK) || Math.abs(N[o + 1]) > 0.03) continue;
+    const o = v * 3, t = A[o + 2] % 64; if (A[o + 2] < 0 || (t !== PO.HULL && t !== PO.BLANK) || Math.abs(N[o + 1]) > 0.03) continue;
     // (A wall is two triangles, corners a b c and a c d, from its foot's left end.)
     const ax = P[o], y0 = P[o + 1], az = P[o + 2], dx = P[o + 3] - ax, dz = P[o + 5] - az, w = Math.hypot(dx, dz), h = P[o + 7] - y0;
     if (w < BARE_W || h < BARE_H || P[o + 9] !== ax || P[o + 11] !== az || P[o + 10] !== y0 || Math.abs(P[o + 4] - y0) > 0.01) continue;

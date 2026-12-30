@@ -13,8 +13,8 @@
 // 3. The OUTLINE comes first. It should be known as science fiction in black silhouette, be lumpy rather than symmetrical, and show that it grew
 //    in stages: an old plain shaft, collars on it, and newer parts hung from them. It is a building whose trade shows in its machinery. It is
 //    never a giant object, and it has no pitched roof, arch, awning, pennant, brick or clock face.
-// 4. Round parts are turned: poTurn(s, x, z, y, [[radius, height, colour, tile], ...]) goes up the outside from step to step, and poShape has
-//    ready outlines. poSaucer, poCollar, poPod, poFin, poGlassDome, poRingHouse, poCore, poPad, poDish, poAntennas and poStalk are the parts.
+// 4. Round parts are turned: poTurn(s, x, z, y, [[radius, height, colour, tile], ...]) goes up the outside from step to step.
+//    poSaucer, poCollar, poPod, poFin, poGlassDome, poRingHouse, poCore, poPad, poDish and poAntennas are the parts.
 //    Flat parts go from one ring to another: poRect(w, d, cut), poRound(w, d, r), poGon(sides, r), shaped by poScale(R, k, turn), poGrow(R, e)
 //    and poMove(R, dx, dz), then poWalls, poBlock and poLid.
 // 5. The foot holds the delivery entrance and the shops, and there are three: poFoot (a plinth with a row of shops), poFootDrum (a lit drum with a
@@ -52,8 +52,7 @@ import type { Batch } from "../../../src/geom.ts";
 import { BLOCK, CURB_H } from "../../../src/grid.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
 import { PO_LOOK } from "../../../src/city-scifi/scifi-palette.ts";
-import type { PO_ICON } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBareWalls, poBeam, poCollar, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLedge, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poRect, poRoundAt, poScale, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBareWalls, poBeam, poCollar, poDark, poDisc, poFine, poGon, poGrow, poIcon, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poRect, poRoundAt, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { FRONT_NODE, FWD, frontPt } from "../../../src/shapes.ts";
@@ -65,7 +64,7 @@ const PO_NEONS = [PO_C.neonA, PO_C.neonB, PO_C.neonC, PO_C.neonB, PO_C.neonA, PO
 
 // What a great plain wall is given (poBareWalls finds them): one large quiet thing, a stretch w by h m being free for it. `kind` is a neon picture on a dark
 // plate, a cargo hatch behind hazard stripes, a run of conduit, or a vent.
-const PO_PICTURES = ["letter", "cup", "robot", "atom", "fish", "saucer", "rocket", "bowl", "planet", "bolt", "eye", "pod"] as const;
+const PO_PICTURES = ["crate", "cup", "robot", "atom", "fish", "saucer", "rocket", "bowl", "planet", "bolt", "eye", "pod"] as const;
 const poWallPiece = (s: Batch, w: number, h: number, c: number, kind: number, pick: number) => {
   const dark = poDark(c, 0.55), n = PO_NEON_TRIMS[pick % 6];
   if (kind === 0) {          // the picture, with its frame of neon
@@ -96,54 +95,8 @@ export function poLot(b: Building, s: Batch, draw: (L: PoLot) => void) {
   s.liftFrom(n0, CURB_H); s.transformFrom(n0, { ox, oz, rot: Math.atan2(fz, -fx) });
 }
 
-// ---- roofs, on a ring at height y ----
-// A roof that slopes in on every side to k of the ring (0.02: a point) h m higher, with an eave. Tiled in scales.
-export function poHip(s: Batch, R: PoRing, y: number, h: number, k: number, c: number, eave = 0.5) {
-  const E = poGrow(R, eave), T = poScale(E, k);
-  poLid(s, E, y, poDark(c, 0.5), true); poWalls(s, E, T, y, y + h, c, PO.SCALE, PO_BAY, PO_BAY);
-  if (k > 0.05) poLid(s, T, y + h, poDark(c, 0.85));
-}
-// A bell-shaped roof in three slopes, with a brass ball on it.
-export function poBell(s: Batch, R: PoRing, y: number, h: number, c: number, eave = 0.6) {
-  const E = poGrow(R, eave), A = poScale(E, 0.86), B = poScale(E, 0.5), T = poScale(E, 0.06);
-  poLid(s, E, y, poDark(c, 0.5), true);
-  poWalls(s, E, A, y, y + h * 0.14, c, PO.SCALE, PO_BAY, PO_BAY); poWalls(s, A, B, y + h * 0.14, y + h * 0.58, c, PO.SCALE, PO_BAY, PO_BAY); poWalls(s, B, T, y + h * 0.58, y + h, c, PO.SCALE, PO_BAY, PO_BAY);
-  const [x, z] = poMiddle(R); poFine(s, () => s.ico(x, y + h + 0.35, z, 0.5, PO_C.brass));
-}
-export const poMiddle = (R: PoRing): [number, number] => { let x = 0, z = 0; for (const p of R) { x += p[0]; z += p[1]; } return [x / R.length, z / R.length]; };
-// A gable over a w by d box round (x, z), its ridge along x (or along z, `across`), its ends in the wall's colour.
-export function poGable(s: Batch, x: number, z: number, w: number, d: number, y: number, h: number, c: number, wall: number, across = false, eave = 0.5) {
-  poAt(s, x, y, z, across ? Math.PI / 2 : 0, () => {
-    const a = (across ? d : w) / 2, b = (across ? w : d) / 2, e = b + eave, f = -h * eave / b, U = Math.max(1, Math.round(2 * a / PO_BAY)), V = Math.max(1, Math.round(Math.hypot(b, h) / PO_BAY)), g = a + eave * 0.6;
-    for (const k of [1, -1]) {
-      s.poly([[-g * k, f, e * k], [g * k, f, e * k], [g * k, h, 0], [-g * k, h, 0]], [[0, 0], [U, 0], [U, V], [0, V]], c, PO.SCALE);
-      s.poly([[g * k, f, e * k], [-g * k, f, e * k], [-g * k, h - 0.02, 0], [g * k, h - 0.02, 0]], null, poDark(c, 0.45));
-      s.poly([[a * k, 0, b * k], [a * k, 0, -b * k], [a * k, h, 0]], [[0, 0], [b, 0], [b / 2, h / 2]], wall, PO.GLAZE);
-    }
-  });
-}
-// A half-barrel vault over a w by d box round (x, z), its ridge along x (or z). PO.GRID tiles make it a glasshouse.
-export function poVault(s: Batch, x: number, z: number, w: number, d: number, y: number, h: number, c: number, tile: number, across = false) {
-  poAt(s, x, y, z, across ? Math.PI / 2 : 0, () => {
-    const a = (across ? d : w) / 2, b = (across ? w : d) / 2, N = 8, U = Math.max(1, Math.round(2 * a / PO_BAY)), P = Array.from({ length: N + 1 }, (_, i) => [Math.cos(i / N * Math.PI) * b, Math.sin(i / N * Math.PI) * h]);
-    for (let i = 0; i < N; i++) s.poly([[-a, P[i][1], P[i][0]], [a, P[i][1], P[i][0]], [a, P[i + 1][1], P[i + 1][0]], [-a, P[i + 1][1], P[i + 1][0]]], [[0, i], [U, i], [U, i + 1], [0, i + 1]], c, tile);
-    for (const k of [1, -1]) { const Q = P.map((p) => [k * a, p[1], p[0] * k]); s.poly(Q, Q.map((p) => [p[2] / PO_BAY + 20, p[1] / PO_BAY]), c, tile); }
-  });
-}
-
-// ---- edges ----
-// Teeth along the top of a ring at y, as a stamp's edge has: blocks w m wide and as far apart. 10 triangles a tooth.
-export function poTeeth(s: Batch, R: PoRing, y: number, c: number, w = 1.2, h = 0.9, deep = 0.45) {
-  for (let i = 0; i < R.length; i++) poOn(s, R, i, y, 0, (l) => poFine(s, () => {
-    const n = Math.floor((l + w * 0.4) / (2 * w)); if (n < 1) return;
-    for (let k = 0; k < n; k++) s.boxOpen(3, ((k + 0.5) / n - 0.5) * l, h / 2, -deep / 2 + 0.02, w, h, deep, c);
-  }));
-}
-// Brackets under a ledge or an overhang round a ring, their tops at y, one to about `step` m. 8 triangles each.
-export function poBrackets(s: Batch, R: PoRing, y: number, out: number, h: number, c: number, step = 3) {
-  for (let i = 0; i < R.length; i++) poOn(s, R, i, y, 0, (l) => { const n = Math.floor(l / step); for (let k = 0; k < n; k++) poBracket(s, ((k + 0.5) / n - 0.5) * l, 0, out, h, 0.4, c); });
-}
-export function poBracket(s: Batch, x: number, y: number, out: number, h: number, w: number, c: number) {
+// A bracket under a ledge or an overhang, its top at y. 8 triangles.
+function poBracket(s: Batch, x: number, y: number, out: number, h: number, w: number, c: number) {
   const a = x - w / 2, b = x + w / 2;
   s.poly([[a, y - h, 0], [b, y - h, 0], [b, y, out], [a, y, out]], null, c);
   s.poly([[b, y - h, 0], [b, y, 0], [b, y, out]], null, poDark(c, 0.85)); s.poly([[a, y - h, 0], [a, y, out], [a, y, 0]], null, poDark(c, 0.85));
@@ -168,10 +121,6 @@ export function poEntrance(s: Batch, x: number, y: number, c: number, trim: numb
   });
   if (step > 0) { s.box(x, y - 0.2, step / 2, 2 * full + 0.4, 0.4, step, trim); poFine(s, () => poNeonBar(s, x, y - 0.34, 2 * full, 0.22, neon, step + 0.03)); for (const k of [-1, 1]) poBracket(s, x + k * 1.6, y - 0.4, step * 0.85, 1.4, 0.4, poDark(trim, 0.6)); }
 }
-// A letter-flap door by itself, w by h, painted in `c`: a way in for people, a hatch, or a whole wall that is one big flap.
-export function poFlapDoor(s: Batch, x: number, y: number, w: number, h: number, c: number, trim: number) { poPanel(s, x, y, w, h, c, poTile(PO.FLAP, PO_TRIM.cream), 0.06); poFrame(s, x, y, w, h, w * 0.11, 0.3, trim, false); }
-// A round window of radius r (its middle at (x, y)), in a collar. 40 triangles.
-export function poEye(s: Batch, x: number, y: number, r: number, frame: number, tile: number = PO.GRID) { poDisc(s, x, y, r, frame, tile, 0.08); poHoop(s, x, y, r, r * 0.22, 0.4, frame); }
 // A hoop round (x, y) that stands `deep` m off the wall: r its inside, t its thickness.
 export function poHoop(s: Batch, x: number, y: number, r: number, t: number, deep: number, c: number, seg = 12) {
   for (let i = 0; i < seg; i++) {
@@ -181,28 +130,6 @@ export function poHoop(s: Batch, x: number, y: number, r: number, t: number, dee
 }
 // A round screen of radius r standing off the wall: a radar's rings in the trim of `tile`.
 export function poRoundel(s: Batch, x: number, y: number, r: number, c: number, rim: number = PO_C.steel, tile: number = poTile(PO.DIAL, PO_TRIM.neonB), o = 0.3) { poDisc(s, x, y, r, c, tile, o); poHoop(s, x, y, r, r * 0.12, o + 0.1, rim); }
-export function poClock(s: Batch, x: number, y: number, r: number, rim: number = PO_C.steel, o = 0.35) { poRoundel(s, x, y, r, PO_C.hullDark, rim, poTile(PO.DIAL, PO_TRIM.neonC), o); }
-// A sign in the shape of a stamp, w by h, its edge toothed, with a shop sign's picture (PO_ICON) on it. (x, y) is its middle.
-export function poStamp(s: Batch, x: number, y: number, w: number, h: number, c: number, icon: keyof typeof PO_ICON, paper: number = PO_C.cream, o = 0.25) {
-  const pts: [number, number][] = [], n = Math.max(3, Math.round(w / 0.45)), m = Math.max(3, Math.round(h / 0.45)), t = 0.16, a = w / 2, b = h / 2;
-  const edge = (k: number, ax: number, ay: number, bx: number, by: number, inx: number, iny: number) => { for (let i = 0; i < k * 2; i++) { const q = i / (k * 2), u = i % 2 * t; pts.push([ax + (bx - ax) * q + inx * u, ay + (by - ay) * q + iny * u]); } };
-  edge(n, -a, -b, a, -b, 0, 1); edge(m, a, -b, a, b, -1, 0); edge(n, a, b, -a, b, 0, -1); edge(m, -a, b, -a, -b, 1, 0);
-  s.boxOpen(5, x, y, o / 2 - 0.03, w * 0.9, h * 0.9, o, poDark(paper, 0.7)); poPanel(s, x, y - h / 2, w * 0.96, h * 0.96, paper, -1, o - 0.01); poFine(s, () => poStar(s, x, y, pts, paper, o));
-  const k = Math.min(w, h) * 0.76; poPanel(s, x, y - h * 0.41, w * 0.8, h * 0.82, c, -1, o + 0.03); poFine(s, () => poIcon(s, icon, x, y - k / 2, k, c, 0, o + 0.06));
-}
-// The same standing out from the wall on an arm, seen by those who fly along the street. (x, y) is where the arm meets the wall.
-export function poStampOut(s: Batch, x: number, y: number, w: number, h: number, c: number, icon: keyof typeof PO_ICON) {
-  poBeam(s, [x, y, 0], [x, y, w + 0.5], 0.16, PO_C.iron);
-  for (const k of [1, -1]) poAt(s, x, y - h / 2 - 0.1, w / 2 + 0.4, k * Math.PI / 2, () => poStamp(s, 0, 0, w, h, c, icon, PO_C.cream, 0.1));
-}
-// An envelope's face w by h, its flap down and a wax seal on it: a sign, a gable or a whole shop's front.
-export function poEnvelope(s: Batch, x: number, y: number, w: number, h: number, c: number = PO_C.cream, o = 0.2) {
-  const a = w / 2, d = poDark(c, 0.62), z = o + 0.04;
-  s.boxOpen(5, x, y + h / 2, o / 2, w, h, o, c);
-  s.poly([[x - a, y + h, z], [x, y + h * 0.4, z], [x + a, y + h, z]], null, d); s.poly([[x - a * 0.9, y + h, z + 0.05], [x, y + h * 0.47, z + 0.05], [x + a * 0.9, y + h, z + 0.05]], null, poMix(c, 0xffffff, 0.25));
-  poWax(s, x, y + h * 0.47, h * 0.12, z + 0.1);
-}
-export function poWax(s: Batch, x: number, y: number, r: number, o = 0.1, c: number = PO_C.wax) { poStar(s, x, y, Array.from({ length: 14 }, (_, i) => { const g = i / 14 * Math.PI * 2, q = r * (i % 2 ? 0.88 : 1.12); return [Math.cos(g) * q, Math.sin(g) * q] as [number, number]; }), c, o); poDisc(s, x, y, r * 0.62, poDark(c, 1.25), -1, o + 0.05, 8); }
 // A balcony or a small landing w wide and `out` m deep, its floor at y, on two struts, with neon along its edge and a railing (`solid`: a parapet in `c`).
 export function poBalcony(s: Batch, x: number, y: number, w: number, out: number, c: number, rail: number = PO_C.steel, solid = false, neon: number = PO_C.neonB) {
   s.boxOpen(5, x, y - 0.2, out / 2, w, 0.4, out, c); poNeonBar(s, x, y - 0.32, w - 0.3, 0.2, neon, out + 0.03); poFine(s, () => { for (const k of [-1, 1]) poBracket(s, x + k * (w / 2 - 0.4), y - 0.4, out * 0.8, 1.1, 0.35, poDark(c, 0.6)); });
@@ -225,37 +152,11 @@ export function poAwning(s: Batch, x: number, y: number, w: number, out: number,
   for (const k of [-1, 1]) s.poly(k > 0 ? [[x + a, u - 0.2, out], [x + a, y - 0.5, 0], [x + a, y, 0], [x + a, u, out]] : [[x - a, y - 0.5, 0], [x - a, u - 0.2, out], [x - a, u, out], [x - a, y, 0]], null, poDark(c, 0.7));
   poNeonBar(s, x, u - 0.2, w, 0.22, neon, out + 0.01);
 }
-// A window box w wide with flowers. (It is fine.)
-export function poFlowers(s: Batch, x: number, y: number, w: number, c: number, box: number = PO_C.kraft) {
-  const n = Math.max(2, Math.round(w / 1.1));
-  poFine(s, () => { s.boxOpen(5, x, y + 0.2, 0.3, w, 0.4, 0.6, box); for (let i = 0; i < n; i++) s.ico(x + ((i + 0.5) / n - 0.5) * w, y + 0.55, 0.32, 0.5, i % 2 ? PO_C.leaf : c, 0.8, i); });
-}
-// A lamp on a wall: an upright bar of light in a dark holder, its middle at (x, y).
-export function poWallLamp(s: Batch, x: number, y: number, _out = 0.9) { s.boxOpen(5, x, y, 0.14, 0.5, 2.2, 0.28, PO_C.hullDark); poLit(s, "lamp", () => s.boxOpen(5, x, y, 0.32, 0.24, 1.8, 0.1, PO_C.lamp)); }
-// A pipe up a wall from y0 to y1 with steel collars, `r` thick, going into the wall at both ends.
-export function poRiser(s: Batch, x: number, y0: number, y1: number, r: number, c: number, band: number = PO_C.steel) { const o = r * 1.6; poPipe(s, [[x, y0, -0.1], [x, y0 + 0.02, o], [x, y1, o], [x, y1 + 0.02, -0.1]], r, c, band); }
-// Where a people tube goes into a wall: a collar with a hole 3.2 m across in it, its middle at (x, y). The tube ends 0.3 m out from the wall.
-export function poTubeCollar(s: Batch, x: number, y: number, c: number, r = 1.6, neon: number = PO_C.neonB) {
-  poHoop(s, x, y, r + 0.12, 0.62, 0.7, c, 14); poLit(s, "own", () => poHoop(s, x, y, r - 0.02, 0.2, 0.86, neon, 14)); poLit(s, "dim", () => poDisc(s, x, y, r + 0.14, 0x8a6a48, -1, 0.06, 14));
-}
 
 // ---- things that stand on a roof or a deck, their foot at (x, y, z) ----
-// A parcel w wide in paper c, tied with string, turned by `yaw`.
+// A container w wide in c, a crate's side on each of its walls, turned by `yaw`.
 export function poParcel(s: Batch, x: number, y: number, z: number, w: number, c: number, yaw = 0, h = w * 0.7, d = w * 0.8) {
-  poAt(s, x, y, z, yaw, () => { poWalls(s, poRect(w, d), poRect(w, d), 0, h, c, poTile(PO.PARCEL, PO_TRIM.cream), w / 2, h / 2); s.poly([[-w / 2, h, d / 2], [w / 2, h, d / 2], [w / 2, h, -d / 2], [-w / 2, h, -d / 2]], [[0, 0], [2, 0], [2, 2], [0, 2]], c, poTile(PO.PARCEL, PO_TRIM.cream)); });
-}
-// A cowl that turns its mouth to the street, r across: the Pneumatic Post's own chimney pot.
-export function poCowl(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, yaw = 0) {
-  poAt(s, x, y, z, yaw, () => { poPipe(s, [[0, 0, 0], [0, h - r, 0], [0, h - r * 0.3, r * 0.4], [0, h, r * 1.5]], r * 0.7, c, 0, 8); s.skin([[0, h - 0.02, r * 1.4], [0, h + r * 0.2, r * 2]], (i) => (i ? r * 1.35 : r * 0.72), () => PO_C.brass, 8); poAt(s, 0, h + r * 0.12, r * 1.75, 0, () => poDisc(s, 0, 0, r * 0.95, PO_C.dark, -1, 0, 8)); });
-}
-// A water barrel on legs.
-export function poTank(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, roof: number) {
-  for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.boxFaces(0b110011, x + i * r * 0.62, y + 0.9, z + j * r * 0.62, 0.22, 1.8, 0.22, PO_C.iron);
-  const R = poGon(8, r, x, z); poWalls(s, R, R, y + 1.8, y + 1.8 + h, c, PO.BLANK); poFine(s, () => { for (const q of [0.2, 0.7]) poWalls(s, poGrow(R, 0.06), poGrow(R, 0.06), y + 1.8 + h * q, y + 1.8 + h * q + 0.22, PO_C.brass, PO.BLANK); }); poHip(s, R, y + 1.8 + h, r * 0.8, 0.04, roof, 0.25);
-}
-// A crane's arm over the edge, its foot at (x, y, z), with a parcel on its line `drop` m down.
-export function poHoist(s: Batch, x: number, y: number, z: number, yaw: number, out: number, drop: number, c: number) {
-  poAt(s, x, y, z, yaw, () => { poBeam(s, [0, 0, 0], [0, 3, 0], 0.4, c); poBeam(s, [0, 2.8, -0.8], [0, 3.1, out], 0.34, c); poFine(s, () => { poBeam(s, [0, 1.2, 0], [0, 3, out * 0.55], 0.22, c); poBeam(s, [0, 3.1, out - 0.1], [0, 3.1 - drop, out - 0.1], 0.08, PO_C.dark); }); poParcel(s, 0, 3.1 - drop - 1.4, out - 0.1, 1.8, PO_C.kraft, 0.4); });
+  poAt(s, x, y, z, yaw, () => { poWalls(s, poRect(w, d), poRect(w, d), 0, h, c, poTile(PO.CRATE, PO_TRIM.cream), w / 2, h / 2); s.poly([[-w / 2, h, d / 2], [w / 2, h, d / 2], [w / 2, h, -d / 2], [-w / 2, h, -d / 2]], [[0, 0], [2, 0], [2, 2], [0, 2]], c, poTile(PO.CRATE, PO_TRIM.cream)); });
 }
 // A mast h high with a red light on it that burns all day. (It has the name of the flag that stood here.)
 export function poFlag(s: Batch, x: number, y: number, z: number, h: number, _yaw = 0, c: number = PO_C.steel) { poBeam(s, [x, y, z], [x, y + h, z], 0.2, c); poLit(s, "always", () => s.boxOpen(3, x, y + h + 0.2, z, 0.5, 0.5, 0.5, PO_C.warn)); }
@@ -285,13 +186,8 @@ export function poPad(s: Batch, x: number, y: number, z: number, r: number, c: n
   poTurn(s, x, z, y, [[r * 0.2, -0.8 - stem], [r, -0.8, poDark(c, 0.55), PO.BLANK]], n); poLid(s, poGon(n, r, x, z), y, poDark(c, 0.62), false, PO.PAVE); poNeonRing(s, x, y - 0.4, z, r, 0.4, neon, n);
   poFine(s, () => { const o = poGon(n, r * 0.7, x, z), i = poGon(n, r * 0.58, x, z); for (let k = 0; k < n; k++) { const j = (k + 1) % n; s.poly([o[k], o[j], i[j], i[k]].map(([u, v]) => [u, y + 0.03, v]), null, PO_C.steel); } for (const [w, d, u] of [[0.7, 0.22, 0], [0.22, 0.8, -0.24], [0.22, 0.8, 0.24]]) s.boxTop(x + u * r, y + 0.03, z, w * r, 0.02, d * r, PO_C.steel); });
 }
-// A post that carries something wide: a shaft from r0 at y0 to r1 at y1 with a collar at each end. 100 triangles.
-export function poStalk(s: Batch, x: number, z: number, y0: number, y1: number, r0: number, r1: number, c: number, n = 10) { poTurn(s, x, z, y0, [[r0, 0, c], [r1, y1 - y0, c, PO.HULL]], n); for (const [y, r] of [[y0, r0], [y1 - 0.9, r1]]) poCollar(s, x, z, y, r, 0.4, 0.9, poDark(c, 0.7), n); }
-// A clipped bush, a tree in a tub, a bed of green.
+// A clipped bush.
 export function poBush(s: Batch, x: number, y: number, z: number, r: number, c: number = PO_C.leaf) { s.ico(x, y + r * 0.7, z, r, c, 0.9, x); }
-export function poTubTree(s: Batch, x: number, y: number, z: number, h: number, tub: number, leaf: number = PO_C.leaf) { const R = poGon(6, 0.7, x, z), Q = poGon(6, 0.9, x, z); poWalls(s, R, Q, y, y + 0.9, tub, PO.BLANK); poLid(s, Q, y + 0.86, 0x5a4030); poFine(s, () => poBeam(s, [x, y + 0.8, z], [x, y + h * 0.6, z], 0.2, 0x7a5a40)); s.ico(x, y + h * 0.72, z, h * 0.26, leaf, 1.05, z); s.ico(x + h * 0.1, y + h * 0.92, z + 0.1, h * 0.17, poMix(leaf, 0xffffff, 0.12), 1, x); }
-// A skylight: a small ridge of glass that glows after dark.
-export function poSkylight(s: Batch, x: number, y: number, z: number, w: number, d: number, c: number = PO_C.cream) { poWalls(s, poRect(w, d, 0, x, z), poRect(w, d, 0, x, z), y, y + 0.5, c, PO.BLANK); poWalls(s, poRect(w, d, 0, x, z), poRect(w, 0.1, 0, x, z), y + 0.5, y + 0.5 + d * 0.4, c, poTile(PO.GRID, PO_TRIM.cream), 2.2, 2.2); }
 
 // ---- lettering ----
 // Letters as bars [x0, y0, x1, y1] on a grid 4 wide and 6 high, two triangles a bar.

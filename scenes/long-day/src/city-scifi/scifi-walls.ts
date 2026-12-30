@@ -113,7 +113,8 @@ function* pwPaint(): Generator<void, Uint8Array> {
 function* pwIcons(on: (i: number) => PwLayer, at: (i: number) => number[]): Generator<void> {
   const T = pwNeon(), W = pwGlass(0), ring = (l: PwLayer, x: number, y: number, rx: number, ry: number, turn: number, t: number) => l.fill(x - 30, y - 30, 60, 60, T, (u, v) => { const c = Math.cos(turn), s = Math.sin(turn), p = (u - x) * c + (v - y) * s, q = (v - y) * c - (u - x) * s, k = Math.hypot(p / rx, q / ry); return Math.abs(k - 1) * ry < t; });
   const draw: ((l: PwLayer, x: number, y: number) => void)[] = [
-    (l, x, y) => { l.fill(x + 8, y + 16, 48, 32, T); l.poly([[x + 8, y + 48], [x + 56, y + 48], [x + 32, y + 27]], W); l.poly([[x + 12, y + 48], [x + 52, y + 48], [x + 32, y + 31]], T); },
+    // (a container, with a band round it and a label of barcode)
+    (l, x, y) => { l.fill(x + 8, y + 14, 48, 36, T); l.fill(x + 13, y + 9, 38, 46, T); l.fill(x + 8, y + 37, 48, 4, W); l.fill(x + 19, y + 17, 26, 14, W); for (const [q, w] of [[21, 4], [27, 2], [31, 5], [38, 2], [41, 2]]) l.fill(x + q, y + 19, w, 10, T); },
     (l, x, y) => { l.disc(x + 48, y + 32, 9, T); l.disc(x + 48, y + 32, 5, W); l.fill(x + 12, y + 18, 34, 26, T); l.fill(x + 8, y + 11, 44, 5, T); l.fill(x + 20, y + 49, 4, 8, T); l.fill(x + 32, y + 49, 4, 8, T); },
     // (a robot's head)
     (l, x, y) => { l.fill(x + 13, y + 12, 38, 32, T); l.disc(x + 24, y + 31, 5, W); l.disc(x + 40, y + 31, 5, W); l.fill(x + 21, y + 17, 22, 4, W); l.fill(x + 30, y + 44, 4, 8, T); l.disc(x + 32, y + 54, 5, T); l.fill(x + 7, y + 22, 4, 13, T); l.fill(x + 53, y + 22, 4, 13, T); },

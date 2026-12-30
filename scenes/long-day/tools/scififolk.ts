@@ -34,7 +34,7 @@ export default function createScene({ sys }: SceneInputs): Scene {
       scene.add(b.build(mat)!); F = new Figures(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), 2400); FIG_STYLE.theme = "scifi"; F.lift = FOLK_NIGHT;
       if (FOLK_MODE === "parts") {
         const s = new Batch(), P = 0xe4572e, B = 0xc99a3b, C = 0xf6e8c8, K = 0x27406b;
-        s.box(-13, 3, 0, 2.4, 2.4, 0.3, C); plTurn(s, [-13, 3, 0.2], "z", -6, () => s.box(-13, 3.4, 0.2, 0.2, 1, 0.1, K), 0, 12);
+        s.box(-13, 3, 0, 2.4, 2.4, 0.3, C); plTurn(s, [-13, 3, 0.2], "z", -6, () => s.box(-13, 3.4, 0.2, 0.2, 1, 0.1, K));
         plSwing(s, [-9.5, 4, 0], "z", 0.4, 3, () => { s.box(-9.5, 3, 0, 0.12, 2, 0.1, B); s.box(-9.5, 2, 0, 0.8, 0.8, 0.2, P); });
         plSlide(s, [2, 0, 0], 4, () => s.box(-7, 1, 0, 1, 1, 1, 0x3f7f86));
         plHammer(s, [0, -1.8, 0], 3, () => { s.box(-2, 3, 0, 1.2, 0.5, 1.2, K); s.box(-2, 4, 0, 0.2, 1.6, 0.2, B); });

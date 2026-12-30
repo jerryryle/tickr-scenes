@@ -190,7 +190,7 @@ export const SCIFI_MOVERS_SET: VehicleParts = { parts: () => {
   };
 
   // ---- the riders ------------------------------------------------------------------------------
-  // The tray everybody sits on, of brass with a turned-up rim. FLOOR is its upper side.
+  // The tray everybody sits on, of steel with a turned-up rim. FLOOR is its upper side.
   const FLOOR = -0.94;
   const tray = (b: Batch, half = 0.86) => { b.box(0, FLOOR - 0.05, 0, 2 * half, 0.1, 1.3, METAL); for (const s of [-1, 1]) { b.box(0, FLOOR + 0.04, s * 0.66, 2 * half, 0.16, 0.07, METAL); b.box(s * half, FLOOR + 0.04, 0, 0.07, 0.16, 1.34, METAL); } };
   // A commuter sitting on a cushion, in a coat of the tint, from the feet to the neck.

@@ -1,8 +1,8 @@
-// Overpost's homes: where people live in a city that grew upwards while its ground was let to somebody else (docs/histories/overpost.md).
+// Overpost's homes: where people live in a city that sold its ground by mistake and moved up off it (docs/histories/overpost.md).
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
 import { PO_LOOK } from "../../../src/city-scifi/scifi-palette.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBeam, poBlock, poCollar, poDark, poDisc, poFin, poFine, poGlassDome, poGon, poLid, poLit, poMix, poNeon, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRoundAt, poSaucer, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBeam, poCollar, poDark, poDisc, poFin, poFine, poGlassDome, poGon, poLid, poLit, poMix, poNeon, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRoundAt, poSaucer, poStar, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing, PoTurnStep } from "../../../src/kit/scifi.ts";
 import { plSlide, plSwing } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
@@ -349,7 +349,7 @@ const pohDrawers = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   poTurn(s, m * 5.4, -4, H - 0.1, [[3.4, 0, L.c], [3.4, 4.2, L.c, poTile(PO.PORT, PO_TRIM.hull)], [2, 5.6, L.c, PO.RIBS]], 8); poLid(s, poGon(8, 2, m * 5.4, -4), H + 5.5, poDark(L.c, 0.7)); poAntennas(s, -m * 1, H + 1.5, 0, 8, PO_C.steel, m); poFine(s, () => { for (const k of [0, 1, 2]) poBush(s, -m * (4 + k * 2.2), H - 1.4, 6 - k, 1.2); });
 });
 
-// Plug Row: flats that come by post, each one a pod that its owner has bolted to the shaft one step up from the last. The garden on top is under glass, and
+// Plug Row: flats that are delivered, each one a pod that its owner has bolted to the shaft one step up from the last. The garden on top is under glass, and
 // whoever holds number 1 has the only key.
 const pohSpiral = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = PO_FLOOR * 1.5, m = L.M(1) < 0.5 ? 1 : -1, top = L.h - 5, per = 5, step = 5.8, rows = (top - y1 - 8) / step, n = Math.max(per, Math.min(20, Math.floor(rows * per))), r = 6.6, C = [L.c, PO_C.hull, L.c, L.c2, L.c, PO_C.hull, L.c2];

@@ -41,7 +41,7 @@ function throughMist<M extends THREE.Material>(m: M, lights = false): M {
   return m;
 }
 const freighterPaint = () => throughMist(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
-// (An advert is a stamp, whose teeth are cut out of its picture. A lamp lights it after dark.)
+// (An advert is a delivery label, whose top corners are cut out of its picture. A lamp lights it after dark.)
 const balloonPaper = () => throughMist(new THREE.MeshBasicMaterial({ alphaTest: 0.5 }));
 export class ParcelBalloon {
   readonly root = new THREE.Group();

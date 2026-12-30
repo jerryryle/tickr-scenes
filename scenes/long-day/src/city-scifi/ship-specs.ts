@@ -7,7 +7,8 @@ import { SHIP_BOXY, SHIP_HULLS } from "./ship-hulls.ts";
 import type { ShipForm } from "./ship-hulls.ts";
 import { FIFTH_WHEEL, SPECS, TRAILER } from "../truckspec.ts";
 import type { TruckModel } from "../truckspec.ts";
-import { SHIP_BRASS, SHIP_CREAM, SHIP_DARK, SHIP_DECK, SHIP_PLY, SHIP_RED, SHIP_STEEL, SHIP_WHITE, shipSteps, shipTurned } from "./ship-shape.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
+import { SHIP_TRIM, SHIP_PALE, SHIP_DARK, SHIP_DECK, SHIP_LINING, SHIP_RED, SHIP_STEEL, SHIP_WHITE, shipSteps, shipTurned } from "./ship-shape.ts";
 
 export interface ShipBed { x0: number; x1: number; floor: number; top: number; hw: number }
 export interface ShipSpec {
@@ -53,12 +54,12 @@ export const SHIP_SPECS: Record<TruckModel, ShipSpec> = {
       const R = 0.66, x0 = -2.5, x1 = 2.4, y = 4.42;
       for (const z of [-0.7, 0.7]) {
         const round = (x: number, d: number): [number, number][] => shipSteps(0, Math.PI / 2, 3).map((a) => [x + d * 0.42 * Math.sin(a), R * Math.cos(a)]);
-        // (White with rime at both ends and round the middle, with a brass band by each.)
+        // (White with rime at both ends and round the middle, with a steel band by each.)
         shipTurned(b, y, z, [...round(x1 - 0.42, 1).reverse(), [x1 - 0.75, R], [0.55, R], [-0.6, R], [x0 + 0.75, R], ...round(x0 + 0.42, -1)], (i) => (i === 5 || i === 7 ? FROST : FROST_PALE), 12);
-        for (const x of [x0 + 0.72, x1 - 0.72]) shipTurned(b, y, z, [[x + 0.1, R], [x + 0.1, R + 0.06], [x - 0.1, R + 0.06], [x - 0.1, R]], () => SHIP_BRASS, 12);
+        for (const x of [x0 + 0.72, x1 - 0.72]) shipTurned(b, y, z, [[x + 0.1, R], [x + 0.1, R + 0.06], [x - 0.1, R + 0.06], [x - 0.1, R]], () => SHIP_TRIM, 12);
         b.box((x0 + x1) / 2, y - 0.42, z * 1.02, x1 - x0 - 0.7, 0.34, 0.5, SHIP_WHITE);   // (its cradle)
         // (A valve and its red wheel on the front end, and a pipe down into the roof.)
-        b.cyl(x1 + 0.22, y, z, 0.24, 0.06, SHIP_RED, 10, 0, Math.PI / 2); b.cyl(x1 + 0.1, y, z, 0.09, 0.3, SHIP_BRASS, 6, 0, Math.PI / 2); b.cyl(x1 + 0.1, y - 0.25, z, 0.07, 0.5, SHIP_BRASS, 6);
+        b.cyl(x1 + 0.22, y, z, 0.24, 0.06, SHIP_RED, 10, 0, Math.PI / 2); b.cyl(x1 + 0.1, y, z, 0.09, 0.3, SHIP_TRIM, 6, 0, Math.PI / 2); b.cyl(x1 + 0.1, y - 0.25, z, 0.07, 0.5, SHIP_TRIM, 6);
         // (Icicles off the outer edge.)
         const s = Math.sign(z);
         for (let i = 0; i < 8; i++) { const h = [0.7, 0.36, 0.95, 0.5, 0.8, 0.34, 0.62, 0.42][i]; b.cone(x0 + 0.35 + i * 0.6, 3.92 - h / 2, s * 1.36, 0.17, h, i % 2 ? FROST : FROST_DEEP, 4, Math.PI); }
@@ -76,16 +77,16 @@ export const SHIP_SPECS: Record<TruckModel, ShipSpec> = {
     engine: { y: 1.92, z: 1.5, x0: 5.42, x1: 7.0, r: 0.46, flame: 0.8 }, wing: { x: 7.85, y: 2.72, z: 1.37, k: 0.9 }, hatch: [5.42, 6.05],
     extra: (b) => {
       const D = SPECS.flatbed.cargo!;
-      for (let i = 0; i < 6; i++) { const w = 2 * D.hw / 6; b.span(D.x0 - 0.05, D.floor - 0.05, -D.hw + i * w, D.x1 + 0.08, D.floor, -D.hw + (i + 1) * w, i % 2 ? SHIP_PLY : 0xb8925f); }
+      for (let i = 0; i < 6; i++) { const w = 2 * D.hw / 6; b.span(D.x0 - 0.05, D.floor - 0.05, -D.hw + i * w, D.x1 + 0.08, D.floor, -D.hw + (i + 1) * w, i % 2 ? SHIP_LINING : PO_LOOK.c.wood); }
       for (const s of [-1, 1]) {
         // (Its rail stands no higher than the deck, so goods slide on and off over it.)
         b.span(D.x0 - 0.06, D.floor - 0.13, s * (D.hw + 0.005), D.x1 + 0.08, D.floor - 0.005, s * (D.hw + 0.09), SHIP_RED);
-        for (let x = D.x0 + 0.4; x < D.x1; x += 1.2) b.box(x, D.floor - 0.09, s * (D.hw + 0.1), 0.22, 0.2, 0.09, SHIP_BRASS);
-        b.span(5.24, D.floor, s * 1.0, 5.36, 3.1, s * 1.16, SHIP_BRASS);   // (the headboard's posts)
+        for (let x = D.x0 + 0.4; x < D.x1; x += 1.2) b.box(x, D.floor - 0.09, s * (D.hw + 0.1), 0.22, 0.2, 0.09, SHIP_TRIM);
+        b.span(5.24, D.floor, s * 1.0, 5.36, 3.1, s * 1.16, SHIP_TRIM);   // (the headboard's posts)
       }
       // (A board hung on each side carries the logo, since the deck's edge is too low for it.)
-      for (const s of [-1, 1]) { b.span(1.35, 0.27, s * 1.39, 4.75, 1.18, s * 1.45, SHIP_WHITE); b.span(1.29, 0.21, s * 1.38, 4.81, 0.29, s * 1.46, SHIP_RED); for (const x of [1.32, 4.78]) b.span(x - 0.05, 0.21, s * 1.38, x + 0.05, 1.2, s * 1.465, SHIP_BRASS); }
-      b.span(5.26, D.floor, -1.0, 5.355, 2.45, 1.0, SHIP_DARK); b.span(5.25, 2.42, -1.16, 5.36, 2.54, 1.16, SHIP_BRASS);
+      for (const s of [-1, 1]) { b.span(1.35, 0.27, s * 1.39, 4.75, 1.18, s * 1.45, SHIP_WHITE); b.span(1.29, 0.21, s * 1.38, 4.81, 0.29, s * 1.46, SHIP_RED); for (const x of [1.32, 4.78]) b.span(x - 0.05, 0.21, s * 1.38, x + 0.05, 1.2, s * 1.465, SHIP_TRIM); }
+      b.span(5.26, D.floor, -1.0, 5.355, 2.45, 1.0, SHIP_DARK); b.span(5.25, 2.42, -1.16, 5.36, 2.54, 1.16, SHIP_TRIM);
     },
   },
   // The Tug, which pulls the barge by the tongue under its front.
@@ -95,8 +96,8 @@ export const SHIP_SPECS: Record<TruckModel, ShipSpec> = {
     logo: { x: 3.15, y: 3.16, w: 1.6 }, back: null, windows: { x: 0, n: 0 }, head: { pilot: { x: 4.75, y: 2.35 }, visor: 3.95, long: 1.95, desk: 0.55 },
     engine: { y: 1.34, z: 1.5, x0: 2.3, x1: 3.75, r: 0.52, flame: 0.75 }, wing: { x: 4.05, y: 1.86, z: 1.4, k: 0.6 }, hatch: [2.4, 3.85],
     extra: (b) => {
-      b.cyl(FIFTH_WHEEL, 1.08, 0, 0.5, 0.07, SHIP_BRASS, 16); b.cyl(FIFTH_WHEEL, 1.12, 0, 0.12, 0.1, SHIP_STEEL, 8);
-      // (Two rubber fenders on its back, as a tug's bow has, and a brass bumper round its chin.)
+      b.cyl(FIFTH_WHEEL, 1.08, 0, 0.5, 0.07, SHIP_TRIM, 16); b.cyl(FIFTH_WHEEL, 1.12, 0, 0.12, 0.1, SHIP_STEEL, 8);
+      // (Two rubber fenders on its back, as a tug's bow has, and a steel bumper round its chin.)
       for (const y of [1.6, 2.5]) for (const z of [-0.7, 0, 0.7]) b.cyl(2.28, y, z, 0.2, 0.16, SHIP_DARK, 8, 0, Math.PI / 2);
     },
   },
@@ -107,10 +108,10 @@ export const BARGE_SPEC: ShipSpec = {
   bed: { x0: TRAILER.rear, x1: TRAILER.front, floor: TRAILER.floor, top: TRAILER.top, hw: TRAILER.hw }, tube: false,
   axles: TRAILER.axles, legs: { y: 0.95, z: 0.97 }, pads: [-7.7, -5.6], padR: 0.62, logo: { x: -5.3, y: 2.86, w: 7.4 }, back: null, windows: { x: 0, n: 0 }, head: null, engine: null, wing: null, hatch: null,
   extra: (b) => {
-    // (Red hoops round it, and brass corners with cream caps at its front, where the tug nudges it.)
+    // (Red hoops round it, and steel corners with pale caps at its front, where the tug nudges it.)
     for (const s of [-1, 1]) {
       for (const x of [-11.0, 0.35]) b.span(x - 0.09, 1.55, s * 1.36, x + 0.09, 4.0, s * 1.40, SHIP_RED);
-      b.span(1.14, 1.3, s * 1.18, 1.31, 3.9, s * 1.4, SHIP_BRASS); b.span(1.13, 2.45, s * 1.17, 1.33, 2.75, s * 1.42, SHIP_CREAM);
+      b.span(1.14, 1.3, s * 1.18, 1.31, 3.9, s * 1.4, SHIP_TRIM); b.span(1.13, 2.45, s * 1.17, 1.33, 2.75, s * 1.42, SHIP_PALE);
     }
     b.span(1.24, 1.5, -0.9, 1.3, 3.7, 0.9, SHIP_DECK);
   },
