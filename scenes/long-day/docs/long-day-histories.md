@@ -34,7 +34,7 @@ A lot passes through the same steps in every city.
 
 ## The cities
 
-1. [Overpost](histories/overpost.md). Overpost is a city that lost the deeds to its own ground in the post, so it lives on decks up in the air and flies between them.
+1. [Overpost](histories/overpost.md). Overpost is a freight city that shipped its own ground by mistake, so it lives on decks above it, a thousand years ahead of its neighbours, until somebody comes to collect.
 2. [Ironworks](histories/ironworks.md). Ironworks is a brick mill town that has built little since its mills stopped growing.
 3. [Midtown](histories/midtown.md). Midtown is a dense city of narrow lots, whose towers follow two zoning laws and stand beside old buildings whose owners never sold.
 4. [Metropolis Heights](histories/metropolis-heights.md). Metropolis Heights is an uptown district that the towers never reached, because its residents capped its height in 1924.
