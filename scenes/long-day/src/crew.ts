@@ -881,8 +881,13 @@ export class Crew {
     const F = truck.shipMoved, d = this.driver.root;
     const seat = truck.changing ? truck.seatShown : F ? "ship" : "truck";
     if (this.inSeat && !seat) d.visible = false;
-    d.scale.y = truck.ship ? morphSquash(truck.ship.morph) : 1;   // (squashed with the cab or the canopy as it changes)
+    const press = this.inSeat && !truck.ship ? truck.claySquash : 1;
+    d.scale.y = truck.ship ? morphSquash(truck.ship.morph) : press;   // (squashed with the cab or the canopy as it changes)
     if (!F) {
+      if (press !== 1) {   // (the seat goes down with a cab that turns to clay, and out from its middle: truck.ts claySquash)
+        truck.root.updateMatrixWorld(); const W = truck.root.matrixWorld;
+        d.position.applyMatrix4(this.m4.copy(W).invert()); d.position.y *= press; d.position.z /= Math.sqrt(press); d.position.applyMatrix4(W);
+      }
       if (this.inSeat && truck.ship) {
         truck.root.updateMatrixWorld(); if (seat === "ship") { const p = shipPilot(truck.model); this.place(truck, p.x, p.y - CHARACTER_HIP_Y, 0, 0); }
         const W = truck.root.matrixWorld; d.position.applyMatrix4(this.m4.copy(W).invert()).applyMatrix4(truck.squashed).applyMatrix4(W);

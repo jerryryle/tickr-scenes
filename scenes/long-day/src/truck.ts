@@ -64,7 +64,7 @@ const TC = {
 };
 // What of a truck's painted parts a clay truck keeps (truck.ts clayBody): all but its painted outside and what stands ahead of its
 // windscreen. The chassis under its cab is drawn in to stay behind the clay.
-const CLAY_KNEAD = 0.1;   // how much of the town's reach the change takes, either side of a half
+const CLAY_KNEAD = 0.014;   // how much of the town's reach the change takes, either side of a half: about 0.35 s of driving
 const CLAY_CEILING = 0.24;   // m: how far under a box's top its lining and its light end, clear of the thumb dents in the roof
 const CLAY_DROPS = new Set<number>([TC.white, TC.reefer, TC.wood, TC.chrome, TC.grille, TC.step, TC.skirt, TC.mud, TC.tank, TC.alu, TC.black, TC.cabin]);
 function clayInside(g: THREE.BufferGeometry, cab: TruckSpec | null, top: number): THREE.BufferGeometry | null {
@@ -139,6 +139,7 @@ export interface DoorGeom { x: number; floor: number; open: number; lv: number; 
 // ones under acceleration (or braking in reverse).
 export const PUFF_VEL = { pipe: [-0.3, 0.25, 3.6], stack: [-0.6, 1.1, 0] } as const;
 export const PUFF_IDLE = { color: 0x8e8e90, size: 0.26, life: 1.2 }, PUFF_HARD = { color: 0x4c4c4e, size: 0.42, life: 1.6 };
+const PUFF_CLAY = { idle: 0xc4bbae, hard: 0x8c837c, rate: 5, rise: 1.1 };   // a clay truck's: their colours, how many a second under acceleration, few enough that each lump shows, and how much faster they rise (m/s)
 // Where a pipe's puffs leave it, in the truck's frame: just past its tip (PIPE_MOUTH), the pipe
 // running out under the bed, ahead of the rear wheels, to a tip just past the bed's side.
 export const PIPE_MOUTH = 0.03;
@@ -924,7 +925,7 @@ export class Truck {
     for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) {
       this.v3.set(0.6 + k * 0.4, 0.45, sz * 1.0).applyMatrix4(this.root.matrixWorld);
       const vel = new THREE.Vector3(0, 0.4, sz * 1.2).applyQuaternion(this.root.quaternion);
-      this.puffs.emit(this.v3, vel, 0xf0f0f0, 0.22, 0.9, this.toon >= 0.5 || this.clayShown);
+      this.puffs.emit(this.v3, vel, 0xf0f0f0, 0.22, 0.9, this.clayShown ? "clay" : this.toon >= 0.5 ? "cloud" : "cube", sz * (k + 1));
     }
   }
 
@@ -1015,7 +1016,7 @@ export class Truck {
     this.body.rotation.z = THREE.MathUtils.clamp(THREE.MathUtils.lerp(this.accel * 0.0025, -this.bob.x * 0.06 * (1 + 2 * K), K), -pitchMax, pitchMax);
     const squash = 1 - 0.05 * K * THREE.MathUtils.clamp(this.accel / 3, -1, 1);
     this.body.scale.set(1 + (1 - squash) * 0.5, squash, 1);
-    if (this.claySquash < 1 || this.trailerBody?.scale.y !== 1) { const q = this.claySquash, w = 1 / Math.sqrt(q); this.body.scale.multiply(this.s3.set(1, q, w)); this.trailerBody?.scale.set(1, q, w); }
+    if (this.claySquash !== 1 || this.trailerBody?.scale.y !== 1) { const q = this.claySquash, w = 1 / Math.sqrt(q); this.body.scale.multiply(this.s3.set(1, q, w)); this.trailerBody?.scale.set(1, q, w); }
     if (this.windKey) {
       // (It turns with the road gone by, and on slowly and smoothly while the truck stands.)
       this.windKey.visible = K > 0.01 && KC < 0.99; this.windKey.scale.setScalar(Math.max(K, 0.01));
@@ -1093,17 +1094,18 @@ export class Truck {
     // Exhaust: a light idle trickle, darker and faster under acceleration.
     if (this.puffs && this.engineOn && dt > 0 && KC < 0.98 && !this.shipShown) {
       const hard = (this.speed < -0.05 ? -this.accel : this.accel) > 0.3;
-      this.puffTimer -= dt * (hard ? 11 : 2.2);
+      this.puffTimer -= dt * (hard ? (this.clayShown ? PUFF_CLAY.rate : 11) : 2.2);
       if (this.puffTimer <= 0) {
         this.puffTimer += 1;
         this.root.updateMatrixWorld();
         for (const p of this.exhaust) {
           this.v3.copy(p).applyMatrix4(this.body.matrixWorld);
           const vel = this.puffVel.fromArray(PUFF_VEL[s.exhaust]).applyQuaternion(this.root.quaternion), k = hard ? PUFF_HARD : PUFF_IDLE;
-          // (The cartoon's puffs are pastel clouds, their colours by turns.)
-          const round = this.clayShown ? 1 : K;   // (clay's are as round)
-          const col = round > 0 ? this.toonCol.setHex(k.color).lerp(this.puffVel2.setHex(TOON_PUFFS[Math.floor(this.time * 5) % TOON_PUFFS.length]), round).getHex() : k.color;
-          this.puffs.emit(this.v3, vel, col, k.size * (1 + 0.6 * round) * (1 - KC), k.life, round >= 0.5);   // (a carriage's fade away with it)
+          if (this.clayShown) vel.y += PUFF_CLAY.rise;
+          // (The cartoon's puffs are pastel clouds, their colours by turns. A clay truck's are lumps of clay in the greys of smoke.)
+          const round = this.clayShown ? 1 : K;
+          const col = this.clayShown ? (hard ? PUFF_CLAY.hard : PUFF_CLAY.idle) : round > 0 ? this.toonCol.setHex(k.color).lerp(this.puffVel2.setHex(TOON_PUFFS[Math.floor(this.time * 5) % TOON_PUFFS.length]), round).getHex() : k.color;
+          this.puffs.emit(this.v3, vel, col, k.size * (this.clayShown ? 1.5 + 0.35 * Math.sin(this.time * 37) : 1 + 0.6 * round) * (1 - KC), k.life, this.clayShown ? "clay" : round >= 0.5 ? "cloud" : "cube", this.time * 5);   // (a carriage's fade away with it)
         }
       }
     }
@@ -2051,13 +2053,13 @@ export class Truck {
   }
   // The truck in Kneadham's clay (city-putty/putty-truck.ts), once `reach` (0..1; longday.ts: on the road in, as far as the town
   // has reached) passes a half: its outside gives way to a sculpted one, and its frame, its insides and its back doors stay.
-  // Round then it squashes like a ball of clay and springs back (claySquash). `baked` is for a truck that is flattened
+  // Round then it stretches a little, slams down flat like a ball of clay and springs back past its height (claySquash). `baked` is for a truck that is flattened
   // (fleet.ts): the level of its models, its lamps in its paint, and with no logo if it is another firm's.
   private clay: ClayTruck | null = null; private clayShown = false; private clayHid: THREE.Object3D[] = []; private clayIn: THREE.Object3D[] = [];
-  private claySquash = 1;
+  claySquash = 1;   // (how tall it is, of its own height: the driver in its cab is squashed with it, crew.ts ride)
   clayBody(reach: number, baked?: { level: number; plain: boolean }) {
     const on = reach >= 0.5, near = Math.abs(reach - 0.5) / CLAY_KNEAD;
-    this.claySquash = near < 1 ? 1 - 0.55 * (1 - near) ** 2 : 1;
+    this.claySquash = near < 1 ? 1 - 0.55 * Math.cos(1.5 * Math.PI * near) * (1 - near) ** 2 : 1;
     if (on === this.clayShown) return;
     this.clayShown = on;
     if (on && !this.clay) {

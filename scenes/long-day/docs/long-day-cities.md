@@ -2277,7 +2277,8 @@ sea and no freeway. It has 267 blocks, of which 34 are water.
 6. **The trucks.** On the way into town the Ryder truck turns to clay that was pressed into shape with a thumb: a mustard cab like an
    egg, and a cream box with dents and a red band (`src/city-putty/putty-truck.ts`, and `clayBody` in `src/truck.ts`). Every size of truck has
    one (`truck-thumb.ts` among the models). Its cargo box, doors, ramp and lift gate stay the size they were, so the crew work as they
-   do anywhere. The town's other Ryder trucks, and those parked at a truck stop on its land, are clay too. A lorry made of rolled
+   do anywhere. The change takes about 0.7 s of driving (`CLAY_KNEAD` in `src/truck.ts`): the truck is slammed flat, with its driver, and springs
+   back up. Its exhaust is lumps of grey clay (`PUFF_CLAY` there, and `src/puffs.ts`). The town's other Ryder trucks, and those parked at a truck stop on its land, are clay too. A lorry made of rolled
    modelling-clay bars (`kdBars`) drives in the town's own traffic.
 7. **The lanes** stand 2.7 m apart, where other towns have 3 m (`laneGap` in `putty-style.ts`), so that the truck's fat wheels keep
    off the kerb.
