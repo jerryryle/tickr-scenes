@@ -138,11 +138,11 @@ function svwlChair(K: SvwlKit): SvwlFrame {
 }
 
 // ---- the elephants -------------------------------------------------------------------------------------------------------------------
-// Elephants on legs 29 m long carry small houses across the plain. The first steps over the road where the pavements end, and is over
-// it at `meet` seconds. Each walks a line across the road `span` m long, and comes in again far off at its other end.
+// Elephants on legs 29 m long carry small houses across the plain. The first steps over the road where the pavements end. Its body is
+// 22 m past the road at `meet` seconds, so that its legs are clear of the camera that follows the truck. Each walks a line across the road `span` m long, and comes in again far off at its other end.
 interface SvwlWalk { x: number; dir: 1 | -1; kind: number; s: number }
 const SVWL_HERD_SPAN = 390;
-const SVWL_WALKS: SvwlWalk[] = [{ x: 87, dir: 1, kind: 0, s: 0 }, { x: 206, dir: -1, kind: 2, s: -34 }, { x: 305, dir: 1, kind: 1, s: -30 }];
+const SVWL_WALKS: SvwlWalk[] = [{ x: 87, dir: 1, kind: 0, s: 22 }, { x: 206, dir: -1, kind: 2, s: -10 }, { x: 305, dir: 1, kind: 1, s: -30 }];
 function svwlHerd(K: SvwlKit, meet: number): SvwlFrame {
   const { cast, mv } = K, herd = SVWL_WALKS.map((w) => ({ w, ids: SVWL_PARTS.map((n) => { const k = n === "body" ? `body${w.kind}` : n; return cast.add("elephant-" + k, SVWL_ELEPHANT[k]); }) })), pose = SVWL_PARTS.map(() => new THREE.Matrix4()), W = new THREE.Matrix4(), M = new THREE.Matrix4();
   const lines: Record<string, number[][]> = { body: [[-3.6, 1.5, 0, 3.2, 1.6, 0, 2.2, 2.1], [-1, 5, 0, 1.4, 5, 0, 1.7, 1.7], [0.2, 6, 0, 0.2, 7.6, 0, 1.7, 1.2]], head: [[0.6, 0.5, 0, 1.8, -0.4, 0, 1.4, 0.8]] };

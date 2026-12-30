@@ -4,7 +4,7 @@
 //   house on it over the crossing (9), a house front of stage curtains (38), a street lamp that sheds the other time of day (58), a comb as tall as a house in the next crossing (87);
 //   right of it: a row of things that drift out of a dormer (-46), a shaving brush on a roof (-35), a glass of noon sky on another (-5), a canvas that shows the street
 //   behind it at the other time of day (9), a window whose pieces keep the sky (39), a locomotive in a fireplace (46);
-//   over both: men in bowler hats at even spacing (46 to 118) and birds that are holes in the sky.
+//   over both: men in bowler hats at even spacing (46 to 78) and birds that are holes in the sky.
 // Every pose is a function of the time alone. What moves is the parts of one BatchedMesh, what is filled with sky is one mesh whose moving corners are written each frame,
 // and the shadows are a BatchedMesh too. The canvas and the lamp are done in the street's own materials (svground.ts SVGR_OTHER).
 import * as THREE from "three@0.187.0";
@@ -223,15 +223,15 @@ function svmoTrain(k: SvmoKit): SvmoFrame {
 }
 
 // ---- over the street -------------------------------------------------------------------------------------
-// The men in the air, a row over each pavement and a row over the roofs behind, who rise and sink together, each row against the next.
+// The men in the air (they stop short of the buildings that move wrongly, past x 80, which want the picture to themselves), a row over each pavement and a row over the roofs behind, who rise and sink together, each row against the next.
 function svmoMen(k: SvmoKit): SvmoFrame {
   const coat = 0x202228, S = 1.45, man = k.shape((b) => {
     b.box(0, 0.24, 0, 0.18, 0.48, 0.32, 0x2f3036); b.box(0.05, 0.03, 0, 0.28, 0.07, 0.32, 0x0f0f11); b.box(0, 0.72, 0, 0.36, 0.56, 0.54, coat); b.box(0, 1.2, 0, 0.32, 0.54, 0.5, coat); for (const s of [-1, 1]) { b.box(0, 1.1, s * 0.31, 0.15, 0.68, 0.13, coat); b.box(0, 0.72, s * 0.31, 0.1, 0.11, 0.09, 0xe3b48f); }
     b.box(0.165, 1.33, 0, 0.03, 0.27, 0.18, 0xf2efe6); b.box(0.185, 1.3, 0, 0.02, 0.24, 0.06, 0x7c2126); b.box(0, 1.52, 0, 0.16, 0.1, 0.16, 0xf2efe6); b.box(0, 1.67, 0, 0.23, 0.25, 0.22, 0xe3b48f); b.box(-0.06, 1.7, 0, 0.18, 0.18, 0.235, 0x3a2c22);
     b.cyl(0, 1.8, 0, 0.27, 0.045, 0x131417, 10); b.lathe("svmoHat", [[1, 0], [1.02, 0.42], [0.86, 0.76], [0.5, 0.96], [0, 1]], 0, 1.81, 0, 0.19, 0.25, 0x131417, 8);
   }), spots: { id: number; x: number; y: number; z: number; up: number; sh: number }[] = [], disc = k.shade(2);
-  for (const [row, z, y] of [[0, 8.2, 10.4], [1, 17.6, 13.0]]) for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
-    const x = 46 + i * 9 + row * 4.5; if (row && s < 0 && Math.abs(x - 65) < 4) continue;   // (nobody stands in a chimney)
+  for (const [row, z, y] of [[0, 8.2, 10.4], [1, 17.6, 13.0]]) for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
+    const x = 46 + i * 7 + row * 3.5; if (row && s < 0 && Math.abs(x - 65) < 4) continue;   // (nobody stands in a chimney)
     spots.push({ id: k.use(man, 3.2), x, y, z: s * z, up: row ? -1 : 1, sh: row || s < 0 || x > 78 ? -1 : k.shade(-disc) });
   }
   return (t) => { for (const m of spots) { const h = m.y + 1.5 * m.up * Math.sin(t * Math.PI * 2 / 9); k.set(m.id, m.x, h, m.z, Math.PI, 0, 0, S); if (m.sh >= 0) k.shadow(m.sh, m.x + 3, 5.2, 0.62, 0.45); } };

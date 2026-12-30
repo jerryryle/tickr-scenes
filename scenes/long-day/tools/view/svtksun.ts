@@ -6,7 +6,7 @@
 // in units of the sun's own size, so the sun lights the eye alike at every scale while the far plain goes dark
 // first. The same term knows the truck's box: light gets from inside to outside only through the rear
 // opening, which makes the fan of light on the ground and closes it with the shutter. The ground's shader works
-// out its own shadows (svShade): how much of the sun's disc the driver's limbs, the things on the ground and the
+// out its own shadows (svShade): how much of the sun's disc the driver's limbs and the
 // truck's box hide from each point. The sun has a size, so a shadow's edge is soft and softens with distance.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
@@ -16,14 +16,15 @@ import { num } from "./subject.ts";
 import type { Built, Subject, ViewCtx } from "./subject.ts";
 import { SVTK_UP, svtkBody, svtkEase, svtkFeet, svtkLerp, svtkPlace, svtkStop, svtkStroll, svtkV, svtkWalked, svtkWay } from "./svtk.ts";
 import type { SvtkV3 } from "./svtk.ts";
+import { SVEL_ROAD } from "./stilts.ts";
+import { SVRT_LANE } from "./svroute.ts";
 
 const SVTS_R = 0.32;     // the sun's radius in the hands (m)
 const SVTS_K = 180;      // how many times larger, and farther from the eye, it is on the horizon
 const SVTS_D = 5.5;      // how far from the eye it is in the hands (m)
 
-// The bars that throw shadows: the driver's body, and the things on the ground. The last bar is spare. It stays, since with one fewer the shader's
-// rounding changes and moves some 100 pixels of the approved picture.
-const SVTS_LIMBS = 11, SVTS_BARS = SVTS_LIMBS + 4;
+const SVTS_BARS = 11;    // the bars that throw shadows, which are the driver's body
+const SVTS_ROAD = [-SVRT_LANE, SVEL_ROAD];   // m: the middle of the plain's road from the truck's, and its half width
 
 // ---- the light -----------------------------------------------------------------------------------
 const svtsUniforms = () => ({
@@ -119,10 +120,12 @@ function svtsGround(U: SvtsUniforms) {
     fragmentShader: `${SVTS_GLSL}${SVTS_SKY}${SVTS_SHADE}varying vec3 vQ;
 void main() {
   vec3 p = vQ, d = p - uEye; float r = length(d.xz);
-  vec3 sand = vec3(0.60, 0.48, 0.27), lit = svSun(p, vec3(0.0, 1.0, 0.0), 0.55) * svShade(p), pool = svUnder(p), fan = lit * uIn;
+  float off = abs(p.z - ${SVTS_ROAD[0].toFixed(2)}) - ${SVTS_ROAD[1].toFixed(2)};   // (the road runs on under the truck, to the horizon)
+  vec3 sand = mix(vec3(0.115, 0.108, 0.105), vec3(0.60, 0.48, 0.27), clamp(off / max(fwidth(p.z), 1e-4) + 0.5, 0.0, 1.0)), lit = svSun(p, vec3(0.0, 1.0, 0.0), 0.55) * svShade(p), pool = svUnder(p), fan = lit * uIn;
+  // (At the horizon an edge pixel can take p from behind the camera, where the sky has no place across it.)
   // (The fan passes into the pool without the two adding up to more than either.)
   vec3 c = sand * (uAmb + lit * (1.0 - uIn)) + sand * sqrt(pool * pool + fan * fan);
-  gl_FragColor = vec4(mix(c, svSky(0.0, d.z / max(d.x, 1.0)), (1.0 - exp(-r / 420.0)) * 0.85), 1.0);
+  gl_FragColor = vec4(mix(c, svSky(0.0, d.x > 1.0 ? d.z / d.x : 0.0), max((1.0 - exp(-r / 420.0)) * 0.85, smoothstep(450.0, 900.0, r))), 1.0);
   ${SVTS_OUT}
 }`,
   });
@@ -185,16 +188,10 @@ export const svtkSun: Subject = {
     // (The disc's foot is on the horizon.)
     const hold = svtkV(eye.x + SVTS_D, eye.y + SVTS_R + 0.01, 2.5);
     // The sun: a flat disc, always square to the camera, and its glow.
-    const sun = new THREE.Group(), disc = new THREE.Mesh(new THREE.CircleGeometry(SVTS_R, 40), new THREE.MeshBasicMaterial({ color: 0xfff3c8 })), glow = svtsGlow([SVTS_R * 7, SVTS_R * 7], new THREE.Vector3(1, 0.5, 0.16));
+    const sun = new THREE.Group(), disc = new THREE.Mesh(new THREE.CircleGeometry(SVTS_R, 40), new THREE.MeshBasicMaterial({ color: 0xfff3c8, fog: false })), glow = svtsGlow([SVTS_R * 7, SVTS_R * 7], new THREE.Vector3(1, 0.5, 0.16));
     glow.position.z = -0.01; sun.add(disc, glow); S.added.add(sun);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3600, 24, 24), svtsGround(U)); ground.rotation.x = -Math.PI / 2; ground.renderOrder = -2; ground.frustumCulled = false; S.added.add(ground, svtsDome(U, eye));
-    const things = new THREE.Group(); S.root.add(things);
     const bar = (i: number, a: SvtkV3, b: SvtkV3, w: number) => { U.uBar.value[i * 2].set(a.x, a.y, a.z, w); U.uBar.value[i * 2 + 1].set(b.x, b.y, b.z, 0); };
-    // Two things on the plain: a telegraph pole and a milestone.
-    const pb = new Batch(); pb.cyl(3.5, 3, 6.1, 0.1, 6, 0x5a4636, 8); pb.box(3.5, 5.5, 6.1, 0.1, 0.12, 1.7, 0x5a4636); for (const z of [-0.7, -0.35, 0.35, 0.7]) pb.box(3.5, 5.64, 6.1 + z, 0.07, 0.16, 0.07, 0xb9c4c0);
-    const sb = new Batch(); sb.box(-2.2, 0.32, 4.9, 0.24, 0.64, 0.42, 0x9c968a); sb.box(-2.2, 0.68, 4.9, 0.2, 0.1, 0.34, 0x9c968a);
-    things.add(pb.build(S.mat)!, sb.build(S.mat)!);
-    bar(SVTS_LIMBS, svtkV(3.5, 0, 6.1), svtkV(3.5, 6, 6.1), 0.1); bar(SVTS_LIMBS + 1, svtkV(3.5, 5.5, 5.25), svtkV(3.5, 5.5, 6.95), 0.08); bar(SVTS_LIMBS + 2, svtkV(-2.2, 0, 4.9), svtkV(-2.2, 0.52, 4.9), 0.2);
     // The door's edge, lit from behind.
     const geom = { ...S.truck.doorGeom()! }, HW = 1.03, RH = geom.lv - 0.2, edges = new THREE.Vector4(HW, 0, RH / 2, -RH / 2), ring = svtsGlow([2 * HW + 1.3, RH + 1.3], new THREE.Vector3(1, 0.5, 0.13), edges); ring.rotation.y = -Math.PI / 2; S.added.add(ring);
     // (Drawn in a fixed order, the truck, this glow and then the truck's lamps and the driver, without a depth test: the posts' inner sides are seen
@@ -265,8 +262,8 @@ export const svtkSun: Subject = {
         const day = far, late = far, end = svtkEase(t, T.pull, T.shut), soft = num(p, "soft", 1.9), wide = soft * (1 + num(p, "wide", 1.6) * svtkEase(far, 0, 0.15) * (1 - svtkEase(far, 0.3, 0.8)));
         U.uSun.value.copy(at); U.uSunR.value.set(k * k * SVTS_D ** 2 * (SVTS_D ** 2 + wide * wide) / (SVTS_D ** 2 + soft * soft), (k * wide) ** 2); const e0 = num(p, "e0", 0.62); U.uSunCol.value.set(1, svtkLerp(0.62, 0.7, late), svtkLerp(0.3, 0.42, late)).multiplyScalar(e0);
         U.uBox.value.set(geom.x - 0.05 + gone, HW, geom.floor, geom.floor + Math.min((1 - shut) * geom.open, geom.lv)); U.uBoxB.value.set(REAR + 4.9 + gone, geom.floor + geom.lv, 5.1 + TX + gone, 0.55 * SVTS_R * k); U.uIn.value = svtkEase(at.x - gone, geom.x - 0.3, geom.x + 0.4) * (1 - svtkEase(Math.abs(at.z), 1.2, 1.8)); U.uLeak.value = svtkEase(shut, 0.6, 1);
-        U.uDay.value.set(svtkEase(day, 0, 0.3), svtkLerp(0.04, 1.1, day)); U.uStars.value = svtkEase(shut, 0.3, 1);
-        U.uAmb.value.set(0.05, 0.095, 0.31).multiplyScalar(1 - 0.3 * end).lerp(svtkV(0.5, 0.42, 0.38), late);
+        U.uDay.value.set(svtkEase(day, 0, 0.3), svtkLerp(0.04, 1.1, day)); U.uStars.value = svtkEase(shut, 0.3, 1); S.root.userData.day = U.uDay.value.x;
+        U.uAmb.value.set(0.05, 0.095, 0.31).lerp(svtkV(0.5, 0.42, 0.38), late);
         for (const o of ctx.scene.children) { const l = o as THREE.DirectionalLight, h = o as unknown as THREE.HemisphereLight; if (l.isDirectionalLight) l.intensity = 0; if (h.isHemisphereLight) { h.color.set(0x6f8fd8).lerp(new THREE.Color(0xe9dcc4), late); h.groundColor.set(0x1c2238).lerp(new THREE.Color(0x8f7a58), late); h.intensity = svtkLerp(1.3 - 0.2 * end, 2.1, late); } }
         (glow.material as THREE.ShaderMaterial).uniforms.uGlow.value = svtkLerp(0.9, 0.42, late);
         ring.position.set(geom.x - 0.13 + gone, geom.floor + RH / 2, 0); ring.visible = shut > 0; edges.y = U.uBox.value.w - ring.position.y;

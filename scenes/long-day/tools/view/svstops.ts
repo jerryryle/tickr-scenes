@@ -19,11 +19,11 @@ import { svtkSun } from "./svtksun.ts";
 
 export interface SvspStop { root: THREE.Object3D; frame(s: number): void; camera(cam: THREE.PerspectiveCamera, s: number): void }
 
-// The sun. It brings its own ground, sky, truck and driver, so whoever shows it hides everything else, and it sets the scene's lights each frame.
+// The sun. It brings its own ground, sky, truck and driver, so whoever shows it hides everything else but the elephants, and it sets the scene's lights each frame.
 // The night's glow is off throughout, whatever the drive has it at, since the picture was made without it.
 export function svspSun(ctx: ViewCtx): SvspStop {
   const shot = { params: {} } as ShotSpec, b = svtkSun.make(ctx, shot.params);
-  return { root: b.root, frame(s) { ctx.scene.fog = null; ctx.night.value = LAMPS_ON.value = NIGHT_GLOW.value = 0; b.frame!(s, shot); }, camera(cam, s) { b.camera!(cam, shot, s); } };
+  return { root: b.root, frame(s) { ctx.night.value = LAMPS_ON.value = NIGHT_GLOW.value = 0; b.frame!(s, shot); }, camera(cam, s) { b.camera!(cam, shot, s); } };
 }
 
 // ---- the delivery --------------------------------------------------------------------------------
@@ -67,7 +67,7 @@ export function svspDelivery(ctx: ViewCtx, truck: Truck): SvspStop {
   return {
     root,
     frame(s) {
-      const up = s < 9 ? svtkEase(s, T.lift, T.open) : 1 - svtkEase(s, T.pull, T.shut); truck.rearDoor = up; bed.visible = up > 0;
+      const up = s < 9 ? svtkEase(s, T.lift, T.open) : 1 - svtkEase(s, T.pull, T.shut); truck.rearDoor = up; truck.cabDoor = svtkEase(s, 0.1, T.out) * (1 - svtkEase(s, 1.2, 1.9)) + svtkEase(s, 15.3, 15.8) * (1 - svtkEase(s, 16.05, 16.45)); bed.visible = up > 0;
       let at = svtkV();
       if (s < T.tail) at = walk(s, come, T.out, T.tail, 0);
       else if (s < T.go) {

@@ -262,15 +262,16 @@ const SVPE_ROUTES: { pts: [number, number][]; pace: number }[] = [
   { pts: [[80.4, 36], [80.4, 8.25], [16.5, 8.25], [16.5, 46]], pace: 1.02 },
   { pts: [[79.4, -36], [79.4, -8.45], [-61.4, -8.45], [-61.4, -36]], pace: 1.16 },
 ];
-// Each walker's place at time 0 is x on the route's run beside the street.
+// Each walker's place at time 0 is x on the route's run beside the street. (From 15 to 32 s nobody passes x 50 to 62 on the right, where the drive's
+// delivery is filmed: svstops.ts.)
 const SVPE_WALKERS: SvpeWalker[] = [
   { look: svpeMan(0x1c1e24), route: 0, x: -41, size: 1.04, carry: "cane" },
   { look: svpeMan(0x2a2c32, { head: "none", band: 0x4a3a34 }), route: 0, x: -9, size: 1.05 },
-  { look: svpeWoman(0x5a2a28, 0x3a2e30), route: 0, x: 24, size: 0.97 },
+  { look: svpeWoman(0x5a2a28, 0x3a2e30), route: 0, x: 8, size: 0.97 },
   { look: svpeMan(0x24221f, { hat: 0x2a2320 }), route: 0, x: 55, size: 1.0, carry: "case" },
   { look: svpeMan(0x1c1e24, { head: "cloth" }), route: 1, x: 51, size: 1.03, off: 0.29, arm: -1 },
   { look: svpeWoman(0x4a2a28, 0, { head: "cloth" }), route: 1, x: 51, size: 0.96, off: -0.29, arm: 1 },
-  { look: svpeWoman(0x26303a, 0x2c3238), route: 1, x: 75, size: 0.98, carry: "cane" },
+  { look: svpeWoman(0x26303a, 0x2c3238), route: 1, x: 62, size: 0.98, carry: "cane" },
   { look: svpeMan(0x2a2c32), route: 2, x: 7, size: 1.02, carry: "case" },
   { look: svpeMan(0x1c1e24), route: 2, x: 62, size: 1.06, sky: true },
   { look: svpeWoman(0x2e2622, 0x57483a), route: 2, x: -12, size: 0.96 },

@@ -76,7 +76,7 @@ function svdbSashes(b: Batch, o: SvdbStrips) {
     const x = o.x0 + (i + 0.5) * w, y0 = o.y0 + f * o.high + 0.75, y1 = o.y0 + (f + 1) * o.high - 0.45;
     svdbProud(b, x - h - 0.18, x + h + 0.18, y0, y1 + 0.18, z, 0.1, o.trim); svdbProud(b, x - h - 0.32, x + h + 0.32, y0 - 0.16, y0, z, 0.28, o.trim); svdbProud(b, x - h - 0.32, x + h + 0.32, y1 + 0.16, y1 + 0.32, z, 0.26, o.trim);
     svdbFlat(b, x - h, x + h, y0, y1, z + 0.11, SVDB_INK.pane, hash2(i, f, o.seed, 5) < 0.45);
-    svdbFlat(b, x - h, x + h, (y0 + y1) / 2 - 0.05, (y0 + y1) / 2 + 0.05, z + 0.13, o.trim); svdbFlat(b, x - 0.04, x + 0.04, y0, y1, z + 0.13, o.trim);
+    svdbFlat(b, x - h, x + h, (y0 + y1) / 2 - 0.075, (y0 + y1) / 2 + 0.075, z + 0.14, o.trim); svdbFlat(b, x - 0.065, x + 0.065, y0, y1, z + 0.14, o.trim);
   }
 }
 // A panel of wall with an arched opening through it: the opening's middle, half width and springing height, the wall's thickness, and a ring of dressed stone round the arch.
@@ -109,7 +109,7 @@ function svdbCornice(b: Batch, W: number, y: number, trim: number, d = SVDB_D, o
 interface SvdbHouse { W: number; d: number; ground: number; floors: number; high: number; roof: number; chimney: number; wall: number; trim: number; slate: number; door: number; awning: number; bays: number; seed: number; strips?: boolean }
 function svdbHouse(b: Batch, o: SvdbHouse): number {
   const { W, d } = o, I = SVDB_INK, y1 = o.ground, y2 = y1 + o.floors * o.high + 0.5, y3 = y2 + o.roof, m = W / 2, wins = (x0: number, x1: number, bays: number, seed: number) => (o.strips ? svdbStrips : svdbSashes)(b, { x0, x1, y0: y1, floors: o.floors, high: o.high, bays, trim: o.trim, seed });
-  b.span(0, 0, -d, W, y2, 0, o.wall); b.span(-0.08, 0, -d - 0.08, W + 0.08, 0.5, 0.08, I.lead); b.span(-0.1, y1 - 0.3, -d, W + 0.1, y1, 0.16, o.trim); svdbCornice(b, W, y2, o.trim, d);
+  b.span(0, 0, -d, W, y2 - 0.05, 0, o.wall); b.span(-0.08, -0.03, -d - 0.08, W + 0.08, 0.5, 0.08, I.lead); b.span(-0.1, y1 - 0.3, -d, W + 0.1, y1, 0.16, o.trim); svdbCornice(b, W, y2, o.trim, d);
   wins(0.3, W - 0.3, o.bays, o.seed); for (const w of [-1, 1] as const) svdbFlank(b, w, w < 0 ? 0 : W, d, () => { wins(0.6, d - 0.6, 3, o.seed + 2 + w); });
   // The door with its steps, fanlight and awning, and a shop window to each side.
   svdbProud(b, m - 1, m + 1, 0, 3.1, 0, 0.2, o.trim); svdbFlat(b, m - 0.7, m + 0.7, 0.2, 2.35, 0.21, o.door); svdbFlat(b, m - 0.7, m + 0.7, 2.45, 2.9, 0.21, I.pane, true); svdbFlat(b, m - 0.03, m + 0.03, 0.2, 2.35, 0.23, o.trim);
@@ -452,9 +452,9 @@ function svdbCorner(q: SvdbSite, W: number) {
   const { b } = q, I = SVDB_INK, s = 8.5, m = b.mark(), M = new THREE.Matrix4();
   b.box(0, 0, 0, s, s, s, I.rose);
   for (let f = 0; f < 4; f++) svdbIn(b, new THREE.Matrix4().makeRotationY(f * Math.PI / 2).multiply(M.makeTranslation(-s / 2, -s / 2, s / 2)), () => { svdbSashes(b, { x0: 0.4, x1: s - 0.4, y0: 2.7, floors: 2, high: 2.6, bays: 3, trim: I.chalk, seed: 90 + f, wide: 0.52 }); if (f % 2) svdbSashes(b, { x0: 0.4, x1: s - 0.4, y0: 0.2, floors: 1, high: 2.5, bays: 3, trim: I.chalk, seed: 95 + f, wide: 0.52 });
-    else { svdbProud(b, s / 2 - 0.95, s / 2 + 0.95, 0, 2.6, 0, 0.2, I.chalk); svdbFlat(b, s / 2 - 0.6, s / 2 + 0.6, 0.1, 2.2, 0.22, I.navy); for (const e of [-2.6, 2.6]) { svdbProud(b, s / 2 + e - 1.1, s / 2 + e + 1.1, 0.5, 2.3, 0, 0.12, I.bronze); svdbFlat(b, s / 2 + e - 0.95, s / 2 + e + 0.95, 0.65, 2.15, 0.14, I.pane, true); } } });
-  for (const y of [-s / 2 + 0.12, -s / 2 + 2.72, s / 2 - 0.2]) b.box(0, y, 0, s + 0.4, y > 0 ? 0.4 : 0.22, s + 0.4, y < -s / 2 + 1 ? I.lead : I.chalk);
-  b.box(0, s / 2 + 0.02, 0, s - 0.7, 0.05, s - 0.7, I.slate); for (const [x, z] of [[-2, -2], [2.2, 1.6]]) { b.box(x, s / 2 + 0.7, z, 1.5, 1.4, 0.9, I.rose); for (const e of [-0.4, 0.4]) b.cyl(x + e, s / 2 + 1.65, z, 0.18, 0.5, 0xa0674a, 8); }
+    else { svdbProud(b, s / 2 - 0.95, s / 2 + 0.95, 0, 2.6, 0, 0.24, I.chalk); svdbFlat(b, s / 2 - 0.6, s / 2 + 0.6, 0.1, 2.2, 0.26, I.navy); for (const e of [-2.6, 2.6]) { svdbProud(b, s / 2 + e - 1.1, s / 2 + e + 1.1, 0.5, 2.3, 0, 0.12, I.bronze); svdbFlat(b, s / 2 + e - 0.95, s / 2 + e + 0.95, 0.65, 2.15, 0.14, I.pane, true); } } });
+  for (const y of [-s / 2 + 0.12, -s / 2 + 2.72, s / 2 - 0.17]) b.box(0, y, 0, s + 0.4, y > 0 ? 0.42 : 0.3, s + 0.4, y < -s / 2 + 1 ? I.lead : I.chalk);
+  b.box(0, s / 2 + 0.04, 0, s - 0.7, 0.14, s - 0.7, I.slate); for (const [x, z] of [[-2, -2], [2.2, 1.6]]) { b.box(x, s / 2 + 0.7, z, 1.5, 1.4, 0.9, I.rose); for (const e of [-0.4, 0.4]) b.cyl(x + e, s / 2 + 1.65, z, 0.18, 0.5, 0xa0674a, 8); }
   // (Turned so that the line through two opposite corners is upright, and then about that line, so that its foundation is away from the road and from the traffic that comes up it.)
   const h = (s + 0.4) / 2 * Math.sqrt(3), Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), new THREE.Vector3(0, 1, 0)); const foot = new THREE.Vector3(0, -1, 0).applyQuaternion(Q), yaw = Math.atan2(foot.x, foot.z) + Math.PI * 0.75; svdbMove(b, m, new THREE.Matrix4().makeRotationY(-yaw).multiply(M.makeRotationFromQuaternion(Q)).setPosition(W / 2, SVDB_G + h, -7.35));
   b.span(0.3, SVDB_G - 0.1, -SVDB_D - 3, W - 0.3, SVDB_G + 0.02, -0.1, I.flag); b.box(W / 2, SVDB_G + 0.03, -7.35, 1.3, 0.1, 1.3, I.kerb);

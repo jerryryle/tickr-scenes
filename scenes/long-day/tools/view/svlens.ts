@@ -20,10 +20,11 @@ vec3 svleMap(vec3 p, out float turn) {
 }
 `;
 const svleEnd = (soil: boolean) => `
+${soil ? "vSvle = vec2(0.0);" : ""}
 if (uSvle.x > 0.5) {
   vec3 svleV = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w), svleW = svleV * mat3(viewMatrix) + cameraPosition; float svleTurn = 0.0;
   ${soil ? `if (abs(svleW.z) > ${(SVEL_HALF + 0.01).toFixed(2)} && svleW.x < 77.9) {` : "{"}
-    svleV = mat3(viewMatrix) * (svleMap(svleW, svleTurn) - cameraPosition); gl_Position = projectionMatrix * vec4(svleV, 1.0);
+    vec3 svleTo = svleMap(svleW, svleTurn); ${soil ? "vSvle = vec2(1.0, distance(svleTo, svleW));" : ""} svleV = mat3(viewMatrix) * (svleTo - cameraPosition); gl_Position = projectionMatrix * vec4(svleV, 1.0);
     #ifdef USE_FOG
     vFogDepth = -svleV.z;
     #endif
@@ -39,7 +40,9 @@ function svlePatch(m: THREE.Material, soil: boolean) {
   const prev = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (s, r) => {
     prev(s, r); Object.assign(s.uniforms, SVLE_U); if (s.vertexShader.includes("svleMap")) return;   // (some materials call another's, which has it already)
-    const end = s.vertexShader.lastIndexOf("}"); s.vertexShader = SVLE_GLSL + s.vertexShader.slice(0, end) + svleEnd(soil) + s.vertexShader.slice(end);
+    const end = s.vertexShader.lastIndexOf("}"); s.vertexShader = (soil ? "varying vec2 vSvle;\n" : "") + SVLE_GLSL + s.vertexShader.slice(0, end) + svleEnd(soil) + s.vertexShader.slice(end);
+    // (A piece of ground with one edge on the road, which stays, and the other under the lens would be drawn out into a wide wedge, so it is left out and the plain shows there.)
+    if (soil) s.fragmentShader = "varying vec2 vSvle;\n" + s.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vSvle.x > 0.001 && vSvle.x < 0.999 && vSvle.y > 0.6 * vSvle.x) discard;");
   };
   m.customProgramCacheKey = () => key() + (soil ? "|svle-soil" : "|svle"); m.needsUpdate = true;
 }

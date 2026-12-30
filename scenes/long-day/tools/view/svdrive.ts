@@ -53,7 +53,7 @@ const svdrDrive: Subject = {
       const tall = h > w, soft = svelGlow((u, v) => [D.x - 0.1, y + u * (tall ? h / 2 + 0.3 : 0.38), z + v * (tall ? 0.38 : w / 2 + 0.3)], 0xffa53c, (u, v) => 0.5 * (1 - Math.abs(tall ? v : u)) ** 2 * Math.min(1, (1 - Math.abs(tall ? u : v)) * 8)); soft.renderOrder = 4; rim.add(bar, soft);
     }
     const start = p.start ? svrtWhen(p.start as Parameters<typeof svrtWhen>[0]) - num(p, "lead", 2) : num(p, "from", 0), sunAt = svrtWhen("sun"), sun = sunAt + 4, handed = svrtWhen("delivery");
-    const eye = new THREE.PerspectiveCamera(); let peak = [0, 0, 0], most = 0, q = svrtAt(start), now = start, atSun = false, said = -1, state = svplState(passes[0], start); ctx.sys.log(`svdrive: ${SVRT_END.toFixed(1)} s; ${(["delivery", "open1", "sun", "hop1", "shut1", "open2", "hop2", "shut2"] as const).map((n) => `${n} ${svrtWhen(n).toFixed(2)}`).join(", ")}`);
+    const aside = new THREE.Vector3(), dusk = new THREE.Color(0xe2b283), eye = new THREE.PerspectiveCamera(); let peak = [0, 0, 0], most = 0, q = svrtAt(start), now = start, atSun = false, said = -1, state = svplState(passes[0], start); ctx.sys.log(`svdrive: ${SVRT_END.toFixed(1)} s; ${(["delivery", "open1", "sun", "hop1", "shut1", "open2", "hop2", "shut2"] as const).map((n) => `${n} ${svrtWhen(n).toFixed(2)}`).join(", ")}`);
     return {
       root, focus: new THREE.Vector3(9, 5, 0), size: 60, ground: false,
       frame(time, shot) {
@@ -63,13 +63,16 @@ const svdrDrive: Subject = {
        
         kit.paintLiveries(); truck.setPose(q.x, q.z, q.yaw); truck.distance = q.gone; truck.speed = q.v; truck.headlights = night > 0; if (q.at === "houses") parcel.frame(t - handed); truck.update(0, t);
         // The sun is taken in the prototype's own scene, with everything else hidden. Its camera is a cut, at the stop and at the truck's leaving.
-        taking.root.visible = atSun; truck.root.visible = !atSun; if (atSun) { for (const part of Object.values(parts)) part.root.visible = false; plain.root.visible = false; taking.frame(t - sunAt); return; }
+        taking.root.visible = atSun; truck.root.visible = !atSun; if (atSun) { for (const part of Object.values(parts)) part.root.visible = false;
+          // (The elephants walk on behind the driver, where the drive has them. The stop has its truck's middle at x = -1 and its lane at z = 0.)
+          parts.houses.light(0, q.x + 30); plain.alone(aside.set(-1 - q.x, 0, -SVRT_LANE)); plain.frame(t, 0, svplState(passes[0], t), q.x, q.gone, eye.position, 0, 1); taking.frame(t - sunAt);
+          (ctx.scene.fog as THREE.Fog).color.setHex(0x2a3858).lerp(dusk, taking.root.userData.day); return; }
         const n = Math.abs(t - (passes[0].open + passes[0].shut) / 2) < Math.abs(t - (passes[1].open + passes[1].shut) / 2) ? 0 : 1; state = svplState(passes[n], t); this.camera!(eye, shot, time); eye.updateMatrixWorld();
         LAMPS_ON.value = night * (1 - state.k);   // (the town's lamps go with it, or they would light the truck on the empty plain)
         const lamp = HEAD_LIGHTS.value[0]; lamp.set(q.x + 13, q.z, q.yaw, night * (1 - state.k)); HEAD_Y.value[0] = 0; updateHeadDirs();
         beam.visible = night > 0 && state.k > 0; (beam.material as THREE.MeshBasicMaterial).opacity = state.k; leak.visible = rim.visible = night > 0 && t > sun;
         for (const [name, part] of Object.entries(parts)) if (name === q.at) { part.root.visible = true; part.frame(q.since, q); part.light(night, q.x + 30); lens[q.at].set(state.bend, eye.position); part.root.visible = !state.bend.away; } else part.root.visible = false;
-        plain.frame(t, n, state, q.x, q.gone, eye.position, night, n ? 0 : THREE.MathUtils.smoothstep(t, passes[0].open + 0.5, sunAt - 0.4));
+        plain.alone(null); plain.frame(t, n, state, q.x, q.gone, eye.position, night, n ? 0 : THREE.MathUtils.smoothstep(t, passes[0].open + 0.5, sunAt - 0.4));
         { const i = ctx.renderer.info.render; if (i.triangles > peak[0]!) peak = [i.triangles, i.calls, t]; most = Math.max(most, i.calls); }
         if (Math.floor(t / 5) !== said) { if (peak[0]) ctx.sys.log(`svdrive: peak to ${t.toFixed(1)} s: ${peak[0]} triangles with ${peak[1]} draws at ${peak[2]!.toFixed(2)} s; most draws ${most}`); peak = [0, 0, 0]; most = 0; said = Math.floor(t / 5); const i = ctx.renderer.info.render; if (i.triangles) ctx.sys.log(`svdrive: ${t.toFixed(1)} s, ${q.at} ${q.x.toFixed(0)}: ${i.calls} draws, ${i.triangles} triangles in the last frame`); }
       },

@@ -22,8 +22,8 @@ const SVGR_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 0xc0b
 export interface SvgrPlace { kind: "tree" | "lamp" | "baluster" | "bench" | "letterbox" | "door"; x: number; z: number; r: number }
 const SVGR_LINE = 6.75;   // the line that the trees and the lamps stand on, m from the road's middle
 const svgrRow = (x0: number, x1: number, step: number, kind: "tree" | "lamp", r: number): SvgrPlace[] => {
-  const out: SvgrPlace[] = [];
-  for (let x = x0; x <= x1; x += step) for (const s of [-1, 1]) out.push({ kind, x, z: s * SVGR_LINE, r });
+  const out: SvgrPlace[] = [];   // (the lamp at x 58 on the right stands 6 m further on, clear of the delivery's camera: svstops.ts)
+  for (let x = x0; x <= x1; x += step) for (const s of [-1, 1]) out.push({ kind, x: kind === "lamp" && x === 58 && s > 0 ? 64 : x, z: s * SVGR_LINE, r });
   return out;
 };
 // Trees and lamps take turns every 10 m, each tree across the road from another, in both blocks and beyond them.

@@ -15,6 +15,9 @@ const svplUnit = (u: number) => Math.max(0, Math.min(1, u)), svplSoft = (u: numb
 const svplUp = (u: number) => { const c = svplUnit(u); return c * c * c * (c * (6 * c - 15) + 10); };
 // The plain by night, after the sun has been taken, in the order of Svst2Light. The sky's two colours are the ones that the sun's delivery ends in.
 const SVPL_NIGHT: Svst2Light = [0x304165, 0x161f3b, 0x2a3858, 0x9db4e0, 0.5, 0x6f8ac8, 0x2a3048, 0.62];
+// The plain's last light, as the sun reaches the place where the driver takes it. It is the light that the sun's stop (svtksun.ts) begins in.
+const SVPL_EVENING: Svst2Light = [0xeabb8a, 0x64808e, 0xe2b283, 0xffcf94, 2.6, 0xd8c6b0, 0x9c7a50, 2.0];
+const SVPL_ASIDE = 46;   // m: how much farther left the left elephant stands in the sun's stop
 const SVPL_SET = new THREE.Vector3(1, 0.045, 0.06);   // where the sun stands when it has sunk, straight ahead
 // A crossing of the plain: the times of the lens's two movements, and the metres driven by then.
 export interface SvplPass { open: number; shut: number; openAt: number; shutAt: number }
@@ -55,15 +58,22 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(${SVST2_HAZE_PLAIN
   };
   const herd = svelHerd(root, walks, L, onHerd.on(herdMat)), { sun, hemi } = svelLights(ctx), M = new THREE.Matrix4(), mid = new THREE.Vector3(), A = new THREE.Color(), B = new THREE.Color(), at: SvctAt = { x: 0, y: 0, z: 0, size: 1 };
   const view: SvctView = { how: "both", e: 0, x: 0, ex: 0, eh: 0, ez: 0, yaw: 0 };
+  let apart = false;
   return {
     root,
+    // Has the next frame() show the elephants alone, moved by `by`, for the sun's stop, which has a ground and a sky of its own; or with null the whole plain.
+    alone(by: THREE.Vector3 | null) {
+      apart = !!by; for (const m of [sand, road, edge, sky.mesh]) m.visible = !by;
+      if (by) root.position.copy(by); else root.position.set(0, 0, 0);
+      herdMat.color.setScalar(by ? 0.45 : 1);   // (they stand against the light)
+    },
     // The plain at time t, after the district's own light has been set. `x` is the truck's place and `gone` the metres it has driven, and
     // `sink` is how far the sun has gone down to where the driver finds it (0 to 1).
     frame(t: number, n: number, s: SvplState, x: number, gone: number, eye: THREE.Vector3, night: number, sink: number) {
       const { bend, k } = s; root.visible = bend.away || bend.move > 0; svelKitSun.deep.value = root.visible ? k : 0; if (!root.visible) return;
       const p = passes[n], shift = x - gone, back = bend.move === 2 ? (t - p.shut) / SVPL_BACK + 0.5 : bend.away ? Math.max(-0.5, (t - p.shut) / SVPL_BACK + 0.5) : -1;
       // Its light, sky and haze, blended in over the town's.
-      const day = SVST2_LIGHT.day[1], to = (i: 0 | 1 | 2 | 3 | 5 | 6, c: THREE.Color) => c.setHex(day[i]).lerp(B.setHex(SVPL_NIGHT[i]), night), num = (i: 4 | 7) => day[i] + (SVPL_NIGHT[i] - day[i]) * night;
+      const day = SVST2_LIGHT.day[1], to = (i: 0 | 1 | 2 | 3 | 5 | 6, c: THREE.Color) => c.setHex(day[i]).lerp(B.setHex(SVPL_EVENING[i]), sink).lerp(B.setHex(SVPL_NIGHT[i]), night), num = (i: 4 | 7) => { const d = day[i] + (SVPL_EVENING[i] - day[i]) * sink; return d + (SVPL_NIGHT[i] - d) * night; };
       const fog = ctx.scene.fog as THREE.Fog; fog.color.lerp(to(2, A), k); fog.near *= Math.pow(SVST2_HAZE_PLAIN[0] / fog.near, k); fog.far *= Math.pow(SVST2_HAZE_PLAIN[1] / fog.far, k);
       sun.position.normalize(); const down = sun.intensity * sun.position.y; sun.position.lerp(L, k).normalize(); sun.color.lerp(to(3, A), k); sun.intensity = (down + (num(4) * L.y - down) * k) / sun.position.y; sun.position.multiplyScalar(100);
       hemi.color.lerp(to(5, A), k); hemi.groundColor.lerp(to(6, A), k); hemi.intensity += (num(7) - hemi.intensity) * k;
@@ -81,13 +91,15 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(${SVST2_HAZE_PLAIN
         // (svelWalked takes a truck that drives without a stop, so its own part of the time is taken off.)
         const j = i % 5; w.x = places[i] + shift; w.lead = leads[i] + SVEL_SPEED * (w.x - 3) / SVEL_V; w.moved = undefined; w.size = 1;
         w.hidden = Math.floor(i / 5) !== n || (back >= 0 || j < 2 && t > p.open + 10) && (j < 2 || back > SVCT_SWEEP[1]);
+        // (From the stop's camera the truck would hide the one on the left, and it would seem to stand on the roof.)
+        if (apart && j === 2) w.moved = new THREE.Matrix4().makeTranslation(0, 0, -SVPL_ASIDE);
         if (w.hidden || j < 2 || back <= SVCT_SWEEP[0]) return;
         // As the town returns they swing round the camera until they are behind it.
         const a = w.x - eye.x, z = -w.dir * (SVEL_SPEED * t + leads[i]), across = -z, off = Math.atan2(Math.abs(across - eye.z), a), side = Math.sign(across - eye.z), u = (back - SVCT_SWEEP[0]) / (SVCT_SWEEP[1] - SVCT_SWEEP[0]), rim = 55 * Math.PI / 180, end = 125 * Math.PI / 180;
         const out = (SVPL_EXIT[j - 2] - SVCT_SWEEP[0]) / (SVCT_SWEEP[1] - SVCT_SWEEP[0]), turn = (end - off) * Math.pow(u, Math.log((rim - off) / (end - off)) / Math.log(out)), far = Math.hypot(a, across - eye.z), nearer = (SVPL_WHEEL - far) * svplSoft(u / out);
         w.moved = new THREE.Matrix4().makeTranslation(eye.x, 0, eye.z).multiply(M.makeRotationY(-side * turn)).multiply(M.makeTranslation(a / far * nearer - eye.x, 0, (across - eye.z) / far * nearer - eye.z));
       });
-      herd.live.visible = herd.dark.visible = k > 0.02; herd.tone(sun, hemi, bend.move === 0 ? 1 : bend.move === 1 ? svplUnit((k - 0.55) / 0.45) : 1 - svplUnit((back - 0.8) / 0.18)); onHerd.deep.value = k;
+      herd.live.visible = herd.dark.visible = k > 0.02; if (apart) herd.dark.visible = stars.visible = disc.visible = false; herd.tone(sun, hemi, bend.move === 0 ? 1 : bend.move === 1 ? svplUnit((k - 0.55) / 0.45) : 1 - svplUnit((back - 0.8) / 0.18)); onHerd.deep.value = k;
       if (k > 0.02) { herd.frame(t, 0, x, eye); onHerd.take(herd.bulks, herd.bulks.length, null); svelKitSun.aim(L).take(herd.casts, herd.casts.length, mid.set(x + 1.7, 1.8, 3), 4.5); }
     },
   };
