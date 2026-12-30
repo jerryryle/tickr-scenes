@@ -169,7 +169,8 @@ export const PUTTY_BUILD: ThemeBuild = {
       else {
         for (let i = -2; i <= 2; i++) {
           const z = i * least * 0.27, w = Math.sqrt(Math.max(0, 0.62 - (z / least) ** 2)) * least;
-          for (const [d, h, c] of [[least * 0.095, 0.3, 0x8a5230], [least * 0.045, 0.62, [0xe23a26, 0xf5b01a, 0x7a4cc0, 0xf4759b, 0xf47a1c][i + 2]]]) slab(g, [[cx - w, cz + z - d], [cx + w, cz + z - d], [cx + w, cz + z + d], [cx - w, cz + z + d]], y, y + h, c);
+          // (The flowers stop short of the soil's ends by as much as of its sides, or their end walls would lie in one plane and shimmer.)
+          for (const [d, h, c] of [[least * 0.095, 0.3, 0x8a5230], [least * 0.045, 0.62, [0xe23a26, 0xf5b01a, 0x7a4cc0, 0xf4759b, 0xf47a1c][i + 2]]]) { const e = w - least * 0.095 + d; slab(g, [[cx - e, cz + z - d], [cx + e, cz + z - d], [cx + e, cz + z + d], [cx - e, cz + z + d]], y, y + h, c); }
         }
       }
     },
