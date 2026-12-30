@@ -36,6 +36,8 @@ export interface CityTheme {
   // Its facilities' signs as signwriters' boards, a dark ground of one of these and gilt letters,
   // hung over their doors too (signs.ts facilitySign).
   boards?: string[];
+  // The same boards as dark panels with lit capitals instead: the colour of the lit line round each.
+  boardsLit?: string[];
   // Whether its works stands on one of the grid's square blocks, with the grid block's dock
   // (cityplan.ts worksBlock); else every block's facility in it is at the kerb (facilities.ts siteLayout).
   squareWorks?: boolean;

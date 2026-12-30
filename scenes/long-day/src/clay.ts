@@ -12,7 +12,7 @@
 import * as THREE from "three@0.187.0";
 import { PACKED_CLAY } from "../build/world/clay-packed.ts";
 import { PLACED, frameY, toTile } from "./placed.ts";
-import { BATCH, materialSpeck } from "./geom.ts";
+import { BATCH, materialSpeck, speck } from "./geom.ts";
 import type { Batch, BatchModel } from "./geom.ts";
 import { NIGHT_GLOW } from "./nightlight.ts";
 
@@ -51,8 +51,8 @@ export function useClay(bytes: Uint8Array) {
 // What is known of a model besides its shape: its size, its front door and its body, all in its own units.
 export function clayFacts(name: string): PackedClayModel { const m = PACKED_CLAY.models[name]; if (!m) throw new Error(`no clay model is called ${name}`); return m; }
 // A model as a batch's (geom.ts Batch.stamp), for what is drawn through one: goods and vehicles. `turn` turns it round y,
-// and `lampTag` is the tag that its glowing faces take (atmosphere.ts applyLampGlow).
-export function clayModel(name: string, level = 0, turn = 0, lampTag = -3): BatchModel {
+// and its glowing faces take the lamps' tag, -3 (atmosphere.ts applyLampGlow).
+export function clayModel(name: string, level = 0, turn = 0): BatchModel {
   const l = clayLods(name)[level];
   const n = l.tris * 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3), aux = new Float32Array(n * 3), c = Math.cos(turn), s = Math.sin(turn);
   for (let i = 0; i < n; i++) {
@@ -61,16 +61,15 @@ export function clayModel(name: string, level = 0, turn = 0, lampTag = -3): Batc
     nrm[o] = c * nx + s * nz; nrm[o + 1] = l.nrm[a + 1] / 127; nrm[o + 2] = c * nz - s * nx;
     const [cr, cg, cb] = [l.col[a] / 255, l.col[a + 1] / 255, l.col[a + 2] / 255], paint = Math.min(cr, cg, cb) > 0.93;
     col[o] = paint ? 1 : cr; col[o + 1] = paint ? 1 : cg; col[o + 2] = paint ? 1 : cb;   // (White is the paint, which takes a vehicle's tint.)
-    aux[o + 2] = l.col[a + 3] <= 229 ? -1 : cg < 0.2 ? -4 : lampTag;   // (A red lamp is a tail lamp: atmosphere.ts applyLampGlow.)
+    aux[o + 2] = l.col[a + 3] <= 229 ? -1 : cg < 0.2 ? -4 : -3;   // (A red lamp is a tail lamp: atmosphere.ts applyLampGlow.)
   }
   return { pos, nrm, col, aux, count: n };
 }
 const clayStamps = new Map<string, BatchModel>();
-export function stampClay(b: Batch, name: string, x: number, y: number, z: number, yaw = 0, level = 0, paint = 0xffffff) {
+export function stampClay(b: Batch, name: string, x: number, y: number, z: number, yaw = 0) {
   if (BATCH.dry) return;
-  const key = `${name}/${level}`; let m = clayStamps.get(key);
-  if (!m) clayStamps.set(key, m = clayModel(name, level));
-  b.stamp(m, x, y, z, yaw, paint);
+  let m = clayStamps.get(name); if (!m) clayStamps.set(name, m = clayModel(name));
+  b.stamp(m, x, y, z, yaw);
 }
 
 // ---- placing and merging --------------------------------------------------------------------------
@@ -89,7 +88,7 @@ export function placeClay(name: string, x: number, y: number, z: number, rot: nu
 
 // m from the eye to a quarter's nearest part: past `near` it draws the far models, and past `far` the distant ones, a building's,
 // a tree's or a lamp's coarsest, without whatever is less than CLAY_SMALL m tall, which is then smaller than a pixel or two.
-export const CLAY_FAR = { near: 70, far: 170 };
+const CLAY_FAR = { near: 70, far: 170 };
 const CLAY_SMALL = 3;
 const CLAY_VERTS = 6000;   // merged between one pause and the next
 // A stretch of a mesh's index list: one quarter's models at one level (0 near, 1 far, 2 distant).
@@ -204,12 +203,13 @@ function clayMarks(N = 128) {
 
 // The finish's strengths: the marks' slope and tone, how deep the shade is, and the bloom at a skimmed edge.
 const CLAY_RELIEF = "0.9", CLAY_TINT = "0.35", CLAY_DEEP = "0.3", CLAY_BLOOM = "0.45", CLAY_MARK_SIZE = (0.55 / CLAY_M).toFixed(3);
-// `glows`: a model's own mesh, whose colour has an alpha that says what is lit from inside after dark.
-// `gated`: a material that every town shares, which has the finish, by CLAY_REACH, only in the program that clayGate turns on.
 // How deep snow lies on the town's clay, 0 to 1: it settles on whatever faces up.
 export const CLAY_SNOW = { value: 0 };
-export function applyClay(m: THREE.Material, glows = false, gated = false, snows = false) {
-  if (gated) clayGated.push(m);
+// `glows`: a model's own mesh, whose colour has an alpha that says what is lit from inside after dark.
+// `gated`: a material that every town shares, which has the finish, by CLAY_REACH, only in the program that clayGate turns on
+// ("plain": its instances have no colours of their own, as the trucks' wheels have none).
+export function applyClay(m: THREE.Material, glows = false, gated: boolean | "plain" = false, snows = false) {
+  if (gated) clayGated.push(m); if (gated === "plain") clayPlain.add(m);
   const by = gated ? " * uClayOn" : "";
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (sh, r) => {
@@ -243,7 +243,7 @@ export function applyClay(m: THREE.Material, glows = false, gated = false, snows
 
 // How far Kneadham's land has reached the trucks (city-putty/putty-theme.ts), 0 to 1, and the materials that have the finish by it.
 export const CLAY_REACH = { value: 0 };
-const clayGated: THREE.Material[] = [];
+const clayGated: THREE.Material[] = [], clayPlain = new Set<THREE.Material>();
 const clayWarm: THREE.MeshLambertMaterial[] = [], CLAY_CREAM = new THREE.Color(0xfff0d8);
 // Those whose white paint turns to cream clay.
 export const clayCream = (...m: THREE.Material[]) => { clayWarm.push(...(m as THREE.MeshLambertMaterial[])); };
@@ -259,11 +259,18 @@ function clayGate(m: THREE.Material, on: boolean) {
   if ((_ !== undefined) === on) return;
   m.defines = on ? { ...others, CLAY: "" } : others; m.needsUpdate = true;
 }
+// A speck of the models' own material `m` in the layout that claySteps gives them, whose colour's alpha makes a program of its own.
+export function claySpeck(m: THREE.Material): THREE.Mesh {
+  const g = new THREE.BufferGeometry(), v = (n: number) => new Array(3 * n).fill(1);
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v(3), 3));
+  for (const k of ["normal", "color"]) g.setAttribute(k, new THREE.BufferAttribute(k === "color" ? new Uint8Array(v(4)) : new Int8Array(v(4)), 4, true));
+  return speck(g, m);
+}
 // Stand-ins that compile the gated materials' programs with the finish while the land is still ahead (theme.ts samples): each
 // turns its material's gate on for its own draw.
 export function claySamples(): THREE.Object3D[] {
-  return clayGated.flatMap((m) => [false, true].map((instanced) => {
-    const k = materialSpeck(m, instanced);
+  return clayGated.flatMap((m) => (clayPlain.has(m) ? [false, "plain"] as const : [false, true]).map((instanced) => {
+    const k = materialSpeck(m, instanced); k.userData.gate = true;
     k.onBeforeRender = () => clayGate(m, true);
     k.onAfterRender = () => clayGate(m, CLAY_REACH.value > 0);
     return k;

@@ -91,7 +91,7 @@ class SlotUploads {
   }
 }
 
-export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; whimsy?: boolean; crayon?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; whimsy: the whimsy's hand-lettering, whimsyLetters; crayon: Storybrook's child's crayon capitals, city-popup/popup-crayon.ts pcrLetters)
+export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; lit?: boolean; whimsy?: boolean; crayon?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; lit: Overpost's, lit capitals inside a lit line; whimsy: the whimsy's hand-lettering, whimsyLetters; crayon: Storybrook's child's crayon capitals, city-popup/popup-crayon.ts pcrLetters)
 interface SignJob { slot: number; text: string; style: SignStyle; baked: boolean; paint?: SignPaint }
 // A painting for an art slot: it draws into a 256x96 panel at the origin.
 export type SignPaint = (g: CanvasRenderingContext2D) => void;
@@ -225,6 +225,13 @@ export class SignAtlas {
       g.restore();
       return;
     }
+    if (j.style.lit) {
+      // A dark panel with a lit line round its edge, and the name in lit capitals.
+      g.strokeStyle = j.style.fg; g.lineWidth = 2.5; g.strokeRect(x + 3, y + 3, SIGN_W - 6, SIGN_H - 6);
+      g.fillStyle = "#ffffff"; fitAtlasText(g, j.text.toUpperCase(), left + width / 2, y + SIGN_H / 2 + 1, width - 4, 21);
+      g.restore();
+      return;
+    }
     g.fillStyle = j.style.fg;
     if (j.style.crayon) { g.strokeStyle = j.style.fg; pcrLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 20); }
     else if (j.style.whimsy) whimsyLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
@@ -304,7 +311,10 @@ export function facilitySign(plan: CityPlan, bx: number, bz: number): { text: st
   // (A themed city's may be painted boards, a dark ground and gilt letters, Ryder's carriers' too:
   // CityTheme.boards.)
   const boards = plan.style.theme?.boards;
-  if (boards) return { text: name, style: { bg: boards[Math.floor(hash2(bx, bz, plan.seed, 0x5163) * boards.length)], fg: "#e0bc5c", logo: false, gilt: true } };
+  if (boards) {
+    const i = Math.floor(hash2(bx, bz, plan.seed, 0x5163) * boards.length), lit = plan.style.theme!.boardsLit;
+    return { text: name, style: { bg: boards[i], fg: lit ? lit[i] : "#e0bc5c", logo: false, ...(lit ? { lit: true } : { gilt: true }) } };
+  }
   if (/^Baton\b/.test(name)) return { text: name, style: { bg: "#000000", fg: "#e8eaf0", logo: false, baton: true } };
   if (isRyderFacility(id))
     return { text: (FAC[id] as FacilityDef).label.replace("Ryder ", ""), style: { bg: RED, fg: "#ffffff", logo: true } };

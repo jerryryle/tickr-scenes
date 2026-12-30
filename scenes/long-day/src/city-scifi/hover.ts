@@ -1,13 +1,13 @@
 // The hover vehicles of a flown town, which has no wheels in it. Each is a rig (whimsyvehicles.ts WhimsyRig) that hangs
 // over its lane, bobs, and banks in its turns.
-//   ptLoaf:   the runabout, a pillar box on its back with a dome over its driver.
-//   ptVan:    the post van, a parcel with a cab and a letter on each side.
-//   ptTaxi:   a saffron taxi with a lit stamp on its roof.
-//   ptMoped:  a messenger on two fans, with a satchel of letters.
+//   ptLoaf:   the runabout, a teardrop with two fins and a bubble over its driver.
+//   ptVan:    the freight van, a container on skids with a lit label on each side.
+//   ptTaxi:   a yellow taxi, a flat saucer with a lit hoop on its roof.
+//   ptMoped:  a courier on two fans, with a rack of lit canisters.
 //   ptSofa:   a sofa that has drifted off with its owner asleep on it.
-//   ptBus:    a bus of pigeonholes with a commuter in each.
-//   ptNoodle: a noodle cart under a striped awning, a great bowl on top.
-//   ptBarge:  a delivery barge with a load of tied parcels.
+//   ptBus:    a bus, a tube with a glass nose and a commuter at each porthole.
+//   ptNoodle: a noodle bar under a saucer, with its vat on top.
+//   ptBarge:  a freight barge with a load of containers.
 // Those at the town's level 0 are in its traffic (traffic.ts), which obeys the signals and gives way. The rest are in
 // background streams far under and over it (eachStream), which nothing else ever meets, so they are only drawn.
 //

@@ -1,22 +1,23 @@
-// The riders of the people tubes and what goes through the letter pipes, as rigs (whimsyvehicles.ts WhimsyRig). Who is
+// The riders of the people tubes and what goes through the freight pipes, as rigs (whimsyvehicles.ts WhimsyRig). Who is
 // where is in tubes.ts, and the parts are a design, in src_world/designs/scifi/scifi-movers.ts.
-//   ptReader:  a commuter with a newspaper. Some of them travel upside down and read on.
-//   ptWaiter:  one with a bowler and a case, who looks at his watch.
+//   ptReader:  a commuter with a lit slate. Some of them travel upside down and read on.
+//   ptWaiter:  one with a helmet and a container, who looks at the time.
 //   ptEater:   one with a very large sandwich.
 //   ptSleeper: one asleep on his back.
-//   ptDog:     a dog. Its stick goes by letter pipe.
-//   ptRobot:   a robot who is a pillar box.
+//   ptDog:     a dog. Its stick goes by freight pipe.
+//   ptRobot:   an intake robot, a squat steel drum.
 //   ptLarge:   a large passenger with a cup of tea, and a queue behind.
 //   ptVisitor: a visitor who is three spheres.
 import type { VehicleKindSpec } from "../vehiclekinds.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 import { scifiMovers } from "./hover.ts";
 import { rigAt } from "../whimsyvehicles.ts";
 import type { WhimsyRig } from "../whimsyvehicles.ts";
 
-const RIDER_COATS = [0xe4572e, 0x3f7f86, 0xf2b632, 0x7a3550, 0xe88a4a, 0x27406b];
+const RIDER_COATS = PO_LOOK.traffic;
 const riderKind = (id: string, cap: number, colors = RIDER_COATS): VehicleKindSpec & { colors: number[] } => ({ id, len: 2, width: 1.4, vmax: 0, weight: 0, colors, cap, rig: true });
 export const RIDER_KINDS = [
-  riderKind("ptReader", 24), riderKind("ptWaiter", 24), riderKind("ptEater", 14), riderKind("ptSleeper", 14, [0x3f7f86, 0x7a3550, 0x27406b]), riderKind("ptDog", 14), riderKind("ptRobot", 14),
+  riderKind("ptReader", 24), riderKind("ptWaiter", 24), riderKind("ptEater", 14), riderKind("ptSleeper", 14, [...PO_LOOK.hulls]), riderKind("ptDog", 14), riderKind("ptRobot", 14),
   riderKind("ptLarge", 10), riderKind("ptVisitor", 10), riderKind("ptParcel", 40), riderKind("ptCapsule", 40), riderKind("ptStick", 12),
 ];
 // Each rider's pose at time t, by `seed`, within the glass whatever the moment (test/tuberiders.ts).

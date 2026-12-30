@@ -194,6 +194,10 @@ The drive in from the road was over 250,000 triangles for about 31 s in a row, a
 brought it to about 4 s: distant versions of the buildings, trees and lamps, one mesh for a whole distant tile, and longer
 pieces in the straight freeway through a town. At most 194 draw calls are left, against a limit of 200.
 
+Every program that the clay finish needs is now compiled on the road, before the town's land arrives. Six had been compiling
+as the truck drove in, five of them in one frame, because the stand-ins drawn to warm them up had lost their hooks or had another
+vertex layout. Only the short program of the logo on the clay truck still compiles as it is first drawn.
+
 1. Time the whole city on a board, including the drive in from the road.
 2. Update the docs and the tests that list cities, and run the full check.
 3. Open one pull request for the city.

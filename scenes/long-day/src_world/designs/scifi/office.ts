@@ -1,373 +1,317 @@
-// Overpost's post office family: where its letters are sorted, stored, weighed, stamped and lost.
+// Overpost's freight exchange: where its goods are sorted, stored, listened for, disputed, refused and lost.
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBand, poBeam, poDark, poDisc, poFine, poFrame, poGrow, poGon, poIcon, poLedge, poLid, poLit, poMix, poMove, poOn, poPanel, poRect, poRound, poScale, poWalls } from "../../../src/kit/scifi.ts";
-import type { PoRing } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBeam, poCollar, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLid, poLit, poMix, poMove, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poRect, poRoundAt, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import type { PoP3, PoRing, PoTurnStep } from "../../../src/kit/scifi.ts";
 import { plSlide, plTurn } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
-import { PO_C, poAwning, poBalcony, poBrackets, poClock, poCowl, poEntrance, poFlag, poFlapDoor, poFlowers, poGable, poHip, poHoop, poLot, poParcel, poRoundel, poShopRow, poStampOut, poTank, poTeeth, poTubTree, poTubeCollar, poWax } from "./scifi.ts";
+import { phSmall } from "./examples.ts";
+import { PO_C, poAntennas, poDish, poEntrance, poFlag, poFoot, poFootDrum, poFootLegs, poHoop, poLot, poNameBoard } from "./scifi.ts";
 import type { PoLot } from "./scifi.ts";
-import { posFront } from "./shops.ts";
 
-const POO_FLAT = 0xcdb890;
-type PooTurn = readonly [y: number, r: number, c: number, tile: number];
-
-// A turned shape round (x, z): walls from each [y, r] to the next, in the next one's colour and tile. Two at one height make a flat ring.
-const pooTurned = (s: Batch, x: number, z: number, sides: number, P: readonly PooTurn[], bay = PO_BAY) => {
-  for (let i = 1; i < P.length; i++) poWalls(s, poGon(sides, P[i - 1][1], x, z), poGon(sides, P[i][1], x, z), P[i - 1][0], P[i][0], P[i][2], P[i][3], bay);
+const POO_HULL = PO_TRIM.hull;
+// A lot's second hull, which is never the first one again and never an accent. Where the lot was given an accent, it is `spot`, for one part alone.
+const pooHues = (L: PoLot) => { const hot = L.c2 === PO_C.accentA || L.c2 === PO_C.accentB; return { c2: hot || L.c2 === L.c ? PO_C.hullMid : L.c2, spot: hot ? L.c2 : L.c === PO_C.hull ? PO_C.apricot : PO_C.hull }; };
+// A pressure vessel round (x, z) from y0 to y1, r across to its wall, domed at both ends. 10 n triangles.
+const pooVessel = (s: Batch, x: number, z: number, y0: number, y1: number, r: number, c: number, tile: number, n = 10) => {
+  const h = y1 - y0, d = Math.min(r * 0.8, h * 0.3); poTurn(s, x, z, y0, [[r * 0.4, 0], [r, d * 0.7, poDark(c, 0.62), PO.HULL], [r, h - d, c, tile], [r * 0.72, h - d * 0.36, c, PO.RIBS], [0, h, poDark(c, 0.86), PO.RIBS]], n);
 };
-// A square duct w wide (in the wall's plane) and d deep (z) through `pts` [x, y], mitred at its bends.
-const pooDuct = (s: Batch, pts: readonly (readonly [number, number])[], w: number, d: number, c: number, tile: number, inner: number = c) => {
-  const n = pts.length, dir = (i: number) => { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, e = w / 2, z = d / 2;
-  const side = pts.map((p, i) => { const t = dir(Math.max(0, i - 1)), u = dir(Math.min(n - 2, i)), k = e / Math.max(0.3, 1 + t[0] * u[0] + t[1] * u[1]), nx = -(t[1] + u[1]) * k, ny = (t[0] + u[0]) * k; return [p[0] + nx, p[1] + ny, p[0] - nx, p[1] - ny]; });
-  const U = Math.max(1, Math.round(w / PO_BAY)), Z = Math.max(1, Math.round(d / PO_BAY));
-  let v = 0;
-  for (let i = 0; i + 1 < n; i++) {
-    const [lx, ly, rx, ry] = side[i], [mx, my, qx, qy] = side[i + 1], V = Math.max(1, Math.round(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) / PO_FLOOR)), t = [[0, v], [U, v], [U, v + V], [0, v + V]], q = [[0, v], [Z, v], [Z, v + V], [0, v + V]];
-    s.poly([[lx, ly, z], [rx, ry, z], [qx, qy, z], [mx, my, z]], t, c, tile);
-    s.poly([[rx, ry, -z], [lx, ly, -z], [mx, my, -z], [qx, qy, -z]], t, c, tile);
-    s.poly([[lx, ly, -z], [lx, ly, z], [mx, my, z], [mx, my, -z]], q, inner, tile);
-    s.poly([[rx, ry, z], [rx, ry, -z], [qx, qy, -z], [qx, qy, z]], q, inner, tile);
-    v += V;
-  }
-};
-// The foot most of these stand on, h high: shops along the front, painted ones with an awning on the other sides, and the entrance. `both` puts
-// one of the shops family's fronts on each side of the entrance, and otherwise there is one on its right.
-const pooFoot = (s: Batch, L: PoLot, R: PoRing, h: number, c: number, c2: number, door: number, seed: number, both = false) => {
-  poWalls(s, R, R, 0, h, c, PO.GLAZE); poLedge(s, R, h - 0.4, 0.8, 0.8, L.trim); poLid(s, R, h + 0.02, POO_FLAT);
-  const n4 = R.length === 12 ? 3 : 2, k0 = seed + Math.floor(L.M(90) * 15);
-  // (Where the rest of the building has little to spare, the four fronts of more than 200 triangles are left to others.)
-  const pick = (k: number) => (both ? k : [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 13][k % 11]);
-  poOn(s, R, R.length === 12 ? 2 : 0, 0, 0, (l) => {
-    poPanel(s, L.door, 0, 1.6, 2.6, door, -1, 0.04); poFine(s, () => poEntrance(s, L.door, 0, c, L.trim, door));
-    pooRow(s, 0.2 - l / 2, L.door - 2.5, k0, c2, door, both, pick); pooRow(s, L.door + 2.5, l / 2 - 0.2, k0 + 4, door, c2, true, pick);
+// Walls that climb a shaft which leans or bends: from each [y, r, x, z] to the next in the next one's colour and tile. 2 n triangles a step.
+type PooStep = readonly [y: number, r: number, x: number, z: number, c?: number, tile?: number];
+const pooLean = (s: Batch, P: readonly PooStep[], n: number) => { for (let i = 1; i < P.length; i++) { const [y0, r0, x0, z0] = P[i - 1], [y1, r1, x1, z1, c = 0xffffff, tile = PO.HULL] = P[i]; poWalls(s, poGon(n, r0, x0, z0), poGon(n, r1, x1, z1), y0, y1, c, tile); } };
+// A line of level lights up a wall (poAt's frame): a dark strip h high with `q` of it lit, in steps. 14 triangles, 4 from afar.
+const pooLevel = (s: Batch, h: number, q: number, w: number, neon: number) => { poPanel(s, 0, 0, w + 0.7, h, PO_C.dark, -1, 0.12); poNeonBar(s, 0, 0.4, w, h * q, neon, 0.2); poFine(s, () => { for (let i = 1; i < 6; i++) poPanel(s, 0, h * i / 6, w + 0.7, 0.4, PO_C.dark, -1, 0.28); }); };
+// A works' foot, h high: hatches, vents and one tall lit bay where another building has its shops. 330 triangles, 110 from afar.
+const pooYard = (s: Batch, L: PoLot, R: PoRing, h: number, c: number, c2: number) => {
+  poWalls(s, R, R, 0, h, c, PO.HULL); poLid(s, R, h, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, R, h - 0.7, 0.55, L.neon);
+  const part = (x: number, w: number, k: number, flat: boolean) => {
+    if (k === 0) { poPanel(s, x, 0.5, w, h - 2, c2, poTile(PO.CURTAIN, POO_HULL), 0.08, Math.max(1, Math.round(w / 2.4)), 2); poFine(s, () => poFrame(s, x, 0.5, w, h - 2, 0.4, flat ? 0.2 : 0.6, PO_C.hullDark)); }
+    else if (k === 1) { poPanel(s, x, 0, w + 0.9, h - 1.3, PO_C.neonC, PO.HAZARD, 0.05, 3, 3); poPanel(s, x, 0, w, h - 1.8, c2, poTile(PO.HATCH, L.neonT), 0.1, 1, 1); }
+    else poPanel(s, x, h * 0.36, w, h * 0.4, poDark(c, 0.7), PO.VENT, 0.12, Math.max(1, Math.round(w / 2.8)), 1);
+  };
+  const run = (a: number, b: number, k0: number, flat: boolean) => { const n = Math.floor((b - a) / 5.4), w = (b - a) / n; for (let i = 0; i < n; i++) part(a + (i + 0.5) * w, Math.min(5.2, w - 1.3), (k0 + i) % 3, flat); };
+  for (const i of [0, 1, 2, 3]) poOn(s, R, i * (R.length / 4), 0, 0, (l) => {
+    if (i) { run(-l / 2 + 0.6, l / 2 - 0.6, i, L.shut(i)); return; }
+    run(-l / 2 + 0.6, L.door - 2.7, 0, false); run(L.door + 2.7, l / 2 - 0.6, 1, false); poNeonFrame(s, L.door, 0, 1.6, 2.6, 0.22, L.neon, 0.05); poFine(s, () => poEntrance(s, L.door, 0, c, L.trim, c2, 0, L.neon));
   });
-  for (const k of [1, 2, 3]) poOn(s, R, (k * n4 + (n4 === 3 ? 2 : 0)) % R.length, 0, 0, (l) => { const w = l - 1, n = Math.max(2, Math.round(w / 1.8)); poPanel(s, 0, 0.5, w, 2.8, k === 2 ? door : c2, poTile(PO.SHOP, PO_TRIM.cream), 0.08, n, 2); if (!L.shut(k)) poFine(s, () => poAwning(s, 0, 3.9, w, 1.3, k === 2 ? c2 : door)); });
-  // The cut corners have a window, or a poster where there is no room for one.
-  if (n4 === 2) for (const k of [1, 3, 5, 7]) poOn(s, R, k, 0, 0, (l) => { if (l > 3) poPanel(s, 0, 0.5, l - 0.7, 2.8, c2, poTile(PO.SHOP, PO_TRIM.cream), 0.08, Math.round(l / 1.8), 2); else if (l > 1.6) poFine(s, () => { poPanel(s, 0, 0.8, l - 0.4, 2.2, PO_C.cream, -1, 0.05); poIcon(s, k % 4 === 1 ? "letter" : "key", 0, 1.1, l - 0.7, k % 4 === 1 ? PO_C.red : PO_C.teal, 0, 0.09); }); });
 };
-// Shops along a wall from x0 to x1, about 6 m each: the shops family's fronts, turn about with a lit window under an awning. A lit window is
-// all that is left of either from afar. The first has a front if `front`.
-const pooRow = (s: Batch, x0: number, x1: number, k0: number, c: number, c2: number, front: boolean, pick: (k: number) => number) => {
-  const n = Math.max(1, Math.round((x1 - x0) / 6)), w = (x1 - x0) / n; if (w < 2) return;
-  for (let i = 0; i < n; i++) {
-    const x = x0 + (i + 0.5) * w, W = w - 0.6; poPanel(s, x, 0.5, W - 0.2, 2.6, c, poTile(PO.SHOP, PO_TRIM.cream), 0.05, Math.max(1, Math.round(W / 1.8)), 2);
-    poFine(s, () => { if (front && i % 2 === 0) posFront(s, x, 0, Math.min(5.4, W), pick(k0 + i * 4), c, c2); else { s.boxOpen(5, x, 0.25, 0.1, W, 0.5, 0.2, c2); poAwning(s, x, 3.3, W, 1.3, c2); } });
-  }
-};
-// A hoop of trim round a turned shape, cheaper than a ledge.
-const pooHoop = (s: Batch, sides: number, r: number, x: number, z: number, y: number, h: number, c: number) => pooTurned(s, x, z, sides, [[y, r, 0, 0], [y + h * 0.3, r + 0.4, c, PO.BLANK], [y + h, r + 0.4, c, PO.BLANK], [y + h, r, c, PO.BLANK]]);
-// Half the models of a type that looks its best from the front show that side to the side streets: all since mark n0 turns a quarter.
-const pooQuarter = (s: Batch, n0: number, L: PoLot) => { if (L.M(60) < 0.5) s.transformFrom(n0, { ox: 0, oz: 0, rot: Math.PI / 2 }); };
-const pooFloors = (y: number) => Math.max(1, Math.round(y / PO_FLOOR)) * PO_FLOOR;
 
-// The Letter Silos, great: undelivered letters are kept by the ton, as grain is, since the 1902 capsule left the town cautious.
+// The Undeliverable Store, great: goods that cannot be delivered are kept in vessels without air, so that they do not go off before the owner is found.
+// One vessel hangs off its neighbour, because the lot was full before the goods were.
 const pooSilos = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 6, r = 7.4, q = 8.3, m = L.M(1) < 0.5 ? 1 : -1, H = [1, 0.74, 0.55, 0.86], C = [L.c, PO_C.cream, L.c2, L.c], at = [[-m, -1], [m, -1], [m, 1], [-m, 1]];
-  pooFoot(s, L, poRect(L.w, L.d, 3), y0, L.c2, L.c, PO_C.red, 1);
-  for (let i = 0; i < 4; i++) {
-    const x = at[i][0] * q, z = at[i][1] * q, c = C[i], y1 = y0 + 8.5, top = Math.max(y1 + 9, L.h * (H[i] + (L.M(4 + i) - 0.5) * 0.12)), W = PO_TRIM.cream;
-    for (const [j, k] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) poBeam(s, [x + j * 5.6, y0, z + k * 5.6], [x + j * 4.6, y1 + 0.6, z + k * 4.6], 1, L.trim);
-    pooTurned(s, x, z, 8, [[y0 + 2.4, 1.5, c, 0], [y1, r, poDark(c, 0.8), PO.GLAZE], [top, r, c, PO.GLAZE]]);
-    const G = poGon(8, r, x, z); poBand(s, G, y1 + (top - y1) * 0.5, 2.6, PO_C.red, poTile(PO.AIRMAIL, W));
-    const R = poGon(8, r + 0.05, x, z); poWalls(s, R, R, top - PO_FLOOR, top, c, poTile(PO.PORT, W));
-    poFine(s, () => {
-      poWalls(s, R, R, y1, y1 + PO_FLOOR, c, poTile(PO.PIGEON, W));
-      pooTurned(s, x, z, 8, [[y0 + 1.4, 1.3, c, 0], [y0 + 2.6, 1.3, PO_C.iron, PO.BLANK]]); poBand(s, poGon(8, r + 0.25, x, z), y1 - 0.2, 1, L.trim, PO.BLANK);
-    });
-    poHip(s, G, top, 3.8, 0.22, L.roof, 0.5); if (i === 2) poFine(s, () => poCowl(s, x, top + 3.6, z, 0.9, 3.2, PO_C.teal, i * 1.7));
-    poAt(s, x, y1 + (top - y1) * 0.75, z, at[i][1] > 0 ? 0 : Math.PI, () => poFine(s, () => poAt(s, 0, 0, r * 0.95, 0, () => poDisc(s, 0, 0, 2.6, i % 2 ? PO_C.wax : PO_C.ink, poTile(PO.POSTMARK, PO_TRIM.cream), 0.1, 10))));
-  }
-  // The conveyor that fills them: a windowed gallery sloping from the lowest silo up to the tallest, with a head house.
-  const hi = L.h * 0.98 + 4, X = -m * q, a = L.h * 0.6;
-  poAt(s, X, hi, -q, 0, () => { const R = poRect(6.5, 6.5); poWalls(s, R, R, 0, 5.4, L.c2, poTile(PO.SASH, PO_TRIM.cream)); poGable(s, 0, 0, 6.5, 6.5, 5.4, 3.2, L.roof, L.c2, m > 0); poFlag(s, 0, 8.4, 0, 4.5, 0.4); });
-  poAt(s, 0, 0, -q, 0, () => pooDuct(s, [[m * (q + 3), a], [-m * q, hi + 2.4]], 3.2, 3.4, L.trim, poTile(PO.PORT, PO_TRIM.red)));
+  const y1 = 6.6, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), up = (q: number) => y1 + (H - y1) * q;
+  pooYard(s, L, poRect(L.w, L.d, 3), y1, c2, L.c);
+  const V: [number, number, number, number, number, number, number, number][] = [[-m * 7.4, -6.6, 8.6, y1 + 1.4, H, L.c, 0.86, 12], [m * 8.4, -7.6, 6.9, y1 + 1.4, up(0.74), c2, 0.4, 10], [-m * 6.6, 9.4, 5.7, y1 + 1.4, up(0.46), L.c, 0.62, 10], [m * 9.6, 5.6, 5.9, up(0.3), up(0.92), spot, 0.24, 10]];
+  V.forEach(([x, z, r, a, e, c, q, n], i) => {
+    pooVessel(s, x, z, a, e, r, c, i ? PO.HULL : poTile(PO.DASH, POO_HULL), n);
+    if (i < 3) poTurn(s, x, z, y1, [[r * 0.82, 0], [r * 0.7, 2.6, PO_C.hullDark, PO.BLANK]], 8);
+    poFine(s, () => { for (const k of [0.3, 0.72]) poCollar(s, x, z, a + (e - a) * k, r, 0.35, 1.1, PO_C.hullDark, n); });
+    for (const k of i === 1 ? [Math.PI] : i === 0 ? [m * -0.5, Math.PI] : [0]) poRoundAt(s, x, z, r + 0.36, a + (e - a) * 0.2, k, () => pooLevel(s, (e - a) * 0.58, q, 1.5, L.neon));
+  });
+  // The arms that hold the hanging one, the bridges, and the loader that reaches from the tallest over the next.
+  const [hx, hz, , ha, he] = V[3]; for (const k of [0.24, 0.66]) { const y = ha + (he - ha) * k; if (y < V[1][4] - 3) s.box(hx, y, -1, 2.6, 2.6, 9, PO_C.hullMid); } poBeam(s, [m * 5.4, ha - 5, -6], [hx, ha + 1.6, hz], 1.8, PO_C.hullMid);
+  const bridge = (a: PoP3, c: PoP3) => { const l = Math.hypot(c[0] - a[0], c[2] - a[2]); s.box((a[0] + c[0]) / 2, a[1], (a[2] + c[2]) / 2, l, 2.6, 2.4, PO_C.hullMid, Math.atan2(-(c[2] - a[2]), c[0] - a[0])); };
+  bridge([-m * 7.4, up(0.58), -6.6], [m * 8.4, up(0.58), -7.6]); bridge([-m * 7.4, up(0.3), -6.6], [-m * 6.6, up(0.3), 9.4]);
+  poTurn(s, -m * 7.4, -6.6, H - 2.4, [[3.4, 0], [3.4, 4.4, PO_C.hullDark, poTile(PO.RIBBON, POO_HULL)], [2, 5.4]], 8);
+  poAt(s, -m * 7.4, H + 3.4, -6.6, 0, () => { s.box(m * 7, 0.4, -0.5, 24, 1.5, 1.7, PO_C.steel); poBeam(s, [m * 16.6, 0, -0.5], [m * 16.6, -H * 0.16, -0.5], 0.4, PO_C.hullDark); s.box(m * 16.6, -H * 0.16 - 1.2, -0.5, 3, 2.8, 3, PO_C.kraft); poFine(s, () => poBeam(s, [0, 4.6, -0.5], [m * 12, 1, -0.5], 0.4, PO_C.hullDark)); poBeam(s, [0, 0, -0.5], [0, 5, -0.5], 0.9, PO_C.hullDark); poLit(s, "always", () => s.boxOpen(3, 0, 5.4, -0.5, 0.9, 0.9, 0.9, PO_C.warn)); });
 });
 
-// The Pigeonhole Wall, slab: the first six offices' sorting rack, scaled up a hundred times when it filled. Some holes are let as rooms.
+// The Overflow Store, slab: the first frame that the Hall's overflow was racked in. Containers that nobody claimed were let as offices with the goods still in them.
 const pooRack = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, ch = 7.2, n = Math.max(4, Math.round((L.h - y0) / ch)), N = 5, w = 6.3, D = 11.5, f = Math.floor(L.M(1) * 5), rows = [0, 1, 2, 3, 4].map((i) => Math.max(2, n - [1, 0, 2, 3, 2][(i + f) % 5])), x0 = -N * w / 2;
-  pooFoot(s, L, poRect(L.w, L.d, 1.5), y0, L.c, L.c2, PO_C.red, 4);
-  const paint = [L.c2, PO_C.saffron, PO_C.teal, PO_C.brick, PO_C.apricot, PO_C.ink], rail = (x: number, y: number) => poFine(s, () => s.boxFaces(0b110100, x, y + 0.8, D / 2 - 0.3, w - 0.9, 1, 0.2, L.trim));
-  for (let i = 0; i <= N; i++) { const h = Math.max(i ? rows[i - 1] : 0, i < N ? rows[i] : 0) * ch + 0.5; s.box(x0 + i * w, y0 + h / 2, 0, 0.9, h, D, L.c); }
-  for (let i = 0; i < N; i++) for (let j = 0; j <= rows[i]; j++) {
-    const x = x0 + (i + 0.5) * w, y = y0 + j * ch, k = L.M(20 + i * 17 + j);
-    if (j) { s.boxFaces(0b110100, x, y, 0, w - 0.9, 0.7, D, L.trim); poFine(s, () => s.boxFaces(0b001000, x, y, 0, w - 0.9, 0.7, D, L.trim)); }
-    if (j === rows[i]) { if (i === f) poTubTree(s, x, y + 0.3, 1, 4, L.c2); else if (i % 2) rail(x, y); }
-    else if (k < 0.24) { if (k < 0.12 && j < 5) poFine(s, () => poParcel(s, x, y + 0.3, 1, 4.2, PO_C.kraft, 0.3, 3.4)); }
-    else {
-      const c = paint[Math.floor(L.M(200 + i * 17 + j) * 5.99)];
-      if (k < (j < 5 ? 0.4 : 0.3)) poFine(s, () => { for (let t = 0; t < 2; t++) s.boxR(x - 1.2 + t * 1.8, y + 3, 0, 0.8, 5.2 - t % 2 * 1.2, 8.4 - t, t % 2 ? PO_C.cream : poMix(c, 0xffffff, 0.35), 0, 0, 0.09); });
-      else {
-        const back = k > 0.72 ? 1.6 : 0.6, R = poRect(w - 0.9, D - back * 2, 0, x); poWalls(s, R, R, y + 0.3, y + ch - 0.3, c, poTile(k > 0.62 ? PO.SASH : PO.HOME, PO_TRIM.cream), PO_BAY, PO_FLOOR, [0, 2]);
-        if (back > 1 && j < 5) rail(x, y);
-      }
-    }
+  const y1 = 7.4, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), n = Math.max(4, Math.round((L.h - y1 - 6) / 6.8)), ch = (L.h - y1 - 6) / n, w = 10.2, D = 11, rows = [n, Math.max(2, n - 1 - Math.floor(n / 5)), Math.max(2, Math.round(n * 0.52))], X = (i: number) => -m * (1 - i) * w, C = [L.c, c2, L.c, PO_C.kraft, spot];
+  poFootLegs(s, L, y1, c2, L.c);
+  for (let i = 0; i <= 3; i++) { const h = Math.max(i ? rows[i - 1] : 0, i < 3 ? rows[i] : 0) * ch; for (const z of [-1, 1]) s.boxFaces(0b110011, X(i) - m * w / 2, y1 + h / 2, z * D / 2, 1.1, h, 1.1, PO_C.hullDark); }
+  for (let i = 0; i < 3; i++) for (let j = 0; j <= rows[i]; j++) {
+    const x = X(i), y = y1 + j * ch, k = L.M(20 + i * 17 + j), full = j < rows[i] && ((i + j) % 2 ? k < 0.72 : k < 0.34);
+    if (j) { const top = j === rows[i]; s.boxFaces(0b110100, x, y, 0, w, 0.8, D + 1.1, PO_C.hullDark); poFine(s, () => s.boxFaces(0b001000, x, y - 0.02, 0, w, 0.8, D, poDark(PO_C.hullDark, 0.7))); if (top) for (const z of [-1, 1]) poAt(s, x, y, 0, z > 0 ? 0 : Math.PI, () => poNeonBar(s, 0, -0.6, w + 1.1, 1.2, L.neon, D / 2 + 0.62)); }
+    if (!full) continue;
+    // (A container let as an office: some stand out from the frame, and each has the paint of its last owner.)
+    const out = k * 17 % 1 < 0.4 ? 1.5 : 0, c = C[Math.floor(k * 97 % 1 * (i === 1 && j === 2 ? 5 : 3.99))], R = poRect(w - 1.5, D - 1 + out, 0, x, out / 2), q = k * 41 % 1;
+    poWalls(s, R, R, y + 0.45, y + ch - 1, c, poTile(q < 0.6 ? PO.RIBBON : PO.CAPSULE, POO_HULL), PO_BAY, PO_FLOOR, [0, 2]); poWalls(s, R, R, y + 0.45, y + ch - 1, c, PO.RIBS, PO_BAY, PO_FLOOR, [1, 3]); poFine(s, () => poLid(s, R, y + ch - 1, poDark(c, 0.7)));
   }
-  const g = rows.indexOf(Math.max(...rows)), gx = x0 + (g + 0.5) * w; poFlag(s, gx - 1.5, y0 + rows[g] * ch, -2, 6, 0.7);
-  for (const i of [0, N]) { const e = i ? N - 1 : 0; poAt(s, x0 + i * w + (i ? 0.45 : -0.45), y0 + rows[e] * ch * 0.7, 0, i ? Math.PI / 2 : -Math.PI / 2, () => { poPanel(s, 0, -3.4, 5.8, 6.8, i ? PO_C.ink : PO_C.red, -1, 0.33); poFine(s, () => { s.boxOpen(5, 0, 0, 0.15, 7, 8, 0.3, PO_C.cream); poIcon(s, i ? "key" : "letter", 0, -2.4, 4.8, i ? PO_C.ink : PO_C.red, 0, 0.36); }); }); }
+  // Braces in the empty bays' ends, and the crane on its rail along the top step.
+  poFine(s, () => { for (const i of [0, 3]) { const h = rows[i ? 2 : 0] * ch, x = X(i) - m * w / 2; for (let j = 0; j < Math.min(4, rows[i ? 2 : 0] / 2); j++) poBeam(s, [x, y1 + j * 2 * ch, (j % 2 ? 1 : -1) * D / 2], [x, y1 + Math.min(h, (j * 2 + 2) * ch), (j % 2 ? -1 : 1) * D / 2], 0.6, PO_C.hullDark); } });
+  const yt = y1 + rows[0] * ch, x0 = X(0) - m * w * 0.4, x1 = X(1) + m * w * 0.7; for (const z of [-3, 3]) s.box((x0 + x1) / 2, yt + 4.6, z, Math.abs(x1 - x0), 1, 0.8, PO_C.steel); for (const z of [-3, 3]) for (const x of [X(0) - m * w * 0.36, X(0) + m * w * 0.36]) poBeam(s, [x, yt, z], [x, yt + 4.4, z], 0.8, PO_C.steel);
+  s.box(X(0) - m * 1, yt + 6, 0, 4, 2.2, 5, PO_C.hullDark); poFlag(s, X(0) - m * 1, yt + 7, 0, 5);
+  const xc = X(1) + m * w * 0.36; s.box(xc, yt + 5.3, 0, 2.4, 1, 7.4, PO_C.hullDark); for (const z of [-2.4, 2.4]) s.box(xc, yt + 1.4, z, 0.3, 7, 0.3, PO_C.dark); s.box(xc, yt - 3, 0, 4.4, 3.4, 7.6, L.c);
 });
 
-// The Rubber Stamp, small: the Franking Office of 1989, where stamps are cancelled by the only method the voters thought of.
+// The Refusals Office, small: a refusal is confirmed here for any sender who did not find the laser clear.
 const pooHandstamp = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, B = poRound(16.2, 16.2, 3), y1 = y0 + pooFloors(L.h * 0.24), y2 = y1 + 3.4, k = L.h - y2, c = L.c2, wood = L.c, kr = 5.2 + L.M(1);
-  pooFoot(s, L, poRect(L.w, L.d, 1.2), y0, PO_C.teal, L.c2, PO_C.red, 7, true);
-  poLid(s, B, y0 + 1, PO_C.dark, true); poWalls(s, B, B, y0 + 1, y0 + 2.6, PO_C.dark, PO.BLANK); poFine(s, () => poWalls(s, poRect(13, 13), poRect(13, 13), y0, y0 + 1, PO_C.iron, PO.BLANK));
-  poWalls(s, B, B, y0 + 2.6, y1, c, poTile(PO.SASH, W)); poLedge(s, B, y1 - 0.4, 0.5, 0.9, L.trim); poWalls(s, B, poScale(B, 0.45), y1 + 0.5, y2, c, PO.SCALE);
-  // (The turned handle: a collar, a waist, and the knob.)
-  const light = poMix(wood, 0xffffff, 0.14), S = poTile(PO.SASH, W);
-  pooTurned(s, 0, 0, 10, [[y2 - 1.4, 5.4, wood, 0], [y2 + 1.4, 5.4, PO_C.brass, PO.BLANK], [y2 + 1.4, 3.9, PO_C.brass, PO.BLANK], [y2 + k * 0.24, 3.3, wood, S], [y2 + k * 0.55, kr * 0.92, wood, S], [y2 + k * 0.78, kr + 0.6, wood, S], [y2 + k * 0.9, kr * 0.86, light, PO.GLAZE], [y2 + k * 0.97, kr * 0.5, light, PO.GLAZE], [y2 + k, 0.3, light, PO.GLAZE]]);
-  for (const i of [2, 5, 8, 11]) poOn(s, B, i, y0 + (y1 - y0) * 0.56, 0, () => { const q = Math.min(4.6, (y1 - y0) * 0.4); poDisc(s, 0, 0.6, q, i % 2 ? PO_C.red : PO_C.wax, poTile(PO.POSTMARK, PO_TRIM.cream), 0.3); poFine(s, () => poHoop(s, 0, 0.6, q, q * 0.12, 0.4, L.trim)); });
+  const y1 = 7, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), hh = Math.min(20, H * 0.36), yh = H - hh, z = 2, r = 7.8, fw = Math.cos(Math.PI / 12);
+  poFootDrum(s, L, 7.9, 6, y1, c2, L.c);
+  // The waist, and the ribs that take the head's weight back to it.
+  poTurn(s, 0, -1.6, y1, [[5.2, 0], [3.4, (yh - y1) * 0.42, c2, PO.HULL], [3, (yh - y1) * 0.7, c2, poTile(PO.SLIT, POO_HULL)], [3.6, yh - y1 + hh * 0.3, c2, PO.HULL]], 8);
+  poFine(s, () => poCollar(s, 0, -1.6, y1 + (yh - y1) * 0.42, 3.4, 0.7, 1.4, PO_C.hullDark, 8)); poBeam(s, [0, yh - hh * 0.4, -2], [0, yh + hh * 0.22, 6], 1.7, PO_C.hullDark);
+  // The head.
+  poLid(s, poGon(12, 3.2, 0, z), yh, poDark(L.c, 0.5), true); poTurn(s, 0, z, yh, [[3.2, 0], [r * 0.94, hh * 0.2, poDark(L.c, 0.6), PO.HULL], [r, hh * 0.34, L.c, PO.HULL], [r, hh * 0.7, L.c, PO.HULL], [r * 0.86, hh * 0.84, L.c, poTile(PO.RIBBON, POO_HULL)], [r * 0.4, hh, L.c, PO.RIBS], [0, hh + 0.5, L.roof]], 12, 3);
+  poAt(s, 0, yh + hh * 0.52, z, 0, () => poAt(s, 0, 0, r * fw, 0, () => {
+    poDisc(s, 0, 0, 3.9, PO_C.hullDark, -1, 0.3); poLit(s, "own", () => { poDisc(s, 0, 0, 3.85, L.neon, -1, 0.7); }); poDisc(s, 0, 0, 3.2, PO_C.hullDark, -1, 0.8);
+    poLit(s, "always", () => poDisc(s, 0, 0, 2.4, PO_C.core, -1, 1.0)); poFine(s, () => poDisc(s, 0, 0, 3.1, PO_C.steel, poTile(PO.IRIS, L.neonT), 0.9)); poHoop(s, 0, 0, 3.9, 0.7, 1.3, spot);
+  }));
+  // Its cooling fins behind, on one side the taller, and the aerials.
+  for (const k of [-1, 1]) if (!L.shut(k > 0 ? 1 : 3)) poFine(s, () => poRoundAt(s, 0, z, r * fw, yh + hh * 0.36, k * Math.PI / 2, () => poPanel(s, 0, 0, 3, hh * 0.3, PO_C.hullDark, PO.VENT, 0.1, 1, 2)));
+  for (const [x, q] of [[-2.2, 0.7], [0, 1], [2.2, 0.5]]) s.box(m * x, yh + hh * 0.7 + 4 * q, -3.8, 0.7, 8 * q + 2, 4.4, c2);
+  poAntennas(s, m * 2, H - 1, 1, 8, PO_C.steel, m);
 });
 
-// The Dead Letter Vault, great and low: letters nobody could deliver are locked up here, twice, because the key to the first lock was posted.
+// The Disputed Goods Vault, great and low: goods whose ownership is in dispute. The ground's own receipt is thought to be inside, and the key is in dispute.
 const pooPadlock = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, open = L.M(1) < 0.5, m = L.M(2) < 0.5 ? 1 : -1, bh = pooFloors(L.h * 0.5), y1 = y0 + bh, B = poRect(26, 26, 4), T = poRect(24, 24, 4), a = 8, kh = Math.min(5, bh * 0.24);
-  pooFoot(s, L, poRect(L.w, L.d, 3), y0, L.c2, L.c, PO_C.red, 2);
-  poWalls(s, B, B, y0, y1 - 2, L.c, poTile(PO.SLOT, W)); poFine(s, () => poLedge(s, B, y0 + 0.4, 0.5, 1.2, L.trim)); poWalls(s, B, T, y1 - 2, y1, L.c, PO.GLAZE); poLid(s, T, y1, L.trim); poLedge(s, B, y1 - 2.4, 0.5, 0.8, L.trim);
-  // The shackles, one across the other, with their windows. The upper one is sometimes open, its short end hanging over its socket.
-  for (const q of [0, 1]) poAt(s, 0, y1, 0, q * Math.PI / 2, () => {
-    const up = q ? 0 : 5.6, short = up > 0 && open, sy = Math.max(2, L.h - y1 - a - 8) + up, P: [number, number][] = [[-m * a, short ? 4.5 : 0]], w = q ? 4.2 : 4.6;
-    for (let i = 0; i <= 8; i++) { const g = Math.PI * (1 - i / 8); P.push([m * Math.cos(g) * a, sy + Math.sin(g) * a]); }
-    P.push([m * a, 0]);
-    pooDuct(s, m > 0 ? P : [...P].reverse(), w, w + 0.6, PO_C.cream, poTile(PO.PORT, PO_TRIM.brass), poDark(PO_C.cream, 0.86));
-    for (const k of [-1, 1]) { const R = poRect(6.8, 7.2, 1, k * a); poFine(s, () => { poWalls(s, R, R, 0, 1.6, PO_C.brass, PO.BLANK); poLid(s, R, 1.6, short && k === -m ? PO_C.dark : PO_C.brass); }); }
-    if (short) poLid(s, poRect(w, w + 0.6, 0, -m * a), 4.5, PO_C.iron, true);
+  const H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), y1 = 6, y2 = Math.max(H * 0.42, H - 25), F = poRect(L.w, L.d, 8), B = poGon(8, 16.6), T = poGon(8, 15.2), gap = 2.2, sx = m * 3;
+  poWalls(s, F, F, 0, y1, c2, PO.HULL); poNeonEdge(s, F, y1 - 0.8, 0.8, L.neon); poWalls(s, F, B, y1, y1 + 1.4, poDark(c2, 0.8), PO.BLANK); poWalls(s, B, T, y1 + 1.4, y2, L.c, PO.HULL); poLid(s, T, y2, PO_C.hullDark);
+  poOn(s, F, 0, 0, 0, (l) => { poNeonFrame(s, L.door, 0, 1.6, 2.6, 0.22, L.neon, 0.05); poFine(s, () => poEntrance(s, L.door, 0, c2, L.trim, L.c, 0, L.neon)); for (const [a, e] of [[-l / 2, L.door - 2.6], [L.door + 2.6, l / 2]]) if (e - a > 3) poPanel(s, (a + e) / 2, 1.2, e - a - 1.4, 2.2, c2, poTile(PO.SHOP, L.neonT), 0.06, Math.round((e - a) / 2), 2); });
+  for (const i of [1, 2, 3, 5, 6, 7]) poOn(s, F, i, 0, 0, (l) => poPanel(s, 0, 1.4, l * 0.62, 2.4, c2, i % 2 ? PO.VENT : poTile(PO.DASH, POO_HULL), 0.06, Math.round(l * 0.62 / 2.8), 1));
+  // The dome, in two halves that do not match, with the slot between them. (A half's flat face looks into the slot.)
+  poLit(s, "own", () => poLid(s, poRect(gap * 2, 25, 0, sx), y2 + 0.3, L.neon));
+  for (const k of [-1, 1]) {
+    const big = k === m ? 0.86 : 1, R = (k === m ? 11.4 : 15) * 0.98, h = (H - y2) * big, x = sx + k * gap, P = [[1, 0], [1, 0.3], [0.9, 0.58], [0.66, 0.84], [0.3, 1]], N = 7, at = (i: number, j: number) => { const g = -Math.PI / 2 + Math.PI * i / N, [a, e] = P[j]; return [x + k * Math.cos(g) * a * R, y2 + e * h, Math.sin(g) * a * 14.2]; };
+    for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < N; i++) { const Q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; s.poly(k > 0 ? Q : [...Q].reverse(), [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].slice().map(([u, v]) => [u * 2, v * 2]), j < 1 ? L.c : j < 3 ? L.c : poDark(L.c, 0.86), PO.HULL); }
+    const top = Array.from({ length: N + 1 }, (_, i) => at(i, 4)); s.poly(k > 0 ? [...top].reverse() : top, null, poDark(L.c, 0.8));
+    const face = [...P.map((_, j) => at(0, j)), ...P.map((_, j) => at(N, 4 - j))]; s.poly(k > 0 ? [...face].reverse() : face, null, PO_C.hullDark);
+    poLit(s, "own", () => s.skin(face, () => 0.42, () => L.neon, 4));
+    // The hazard lamps along its edge.
+    poFine(s, () => poLit(s, "always", () => { for (const i of [2, 3, 6, 7]) { const [, y, z] = face[i]; s.box(x + k * 0.6, y + 0.7, z, 0.9, 0.9, 0.9, PO_C.warn); } }));
+  }
+  // Three clamps across the slot hold the halves together.
+  for (const [z, q, tip] of [[-12.2, 0.72, -0.9], [0, 0.98, 0], [12.2, 0.72, 0.9]]) s.boxR(sx, y2 + (H - y2) * q, z, gap * 2 + 5, 2.8, 3.6, c2, tip, 0, 0);
+  // The blast door, eight-sided, its four clamps, and the slit of light round it. The back has a hatch.
+  const dr = 5.6 + H * 0.045, dx = sx, dy = y1 + 1.2 + dr, bz = 16.6 * Math.cos(Math.PI / 8), hr = Math.min(4.6, (y2 - y1) * 0.42);
+  poAt(s, dx, dy, 9.6, 0, () => {
+    poHoop(s, 0, 0, dr, 1.2, 5.8, c2, 8); poLit(s, "own", () => poDisc(s, 0, 0, dr + 0.1, PO_C.core, -1, 5.2, 8)); poDisc(s, 0, 0, dr * 0.9, PO_C.steel, poTile(PO.HATCH, L.neonT), 5.5, 8); poFine(s, () => poHoop(s, 0, 0, dr * 0.42, 0.7, 5.9, PO_C.hullDark, 8));
+    for (const [i, k] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const a = Math.PI / 4, q = (dr + 0.5) * Math.cos(a); s.boxR(i * q, k * q, 4.9, 6.6, 3, 4, spot, 0, 0, i * k * a); poFine(s, () => s.boxR(i * q * 1.16, k * q * 1.16, 5.1, 2.2, 3.8, 3.8, PO_C.hullDark, 0, 0, i * k * a)); }
   });
-  for (const i of [0, 2, 4, 6]) poOn(s, B, i, y0 + bh * 0.5, 0, () => {
-    poDisc(s, 0, 0, kh * 1.45, PO_C.brass, -1, 0.3, 14); poDisc(s, 0, kh * 0.35, kh * 0.52, PO_C.dark, -1, 0.42); s.poly([[-kh * 0.62, -kh, 0.42], [kh * 0.62, -kh, 0.42], [kh * 0.24, kh * 0.4, 0.42], [-kh * 0.24, kh * 0.4, 0.42]], null, PO_C.dark);
-    poFine(s, () => { poHoop(s, 0, 0, kh * 1.45, 0.6, 0.6, L.trim, 14); for (const x of [-7.6, 7.6]) for (const y of [-1, 1]) s.ico(x, y * bh * 0.36, 0.1, 0.75, PO_C.brass); });
-  });
+  poAt(s, 0, 0, 0, Math.PI, () => poAt(s, 0, y1 + 1.8, bz - 0.6, 0, () => { poPanel(s, 0, 0, hr * 2 + 1.2, hr * 2, PO_C.neonC, PO.HAZARD, 0.8, 4, 3); poPanel(s, 0, 0.6, hr * 2, hr * 2 - 1.2, c2, poTile(PO.HATCH, L.neonT), 0.9, 1, 1); }));
+  // The guard turret.
+  const tx = -m * 13, tz = 11, th = y2 * 0.94; poTurn(s, tx, tz, y1, [[2.6, 0], [2, th - y1, c2, PO.HULL], [3.6, th - y1 + 1.6, PO_C.hullDark, PO.BLANK], [3.6, th - y1 + 4, PO_C.hullDark, poTile(PO.CURTAIN, POO_HULL)], [1.4, th - y1 + 5.6, spot, PO.BLANK], [0, th - y1 + 5.9]], 8);
+  poFlag(s, tx, th + 5.6, tz, 3); poFine(s, () => poDish(s, sx + m * 6, H - 3, -3, 2.6, m * 0.8, 0.7, PO_C.steel, 3)); poAntennas(s, sx - m * 5.6, H - 0.6, -2, 7, PO_C.steel, m);
 });
 
-// The Quill Office, great: the postmistress Philippa Quill signed for every parcel until 1902. Her pen is still in the ink, and let by the floor.
+// The Approach Tower, great: Ottoline Tare talked the ships down from here. Two were built, so that they could disagree.
 const pooQuill = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, m = L.M(1) < 0.5 ? 1 : -1, bh = Math.min(26, pooFloors(L.h * 0.24)), y1 = y0 + bh, pen = L.M(2) < 0.6 ? PO_C.cream : L.c2, H = L.h - y1, dk = poDark(pen, 0.82);
-  pooFoot(s, L, poRect(L.w, L.d, 5), y0, L.c2, L.c, PO_C.saffron, 6);
-  // The bottle: a square shoulder, a short neck and a thick lip, with the ink's level told by its windows.
-  const B = poRect(27, 27, 5), N = poRect(13, 13, 3.8), P = poRect(17, 17, 5);
-  poWalls(s, B, B, y0, y1 - 5, L.c, poTile(PO.ARCH, W), 3.4, 3.6); poLedge(s, B, y1 - 5.4, 0.5, 0.9, L.trim); poWalls(s, B, N, y1 - 4.5, y1 - 1, L.c, PO.SCALE); poWalls(s, N, N, y1 - 1, y1 + 1.6, L.c, PO.GLAZE); poLid(s, P, y1 + 1.6, poDark(L.trim, 0.6), true); poWalls(s, P, P, y1 + 1.6, y1 + 3.8, L.trim, PO.GLAZE); poLid(s, P, y1 + 3.8, PO_C.ink);
-  for (const i of [0, 2, 4, 6]) poOn(s, B, i, y0 + (bh - 5) * 0.5, 0, () => { const w = 13, h = Math.min(11, bh * 0.5); s.boxOpen(5, 0, 0, 0.25, w, h, 0.5, PO_C.cream); poFrame(s, 0, -h / 2, w, h, 0.5, 0.7, PO_C.red); poIcon(s, i % 4 ? "letter" : "key", 0, -h * 0.42, h * 0.84, PO_C.ink, 0, 0.55); });
-  // The pen: two vanes across each other on a leaning shaft, so that it is a feather from every street. At `q` of its length a vane is l m
-  // wide to one side of the shaft and r to the other, with a split where a barb has parted.
-  poAt(s, 0, y1, 0, m * Math.PI / 4, () => {
-    const at = (q: number) => [(-4 + 15 * q * q + 2 * q) * m, 1 + (H + 2) * q], V = [[0.2, 0.8, 0.8], [0.32, 6.4, 5], [0.48, 8.6, 7], [0.48, 5.4, 7], [0.64, 8.4, 7.6], [0.64, 8.4, 4.6], [0.8, 6.8, 6.6], [0.92, 3.6, 3.8], [1, 0.3, 0.3]], z = 1.1;
-    for (const cross of [false, true]) for (let i = 0; i + 1 < V.length; i++) {
-      const [q0, l0, r0] = V[i], [q1, l1, r1] = V[i + 1]; if (q1 - q0 < 0.001) continue;
-      const [x0, ya] = at(q0), [x1, yb] = at(q1), n = Math.max(1, Math.round((yb - ya) / PO_FLOOR)), P = (x: number, y: number, a: number, o: number) => (cross ? [x + o * m, y, -a * m] : [x + a, y, o]);
-      for (const k of [1, -1]) {
-        const E = [[x0, ya, -l0], [x0, ya, r0], [x1, yb, r1], [x1, yb, -l1]], F = k * (cross ? m : 1) > 0 ? E : [E[1], E[0], E[3], E[2]];
-        s.poly(F.map((e) => P(e[0], e[1], e[2], k * z * (cross ? m : 1) * (cross ? m : 1))), F.map((e, a) => [k * e[2] / PO_BAY + 20, a < 2 ? i * 9 : i * 9 + n]), k > 0 ? pen : poMix(pen, 0xffffff, 0.12), poTile(PO.SASH, PO_TRIM.red));
-        const a0 = k > 0 ? r0 : -l0, a1 = k > 0 ? r1 : -l1, G = [P(x0, ya, a0, z), P(x0, ya, a0, -z), P(x1, yb, a1, -z), P(x1, yb, a1, z)]; s.poly(k > 0 ? G : [...G].reverse(), null, dk);
-      }
-    }
-    for (let i = 0; i < 6; i++) { const [xa, ya] = at(i / 6), [xb, yb] = at((i + 1) / 6); poBeam(s, [xa, ya, 0], [xb, yb, 0], 3.4 - i * 0.3, PO_C.brass); }
-  });
-  poFine(s, () => { for (const i of [1, 7]) poOn(s, B, i, y0 + 7.2, 0, () => poBalcony(s, 0, 0, 4.5, 1.8, L.trim)); poParcel(s, 12, y0, 13.6, 2.4, PO_C.kraft, 0.4); });
+  const y1 = 8, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), yb = H - 17, z0 = 4.6, zt = (y: number) => z0 - (y - y1) * 0.105, zb = zt(yb) + 3.6, xs = -m * 2, tile = poTile(PO.CURTAIN, POO_HULL);
+  poFootDrum(s, L, 15, 11.6, y1, c2, L.c);
+  // The shaft, which leans back under the bulb, and the strut that keeps it there.
+  const st = (q: number, r: number, c?: number, t?: number): PooStep => { const y = y1 + (yb - y1) * q; return [y, r, xs, zt(y), c, t]; };
+  pooLean(s, [st(0, 7.4), st(0.2, 5.2, c2, PO.HULL), st(0.62, 4.6, c2, PO.HULL), st(1, 4.2, c2, poTile(PO.SLIT, POO_HULL)), [yb + 3, 4.2, xs, zt(yb), c2]], 8);
+  poBeam(s, [xs, y1, -11.6], [xs, y1 + (yb - y1) * 0.64, zt(y1 + (yb - y1) * 0.64) - 2.6], 2.6, PO_C.hullDark);
+  // An older look-out, a third of the way up, on the side it grew from.
+  const yo = y1 + (yb - y1) * 0.36; poTurn(s, xs + m * 4.4, zt(yo), yo, [[1.4, 0], [5, 3, poDark(spot, 0.6), PO.HULL], [5.2, 6.6, spot, poTile(PO.PORT, POO_HULL)], [3, 8.6, spot, PO.RIBS], [0, 9]], 8, 3.6);
+  // The bulb. Its glass goes all the way round.
+  poLid(s, poGon(12, 4, xs, zb), yb, poDark(L.c, 0.5), true); poTurn(s, xs, zb, yb, [[4, 0], [10, 4, poDark(L.c, 0.6), PO.HULL], [11.6, 6.4, L.c, PO.HULL], [12.4, 10.6, PO_C.hullDark, tile], [9, 13.8, L.c, PO.HULL], [3.6, 15.6, L.c, PO.RIBS], [3, 17.4, PO_C.hullDark, PO.BLANK], [0, 17.6]], 12, 2.2, 3); poNeonRing(s, xs, yb + 5.9, zb, 11.6, 0.7, L.neon); poFine(s, () => poNeonRing(s, xs, yb + 10.9, zb, 12.3, 0.25, L.neon));
+  // The radar bar, going round, and the aerial behind it all.
+  plTurn(s, [xs, H + 1.6, zb], "y", 9, () => { s.box(xs, H + 1, zb, 0.8, 2.4, 0.8, PO_C.steel); s.box(xs, H + 2.8, zb, 13, 2.2, 1, PO_C.steel); poLit(s, "always", () => { for (const k of [-1, 1]) s.box(xs + k * 6.7, H + 2.8, zb, 0.7, 1.2, 1.3, PO_C.warn); }); });
+  const za = zt(yb) - 5.4, ya = yb - 14; poBeam(s, [xs, ya, za + 2], [xs, H + 6, za - 3], 1.3, PO_C.hullDark); poBeam(s, [xs, H + 6, za - 3], [xs, H + 19, za - 3], 0.6, PO_C.steel); poBeam(s, [xs, yb + 6, za - 1.6], [xs, yb + 7, zb - 8], 1, PO_C.hullDark); poLit(s, "always", () => s.box(xs, H + 19.4, za - 3, 0.9, 0.9, 0.9, PO_C.warn));
+  poFine(s, () => { for (const k of [2, 6, 10]) s.box(xs, H + 6 + k, za - 3, 5 - k * 0.3, 0.4, 0.4, PO_C.steel); poDish(s, xs - m * 3.4, y1 + (yb - y1) * 0.7, zt(y1 + (yb - y1) * 0.7) + 1, 2.8, -m * 1.1, 0.5, PO_C.steel, 0.4); });
 });
 
-// The Wrong Turning, great: the office at the junction where the deeds went astray in 1902, built round the pipe that nobody dares touch.
+// The Wrong Turning, great: two crews laid a freight tube from opposite ends in 2712, and each believed its own plan. Three departments have been stacked
+// beside it since, each in its own idea of the middle, and the tube winds round them and stops in the open air. It is still listed as opening shortly.
 const pooWrong = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, T = poTile(PO.PORT, PO_TRIM.cream), m = L.M(1) < 0.5 ? 1 : -1, e = L.M(4) < 0.5 ? 1 : -1, w = 8.8, X = 10.4, c = 3.2, h = L.h - y0, ya = y0 + h * 0.2 + 2, yb = y0 + h * 0.46, yc = y0 + h * 0.72, x2 = L.M(3) < 0.5 ? -X : 0;
-  pooFoot(s, L, poRect(L.w, L.d, 2), y0, L.c2, L.c, PO_C.saffron, 9);
-  // It goes across, then back into the block, then across again, so that it is crooked from every street.
-  const turn = (u0: number, u1: number, from: number, y: number, to: number, k: number): [number, number][] => { const g = Math.sign(u1 - u0) * c; return ([[u0, from], [u0, y - c], [u0 + g, y], [u1 - g, y], [u1, y + c], [u1, to]] as [number, number][]).map((p) => [p[0] * k, p[1]]); };
-  poAt(s, 0, 0, -e * X, 0, () => pooDuct(s, turn(-X, X, y0, ya, (ya + yb) / 2, m), w, w, L.c, T));
-  poAt(s, m * X, 0, 0, -Math.PI / 2, () => pooDuct(s, turn(-X, X, (ya + yb) / 2, yb, (yb + yc) / 2, e), w, w, L.c, T));
-  poAt(s, 0, 0, e * X, 0, () => pooDuct(s, turn(X, x2, (yb + yc) / 2, yc, L.h, m), w, w, L.c, T));
-  // Its collars, as a tube has, and its open end with a letter stuck in it.
-  const collar = (x: number, y: number, z: number, way: number) => { const ring = (o: number, t: number, k: number) => { const d = (i: number) => (way === i ? t : w + 1.2); s.box(x + (way === 0 ? o : 0), y + (way === 1 ? o : 0), z + (way === 2 ? o : 0), d(0), d(1), d(2), k); }; ring(0, 1.3, PO_C.red); for (const o of [-1.03, 1.03]) ring(o, 0.74, PO_C.cream); };
-  collar(0, ya, -e * X, 0); collar(m * X, (ya + yb) / 2, -e * X, 1); collar(m * X, yb, 0, 2); collar(m * X, (yb + yc) / 2, e * X, 1); collar(m * (X + x2) / 2, yc, e * X, 0); collar(m * x2, L.h - 1, e * X, 1);
-  poLid(s, poRect(w - 1, w - 1, 0, m * x2, e * X), L.h + 0.6, PO_C.dark); poAt(s, m * x2, L.h - 2, e * X, 0.7, () => { s.boxR(0, 4, 0, 6.4, 9, 0.7, PO_C.cream, 0, 0, m * 0.2); for (const k of [0, Math.PI]) poAt(s, -m, 5.4, 0, k, () => poWax(s, 0, 0, 1.4, 0.45)); });
-  // What holds it up: trestles under its two corners.
-  const leg = (z: number, top: number) => { for (const k of [-3, 3]) poBeam(s, [m * X + k, y0, z], [m * X + k, top, z], 1, L.trim); for (let y = y0 + 2; y + 6 < top; y += 9) poBeam(s, [m * X - 3, y, z], [m * X + 3, Math.min(top, y + 6), z], 0.5, L.trim); };
-  leg(-e * X, ya - w / 2 + 1.6); leg(e * X, yb - w / 2 + 1.6);
-  poTank(s, -m * (X - 1), ya + w / 2 - 0.2, -e * X, 1.9, 2.8, PO_C.kraft, L.roof);
-  poFine(s, () => { poTubTree(s, -m * 8, y0, e * 9, 3.6, L.c); for (const k of [m]) poAt(s, m * X, (yb + yc) / 2 - 7, e * X, k * Math.PI / 2, () => poAt(s, 0, 0, w / 2, 0, () => poStampOut(s, 0, 0, 3, 3.6, PO_C.ink, "key"))); });
-});
-
-// The String Reserve, great and low: the town's parcel string on one reel. Every parcel in Overpost is tied to it, some still on both ends.
-const pooReel = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, r = (L.h - y0) / 2, cy = y0 + r, D = 11 + L.M(1) * 3, hub = r * 0.72, N = 16, str = L.M(2) < 0.5 ? PO_C.kraft : PO_C.cream, z = D / 2, t = 2.6, P = (g: number, q: number, zz: number) => [Math.cos(g) * q, cy + Math.sin(g) * q, zz];
-  pooFoot(s, L, poRect(L.w, L.d, 2), y0, L.c2, L.c, PO_C.red, 3);
-  const n0 = s.mark();
-  for (let i = 0; i < N; i++) {
-    const a = i / N * Math.PI * 2, e = (i + 1) / N * Math.PI * 2;
-    s.poly([P(a, hub, z), P(a, hub, -z), P(e, hub, -z), P(e, hub, z)], [[0, i], [6, i], [6, i + 1], [0, i + 1]], str, poTile(PO.STRIPE, PO_TRIM.tan));
-    for (const k of [1, -1]) {
-      const o = k * (z + t), n = k * z, p = o + k * 0.7, f = (A: number[][], uv: number[][] | null, c: number, tile = -1) => { if (k > 0) s.poly(A, uv, c, tile); else s.poly([...A].reverse(), uv ? [...uv].reverse() : null, c, tile); };
-      f([P(a, r, o), P(a, r, n), P(e, r, n), P(e, r, o)], null, L.trim);
-      f([P(e, hub, n), P(e, r, n), P(a, r, n), P(a, hub, n)], null, poDark(L.c, 0.8));
-      f([P(a, r * 0.42, o), P(a, r * 0.94, o), P(e, r * 0.94, o), P(e, r * 0.42, o)], [[i * 2, 0], [i * 2, 3], [i * 2 + 2, 3], [i * 2 + 2, 0]], L.c, poTile(PO.PORT, W));
-      f([P(a, r * 0.94, o), P(a, r, o), P(e, r, o), P(e, r * 0.94, o)], null, L.trim);
-      poFine(s, () => { f([P(a, r * 0.3, p), P(a, r * 0.42, p), P(e, r * 0.42, p), P(e, r * 0.3, p)], null, PO_C.brass);
-      f([P(a, r * 0.42, p), P(a, r * 0.42, o), P(e, r * 0.42, o), P(e, r * 0.42, p)], null, poDark(PO_C.brass, 0.7)); });
-    }
-  }
-  for (const k of [0, Math.PI]) poAt(s, 0, cy, 0, k, () => poAt(s, 0, 0, z + t, 0, () => { poDisc(s, 0, 0, r * 0.42, PO_C.brass, -1, 0.1); poDisc(s, 0, 0, r * 0.3, PO_C.wax, poTile(PO.POSTMARK, W), 0.5); poFine(s, () => poHoop(s, 0, 0, r * 0.3, r * 0.036, 0.8, PO_C.brass)); }));
-  // The chocks it stands on, and the loose end with a parcel on it.
-  for (const k of [-1, 1]) for (const j of [-1, 1]) { const x = k * r * 0.62; poBeam(s, [x + k * 5, y0, j * (z + t / 2)], [x, y0 + r * 0.3, j * (z + t / 2)], 2.2, PO_C.teal); poBeam(s, [x, y0 + 0.5, j * (z + t / 2)], [x + k * 5, y0 + 0.5, j * (z + t / 2)], 1.4, PO_C.teal); }
-  const g = L.M(3) < 0.5 ? 1 : -1; poBeam(s, [g * hub * 0.99, cy, 0], [g * (hub + 2.2), y0 + r * 0.32 + 2, 0], 0.45, str); poParcel(s, g * (hub + 2.2), y0 + r * 0.32 - 1, 0, 4, PO_C.apricot, 0.3);
-  s.box(0, cy + r + 0.1, 0, 5, 0.3, D + 5, POO_FLAT); const R = poRect(4.6, 5); poWalls(s, R, R, cy + r + 0.2, cy + r + 3.2, L.c2, poTile(PO.HOME, W)); poHip(s, R, cy + r + 3.2, 2.4, 0.1, L.roof); poFlag(s, 0, cy + r + 5.4, 0, 4, 0.5);
-  pooQuarter(s, n0, L);
-});
-
-// The Second Post, slab: a letter rack. Each envelope was a district's post until the districts moved up a floor and changed address.
-const pooEnvelopes = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, N = 5, C = [PO_C.cream, L.c, 0xe8c890, L.c2, 0xf6e6c4], m = L.M(1) < 0.5 ? 1 : -1, H = [0.62, 0.98, 0.74, 0.86, 0.5], D = 14;
-  pooFoot(s, L, poRect(L.w, L.d, 1.5), y0, L.c2, L.c, PO_C.red, 5, true);
-  for (let i = 0; i < N; i++) {
-    const k = m > 0 ? i : N - 1 - i, w = 3.5, x = (i - 2) * 6.4 - m, h = (L.h - y0) * (H[k] + (L.M(5 + i) - 0.5) * 0.14), lean = m * (1.2 + L.M(12 + i) * 1.6) * (h / 40 + 0.4), dd = D - (i % 2) * 1.6, zz = dd / 2, lo = poRect(w, dd, 0, x), hi = poMove(lo, lean, 0), c = C[i], y1 = y0 + h, flap = i % 2 === 0;
-    poWalls(s, lo, hi, y0, y1, c, poTile(PO.SASH, flap ? PO_TRIM.red : W), PO_BAY, PO_FLOOR, [0, 2]); poWalls(s, lo, hi, y0, y1, c, PO.GLAZE, PO_BAY, PO_FLOOR, [1, 3]); poLid(s, hi, y1, poDark(c, 0.8));
-    // (Open flaps stand up in a point. Closed ones are folded down each face, with a seal.)
-    for (const e of [1, -1]) {
-      const at = (q: number) => x + lean * q + e * (w / 2 + 0.12), tip = 1 - 6.6 / h, X = x + lean + e * 0.35;
-      if (flap) s.poly([[X, y1, zz * e], [X, y1, -zz * e], [X + lean * 0.12, y1 + 6.2, 0]], null, poMix(c, 0xffffff, 0.2));
-      else { s.poly([[at(1), y1, zz * e], [at(tip), y1 - 6.6, 0], [at(1), y1, -zz * e]], null, poMix(c, PO_C.dark, 0.2)); poAt(s, at(tip), y1 - 6, 0, e * Math.PI / 2, () => poWax(s, 0, 0, 1.3, 0.25)); }
-      const py = Math.round(h * 0.55); poAt(s, x + lean * py / h + e * (w / 2 + 0.56), y0 + py, 0, e * Math.PI / 2, () => { for (const q of [0, 1, 2]) poPanel(s, -1, -q * 1.7 - 1, 6 - q * 1.4, 0.7, PO_C.ink, -1, 0); poFine(s, () => { const k = i % 2 ? PO_C.ink : PO_C.red; poPanel(s, zz - 2.4, 1.1, 3.2, 3.8, 0xfff6e0, -1, 0.02); poPanel(s, zz - 2.4, 1.4, 2.6, 3.2, k, -1, 0.06); poIcon(s, i % 2 ? "moon" : "cup", zz - 2.4, 1.8, 2.3, k, 0, 0.1); }); });
-    }
-    if (flap) { const q = poRect(1.6, dd - 3, 0, x + lean); poWalls(s, q, q, y1, y1 + 3.4, i === 2 ? PO_C.apricot : PO_C.cream, poTile(PO.HOME, PO_TRIM.red)); poLid(s, q, y1 + 3.4, PO_C.cream); }
-  }
-  for (const z of [-7.4, 7.4]) { for (const y of [1.6, 7.5]) poBeam(s, [-16.2, y0 + y, z], [16.2, y0 + y, z], 0.7, PO_C.brass); for (const x of [-16.1, 16.1]) poBeam(s, [x, y0, z], [x, y0 + 9.5, z], 0.9, PO_C.brass); }
-});
-
-// The Triplicate Office, slab: a form has a top copy and two carbons, and so does the office that receives it. The last is hard to read.
-const pooTriplicate = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, m = L.M(1) < 0.5 ? 1 : -1, wd = 7, kind = Math.floor(L.M(2) * 2.99), y1 = L.h - 7;
-  pooFoot(s, L, poRect(L.w, L.d, 1.5), y0, L.c, L.c2, PO_C.red, 8);
-  for (let i = 0; i < 3; i++) {
-    const f = [0, 0.45, 0.78][i], F = (c: number) => poMix(c, 0xe8dcc0, f), R = poRect(wd, 10.5, 1), n = poRect(wd * 0.62, 8, 0.8), h = y1 - y0 - i * 0.6;
-    poAt(s, m * (i - 1) * 11, y0, 0, i === 2 ? m * 0.09 : 0, () => {
-      poWalls(s, R, R, 0, h, F(L.c), poTile(kind === 0 ? PO.SASH : kind === 1 ? PO.ARCH : PO.RIBBON, W)); poBand(s, poGrow(R, 0.2), h * 0.66, 0.9, F(L.trim), PO.BLANK); poLedge(s, R, h - 0.4, 0.8, 1, F(L.trim)); poLid(s, R, h + 0.6, F(POO_FLAT));
-      poWalls(s, n, n, h + 0.6, h + 4.2, F(L.c2), PO.GLAZE); poHip(s, n, h + 4.2, 7, 0.03, F(L.roof), 0.7); poFine(s, () => { poOn(s, n, 0, h + 2.4, 0, () => poClock(s, 0, 0, 1.6, F(PO_C.brass))); poOn(s, n, 4, h + 2.4, 0, () => poDisc(s, 0, 0, 1.7, F(PO_C.cream), poTile(PO.CLOCK, PO_TRIM.white), 0.1, 10)); });
-      s.box(-wd * 0.36, h + 2.8, -3, 1.3, 4.5, 1.6, F(L.c)); poBand(s, R, h * 0.3, 2, F(PO_C.red), poTile(PO.AIRMAIL, W));
-      poFine(s, () => { for (const k of [0, 4]) poOn(s, R, k, h * 0.5, 0, () => { if (!k) poBalcony(s, 0, 0, 5, 1.6, F(L.trim), F(PO_C.brass), true); poDisc(s, 0, h * 0.34, 1.9, F(PO_C.wax), poTile(PO.POSTMARK, PO_TRIM.cream), 0.1, 10); }); });
-    });
-  }
-  poBeam(s, [-11, y0 + (y1 - y0) * 0.44, 0], [11, y0 + (y1 - y0) * 0.44, 0], 3.2, L.trim);
-});
-
-// A slide with parcels on it, `turns` times round (x, z) from y1 down to y0, from r0 [inside, outside] at its foot to r1 at its top.
-const pooSlide = (s: Batch, x: number, z: number, y0: number, y1: number, turns: number, dir: number, r0: readonly [number, number], r1: readonly [number, number], c: number, c2: number, seed: number) => {
-  const N = 10, n = turns * N, quad = (A: number[][], k: number) => s.poly(dir > 0 ? [...A].reverse() : A, null, k);
-  const P = (i: number, k: number, up: number) => { const q = i / n, g = dir * (i / N * Math.PI * 2) + 0.9, r = r0[k] + (r1[k] - r0[k]) * q; return [x + Math.cos(g) * r, y0 + (y1 - y0) * q + up, z + Math.sin(g) * r]; };
-  for (let i = 0; i < n; i++) {
-    const j = i + 1, k = Math.floor(i / 2) % 2 ? c2 : c;
-    quad([P(j, 0, 0), P(j, 1, 0), P(i, 1, 0), P(i, 0, 0)], PO_C.saffron); poFine(s, () => { quad([P(i, 0, -0.5), P(i, 1, -0.5), P(j, 1, -0.5), P(j, 0, -0.5)], poDark(PO_C.saffron, 0.55)); });
-    quad([P(j, 1, 0), P(j, 1, 1.3), P(i, 1, 1.3), P(i, 1, 0)], poDark(k, 0.75));
-    quad([P(i, 1, -0.5), P(i, 1, 1.3), P(j, 1, 1.3), P(j, 1, -0.5)], k);
-  }
-  for (let i = 0; i <= turns; i++) { const at = Math.floor(n * (0.06 + 0.86 * (i + (seed * 7 + i * 0.37) % 1 * 0.6) / (turns + 1))), p = P(at, 0, 0.1), q = P(at, 1, 0.1); poParcel(s, p[0] * 0.4 + q[0] * 0.6, p[1], p[2] * 0.4 + q[2] * 0.6, 2, [PO_C.kraft, PO_C.cream, PO_C.apricot][i % 3], at); }
-};
-// The Helter-Skelter Exchange, small: parcels once waited a week for the stairs to be free. The slide was meant to be temporary.
-const pooHelter = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, dir = L.M(1) < 0.5 ? 1 : -1, y1 = L.h - 9, turns = Math.max(2, Math.round((y1 - y0) / 9.5)), C = poGon(10, 4.4), T = poGon(10, 2.9);
-  pooFoot(s, L, poRound(L.w, L.d, 1.4), y0, L.c2, L.c, PO_C.saffron, 10, true);
-  poWalls(s, C, T, y0, y1, L.c, poTile(PO.PORT, W));
-  pooSlide(s, 0, 0, y0 + 1.2, y1 - 0.8, turns, dir, [4.1, 7.9], [2.7, 5.4], L.c2, L.trim, L.M(20));
-  const K = poGon(10, 5.6), E = poGon(10, 6.8); poWalls(s, T, K, y1 - 2, y1, L.trim, PO.BLANK); poWalls(s, K, K, y1, y1 + 3.6, L.c, poTile(PO.ARCH, W), 3.2); poLedge(s, K, y1 + 3.4, 0.5, 0.6, L.trim);
-  for (let i = 0; i < 10; i++) poWalls(s, E, poGon(10, 0.3), y1 + 4, L.h + 1.5, i % 2 ? L.trim : L.c2, PO.GLAZE, 9, 9, [i]);
-  poLid(s, E, y1 + 4, poDark(L.c2, 0.5), true); poFlag(s, 0, L.h + 1.2, 0, 4.5, 0.3);
-});
-
-// The Spike, small: bills the city means to pay, put on a spike in 1958 and since rented out by the sheet.
-const pooSpike = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, C = [PO_C.cream, 0xf0b8a0, 0xf2d478, 0xa8cdb8, L.c], n = Math.max(5, Math.round((L.h - y0) / 6.4)), K = poGon(8, 2.5), each = (L.h - y0 - 3) / n, W = PO_TRIM.cream;
-  pooFoot(s, L, poRect(L.w, L.d, 3), y0, L.c, L.c2, PO_C.red, 11);
-  pooTurned(s, 0, 0, 12, [[y0, 6, 0, 0], [y0 + 1.6, 5.4, L.c2, PO.GLAZE], [y0 + 1.6, 2.5, L.trim, PO.BLANK]]); poWalls(s, K, K, y0 + 1.6, L.h - 4, PO_C.teal, poTile(PO.GRID, W));
-  pooTurned(s, 0, 0, 8, [[L.h - 4, 2.5, 0, 0], [L.h - 1, 0.8, PO_C.brass, PO.BLANK], [L.h + 9, 0.08, PO_C.brass, PO.BLANK]]);
-  for (let i = 0; i < n; i++) {
-    const big = 1 - 0.25 * i / n, y = y0 + 3 + each * (i + (L.M(50 + i) - 0.5) * 0.3), low = y < 14.5 ? 0.8 : 1, w = (10.5 + L.M(10 + i) * 4.5) * big * low, d = (10 + L.M(30 + i) * 4) * big * low, c = C[(i + Math.floor(L.M(3) * 5)) % 5], h = 3;
-    poAt(s, (L.M(70 + i) - 0.5) * 2 * low, y, (L.M(80 + i) - 0.5) * 2 * low, (L.M(60 + i) - 0.5) * 0.8, () => {
-      const R = poRect(w, d); poLid(s, R, 0, poDark(c, 0.55), true); poWalls(s, R, R, 0, h, c, poTile(PO.RIBBON, i % 2 ? PO_TRIM.red : PO_TRIM.ink)); poLid(s, R, h, c);
-      // (The bill's lines can be read from above, and a red stamp says how late it is.)
-      poAt(s, 0, h + 0.1, 0, 0, () => { for (const q of [0, 1, 2]) { const x = -w * 0.12, z = d * (0.3 - q * 0.17), a = w * (0.28 - q * 0.04); s.poly([[x - a, 0, z + 0.4], [x + a, 0, z + 0.4], [x + a, 0, z - 0.4], [x - a, 0, z - 0.4]], null, PO_C.ink); } });
-      poFine(s, () => { if (i % 2) poOn(s, R, i % 4, 0, w * 0.2, () => poBalcony(s, 0, 0.3, 4, 1.5, L.trim)); else poOn(s, R, (i / 2) % 4, h * 0.5, -w * 0.22, () => { poDisc(s, 0, 0, 1.7, PO_C.wax, poTile(PO.POSTMARK, W), 0.2, 10); }); });
-    });
-  }
-});
-
-// The Pillar, small: the last pillar box in town grew a floor each time the Doorstep Order moved the pavement. A letter is stuck in it.
-const pooPillar = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, c = L.M(1) < 0.7 ? PO_C.red : L.c, r = 7.3, top = L.h - 5, S = 12, sy = y0 + (top - y0) * 0.78;
-  pooFoot(s, L, poRect(L.w, L.d, 3), y0, PO_C.ink, L.c2, c, 12);
-  pooTurned(s, 0, 0, S, [[y0, 7.9, 0, 0], [y0 + 2.4, 7.9, PO_C.dark, PO.BLANK], [y0 + 2.4, r, L.trim, PO.BLANK], [sy - 3.6, r, c, poTile(PO.PORT, W)], [top, r, c, PO.GLAZE], [top + 0.5, 8.7, poDark(c, 0.7), PO.BLANK], [top + 2.6, 8.9, c, PO.BLANK], [top + 3.8, 7.2, c, PO.SCALE], [L.h, 1, c, PO.SCALE]]);
-  poFine(s, () => poTeeth(s, poGon(S, 8.95), top + 0.2, L.trim, 0.9, 1.1, 0.3)); pooHoop(s, S, r, 0, 0, sy - 3.8, 0.8, L.trim); s.ico(0, L.h + 0.4, 0, 0.9, PO_C.brass);
-  // The slots, a letter in the front one, and the plate of collection times.
-  for (const k of [0, Math.PI]) poAt(s, 0, sy, 0, k, () => {
-    s.box(0, 1.6, r - 0.4, 10.4, 1, 3.4, L.trim); s.box(0, -1.9, r - 0.4, 10.4, 0.8, 2.6, L.trim); s.box(0, -0.15, r - 0.95, 9, 2.7, 2.1, PO_C.dark);
-    if (!k || L.M(4) < 0.5) { const q = L.M(5) < 0.5 ? 1 : -1; s.boxR(q * 0.7, -0.5, r + 1.8, 7, 0.55, 6.4, PO_C.cream, 0.24, 0, q * 0.06); s.boxR(q * 0.7 + 2.2, -0.62, r + 2.9, 1.7, 0.3, 2, PO_C.red, 0.24, 0, q * 0.06); }
+  const y1 = PO_FLOOR * 2, H = L.h - y1, m = L.M(1) < 0.5 ? 1 : -1, a = L.M(4) * 6.28, win = (k: number) => poTile(k, PO_TRIM.hull), at = (g: number, r: number): [number, number] => [Math.sin(g) * r, Math.cos(g) * r];
+  poFootLegs(s, L, y1);
+  // Three hulls, each a long drop that leans out over the one below.
+  const P: [number, number, number, number, number, number, number][] = [[0, 0.44, 10.2, 0.6, L.c, PO.RIBBON, 0], [0.36, 0.38, 9.2, 4.2, PO_C.hull, PO.CAPSULE, a], [0.68, 0.36, 7.2, 3.2, L.c2, PO.RIBBON, a + m * 2.4]];
+  P.forEach(([q, h, r, off, c, tile, g], i) => {
+    const [x, z] = at(g, off), y = y1 + q * H, t = h * H, d = poDark(c, 0.6);
+    poTurn(s, x, z, y, i ? [[r * 0.3, 0, d, PO.HULL], [r * 0.94, t * 0.2, d, PO.HULL], [r, t * 0.6, c, win(tile)], [r * 0.8, t * 0.84, c, win(tile)], [r * 0.24, t, c, PO.RIBS]] : [[r * 0.7, 0, d, PO.HULL], [r, t * 0.3, c, win(tile)], [r * 0.95, t * 0.72, c, win(tile)], [r * 0.4, t, c, PO.RIBS]], 12);
+    if (i) poNeonRing(s, x, y + t * 0.2, z, r * 0.94, 0.8, L.neon);
   });
-  for (const k of [0, Math.PI]) poAt(s, 0, y0 + 4 + (sy - y0) * 0.4, 0, k, () => poAt(s, 0, 0, r * 0.985, 0, () => { s.boxOpen(5, 0, 0, 0.2, 5.4, 7, 0.4, PO_C.cream); for (const q of [0, 1, 2, 3]) poPanel(s, 0, 2 - q * 1.4, 4, 0.55, q ? PO_C.ink : PO_C.red, -1, 0.44); }));
-  for (const k of [1, -1]) poAt(s, 0, y0 + 8 + L.M(7) * 6, 0, k * Math.PI / 2, () => poFine(s, () => poAt(s, 0, 0, r * 0.95, 0, () => { poBalcony(s, 0, 0, 5, 2, L.trim); poFlowers(s, 0, 0, 3.6, PO_C.saffron); })));
+  poTurn(s, 0, 0, y1, [[3.4, 0, PO_C.hullDark, PO.HULL], [3, H * 0.9, PO_C.hullDark, PO.HULL]], 6);
+  // The tube.
+  const N = 13, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
+  poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? PO_C.glass : poDark(PO_C.glass, 0.8)), 4));
+  T.forEach((p, i) => { if (i % 4 === 1 && i < N) poFine(s, () => { const u = T[i - 1], v = T[i + 1]; s.skin([-0.12, 0.12].map((k) => [p[0] + (v[0] - u[0]) * k, p[1] + (v[1] - u[1]) * k, p[2] + (v[2] - u[2]) * k]), () => 1.75, () => PO_C.hull, 6); poBeam(s, p, [p[0] * 0.5, p[1] - 1.5, p[2] * 0.5], 0.5, PO_C.hullMid); }); });
+  poLit(s, "always", () => s.box(T[N][0], T[N][1], T[N][2], 1.2, 1.2, 1.2, PO_C.warn));
+  const [ax, az] = at(P[2][6], P[2][3]); poAntennas(s, ax, L.h + H * 0.03, az, H * 0.14 + 4, PO_C.steel, m);
+  const [px, pz] = at(P[1][6], P[1][3]); poRoundAt(s, px, pz, 9, y1 + H * 0.52, P[1][6] + 0.5, () => poNameBoard(s, "LOST", 0, 0, 2.6, PO_C.neonC, L.neon, 0.9));
 });
 
-// The Mailbag Hoist, small: the night mail was hauled up as the pavements rose, and one bag was so heavy that a department moved in.
+// The Cable Hall, great and low: it pays out the cable for the city's cranes. All of it is one length, and nobody has yet seen the end.
+const pooReel = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
+  const y1 = 6.4, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), yr = H - 6.6, dark = PO_C.hullDark, D = 25, W = 31;
+  pooYard(s, L, poRect(L.w, L.d, 2), y1, c2, L.c);
+  // The back wall of light, which stands down the middle, so that the drums are dark against it from both streets.
+  poLit(s, "own", () => { for (const k of [0, Math.PI]) poAt(s, 0, y1, 0, k, () => poPanel(s, 0, 0, W - 3, yr - y1 - 5, PO_C.lamp, -1, 0.2)); }); poFine(s, () => { for (const k of [0, Math.PI]) poAt(s, 0, y1, 0, k, () => { for (const q of [-0.36, -0.12, 0.12, 0.36]) poPanel(s, q * W, 0, 0.8, yr - y1 - 5, dark, -1, 0.3); }); });
+  for (const i of [-1, 1]) for (const k of [-1, 1]) s.boxFaces(0b110011, i * (W / 2 - 0.9), (y1 + yr) / 2, k * (D / 2 - 0.9), 1.8, yr - y1, 1.8, c2);
+  // The two drums on their axles, wound with cable.
+  const room = yr - y1 - 5, r1 = Math.min(9.4, room / 2 + 1.2), r2 = Math.min(6, r1 * 0.68), X1 = -m * (W / 2 - r1 - 0.4), X2 = m * (W / 2 - r2 - 0.8);
+  for (const [x, r, secs, cc] of [[X1, r1, 40, spot], [X2, r2, -26, PO_C.steel]]) {
+    const y = y1 + r + 0.9, z = D / 2 - 2.2; for (const k of [-1, 1]) s.box(x, (y1 + y) / 2, k * (z + 0.9), 1.6, y - y1, 1, dark);
+    s.skin([[x, y, -z + 1], [x, y, z - 1]], () => r * 0.72, (i) => PO_C.kraft, 10); poFine(s, () => { for (const q of [-0.6, -0.2, 0.2, 0.6]) s.skin([[x, y, q * z - 0.5], [x, y, q * z + 0.5]], () => r * 0.75, () => PO_C.iron, 10); });
+    plTurn(s, [x, y, 0], "z", secs, () => { for (const k of [0, Math.PI]) poAt(s, x, y, 0, k, () => poAt(s, 0, 0, z - 1.2, 0, () => { poDisc(s, 0, 0, r, dark, -1, 1.2); s.skin([[0, 0, 0], [0, 0, 1.2]], () => r, () => cc, 12); for (const a of [0, 1, 2]) s.boxR(0, 0, 1.3, r * 1.7, r * 0.16, 0.3, cc, 0, 0, a * Math.PI / 3); })); });
+  }
+  // The roof: offices in its deep edge, hung out over one side.
+  const R = poRect(W + 2, D + 4, 2.4, m * 1.7), I = poGrow(R, -1.6); poLid(s, I, yr - 5, poDark(dark, 0.7), true); poWalls(s, I, R, yr - 5, yr - 3.8, dark, PO.BLANK); poWalls(s, R, R, yr - 3.8, yr, L.c, poTile(PO.RIBBON, POO_HULL)); poLid(s, R, yr, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, R, yr - 0.9, 0.9, L.neon);
+  // The cable, up from the great drum through the roof and over the gantry's wheel.
+  const gx = X1 + m * r1 * 0.7, top = H + 4; poBeam(s, [gx, y1 + r1, 0], [gx, top - 1.6, 0], 0.5, PO_C.iron); for (const k of [-1, 1]) poBeam(s, [gx + k * 5, yr, 0], [gx, top, 0], 1.1, spot); poBeam(s, [gx, top - 0.4, 0], [m * 19, top - 3, 0], 1.3, spot); poBeam(s, [m * 18.4, top - 3, 0], [m * 18.4, yr - 11, 0], 0.4, PO_C.iron); s.box(m * 18.4, yr - 11.6, 0, 1.6, 1.8, 1.6, PO_C.steel); poLit(s, "always", () => s.box(gx, top + 0.8, 0, 0.9, 0.9, 0.9, PO_C.warn));
+  const K = poRect(8, 9, 1.4, -m * 11, -6); poWalls(s, K, K, yr, yr + 4.4, c2, poTile(PO.RIBBON, POO_HULL)); poLid(s, K, yr + 4.4, poDark(c2, 0.7)); poFine(s, () => { for (const z of [2, 8]) poTurn(s, m * 6, z - 1, yr, [[2.2, 0], [2.2, 1.6, PO_C.steel, PO.VENT], [1.6, 2, dark], [0, 2]], 8); });
+});
+
+// The Listening Post, slab: each panel listens to a different moon. They were put close together to save on lamps.
+const pooEnvelopes = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
+  const y1 = PO_FLOOR * 1.6, H = L.h - y1, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), Q = [0.5, 0.66, 0.84, 1], t = 1.4, X = (i: number) => m * (-11.6 + i * 7.4), tip = (y: number) => m * -0.07 * y;
+  poFoot(s, L, poRect(L.w, L.d, 2), y1, c2, L.c);
+  for (let i = 0; i < 4; i++) {
+    const x = X(i), h = H * Q[i], P: [number, number][] = [[-5.4, 0], [5.4, 0], [7.4, h * 0.3], [7.4, h - 4.4], [3.6, h], [-5, h], [-7.4, h - 2.6], [-7.4, h * 0.3]], at = (k: number, e: number) => { const [z, y] = P[(k + 8) % 8]; return [x + tip(y) + e * t / 2, y1 + y, z]; }, U = P.map(([z, y]) => [z / PO_BAY + 20, y / PO_FLOOR]), c = i === 1 ? spot : i % 2 ? c2 : L.c;
+    const F = P.map((_, k) => at(k, 1)), B = P.map((_, k) => at(k, -1)); s.poly([...F].reverse(), [...U].reverse(), c, poTile(PO.HEX, POO_HULL)); s.poly(B, U, c, poTile(PO.HEX, POO_HULL));
+    poLit(s, "own", () => { for (let k = 1; k < 8; k++) s.poly([at(k, -1), at(k + 1, -1), at(k + 1, 1), at(k, 1)].reverse(), null, L.neon); });
+    // The feed that each panel listens with, on an arm from its face.
+    const fy = h * 0.72, fx = x + tip(fy); poFine(s, () => { for (const z of [-4.6, 4.6]) poBeam(s, [fx - m * t / 2, y1 + fy - 3, z], [fx - m * 3.4, y1 + fy, 0], 0.35, PO_C.steel); s.box(fx - m * 3.4, y1 + fy, 0, 1.4, 1.8, 1.8, PO_C.hullDark); poLit(s, "always", () => s.box(fx - m * 3.4, y1 + fy + 1.2, 0, 0.6, 0.6, 0.6, PO_C.warn)); });
+    // The offices behind it, up to a good way under the next one's top.
+    if (i === 3) { for (const z of [-3.6, 3.6]) poBeam(s, [x + m * 4.4, y1, z], [x + tip(h * 0.6), y1 + h * 0.6, z], 1.2, PO_C.hullDark); continue; }
+    const hh = Math.round(h * [0.5, 0.66, 0.58][i] / PO_FLOOR) * PO_FLOOR, lo = poRect(6.4, 11.4, 0, x + m * 3.7), hi = poMove(lo, tip(hh), 0); poWalls(s, lo, hi, y1, y1 + hh, c2, poTile(PO.RIBBON, POO_HULL), PO_BAY, PO_FLOOR, [0, 2]); poLid(s, hi, y1 + hh, poDark(L.roof, 0.9), false, PO.PAVE);
+  }
+  poAntennas(s, X(3) + tip(H), L.h - 0.4, -1, 8, PO_C.steel, m);
+});
+
+// The Records Office, slab: every record has two backups, and so does the building that keeps them. The third is switched on when it is needed.
+const pooTriplicate = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
+  const y1 = PO_FLOOR * 1.6, m = L.M(1) < 0.5 ? 1 : -1, { c2 } = pooHues(L), rise = 7, h = L.h - y1 - rise - 4, r = 5.1, win = poTile(PO.CAPSULE, POO_HULL), P = (dark: boolean): PoTurnStep[] => { const c = dark ? PO_C.hullDark : L.c; return [[r * 0.6, 0], [r, 3, poDark(c, 0.62), PO.HULL], [r, h - 3.4, c, dark ? PO.HULL : win], [r * 0.74, h - 1.2, c, PO.RIBS], [r * 0.3, h, c, PO.RIBS], [0, h + 0.2]]; };
+  poFoot(s, L, poRect(L.w, L.d, 2), y1, c2, L.c);
+  for (let i = 0; i < 3; i++) {
+    const x = m * (i - 1) * 11, dark = i === 2, y = y1 + (dark ? rise : 0) + 1.6;
+    if (dark) { const R = poRect(9.6, 11, 1.8, x), T = poRect(8, 9, 1.8, x); poWalls(s, R, T, y1, y1 + rise + 0.4, c2, PO.HULL); poLid(s, T, y1 + rise + 0.4, poDark(L.roof, 0.8)); }
+    poTurn(s, x, 0, y - 1.8, [[r * 0.7, 0], [r * 0.6, 2, PO_C.hullDark, PO.BLANK]], 8); poTurn(s, x, 0, y, P(dark), 10, PO_FLOOR);
+    // (Two have a cap of neon. The third has the windows, and nobody in.)
+    if (dark) { poFine(s, () => { for (const q of [0.22, 0.36, 0.5, 0.64, 0.78]) poTurn(s, x, 0, y + h * q, [[r + 0.06, 0], [r + 0.06, 1.3, PO_C.dark, -1]], 10); }); poLit(s, "always", () => s.box(x, y + h + 1, 0, 1.3, 1.3, 1.3, PO_C.warn)); }
+    else { poNeonRing(s, x, y + h - 3.6, 0, r, 0.75, L.neon, 10); poFine(s, () => poFlag(s, x, y + h, 0, 5)); }
+    // Its heat sink: three fins up the back and over the shoulder.
+    for (const k of [-1, 0, 1]) poAt(s, x + k * 2, y, 0, Math.PI, () => { const c = dark ? PO_C.hullMid : c2, e = 7.6, a = k ? 4.4 : 4.9, y0 = h * 0.34, yt = h + (k ? 1 : 3); s.poly([[0.35, y0, a], [0.35, y0 + 1.6, e], [0.35, yt, e], [0.35, yt, 0.6], [0.35, h - 3, a]], null, c); s.poly([[-0.35, h - 3, a], [-0.35, yt, 0.6], [-0.35, yt, e], [-0.35, y0 + 1.6, e], [-0.35, y0, a]], null, c); s.poly([[-0.35, y0 + 1.6, e], [0.35, y0 + 1.6, e], [0.35, yt, e], [-0.35, yt, e]], null, poDark(c, 1.2)); s.poly([[-0.35, yt, e], [0.35, yt, e], [0.35, yt, 0.6], [-0.35, yt, 0.6]], null, c); s.poly([[-0.35, yt, 0.6], [0.35, yt, 0.6], [0.35, h - 3, a], [-0.35, h - 3, a]], null, c); });
+  }
+  for (const [i, q] of [[-0.5, 0.36], [0.5, 0.66]]) { const y = y1 + Math.round(h * q / PO_FLOOR) * PO_FLOOR; s.box(m * i * 11, y, 1, 4, 3, 3.4, PO_C.hullMid); for (const k of [0, Math.PI]) poAt(s, m * i * 11, y, 1, k, () => poNeonBar(s, 0, -1.2, 3.2, 0.7, L.neon, 1.76)); }
+});
+
+// The Chute, small: parcels had waited a week for the lifts. It was meant to be temporary.
+const pooHelter = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
+  const y1 = 7.6, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), yt = H - 7, y0 = y1 + 1.4, N = 12, glass = poMix(L.neon, PO_C.hullDark, 0.3);
+  poFootLegs(s, L, y1, c2, L.c); poTurn(s, 0, 0, y1, [[4.4, 0], [2.7, 5, c2, PO.HULL], [2.7, H - y1 - 4, c2, PO.HULL]], 8);
+  // The chute: a closed box that widens as it climbs one and a half times round, in lengths joined by thick collars, with a lit window in each and containers going by in it.
+  const P = (i: number, k: number, up: number, out = 0) => { const q = i / N, g = m * (q * 1.5 * Math.PI * 2 + 0.5), r = k ? 5.7 + q * 1.75 : 2.2; return [Math.sin(g) * (r + out), y0 + (yt - y0) * q * 0.9 + up * (3.8 + q * 1.6) * Math.max(1, (yt - y0) / 30), Math.cos(g) * (r + out)]; };
+  const quad = (A: number[][], c: number) => s.poly(m > 0 ? A : [...A].reverse(), null, c);
+  const face = (i: number, j: number, u: number, v: number, o: number, c: number) => quad([P(i, 1, u, o), P(j, 1, u, o), P(j, 1, v, o), P(i, 1, v, o)], c);
+  for (let i = 0; i < N; i++) {
+    const j = i + 1, e = i + 0.93, w0 = i + 0.24, w1 = i + 0.82;
+    face(i, j, 0, 1, 0, L.c); quad([P(i, 1, 1), P(j, 1, 1), P(j, 0, 1), P(i, 0, 1)], poDark(L.c, 0.8)); quad([P(i, 0, 0), P(j, 0, 0), P(j, 1, 0), P(i, 1, 0)], poDark(L.c, 0.45));
+    poLit(s, "own", () => face(w0, w1, 0.26, 0.76, 0.08, glass)); poFine(s, () => { if (i % 3 !== 1) face(i + 0.36, i + 0.7, 0.26, 0.62, 0.14, i % 2 ? PO_C.kraft : PO_C.hullDark); });
+    // (The collar.)
+    face(e, e + 0.22, -0.06, 1.06, 0.45, PO_C.hullDark); quad([P(e, 1, 1.06, 0.45), P(e + 0.22, 1, 1.06, 0.45), P(e + 0.22, 0, 1.06), P(e, 0, 1.06)], PO_C.hullDark);
+    poFine(s, () => { quad([P(e, 1, -0.06), P(e, 1, -0.06, 0.45), P(e, 1, 1.06, 0.45), P(e, 1, 1.06)], PO_C.dark); quad([P(e + 0.22, 1, -0.06, 0.45), P(e + 0.22, 1, -0.06), P(e + 0.22, 1, 1.06), P(e + 0.22, 1, 1.06, 0.45)], PO_C.dark); });
+  }
+  quad([P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1)], PO_C.hullDark); quad([P(N, 1, 0), P(N, 0, 0), P(N, 0, 1), P(N, 1, 1)], PO_C.hullDark);
+  // The head, with the hopper that feeds it over one side.
+  poTurn(s, 0, 0, yt, [[2.5, 0], [4.6, 2.4, poDark(c2, 0.7), PO.HULL], [4.8, 5.6, c2, poTile(PO.RIBBON, POO_HULL)], [2.4, 7, c2, PO.RIBS], [0, 7.2]], 10, 3.4); poNeonRing(s, 0, yt + 5.9, 0, 4.6, 0.6, L.neon, 10);
+  const g = m * (1.5 * Math.PI * 2 + 0.5) + m * 0.7, hx = Math.sin(g) * 4.2, hz = Math.cos(g) * 4.2; poWalls(s, poRect(2.4, 2.4, 0, hx, hz), poRect(6.2, 6.2, 0, hx, hz), yt + 5, yt + 10, L.c, PO.HULL); poWalls(s, poRect(6.2, 6.2, 0, hx, hz), poRect(6.2, 6.2, 0, hx, hz), yt + 10, yt + 11.4, PO_C.neonC, PO.HAZARD, 1.4, 1.4); poLit(s, "own", () => poLid(s, poRect(6.2, 6.2, 0, hx, hz), yt + 11.1, L.neon)); poFlag(s, -hx * 0.4, yt + 6.8, -hz * 0.4, 7);
+});
+
+// The Public Intake, small: it takes in the public's parcels. The notices buried its hatch each time the street moved up, so it put in four spare ones above the deck, and nobody has shut those
+// that were not needed.
+const pooPillar = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
+  const y1 = 5.6, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), top = H - 4.6, h = (top - y1) / 4, R = [7, 6.3, 7.4, 5.9], O = [[0, 0], [-m * 1.2, -0.8], [m * 0.4, 0.4], [-m * 1.2, 1]], C = [L.c, c2, L.c, spot], F = poRect(15.6, 16, 2.4), W = [0, m * 1.35, Math.PI, m * 0.5];
+  poWalls(s, F, F, 0, y1, c2, PO.HULL); poLid(s, F, y1, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, F, y1 - 0.7, 0.6, L.neon);
+  poOn(s, F, 0, 0, 0, () => { poNeonFrame(s, L.door, 0, 1.6, 2.6, 0.22, L.neon, 0.05); poFine(s, () => poEntrance(s, L.door, 0, c2, L.trim, L.c, 0, L.neon)); }); for (const i of [2, 4, 6]) poOn(s, F, i, 0, 0, () => poPanel(s, 0, 0.8, 9.4, 2.6, c2, poTile(PO.SHOP, L.neonT), 0.06, 5, 2));
+  for (let i = 0; i < 4; i++) {
+    const r = R[i], [x, z] = O[i], y = y1 + i * h, c = C[i], e = Math.min(1.8, h * 0.18);
+    poTurn(s, x, z, y, [[r - 2, -0.6], [r - 1.6, e, PO_C.hullDark, PO.BLANK], [r, e + 0.4, poDark(c, 0.5)], [r, h * 0.84, c, i % 2 ? poTile(PO.PORT, POO_HULL) : PO.HULL], [r - 3.2, h, poDark(c, 0.86), PO.RIBS]], 10);
+    // Its hatch: a hood that stands out of the drum round a lit mouth.
+    const w = Math.min(5.2, r * 0.76), hh = Math.min(5.2, h * 0.5), out = 1.1; poRoundAt(s, x, z, r * 0.951 - 0.6, y + e + (h * 0.84 - e - hh) / 2, W[i], () => {
+      poFine(s, () => { for (const k of [-1, 1]) s.boxOpen(5, k * (w / 2 + 0.35), hh / 2, out / 2 + 0.3, 0.7, hh + 1.4, out + 0.6, PO_C.hullDark); s.boxOpen(5, 0, hh + 0.35, out / 2 + 0.6, w, 0.7, out + 1.2, PO_C.hullDark); s.boxOpen(5, 0, -0.35, out / 2 + 0.3, w, 0.7, out + 0.6, PO_C.hullDark); });
+      poLit(s, "own", () => poPanel(s, 0, 0, w, hh, PO_C.lamp, -1, 0.75)); poNeonFrame(s, 0, 0, w, hh, 0.45, L.neon, out + 0.64); poFine(s, () => { s.box(w * 0.18, hh * 0.2, 1, w * 0.4, hh * 0.4, 0.6, PO_C.kraft); });
+      if (i === 3) { poBeam(s, [0, hh + 0.8, 0], [0, hh + 1.8, 5.4], 1, PO_C.steel); poBeam(s, [0, hh + 1.8, 5.2], [0, hh * 0.4 + 1.6, 5.2], 0.35, PO_C.hullDark); s.box(0, hh * 0.4, 5.2, 2.4, 2.4, 2.4, PO_C.kraft); }
+    });
+  }
+  // The dome that hangs over the top one.
+  const [x, z] = O[2]; poTurn(s, x * 0.5, z, top, [[4, 0], [7.8, 0.6, PO_C.hullDark, PO.BLANK], [7.8, 1.6, L.c, PO.BLANK], [5.4, 3.6, L.c, PO.RIBS], [0, 4.6, L.c, PO.RIBS]], 10); poNeonRing(s, x * 0.5, top + 1.1, z, 7.6, 0.5, L.neon, 10); poAntennas(s, x * 0.5 + m, H - 0.6, z, 7, PO_C.steel, m);
+});
+
+// The Night Freight, small: the night's goods were hoisted up here as the decks rose. One cabin was so heavy that a department moved in.
 const pooMailbag = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const y0 = 5.4, W = PO_TRIM.cream, m = L.M(1) < 0.5 ? 1 : -1, bag = L.M(2) < 0.6 ? 0xd8b080 : PO_C.cream, x = m * 1.6, z = 1, h = L.h - y0, R = 6.3, len = Math.min(24, h * 0.5), by = Math.max(12.6, y0 + 3 + (h - len - 14) * (0.3 + L.M(3) * 0.4)), M = poRect(4.6, 4.6, 0.6, -m * 5.4, -5.4), arm = L.h - 3, dk = poDark(bag, 0.86);
-  pooFoot(s, L, poRect(L.w, L.d, 1.2), y0, L.c, L.c2, PO_C.saffron, 13, true);
-  poWalls(s, M, M, y0, L.h, L.c, poTile(PO.SASH, W)); poLedge(s, M, L.h - 0.3, 0.6, 0.8, L.trim); poHip(s, M, L.h + 0.5, 5, 0.04, L.roof, 0.7);
-  // The jib with its stay, wheel and rope.
-  poBeam(s, [-m * 8, arm, -8], [x + m * 2.4, arm, z + 2.4], 1.5, L.c2); poBeam(s, [-m * 5.4, L.h + 4.6, -5.4], [x, arm + 0.6, z], 0.35, PO_C.brass); poBeam(s, [-m * 5, arm - 9, -5], [x - m * 2.6, arm - 0.6, z - 2.6], 0.8, L.c2);
-  poAt(s, x, arm, z, m * Math.PI / 4, () => { for (const k of [0, Math.PI]) poAt(s, 0, 0, 0, k, () => { poDisc(s, 0, 0, 1.9, PO_C.brass, -1, 1.1); poFine(s, () => poHoop(s, 0, 0, 1.9, 0.4, 1.3, L.trim)); }); });
-  poBeam(s, [x, by + len * 0.78, z], [x, arm, z], 0.55, PO_C.red);
-  // The bag: a full belly with rooms in it, tied at the neck.
-  poLid(s, poGon(12, R * 0.6, x, z), by, dk, true);
-  pooTurned(s, x, z, 12, [[by, R * 0.6, 0, 0], [by + len * 0.09, R * 1.02, dk, PO.BLANK], [by + len * 0.3, R * 1.14, bag, poTile(PO.PORT, PO_TRIM.red)], [by + len * 0.5, R, bag, poTile(PO.PORT, PO_TRIM.red)], [by + len * 0.66, R * 0.66, bag, PO.BLANK], [by + len * 0.76, R * 0.24, dk, PO.BLANK], [by + len * 0.81, R * 0.24, PO_C.red, PO.BLANK], [by + len * 0.92, R * 0.62, bag, PO.BLANK], [by + len * 0.86, 0.5, PO_C.dark, PO.BLANK]]);
-  poFine(s, () => poLedge(s, poGon(12, R * 0.24, x, z), by + len * 0.77, 0.5, 0.7, PO_C.red));
-  for (const k of [0, 1, 2, 3]) poAt(s, x, by + len * 0.36, z, k * Math.PI / 2, () => poAt(s, 0, 0, R * 1.1, 0, () => { if (k % 2) poFine(s, () => poRoundel(s, 0, 0.4, 2.5, PO_C.ink)); else { s.boxOpen(5, 0, 0.3, 0.1, 5.4, 5, 0.5, PO_C.red); poPanel(s, 0, -1.6, 4.2, 3.8, PO_C.cream, poTile(PO.FLAP, PO_TRIM.red), 0.4); } }));
-  // (A small parcel rides up and down the mast's own line all day, in case the big one ever comes down.)
-  plSlide(s, [0, h * 0.62, 0], 16, () => { const px = -m * 5.4, pz = -1.4; s.box(px, y0 + 1.7, pz, 2.6, 2, 2.4, PO_C.apricot); s.box(px, y0 + 1.7, pz, 0.5, 2.1, 2.5, PO_C.cream); s.box(px, y0 + 1.7, pz, 2.7, 2.1, 0.5, PO_C.cream); s.box(px, y0 + 3, pz, 1, 0.6, 1.6, PO_C.ink); }, L.M(8));
-  poBeam(s, [-m * 5.4, y0, -1.4], [-m * 5.4, y0 + h * 0.8, -1.4], 0.3, PO_C.brass); poBeam(s, [-m * 5.4, y0 + h * 0.8, -1], [-m * 5.4, y0 + h * 0.8, -4], 0.5, L.c2);
-  s.box(x, (by + y0) / 2, z, 0.3, by - y0, 0.3, PO_C.brass); for (const [i, k] of [[1, 5], [3.2, 5.6], [2, 3]]) poParcel(s, m * i - 1, y0, k, 2, i > 2 ? PO_C.kraft : PO_C.apricot, i);
+  const y1 = 7.4, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), mx = -m * 5.4, mz = -5.4, x = m * 1.2, z = 1.4, r = 6.2, oh = 14, yo = Math.max(15, y1 + (H - y1) * (0.28 + L.M(3) * 0.16)), arm = H - 4, M = poRect(4.4, 4.4, 0.7, mx, mz), Y = m * Math.PI / 4;
+  poFootLegs(s, L, y1, c2, L.c); poWalls(s, M, M, y1, H, c2, poTile(PO.SLIT, POO_HULL)); poLid(s, M, H, poDark(c2, 0.7)); poWalls(s, poRect(7, 7, 1, mx + m * 0.9, mz + 0.9), M, y1, y1 + 6, PO_C.hullDark, PO.HULL);
+  // The jib, with the winch house on its short end.
+  poAt(s, mx, arm, mz, Y, () => { s.box(0, 0, 4.6, 1.8, 2, 17, PO_C.steel); s.box(0, 0.4, -2.6, 4.4, 4, 3.6, spot); poBeam(s, [0, 8, 0], [0, 1, 12.6], 0.4, PO_C.hullDark); poBeam(s, [0, 8, 0], [0, 1, -3.4], 0.4, PO_C.hullDark); poBeam(s, [0, 3, 0], [0, 8.4, 0], 1.2, PO_C.hullDark); poBeam(s, [0, -8, 1.6], [0, -0.8, 7], 1, PO_C.hullDark); poLit(s, "always", () => { s.box(0, 9, 0, 1, 1, 1, PO_C.warn); s.box(0, 1.6, 13, 0.8, 0.8, 0.8, PO_C.warn); }); });
+  poLit(s, "always", () => { for (const q of [0.4, 0.7]) s.box(mx - m * 2.3, y1 + (H - y1) * q, mz + 2.3, 0.8, 0.8, 0.8, PO_C.warn); });
+  // The hanging office, on its two cables.
+  for (const k of [-1, 1]) poBeam(s, [x + k * 2.6, yo + oh - 1.6, z - m * k * 2.6], [x + k * 0.9, arm - 0.8, z - m * k * 0.9], 0.55, PO_C.hullDark);
+  poTurn(s, x, z, yo, [[1.6, 0], [r * 0.8, 1.8, poDark(L.c, 0.55), PO.HULL], [r, 3.6, L.c, PO.HULL], [r, 7.6, L.c, poTile(PO.CURTAIN, POO_HULL)], [r * 0.9, 11, L.c, poTile(PO.PORT, POO_HULL)], [r * 0.5, 13.2, L.c, PO.RIBS], [2, oh, PO_C.hullDark, PO.BLANK], [0, oh]], 12); poNeonRing(s, x, yo + 3.2, z, r, 0.8, L.neon);
+  poLit(s, "lamp", () => poLid(s, poGon(8, 1.5, x, z), yo - 0.05, PO_C.lamp, true)); poFine(s, () => { poBeam(s, [x, yo - 3.4, z], [x, yo, z], 0.24, PO_C.iron); s.box(x, yo - 4.2, z, 1.8, 1.8, 1.8, PO_C.kraft); });
 });
 
 // ---- the Grand Sorting Hall ----
-// One pipe of the hall's organ: a pointed foot, a lit mouth under a lip on the side that faces `yaw`, rooms above, and a red trumpet at the top.
-const pooOrganPipe = (s: Batch, x: number, z: number, r: number, y0: number, y1: number, c: number, yaw: number, mouth: boolean) => {
-  const S = 12, m = y0 + 6 + r * 2.6, W = PO_TRIM.cream, f = r * 1.27, n = Math.max(1, Math.round((y1 - 9 - m) / 18)), step = (y1 - 9 - m) / n;
-  // (Below m the pipes close a ring, so the sides that face its middle are never seen.)
-  const G = (q: number) => poGon(S, q, x, z), out = Array.from({ length: S }, (_, i) => i).filter((i) => { const A = G(r)[i], B = G(r)[(i + 1) % S]; return (A[0] + B[0] - 2 * x) * x + (A[1] + B[1] - 2 * z) * z > -0.35 * 2 * r * Math.hypot(x, z); });
-  poWalls(s, G(r * 0.5), G(r), y0, y0 + 5, poDark(c, 0.85), PO.GLAZE, PO_BAY, PO_FLOOR, out); poWalls(s, G(r), G(r), y0 + 5, m, c, PO.GLAZE, PO_BAY, PO_FLOOR, out); poWalls(s, G(r), G(r), m, y1 - 9, c, poTile(PO.PORT, W));
-  poFine(s, () => { for (let i = 0; i < n; i++) pooHoop(s, S, r, x, z, m + i * step - 0.7, 1.4, PO_C.cream); }); poBand(s, G(r + 0.3), y1 - 9.7, 1.6, PO_C.cream, PO.BLANK);
-  poLit(s, "own", () => pooTurned(s, x, z, S, [[y1 - 8, r, 0, 0], [y1 - 4, r * 1.06, PO_C.red, -1], [y1 - 1, f, PO_C.red, -1]]));
-  poFine(s, () => pooTurned(s, x, z, S, [[y1 - 1, f, 0, 0], [y1, f, PO_C.brass, -1], [y1, f - 0.9, PO_C.brass, -1]]));
-  poLit(s, "own", () => { poFine(s, () => pooTurned(s, x, z, S, [[y1, f - 0.9, 0, 0], [y1 - 2.4, r * 0.95, 0xf08a3c, -1]])); poLid(s, poGon(S, r * 1.1, x, z), y1 - 2.4, PO_C.lamp); });
-  if (mouth) poAt(s, x, y0 + 5, z, yaw, () => poAt(s, 0, 0, r * 0.98, 0, () => {
-    const a = r * 0.66; poLit(s, "own", () => poPanel(s, 0, 0.6, a * 2, r * 0.9, PO_C.lamp, -1, 0.1)); poFine(s, () => s.box(0, 0.3, 0.3, a * 2 + 0.8, 0.8, 1, PO_C.cream));
-    s.poly([[-a - 0.3, r * 0.95, 0.9], [a + 0.3, r * 0.95, 0.9], [0, r * 2.5, 0.08]], null, PO_C.cream); poFine(s, () => s.poly([[a + 0.3, r * 0.95, 0.9], [-a - 0.3, r * 0.95, 0.9], [-a, r * 0.95, 0], [a, r * 0.95, 0]], null, PO_C.brass));
-  }));
-};
-// The hall itself, on a block of its own: the 1874 sorting office, which adds a taller pipe to its organ each time the town grows out of the
-// last. Its dock yard (x -1 to 21, z over 7) is left open up to 14 m, and works.ts draws the dock in it.
+// The hall of 2604, on a block of its own. The company adds a drum, a collar and a taller vent each time the city outgrows the last. Freight goes up a shaft that is open to the
+// front, from over the dock to the crown. Its dock yard (x -1 to 21, z over 7) is left open up to 14 m, and scifi-dock.ts draws the dock in it.
+// The mouth of a city's tube in a wall, its middle at (x, 9.4). 50 triangles.
+const pooMouth = (s: Batch, x: number, neon: number) => { poHoop(s, x, 9.4, 1.72, 0.62, 0.7, PO_C.hullDark, 10); poLit(s, "own", () => poHoop(s, x, 9.4, 1.58, 0.2, 0.86, neon, 10)); poLit(s, "dim", () => poDisc(s, x, 9.4, 1.74, PO_C.lamp, -1, 0.06, 10)); };
 const pooHall = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
-  const W = PO_TRIM.cream, A = L.w / 2, y1 = 14, y2 = 20.4, K = PO_C.brick, cream = PO_C.cream, ink = PO_C.ink, main = poRect(2 * A, A + 6.6, 0, 0, (6.6 - A) / 2), wing = poRect(A - 1.4, A - 6.6, 0, -(A + 1.4) / 2, (A + 6.6) / 2), top = poRect(2 * A + 3, 2 * A + 3, 6);
-  // The old office: tall arches on a plinth, with the wing that holds the public door.
-  for (const [R, only] of [[main, [0, 1, 2, 3]], [wing, [0, 1, 3]]] as const) { poWalls(s, R, R, 0, 2, ink, PO.GLAZE, PO_BAY, PO_FLOOR, only); poWalls(s, R, R, 2, y1, K, poTile(PO.ARCH, W), 4.2, 6, only); }
-  // The sorting floor, which hangs out over the yard and the walkways all round.
-  poLid(s, top, y1, poDark(cream, 0.5), true); poWalls(s, top, top, y1, y1 + 1.8, PO_C.red, poTile(PO.AIRMAIL, W), 1.8, 1.8); poWalls(s, top, top, y1 + 1.8, y2 - 0.6, ink, poTile(PO.PIGEON, W)); poLedge(s, top, y2 - 0.7, 0.7, 0.9, cream); poLid(s, top, y2 + 0.18, POO_FLAT);
-  poFine(s, () => poBrackets(s, main, y1, 1.4, 2.6, cream, 5.5));
-  // The public door is a letter slot that forty people can walk through abreast.
-  poAt(s, -(A + 1.4) / 2, 0, A, 0, () => { poPanel(s, 0, 0.4, 9.6, 9, PO_C.dark, -1, 0.05); poPanel(s, 0, 4.4, 9.6, 5, PO_C.red, poTile(PO.FLAP, W), 0.5); poFrame(s, 0, 0.4, 9.6, 9, 1.1, 1.1, cream, false); poFine(s, () => { s.box(0, 0.2, 1, 12, 0.4, 2, cream); poAt(s, 0, 0, 0.05, 0, () => { for (const k of [-3, -1, 1, 3]) poFlapDoor(s, k, 0.4, 1.4, 3, PO_C.saffron, cream); }); poIcon(s, "letter", 0, 10.6, 2.8, K, 0, 0.5); }); });
+  const A = L.w / 2, y1 = 14, dark = PO_C.hullDark, mid = PO_C.hullMid, teal = L.c, blue = PO_C.apricot, neon = L.neon, cut = 5, H = L.h, k = H / 111.6;
+  const main: PoRing = [[-A, 6.6], [A, 6.6], [A, cut - A], [A - cut, -A], [cut - A, -A], [-A, cut - A]], wing = poRect(A - 1.4, A - 6.6, 0, -(A + 1.4) / 2, (A + 6.6) / 2);
+  // The old ground floor, and the wing that holds the public door. (Nothing is hung on the wall behind the dock.)
+  poWalls(s, main, main, 0, y1, mid, PO.RIBS, PO_BAY, PO_FLOOR, [0]); poWalls(s, main, main, 0, y1, mid, poTile(PO.DASH, POO_HULL), PO_BAY, PO_FLOOR, [1, 2, 3, 4, 5]); poWalls(s, wing, wing, 0, 12, mid, poTile(PO.DASH, POO_HULL), PO_BAY, PO_FLOOR, [0, 1, 3]); poLid(s, wing, 12, poDark(dark, 0.8), false, PO.PAVE); poLid(s, main, y1, poDark(dark, 0.8), false, PO.PAVE); poFine(s, () => { poNeonEdge(s, wing, 11, 0.8, neon, [0, 1, 3]); poNeonEdge(s, main, 13, 0.5, neon, [1, 2, 3, 4, 5]); poOn(s, wing, 1, 0, 0, () => poPanel(s, 0, 0.4, 5.6, 10.4, dark, poTile(PO.CONDUIT, L.neonT), 0.1, 2, 3)); });
+  // The public door: a bay that forty people can walk through abreast.
+  poAt(s, -(A + 1.4) / 2, 0, A, 0, () => { poPanel(s, 0, 0.4, 9.6, 8.6, teal, poTile(PO.CURTAIN, POO_HULL), 0.1, 4, 3); poPanel(s, 0, 0.4, 9, 2.8, dark, poTile(PO.SHOP, L.neonT), 0.2, 4, 2); poFine(s, () => poFrame(s, 0, 0.4, 9.6, 8.6, 1, 1.1, dark, false)); poNeonFrame(s, 0, 0.4, 9.6, 8.6, 0.4, neon, 1.16); poFine(s, () => { s.box(0, 0.2, 1, 12, 0.4, 2, PO_C.steel); poIcon(s, "crate", 0, 4.4, 3.8, dark, L.neonT, 0.5); }); });
   // An entrance and shops at the back, doors on landings a storey up at the sides, and the mouths that take in the city's tubes.
-  poOn(s, main, 2, 0, 0, () => { poFine(s, () => { poEntrance(s, 0, 0, K, cream, PO_C.saffron); poShopRow(s, -15, 15, 0, 0, (i) => (i * 5 + 6) % 14, PO_C.teal, PO_C.saffron); }); poFine(s, () => { for (const x of [-9, 9]) poTubeCollar(s, x, 9.4, PO_C.red); }); });
-  poAt(s, -A, 0, 0, -Math.PI / 2, () => { poFine(s, () => { poEntrance(s, 8, 7.2, K, cream, PO_C.teal, 2.6); poShopRow(s, -15, 15, 0, null, (i) => (i * 3 + 1) % 14, PO_C.saffron, PO_C.teal); }); poFine(s, () => poTubeCollar(s, -7, 9.4, PO_C.red)); });
-  poAt(s, A, 0, -5, Math.PI / 2, () => { poFine(s, () => { poEntrance(s, 6.5, 7.2, K, cream, PO_C.saffron, 2.6); poShopRow(s, -11, 11, 0, null, (i) => (i * 7 + 3) % 14, PO_C.teal, PO_C.red); }); poFine(s, () => poTubeCollar(s, -4, 9.4, PO_C.red)); });
-  // The organ: six pipes that touch, going round the block and up like a stair, from the front left to the tallest beside it.
-  const q = 11.6, r = 6.2, H = [44, 54, 68, 84, 105, 111.6];
-  for (let i = 0; i < 6; i++) { const g = (i * 60 - 30) * Math.PI / 180; pooOrganPipe(s, Math.sin(g) * q, Math.cos(g) * q, r, y2, H[i] * L.h / 111.6, i % 2 ? PO_C.saffron : 0xf6c654, g, i > 1); }
-  // The letters go up the tallest pipe and down the one behind it for ever, since nobody has found a third way out: a wheel of them, whose
-  // lower half is inside the two pipes.
-  poAt(s, -8.7, L.h - 4, -5.02, Math.PI / 3, () => { for (const [k, n] of [[0, 4], [1, 4]]) plTurn(s, [0, 0, 0], "z", -14, () => { for (let i = 0; i < n; i++) { const g = (i + k / 2) / n * Math.PI * 2, x = Math.cos(g) * 10, y = Math.sin(g) * 10, c = (i + k) % 3 ? 0xfff6e0 : PO_C.apricot; const card = (w: number, h: number, o: number, k: number) => s.poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const a = u * w * Math.sign(o) / 2, d = v * h / 2; return [x + a * Math.cos(g) - d * Math.sin(g), y + a * Math.sin(g) + d * Math.cos(g), o]; }), null, k);
-    for (const o of [0.2, -0.2]) { poLit(s, "own", () => card(4.4, 6.6, o, c)); card(1.6, 1.6, o * 1.5, PO_C.wax); } } }); });
-  // The clock, on both ends of the hall. It has run fast since 1881, to give the staff something to aim at.
-  for (const k of [0, 1]) poAt(s, 0, 31, 0, k * Math.PI, () => poAt(s, 0, 0, 17, 0, () => {
-    const R = 9.4; pooFaceRim(s, R, 1.3, -3.4, 0.5); poLit(s, "own", () => poDisc(s, 0, 0, R, 0xfff0cc, -1, 0.1, 16));
-    for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6, l = R - (i % 3 ? 1.9 : 3), e = i % 3 ? 0.35 : 0.55, P = (o: number, q: number) => [Math.sin(g) * q + Math.cos(g) * o, Math.cos(g) * q - Math.sin(g) * o, 0.2]; s.poly([P(-e, l), P(e, l), P(e, R - 0.6), P(-e, R - 0.6)], null, ink); }
-    plTurn(s, [0, 0, 0], "z", -720, () => s.boxR(1.9, 1.1, 0.5, 1.2, 5.6, 0.3, ink, 0, 0, -Math.PI / 3)); plTurn(s, [0, 0, 0], "z", -60, () => { s.box(0, 3.3, 0.8, 0.8, 8.8, 0.3, PO_C.red); }, 0, 60);
-  }));
+  poOn(s, main, 3, 0, 0, () => { poFine(s, () => { poEntrance(s, 0, 0, mid, L.trim, teal, 0, neon); for (const x of [-9, 9]) pooMouth(s, x, neon); }); for (const k of [-1, 1]) poPanel(s, k * 7.2, 0.6, 8, 2.6, mid, poTile(PO.SHOP, L.neonT), 0.06, 4, 2); });
+  poAt(s, -A, 0, 0, -Math.PI / 2, () => { poFine(s, () => { poEntrance(s, 8, 7.2, mid, L.trim, teal, 2.6, neon); pooMouth(s, -7, neon); }); poPanel(s, 2.2, 0.6, 24, 2.6, mid, poTile(PO.SHOP, L.neonT), 0.06, 12, 2); });
+  poAt(s, A, 0, -5, Math.PI / 2, () => { poFine(s, () => { poEntrance(s, 6.5, 7.2, mid, L.trim, teal, 2.6, neon); pooMouth(s, -4, neon); }); poPanel(s, -2.4, 0.6, 16, 2.6, mid, poTile(PO.SHOP, L.neonT), 0.06, 8, 2); });
+  // The three drums, each narrower than the last and off to one side of it, with a collar where one meets the next.
+  const Y = (y: number) => y * k - y1, D1 = [-1.2, -1.2], D2 = [1.6, 0.4], D3 = [4.4, 3.4], win = poTile(PO.RIBBON, POO_HULL);
+  poLid(s, poGon(12, 15, D1[0], D1[1]), y1 + 0.06, poDark(dark, 0.7), true);
+  poTurn(s, D1[0], D1[1], y1, [[15, 0.06], [17.7, 3, dark, PO.BLANK], [16.6, 10.4, teal, poTile(PO.HATCH, L.neonT)], [17.4, Y(41), teal, win], [12.6, Y(46), dark, PO.RIBS]], 12, 5.2, 5); poNeonRing(s, D1[0], y1 + 3.2, D1[1], 17.5, 1, neon, 12);
+  poTurn(s, D2[0], D2[1], y1, [[12, Y(45)], [14.2, Y(49), dark, PO.HULL], [13.2, Y(69), blue, win], [8.4, Y(74), dark, PO.RIBS]], 12); poNeonRing(s, D2[0], 49.2 * k, D2[1], 14, 0.8, neon);
+  poTurn(s, D3[0], D3[1], y1, [[8, Y(73)], [10.4, Y(77), dark, PO.HULL], [8.6, Y(83), teal, PO.HULL], [10.2, Y(92), teal, poTile(PO.CURTAIN, POO_HULL)], [0, Y(97), dark, PO.RIBS]], 10); poFine(s, () => poNeonRing(s, D3[0], 77.2 * k, D3[1], 10.2, 0.7, neon, 10));
+  // The shaft: two thin walls that stand out of all three drums, with light between them, and freight on its way up.
+  const sx = 8.5, w = 4.1, zb = 15.4, zf = 18.6, top = 99 * k, h = top - y1;
+  poLit(s, "own", () => { poPanel(s, sx, y1, w * 2, h, PO_C.core, -1, zb); poLid(s, poRect(w * 2, 9, 0, sx, 14.2), y1 - 0.12, PO_C.core, true); });
+  for (const i of [-1, 1]) { s.boxFaces(0b010011, sx + i * (w + 0.4), (y1 + top) / 2, 11.6, 0.8, h, 14, mid); poLit(s, "own", () => s.boxFaces(0b010011, sx + i * (w + 0.4), (y1 + top) / 2, zf + 0.1, 0.7, h, 0.5, neon)); }
+  poFine(s, () => { for (let y = y1 + 10; y < top - 3; y += 10) poPanel(s, sx, y, w * 2, 0.6, dark, -1, zb + 0.3); });
+  for (const [i, c] of [PO_C.kraft, dark, PO_C.kraft].entries()) plSlide(s, [0, h / 3 - 5, 0], 18, () => { const y = y1 + 2 + i * h / 3; s.box(sx + (i % 2 ? -1 : 1) * 0.7, y + 2.2, zb + 1.8, 5.4, 5, 2.4, c); }, i * 0.13);
+  // The shaft's head, where the crane is, with the great dish on it.
+  const K = poRect(12.4, 9, 0, sx, 14.2), E = poRect(9.8, 7, 0, sx, 14.2); poWalls(s, E, K, top - 2, top, dark, PO.BLANK); poWalls(s, K, K, top, top + 5, teal, win, PO_BAY, 5); poLid(s, K, top + 5, dark); poFine(s, () => { poLid(s, E, top - 2, poDark(dark, 0.7), true); poNeonEdge(s, K, top + 0.1, 0.9, neon); }); poDish(s, sx, top + 5, 12, 5, 0.5, 0.75, PO_C.steel, 3.6);
+  // The vents: the newest is the tallest. They stand on the drums' shoulders, on the side away from the shaft.
+  for (const [x, z, y, t, r] of [[-7.8, -6, 44, 111, 3.8], [-12.4, 3, 42, 88, 3.2], [-6.4, 5.4, 71, 100, 2.6]]) {
+    const y0 = y * k - 1, q = t * k - y0; poTurn(s, x, z, y0, [[r * 1.3, 0], [r * 0.72, q * 0.76, mid, PO.RIBS], [r * 1.25, q, PO_C.accentA, PO.RIBS]], 8); poNeonRing(s, x, y0 + q - 0.8, z, r * 1.2, 0.8, neon, 8); poLit(s, "own", () => poLid(s, poGon(8, r * 1.2, x, z), y0 + q - 0.1, poDark(neon, 0.6)));
+  }
+  poFine(s, () => { poDish(s, -9.6, 42 * k, 9.4, 3.4, -0.5, 0.6, PO_C.steel, 3.4); poAntennas(s, D3[0], 96 * k, 1.6, 13 * k, PO_C.steel); });
 });
-const pooFaceRim = (s: Batch, r: number, t: number, z0: number, z1: number) => { const n = 16, P = (g: number, q: number, z: number) => [Math.cos(g) * q, Math.sin(g) * q, z]; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, e = (i + 1.5) / n * Math.PI * 2; s.poly([P(a, r, z1), P(a, r + t, z1), P(e, r + t, z1), P(e, r, z1)], null, PO_C.brass); s.poly([P(a, r + t, z1), P(a, r + t, z0), P(e, r + t, z0), P(e, r + t, z1)], null, PO_C.red); } };
 
 export const SCIFIOFFICE_TYPES: Record<string, BuildingType> = {
   poSortingHall: { draw: pooHall, years: [1, 99], width: [33.2, 33.2], depth: [33.2, 33.2], floors: [31, 31], mats: ["tile"], corner: "may" },
@@ -381,7 +325,8 @@ export const SCIFIOFFICE_TYPES: Record<string, BuildingType> = {
   pooTriplicate: { draw: pooTriplicate, years: [1, 99], width: [33.2, 33.2], depth: [16, 16], floors: [11, 17], mats: ["tile"], corner: "may" },
   pooHandstamp: { draw: pooHandstamp, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [10, 16], mats: ["tile"], corner: "may" },
   pooHelter: { draw: pooHelter, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [10, 18], mats: ["tile"], corner: "may" },
-  pooSpike: { draw: pooSpike, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [10, 18], mats: ["tile"], corner: "may" },
+  // (The accounts department has moved into the Unclaimed Pods. The row stays until the town is laid out again.)
+  pooSpike: { draw: phSmall, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [10, 18], mats: ["tile"], corner: "may" },
   pooPillar: { draw: pooPillar, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [9, 15], mats: ["tile"], corner: "may" },
   pooMailbag: { draw: pooMailbag, years: [1, 99], width: [16, 16], depth: [16, 16], floors: [11, 17], mats: ["tile"], corner: "may" },
 };

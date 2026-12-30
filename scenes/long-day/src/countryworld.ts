@@ -1250,7 +1250,7 @@ export class CountryWorld {
     const kw = this.record ? 0 : this.V.themeAt("putty", sa);
     if (kw > 0.05 && kw > 0.05 + 0.6 * hash3(Math.floor(sa / 6), Math.floor(n), 0x5c5, R.key, 0xc1a)) {
       const q = Math.floor(Math.abs(sa * 3.1 + n * 1.7));
-      stampClay(s, puttyTree(q, R.climateAt(sa, n)), x, 0.25, z, q, 0);
+      stampClay(s, puttyTree(q, R.climateAt(sa, n)), x, 0.25, z, q);
       return true;
     }
     const fw = this.record ? 0 : this.V.themeAt("fair", sa), c = greens[green % greens.length];

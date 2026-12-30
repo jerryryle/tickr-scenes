@@ -13,6 +13,7 @@ import { AMB_BEATS, ambEase, ambPop, ambShip, ambSign, AmbStage } from "./ambush
 import type { AmbushPlan } from "./ambush-plan.ts";
 import { hoverRigs } from "./hover.ts";
 import { scifiAdvertNames } from "./scifi-signs.ts";
+import { GUN_BODY, GUN_DARK, GUN_LIT, GUN_PALE, GUN_RED } from "./ship-laser.ts";
 
 // `every` is how long a turn is (s), `look` for how long of it one may begin, `size` how large it is to the ship's, and `near` and `far` how far from the camera it is (m).
 export const SKIRMISH = { every: 8, look: 7, size: 0.8, near: 18, far: 125 };
@@ -29,15 +30,16 @@ function roofOf(id: string): number | undefined {
   return roofs.get(id);
 }
 
-// One of them. Its gun is the ship's in small: a brass barrel on a blue drum, that comes up through the vehicle's roof.
+// One of them. Its gun is the ship's in small: a dark barrel with bright coils on a drum, that comes up through the vehicle's roof.
 class SkirmishStage extends AmbStage {
   key: number | null = null;
   private gun: THREE.Mesh; private ball = new THREE.Sphere(new THREE.Vector3(), 28); private muzzle = new THREE.Vector3();
   constructor(scene: THREE.Scene) {
     super(scene, 1);
     const b = new Batch();
-    b.cyl(0, 0.5, 0, 0.5, 1.1, 0x27406b, 12); b.cyl(-0.3, 1.35, 0, 0.62, 1.5, 0xe4572e, 14, 0, Math.PI / 2); b.cyl(0.55, 1.35, 0, 0.68, 0.24, 0xc99a3b, 14, 0, Math.PI / 2);
-    b.cyl(1.5, 1.35, 0, 0.4, 2.0, 0xe2b45a, 12, 0, Math.PI / 2); b.cyl(2.6, 1.35, 0, 0.66, 0.35, 0xc99a3b, 14, 0, Math.PI / 2);
+    b.cyl(0, 0.5, 0, 0.5, 1.1, GUN_DARK, 8); b.cyl(-0.3, 1.35, 0, 0.62, 1.5, GUN_BODY, 10, 0, Math.PI / 2); b.cyl(0.55, 1.35, 0, 0.68, 0.24, GUN_PALE, 10, 0, Math.PI / 2);
+    b.box(-0.35, 1.35, 0, 1.0, 0.4, 1.34, GUN_RED);   // (its red bar, through the drum from side to side)
+    b.cyl(1.5, 1.35, 0, 0.34, 2.0, GUN_DARK, 8, 0, Math.PI / 2); for (const x of [1.0, 1.45, 1.9]) b.cyl(x, 1.35, 0, 0.44, 0.2, GUN_LIT, 10, 0, Math.PI / 2); b.cyl(2.6, 1.35, 0, 0.66, 0.35, GUN_PALE, 10, 0, Math.PI / 2);
     this.gun = b.build(this.metal)!; this.gun.frustumCulled = false; this.root.add(this.gun);
   }
   private at = { x: 0, y: 0, z: 0, h: 0, v: 0 }; private roof = 0; private from = 0; private last = 0; private plan!: AmbushPlan;

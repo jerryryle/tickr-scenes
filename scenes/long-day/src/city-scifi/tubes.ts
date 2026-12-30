@@ -12,7 +12,7 @@ import type { Hanging } from "../flight.ts";
 // A tube through the points `at`, in the town file's x and z with y over the lanes, all on its middle line.
 // Its points go on into the buildings at its ends. `ends` is where its glass is cut there: how far along it the glass begins,
 // just inside the wall, and how long the socket is that it comes out of, then the same for where it stops. A socket of 0
-// is an end on another tube's middle line, where a joint is drawn. `post` marks a thin pipe for letters.
+// is an end on another tube's middle line, where a joint is drawn. `post` marks a thin pipe for freight.
 export interface TubeRun { at: [x: number, y: number, z: number][]; ends?: [from: number, socket: number, to: number, socket: number]; post?: boolean }
 
 // The glass has eight sides, one of them flat underfoot. These are the distances from its middle to its sides (m).
@@ -124,7 +124,7 @@ const EMPTY = 0.15;          // the share of places nobody is in
 const RIDER_GAP = 21, PIPE_GAP = 13;        // m from one place to the next
 export const RIDER_V = 5, PIPE_V = 9;       // m/s
 const WAIT_EVERY = 31, WAIT = 3.4;   // s from one stand to the next, and how much time each takes up
-export const RIDER_HALF = 1.2, POST_HALF = 0.5;   // m: more than the longest of them reaches from its middle, in a tube and in a letter pipe (test/tuberiders.ts)
+export const RIDER_HALF = 1.2, POST_HALF = 0.5;   // m: more than the longest of them reaches from its middle, in a tube and in a freight pipe (test/tuberiders.ts)
 const BACK_HIDES = 0.4;   // m: how far past a socket's back a rider's body is drawn, so that the end of it doesn't show in front of the back in a bend
 // (`back` and `front` are how far behind and ahead of its middle a rider is drawn, in m: less than its length where it goes through the back of a socket.)
 export interface TubeGuest { id: string; s: number; back: number; front: number; flip: boolean; seed: number }

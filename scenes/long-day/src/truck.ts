@@ -1990,7 +1990,7 @@ export class Truck {
     this.sketchInked = inked; this.sketchShown = on;
     if (inked && !this.sketchInk) {
       const kit = this.kit, own = new Set<THREE.Material>([kit.paint, this.glass]);
-      for (const parent of [this.body, this.trailerBody]) if (parent) for (const o of parent.children) if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && own.has(o.material as THREE.Material)) this.sketchHidden.push(o);
+      for (const parent of [this.body, this.trailerBody]) if (parent) for (const o of parent.children) if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && own.has(o.material as THREE.Material) && !this.clayIn.includes(o)) this.sketchHidden.push(o);   // (not the clay truck's: clayBody shows and hides those)
       // (The ink: every mesh's but the glass's, the liveries' flat panels' and the lamps'. The hidden
       // body's goes with it at the swap.)
       this.sketchInk = [];
@@ -2027,7 +2027,7 @@ export class Truck {
     if (on && !this.popupHidden) {
       const kit = this.kit, own = new Set<THREE.Material>([kit.paint, kit.livery.liverySide16, kit.livery.liverySide26, kit.livery.liverySideTrailer]);
       this.popupHidden = [];
-      for (const parent of [this.body, this.trailerBody]) if (parent) for (const o of parent.children) if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && own.has(o.material as THREE.Material)) this.popupHidden.push(o);
+      for (const parent of [this.body, this.trailerBody]) if (parent) for (const o of parent.children) if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && own.has(o.material as THREE.Material) && !this.clayIn.includes(o)) this.popupHidden.push(o);
       if (this.nearWall) this.popupHidden.push(this.nearWall);
       const pc = buildPopupTruck(this.spec, kit.paint);
       this.body.add(pc.body); this.popupParts.push(pc.body); this.popupFlaps.push(...pc.flaps);

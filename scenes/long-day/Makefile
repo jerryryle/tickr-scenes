@@ -344,12 +344,12 @@ stage: | prebuild $(DEPS)
 # for renders side by side.
 SHOT_OUT ?= build/shot
 shot: | prebuild $(DEPS)
-	@$(if $(strip $(RUN)),true,{ echo "usage: make shot RUN='<run spec>' [SECS=12 VIDEO=1] (tools/run/spec.ts)" >&2; exit 2; })
+	@$(if $(strip $(RUN)),true,{ echo "usage: make shot RUN='<run spec>' [SECS=12 VIDEO=1 DEFINE=...] (tools/run/spec.ts)" >&2; exit 2; })
 	@$(need-toolkit)
 	@rm -rf $(SHOT_OUT) && mkdir -p $(SHOT_OUT)/args
 	@$(call node-program,tools/runargs.ts,$(SHOT_OUT)/args)
 	@printf 'RUN_SPEC=%s\n' '$(RUN)' > $(SHOT_OUT)/defines.txt
-	@$(call scene-dir,tools/run.ts,$(SHOT_OUT)/scene,--define-file $(SHOT_OUT)/defines.txt)
+	@$(call scene-dir,tools/run.ts,$(SHOT_OUT)/scene,--define-file $(SHOT_OUT)/defines.txt $(DEFINES))
 	@$(TICKR) render $(SHOT_OUT)/scene --steps "timeout none; render $(SECS) png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out shot \
 	  $$(node $(SHOT_OUT)/args/runargs.mjs '$(RUN)') > $(SHOT_OUT)/log.txt 2>&1 || { tail -5 $(SHOT_OUT)/log.txt; exit 1; }
 	@grep '^step: render' $(SHOT_OUT)/log.txt

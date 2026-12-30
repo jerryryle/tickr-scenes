@@ -13,6 +13,7 @@ import { ease, Truck } from "./truck.ts";
 import { shipPilot, morphSquash } from "./ship.ts";
 import { bargeAt, PAD, padDown, padHole, padSwapAt } from "./crewbarge.ts";
 import type { BargeNow } from "./crewbarge.ts";
+import { PO_LOOK } from "./city-scifi/scifi-palette.ts";
 import { CRANE, craneAt } from "./crewcrane.ts";
 import { HOVER } from "./flight.ts";
 import type { CraneNow } from "./crewcrane.ts";
@@ -164,32 +165,33 @@ export class Crew {
     }
     // The hover jack, in the pallet jack's frame, with a step behind for its rider (crewfly.ts).
     this.hoverJack = build((b) => {
-      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, GLOW = 0xffd27a;
-      for (const z of [-0.25, 0.25]) { b.box(0.77, 0.045, z, 1.2, 0.08, 0.17, RED); b.box(1.33, 0.03, z, 0.1, 0.05, 0.13, CREAM); for (const x of [0.4, 0.8, 1.2]) b.cyl(x, -0.01, z, 0.075, 0.05, GLOW, 8); }
-      b.box(0.02, 0.17, 0, 0.36, 0.3, 0.62, RED); b.box(0.02, 0.335, 0, 0.4, 0.04, 0.66, CREAM); b.box(0.02, 0.05, 0, 0.42, 0.07, 0.7, INK);
-      b.box(-0.55, 0.045, 0, 0.72, 0.07, 0.62, INK); b.box(-0.55, 0.085, 0, 0.64, 0.02, 0.54, CREAM);   // (its top is HJ_STEP up)
-      for (const x of [-0.75, -0.55, -0.35]) b.box(x, 0.095, 0, 0.05, 0.012, 0.5, RED);
-      b.box(-0.91, 0.06, 0, 0.05, 0.11, 0.66, RED);
+      const { hull: BODY, white: PALE, hullDark: INK, steel: STEEL, neonB: GLOW } = PO_LOOK.c;
+      for (const z of [-0.25, 0.25]) { b.box(0.77, 0.045, z, 1.2, 0.08, 0.17, BODY); b.box(1.33, 0.03, z, 0.1, 0.05, 0.13, PALE); for (const x of [0.4, 0.8, 1.2]) b.cyl(x, -0.01, z, 0.075, 0.05, GLOW, 8); }
+      b.box(0.02, 0.17, 0, 0.36, 0.3, 0.62, BODY); b.box(0.02, 0.335, 0, 0.4, 0.04, 0.66, PALE); b.box(0.02, 0.05, 0, 0.42, 0.07, 0.7, INK);
+      b.box(-0.55, 0.045, 0, 0.72, 0.07, 0.62, INK); b.box(-0.55, 0.085, 0, 0.64, 0.02, 0.54, PALE);   // (its top is HJ_STEP up)
+      for (const x of [-0.75, -0.55, -0.35]) b.box(x, 0.095, 0, 0.05, 0.012, 0.5, BODY);
+      b.box(-0.91, 0.06, 0, 0.05, 0.11, 0.66, BODY);
       for (const z of [-0.2, 0.2]) b.cyl(-0.6, -0.01, z, 0.11, 0.05, GLOW, 10);
-      b.box(0.24, 0.25, 0, 0.09, 0.09, 0.16, BRASS);
+      b.box(0.24, 0.25, 0, 0.09, 0.09, 0.16, STEEL);
       for (const z of [-0.13, 0.13]) b.box(-0.06, 0.72, z, 0.045, 0.8, 0.045, INK);
-      b.box(-0.06, 0.6, 0, 0.05, 0.26, 0.3, CREAM); b.box(-0.09, 0.6, 0, 0.02, 0.16, 0.2, RED);
-      b.box(-0.06, HJ_GRIP, 0, 0.05, 0.05, 0.5, 0x222222); b.cyl(-0.06, HJ_GRIP + 0.06, 0, 0.05, 0.07, BRASS, 8);
+      b.box(-0.06, 0.6, 0, 0.05, 0.26, 0.3, PALE); b.box(-0.09, 0.6, 0, 0.02, 0.16, 0.2, BODY);
+      b.box(-0.06, HJ_GRIP, 0, 0.05, 0.05, 0.5, 0x222222); b.cyl(-0.06, HJ_GRIP + 0.06, 0, 0.05, 0.07, STEEL, 8);
     });
     // The airlock's collar, 1 long from the bay's frame at 0 to the ship's tail at 1, about the hold's floor in
     // the middle of the tail: square hoops with clear panes and a roof between them, over the rollers and their rails. It is
     // stretched and leant to reach (showCollar), so the hoops close up like a concertina as it draws in.
     this.collar = build((b) => {
-      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, W = 1.38, T = 2.62, N = 4;
+      const { hullDark: INK, steel: STEEL, neonC: LINE, white: PALE } = PO_LOOK.c, W = 1.38, T = 2.62, N = 4;
       for (let i = 0; i <= N; i++) {
-        const x = 0.04 + 0.92 * i / N, end = i === 0 || i === N, t = end ? 0.2 : 0.13, d = end ? 0.09 : 0.06, c = i % 2 ? CREAM : RED;
+        const x = 0.04 + 0.92 * i / N, end = i === 0 || i === N, t = end ? 0.2 : 0.13, d = end ? 0.09 : 0.06, c = end ? INK : STEEL;
         for (const z of [-1, 1]) { b.box(x, T / 2 - 0.05, z * W, d, T, t, c); b.boxR(x, T + 0.02, z * (W - 0.16), d, 0.13, 0.5, c, z * 0.7, 0, 0); }
         b.box(x, T + 0.12, 0, d, t, 2 * W - 0.5, c); b.box(x, -0.18, 0, d, t, 2 * W, c);
+        if (end) for (const z of [-1, 1]) b.box(x, T / 2 - 0.05, z * W, d + 0.02, T - 0.3, 0.07, LINE);   // (a line of light up each side, where it meets the bay and the ship)
       }
       b.span(0, -0.2, 0.04 - W, 1, -0.1, W - 0.04, INK);   // (its sides inside the ends of the hoops' beams, not in one plane with them)
-      b.span(0, T + 0.1, 0.35 - W, 1, T + 0.15, W - 0.35, 0xf2b632);
-      for (const z of [-0.62, 1.12]) b.span(0, -0.1, z - 0.04, 1, LOCK.over - 0.01, z + 0.04, BRASS);
-      for (let i = 0; i < 16; i++) b.cyl((i + 0.5) / 16, LOCK.over - 0.05, 0.25, 0.022, 1.68, CREAM, 8, Math.PI / 2);
+      b.span(0, T + 0.1, 0.35 - W, 1, T + 0.15, W - 0.35, INK);
+      for (const z of [-0.62, 1.12]) b.span(0, -0.1, z - 0.04, 1, LOCK.over - 0.01, z + 0.04, STEEL);
+      for (let i = 0; i < 16; i++) b.cyl((i + 0.5) / 16, LOCK.over - 0.05, 0.25, 0.022, 1.68, PALE, 8, Math.PI / 2);
     });
     {
       const q: number[] = [], W = 1.38, T = 2.62, face = (p: number[][]) => { for (const i of [0, 1, 2, 0, 2, 3]) q.push(...p[i]); };
@@ -198,42 +200,42 @@ export class Crew {
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(q, 3));
       this.panes = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xcfe6e6, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
       this.collar.add(this.panes);
-      this.lever = build((b) => { b.box(0, 0.2, 0, 0.2, 0.4, 0.16, 0xe4572e); b.box(0, 0.41, 0, 0.24, 0.03, 0.2, 0xf0dfb8); });
-      const arm = new Batch(); arm.box(0, 0.3, 0, 0.035, 0.6, 0.035, 0xc99a3b); arm.box(0, 0.62, 0, 0.09, 0.09, 0.09, 0x27406b);
+      this.lever = build((b) => { b.box(0, 0.2, 0, 0.2, 0.4, 0.16, PO_LOOK.c.hull); b.box(0, 0.41, 0, 0.24, 0.03, 0.2, PO_LOOK.c.white); });
+      const arm = new Batch(); arm.box(0, 0.3, 0, 0.035, 0.6, 0.035, PO_LOOK.c.steel); arm.box(0, 0.62, 0, 0.09, 0.09, 0.09, PO_LOOK.accentA);
       const rod = arm.build(material)!; rod.position.y = 0.35; this.lever.add(rod);
     }
     // The sky crane's arch, about the middle of its underside: its beam, its legs (stretched to stand on the deck's
     // rails), and the arm with its head, which slides out past the tail. And the door in the back of the sled's pod.
     {
-      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, SAFF = 0xf2b632, part = (draw: (b: Batch) => void) => { const b = new Batch(); draw(b); return b.build(material)!; }, H = CRANE.hatch;
+      const { hull: BODY, white: PALE, hullDark: INK, steel: STEEL, accentB: LIME, neonB: GLOW } = PO_LOOK.c, part = (draw: (b: Batch) => void) => { const b = new Batch(); draw(b); return b.build(material)!; }, H = CRANE.hatch;
       this.arch = build((b) => {
-        b.box(0, 0.12, 0, 0.34, 0.24, 2.88, RED); b.box(0, 0.26, 0, 0.4, 0.06, 2.5, CREAM);
-        for (const s of [-1, 1]) { b.box(0, 0.05, s * 1.33, 0.4, 0.42, 0.24, INK); for (const x of [-0.18, 0.18]) b.cyl(x, 0.05, s * 1.46, 0.05, 0.05, BRASS, 8, Math.PI / 2); }
+        b.box(0, 0.12, 0, 0.34, 0.24, 2.88, BODY); b.box(0, 0.26, 0, 0.4, 0.06, 2.5, PALE);
+        for (const s of [-1, 1]) { b.box(0, 0.05, s * 1.33, 0.4, 0.42, 0.24, INK); for (const x of [-0.18, 0.18]) b.cyl(x, 0.05, s * 1.46, 0.05, 0.05, STEEL, 8, Math.PI / 2); }
       });
-      this.arch.add(part((b) => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.box(0, -(i + 0.5) / 6, s * 1.33, 0.18, 1 / 6, 0.14, i % 2 ? CREAM : RED); }));
-      const arm = part((b) => { b.lathe("craneHead", [[0.2, 0], [0.24, 0.12], [0.5, 0.34], [0.52, 0.42]], 0, 0, 0, 1, 1, RED, 14, 0, Math.PI); b.cyl(0, -0.4, 0, 0.55, 0.07, BRASS, 16); b.cyl(0, -0.445, 0, 0.42, 0.02, SAFF, 16); });
-      arm.add(part((b) => b.box(0.5, -0.02, 0, 1, 0.16, 0.26, SAFF))); this.arch.add(arm);
+      this.arch.add(part((b) => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.box(0, -(i + 0.5) / 6, s * 1.33, 0.18, 1 / 6, 0.14, i % 2 ? PALE : BODY); }));
+      const arm = part((b) => { b.lathe("craneHead", [[0.2, 0], [0.24, 0.12], [0.5, 0.34], [0.52, 0.42]], 0, 0, 0, 1, 1, BODY, 14, 0, Math.PI); b.cyl(0, -0.4, 0, 0.55, 0.07, STEEL, 16); b.cyl(0, -0.445, 0, 0.42, 0.02, LIME, 16); });
+      arm.add(part((b) => b.box(0.5, -0.02, 0, 1, 0.16, 0.26, LIME))); this.arch.add(arm);
       this.podDoor = build((b) => {
-        for (const s of [-1, 1]) b.box(-0.02, H.h / 2, s * (H.half + 0.03), 0.08, H.h, 0.07, CREAM);
-        b.box(-0.03, H.h + 0.05, 0, 0.12, 0.12, 2 * H.half + 0.16, RED); b.box(0.005, H.h / 2, 0, 0.01, H.h, 2 * H.half, 0x121416);
+        for (const s of [-1, 1]) b.box(-0.02, H.h / 2, s * (H.half + 0.03), 0.08, H.h, 0.07, PALE);
+        b.box(-0.03, H.h + 0.05, 0, 0.12, 0.12, 2 * H.half + 0.16, BODY); b.box(0.005, H.h / 2, 0, 0.01, H.h, 2 * H.half, 0x121416);
       });
-      this.podDoor.add(part((b) => { b.box(-0.02, H.h / 2, 0, 0.03, H.h, 2 * H.half, INK); for (let i = 1; i < 6; i++) b.box(-0.04, H.h * i / 6, 0, 0.02, 0.04, 2 * H.half, SAFF); }));
-      const px = new Uint8Array([255, 184, 74, 150, 255, 226, 160, 60]), map = new THREE.DataTexture(px, 1, 2); map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true;
+      this.podDoor.add(part((b) => { b.box(-0.02, H.h / 2, 0, 0.03, H.h, 2 * H.half, INK); for (let i = 1; i < 6; i++) b.box(-0.04, H.h * i / 6, 0, 0.02, 0.04, 2 * H.half, LIME); }));
+      const [r, g, u] = [16, 8, 0].map((q) => GLOW >> q & 255), px = new Uint8Array([r, g, u, 150, (r + 255) >> 1, (g + 255) >> 1, (u + 255) >> 1, 60]), map = new THREE.DataTexture(px, 1, 2); map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true;
       this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.0, 1, 20, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
       this.beam.visible = false; scene.add(this.beam);
     }
     // The pad, its ring of light and the hole it leaves; and the robots of a barge drop, in the frame of their load's top.
     {
-      const RED = 0xe4572e, CREAM = 0xf0dfb8, INK = 0x27406b, BRASS = 0xc99a3b, SAFF = 0xf2b632, glow = new THREE.MeshBasicMaterial({ color: 0xffd27a }), dark = new THREE.MeshBasicMaterial({ color: 0x14110f });
-      this.pad = build((b) => { b.cyl(0, -0.05, 0, PAD.r, 0.1, BRASS, 18); b.cyl(0, 0.0, 0, PAD.r - 0.08, 0.02, CREAM, 18); b.cyl(0, -0.13, 0, PAD.r - 0.12, 0.08, INK, 18); });
+      const { white: PALE, hullDark: INK, steel: STEEL, neonB: GLOW, neonC: LINE, accentA: JET, lilac: SHELL } = PO_LOOK.c, glow = new THREE.MeshBasicMaterial({ color: LINE }), dark = new THREE.MeshBasicMaterial({ color: 0x14110f });
+      this.pad = build((b) => { b.cyl(0, -0.05, 0, PAD.r, 0.1, STEEL, 18); b.cyl(0, 0.0, 0, PAD.r - 0.08, 0.02, PALE, 18); b.cyl(0, -0.13, 0, PAD.r - 0.12, 0.08, INK, 18); });
       this.padRing = new THREE.Mesh(new THREE.TorusGeometry(PAD.r + 0.1, 0.045, 6, 24).rotateX(Math.PI / 2).translate(0, -0.06, 0), glow);
       this.padGap = new THREE.Mesh(new THREE.CylinderGeometry(PAD.r + 0.02, PAD.r + 0.02, 0.05, 18), dark);
       this.padRing.visible = this.padGap.visible = false; scene.add(this.padRing, this.padGap);
-      // A robot: a squat vermilion pillar box that flies, with one wide eye in front, a jet on each side and a cream cap.
+      // A robot: a round pale drone with a lit visor in front and a jet on each side.
       const body = (b: Batch, y: number) => {
-        b.box(0, y + 0.3, 0, 0.56, 0.4, 0.6, RED); b.box(0, y + 0.53, 0, 0.64, 0.07, 0.68, CREAM); b.box(0, y + 0.6, 0, 0.4, 0.08, 0.44, RED); b.box(0, y + 0.12, 0, 0.6, 0.06, 0.64, INK);
-        b.cyl(0.29, y + 0.34, 0, 0.17, 0.06, CREAM, 14, 0, Math.PI / 2); b.cyl(0.33, y + 0.34, 0, 0.12, 0.04, SAFF, 12, 0, Math.PI / 2); b.cyl(0.355, y + 0.34, 0, 0.055, 0.03, INK, 10, 0, Math.PI / 2);
-        for (const s of [-1, 1]) { b.cyl(0, y + 0.26, s * 0.41, 0.13, 0.3, SAFF, 12); b.cyl(0, y + 0.08, s * 0.41, 0.1, 0.08, 0xffd27a, 10); b.cyl(0, y + 0.42, s * 0.41, 0.09, 0.04, INK, 10); }
+        b.cyl(0, y + 0.3, 0, 0.32, 0.34, PALE, 14); b.lathe("botTop", [[1, 0], [0.9, 0.4], [0.6, 0.8], [0, 1]], 0, y + 0.47, 0, 0.32, 0.2, PALE, 14); b.cyl(0, y + 0.11, 0, 0.27, 0.06, INK, 14); b.cyl(0, y + 0.45, 0, 0.33, 0.05, SHELL, 14);
+        b.box(0.22, y + 0.32, 0, 0.24, 0.17, 0.42, INK); b.box(0.335, y + 0.32, 0, 0.02, 0.09, 0.32, GLOW);
+        for (const s of [-1, 1]) { b.cyl(0, y + 0.26, s * 0.41, 0.13, 0.3, JET, 12); b.cyl(0, y + 0.08, s * 0.41, 0.1, 0.08, GLOW, 10); b.cyl(0, y + 0.42, s * 0.41, 0.09, 0.04, INK, 10); }
       };
       const bot = new Batch(); body(bot, 0.04);
       for (const s of [-1, 1]) for (const x of [-0.3, 0.3]) { bot.box(x, 0.06, s * 0.4, 0.07, 0.07, 0.3, INK); bot.box(x, -0.17, s * 0.535, 0.08, 0.5, 0.05, INK); }
@@ -242,9 +244,9 @@ export class Crew {
       this.clerk = build((b) => {
         body(b, -0.3);
         for (const s of [-1, 1]) b.box(0.42, -0.12, s * 0.27, 0.42, 0.06, 0.06, INK);
-        b.boxR(0.66, 0.0, 0, 0.04, 0.44, 0.36, INK, 0, 0, 0.35); b.boxR(0.6, 0.24, 0, 0.05, 0.05, 0.16, BRASS, 0, 0, 0.35);
+        b.boxR(0.66, 0.0, 0, 0.04, 0.44, 0.36, INK, 0, 0, 0.35); b.boxR(0.6, 0.24, 0, 0.05, 0.05, 0.16, STEEL, 0, 0, 0.35);
       });
-      for (const c of [0xfffbef, 0xf2b8a0, 0xf6dc8a]) { const g = new THREE.Group(); g.position.x = 0.02 * (3 - this.sheets.length) / 3; const q = new Batch(); q.boxR(0.685, 0.0, 0, 0.012, 0.38, 0.3, c, 0, 0, 0.35); for (let i = 0; i < 4; i++) q.boxR(0.697 + 0.02 * (1.5 - i), 0.1 - i * 0.06, 0, 0.006, 0.018, 0.2, INK, 0, 0, 0.35); g.add(q.build(material)!); this.sheets.push(g); this.clerk.add(g); }
+      for (const c of [PALE, SHELL, PO_LOOK.accentB]) { const g = new THREE.Group(); g.position.x = 0.02 * (3 - this.sheets.length) / 3; const q = new Batch(); q.boxR(0.685, 0.0, 0, 0.012, 0.38, 0.3, c, 0, 0, 0.35); for (let i = 0; i < 4; i++) q.boxR(0.697 + 0.02 * (1.5 - i), 0.1 - i * 0.06, 0, 0.006, 0.018, 0.2, INK, 0, 0, 0.35); g.add(q.build(material)!); this.sheets.push(g); this.clerk.add(g); }
     }
     // In a Victorian city the hand truck is a wooden sack truck in the same frame: oak rails with
     // turned grips past the top rung, iron-tyred wheels and an iron nose plate (update shows one
@@ -285,8 +287,8 @@ export class Crew {
       scene.add(this.parkedForklift);
     }
     {
-      const b = new Batch(), BRASS = 0xc9962f;
-      b.cyl(0, -0.03, 0, TUBE.disc, 0.06, BRASS, 28); b.cyl(0, 0.002, 0, TUBE.disc - 0.12, 0.01, 0x7c5a1c, 28); b.cyl(0, 0.006, 0, TUBE.disc - 0.2, 0.012, BRASS, 28);
+      const b = new Batch(), { steel: STEEL, neonB: LINE } = PO_LOOK.c;
+      b.cyl(0, -0.03, 0, TUBE.disc, 0.06, STEEL, 28); b.cyl(0, 0.002, 0, TUBE.disc - 0.12, 0.01, LINE, 28); b.cyl(0, 0.006, 0, TUBE.disc - 0.2, 0.012, STEEL, 28);
       this.disc = b.build(material)!; this.disc.visible = false; scene.add(this.disc);
     }
     const db = new Batch();

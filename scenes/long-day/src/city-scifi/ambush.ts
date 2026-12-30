@@ -20,6 +20,7 @@ import { hash3, mulberry32 } from "../rng.ts";
 import { AMB_LEAD, AMB_V, ambRise } from "./ambush-plan.ts";
 import type { AmbushKind, AmbushPlan } from "./ambush-plan.ts";
 import { Batch, markInstances } from "../geom.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 import { scifiAdvertNames, scifiAdvertTexture } from "./scifi-signs.ts";
 
 // ---- its beats ---------------------------------------------------------------------------------
@@ -46,7 +47,7 @@ export const AMB_BEATS: Record<AmbushKind, AmbBeats> = {
 };
 const AMB_SMALL = 0.55;    // the second billboard's size
 const AMB_GUN_RISE = 0.8;      // s: the laser's way up
-const AMB_SIGN_W = 12, AMB_SIGN_H = 6.75;   // m: a billboard's picture, with its perforated edge
+const AMB_SIGN_W = 12, AMB_SIGN_H = 6.75;   // m: a billboard's picture, with the frame that is printed round it
 
 export interface AmbPose { x: number; y: number; z: number; yaw: number; roll: number; lean: number; tall: number; size: number; push: number }
 const ambPose = (): AmbPose => ({ x: 0, y: 0, z: 0, yaw: 0, roll: 0, lean: 0, tall: 1, size: 1, push: 0 });
@@ -109,7 +110,7 @@ const ambTurn = (p: AmbushPlan, t: number) => (p.kind === "sorry" ? ambPop(t - A
 // ---- the billboard -----------------------------------------------------------------------------
 // It is drawn in its own frame: its picture faces -x, y is up and z to a reader's right.
 const AMB_SIGN_ROCKET_Z = 4.1;
-const AMB_NAVY = 0x27406b, AMB_CREAM = 0xfff2d4, AMB_BRASS = 0xc99a3b, AMB_RED = 0xe4572e, AMB_DARK = 0x1c2236;
+const AMB_DARK = PO_LOOK.dark, AMB_BODY = PO_LOOK.c.iron, AMB_PALE = PO_LOOK.c.white, AMB_RED = 0xff2a48, AMB_LAMP = 0xffb03a;
 type AmbRole = "" | "flap";
 
 // A mesh of parts, whose points are worked out afresh for a part that has moved.
@@ -180,13 +181,17 @@ class AmbSign {
     face.done(true);
     const gear = this.gear = new PartMesh(metal);
     for (const s of [-1, 1]) {
-      // A rocket strapped to its back, nose up, with brass bands and a wide nozzle.
-      const z = s * AMB_SIGN_ROCKET_Z, x = 1.05;
-      gear.add((b) => { b.cyl(x, 0.2, z, 0.72, 6.4, AMB_RED, 12); for (const y of [-2.1, 0.4, 2.4]) b.cyl(x, y, z, 0.79, 0.34, AMB_BRASS, 12); for (const y of [-1.9, 1.2]) b.box(0.42, y, z, 0.4, 0.5, 1.9, AMB_NAVY); }, s, 0.9);
-      gear.add((b) => { b.cone(x, 4.35, z, 0.72, 1.9, AMB_CREAM, 12); }, s, 0.6);
-      gear.add((b) => { b.cyl(x, -3.35, z, 0.5, 0.7, AMB_DARK, 10); b.cyl(x, -3.95, z, 0.86, 0.6, AMB_BRASS, 12); }, s, 0.6);
-      // (A letter flap on each side, which steers it.)
-      gear.add((b) => { b.box(0.35, 0.1, s * (AMB_SIGN_W / 2 + 0.5), 0.16, 2.0, 1.1, AMB_NAVY); b.box(0.24, 0.6, s * (AMB_SIGN_W / 2 + 0.55), 0.1, 0.3, 0.7, AMB_BRASS); }, s, 0.5, "flap");
+      // A thruster pod on its back, with a mast on top and a wide nozzle, and half of the dark frame round the picture.
+      const z = s * AMB_SIGN_ROCKET_Z, x = 1.05, W = AMB_SIGN_W / 2 + 0.06, H = AMB_SIGN_H / 2 + 0.06, CUT = 0.62;
+      gear.add((b) => {
+        b.cyl(x, 0.2, z, 0.72, 6.4, AMB_BODY, 8); for (const [y, c] of [[-2.5, AMB_PALE], [2.6, AMB_PALE], [2.1, AMB_LAMP]] as const) b.cyl(x, y, z, 0.78, 0.34, c, 8); for (const y of [-1.7, 1.2]) b.box(0.42, y, z, 0.4, 0.7, 2.2, AMB_DARK);
+        for (const [y, w] of [[H, W - CUT], [-H, W]]) b.box(0.14, y, s * w / 2, 0.44, 0.24, w, AMB_DARK);
+        b.box(0.14, -CUT / 2, s * W, 0.44, 2 * H - CUT, 0.24, AMB_DARK); b.boxR(0.14, H - CUT / 2, s * (W - CUT / 2), 0.44, 0.24, CUT * Math.SQRT2 + 0.12, AMB_DARK, s * Math.PI / 4, 0, 0);
+      }, s, 0.9);
+      gear.add((b) => { b.cyl(x, 3.65, z, 0.5, 0.5, AMB_DARK, 8); b.box(x, 4.4, z, 0.16, 1.2, 0.16, AMB_PALE); b.box(x, 5.12, z, 0.36, 0.36, 0.36, AMB_RED); }, s, 0.6);
+      gear.add((b) => { b.cyl(x, -3.35, z, 0.5, 0.7, AMB_DARK, 8); b.cyl(x, -3.85, z, 0.86, 0.4, AMB_BODY, 8); b.cyl(x, -4.13, z, 0.86, 0.24, AMB_LAMP, 8); }, s, 0.6);
+      // (A fin on each side, which steers it.)
+      gear.add((b) => { b.box(0.35, 0.1, s * (AMB_SIGN_W / 2 + 0.5), 0.16, 2.0, 1.1, AMB_BODY); b.box(0.24, 0.1, s * (AMB_SIGN_W / 2 + 0.85), 0.1, 2.0, 0.3, AMB_RED); }, s, 0.5, "flap");
     }
     gear.done(false);
   }
@@ -300,10 +305,10 @@ class AmbGlow {
 
 // The other ship: a stubby courier.
 function ambCourier(b: Batch) {
-  b.pod("ambCourier", [[0, 0], [0.12, 0.55], [0.35, 0.95], [0.7, 1], [0.92, 0.8], [1, 0.55]], 0, 1.6, 0, 8.4, 3.2, 3.0, 0x3f7f86, 14);
-  b.box(1.9, 2.25, 0, 1.5, 0.9, 1.9, AMB_DARK); b.box(-0.4, 1.0, 0, 5.4, 0.5, 3.1, AMB_CREAM);
-  for (const s of [-1, 1]) { b.box(-1.2, 1.3, s * 2.3, 1.7, 0.18, 1.9, AMB_RED); b.cyl(-1.4, 1.35, s * 3.2, 0.5, 2.7, AMB_BRASS, 10, 0, Math.PI / 2); }
-  b.cyl(1.4, 3.6, 0, 0.36, 2.6, AMB_BRASS, 10, 0, Math.PI / 2); b.cyl(0.6, 3.1, 0, 0.3, 0.9, 0x8a8f98, 8);
+  b.pod("ambCourier", [[0, 0], [0.12, 0.55], [0.35, 0.95], [0.7, 1], [0.92, 0.8], [1, 0.55]], 0, 1.6, 0, 8.4, 3.2, 3.0, PO_LOOK.hulls[0], 14);
+  b.box(1.9, 2.25, 0, 1.5, 0.9, 1.9, AMB_DARK); b.box(-0.4, 1.0, 0, 5.4, 0.5, 3.1, AMB_BODY);
+  for (const s of [-1, 1]) { b.box(-1.2, 1.3, s * 2.3, 1.7, 0.18, 1.9, AMB_BODY); b.cyl(-1.4, 1.35, s * 3.2, 0.5, 2.7, AMB_DARK, 10, 0, Math.PI / 2); b.cyl(-0.5, 1.35, s * 3.2, 0.53, 0.3, AMB_LAMP, 10, 0, Math.PI / 2); }
+  b.cyl(1.4, 3.6, 0, 0.36, 2.6, AMB_DARK, 10, 0, Math.PI / 2); for (const x of [1.5, 2.0]) b.cyl(x, 3.6, 0, 0.4, 0.2, PO_LOOK.neonB, 10, 0, Math.PI / 2); b.cyl(0.6, 3.1, 0, 0.3, 0.9, AMB_PALE, 8);
 }
 
 // ---- the whole of it ---------------------------------------------------------------------------
@@ -333,7 +338,7 @@ export class AmbStage {
   protected begin(cam: THREE.Camera, night: number): THREE.Matrix4 {
     this.root.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
-    this.night = night; for (const s of this.signs) s.paint.emissive.setScalar(0.2 + 0.42 * night);
+    this.night = night; for (const s of this.signs) s.paint.emissive.setScalar(0.2 + 0.7 * night);
     this.glow.eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);
     this.lumps.start(this.m.multiplyMatrices(inv, cam.matrixWorld)); this.glow.start();
     return inv;
@@ -452,8 +457,8 @@ export class AmbStage {
     const G = this.glow, c = this.c;
     for (const [at, to, big] of shots) {
       const q = t - at, draw = q < 0 ? big * ambEase(q, -0.42, -0.08) : 0;
-      if (draw > 0) { G.disc(M, 0.5 + 1.9 * draw, c.setHex(0xffd060), 0.95, 0, 10, 1.6, 6 * t); G.disc(M, 0.35 + 0.8 * draw, c.setHex(0xffffff), 1, 0.6, 10); }
-      if (q >= 0) this.ray(M, to, q, big, 0xff5a1f, 0xffc23a);
+      if (draw > 0) { G.disc(M, 0.5 + 1.9 * draw, c.setHex(0xff4a66), 0.95, 0, 10, 1.6, 6 * t); G.disc(M, 0.35 + 0.8 * draw, c.setHex(0xffffff), 1, 0.6, 10); }
+      if (q >= 0) this.ray(M, to, q, big, 0xff1434, 0xff7a90);
       for (let i = 0; i < 6; i++) { const age = q - 0.2 - i * 0.1, a = age / 0.6; if (a > 0 && a < 1) { const s = 0.45 * (0.5 + a) * (1 - ambEase(a, 0.5, 1)); this.lumps.add(M.x - age * 9, M.y + 1.6 * age, M.z + 0.2 * Math.sin(i * 2), s, this.smoke(a, 0)); } }
     }
   }
@@ -463,7 +468,7 @@ export class AmbStage {
     // (It goes on through what it hits. It is drawn nearer the camera, and as much smaller, so that the fireball does not hide it.)
     const near = 0.5, a = from.clone().lerp(G.eye, near), b = to.clone().addScaledVector(new THREE.Vector3().subVectors(to, from).normalize(), 9).lerp(G.eye, near), k = w * (1 - near);
     G.beam(a, b, 1.9 * k, 2.3 * k, c.setHex(outer), 0.8, 0); G.beam(a, b, 1.25 * k, 1.5 * k, c.setHex(inner), 1, 0.95); G.beam(a, b, 0.85 * k, 1.05 * k, c.setHex(0xffffff), 1, 1);
-    G.disc(from, 2.6 * w, c.setHex(0xfff2b0), 1, 0.2, 7, 2.2, 1);
+    G.disc(from, 2.6 * w, c.setHex(0xffd0d8), 1, 0.2, 7, 2.2, 1);
   }
 }
 

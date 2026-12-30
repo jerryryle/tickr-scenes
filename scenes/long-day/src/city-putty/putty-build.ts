@@ -43,7 +43,7 @@ export function puttyTree(n: number, K: { snowCover: boolean; season: string } |
   return snow ? (round ? "treeRoundSnow" : "treeSwirlSnow") : s === "winter" && n % 5 < 3 ? "treeBare" : s === "autumn" ? (round ? "treeRoundAutumn" : "treeSwirlAutumn") : s === "spring" && n % 5 < 2 ? "treeBlossom" : round ? "treeRound" : "treeSwirl";
 }
 // A model standing `d` m in from the kerb with its front to the street, or to the pavement (`back`).
-const ptyPiece = (name: string, d: number, back = false, size = 1): FurniturePiece => (_s, x, z, ix, iz, y0) => placeClay(name, x + ix * d, y0, z + iz * d, Math.atan2(back ? ix : -ix, back ? iz : -iz), size);
+const ptyPiece = (name: string, d: number, back = false): FurniturePiece => (_s, x, z, ix, iz, y0) => placeClay(name, x + ix * d, y0, z + iz * d, Math.atan2(back ? ix : -ix, back ? iz : -iz));
 
 // A signal: a fat post with a thumbed top, its head a lump with three round lamps pressed into it, and the cross street's name
 // on a slab at its side.
