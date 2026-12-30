@@ -8,16 +8,17 @@
 import * as THREE from "three@0.187.0";
 import { CARGO, truckCarries } from "../src/cargo.ts";
 import type { Chore } from "../src/chores.ts";
-import { cityBatches, kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
+import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { readConfig } from "../src/env.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { BLOCK } from "../src/grid.ts";
 import { Journey, stopGoals } from "../src/journey.ts";
-import { LANE_KERB } from "../src/route.ts";
+import { LANE_KERB, setLaneGap } from "../src/route.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { catalogue } from "../src/world.ts";
+import { solidTriangles } from "../tools/doorprobe.ts";
 
 const proc = (globalThis as any).process, only: string | undefined = proc.argv[2];
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
@@ -32,6 +33,7 @@ for (const C of catalogue()) {
   if (only && !C.id.includes(only)) continue;
   const plan = new CityPlan(C.key, cityStyleOf(C)), G = plan.graph;
   if (plan.flown) continue;   // (its crew go by the ship's tail)
+  setLaneGap(plan.style.laneGap ?? 3, 1.5);   // (as a journey does in the town: journey.ts setLanes)
   cities++; j.plan = plan; j.path = null;
   for (const B of G.blocks) {
     if (!only && B.id % SAMPLE) continue;
@@ -56,7 +58,7 @@ for (const C of catalogue()) {
             const lx = w.a[0] + (w.b[0] - w.a[0]) * k / n, lz = w.a[2] + (w.b[2] - w.a[2]) * k / n, x = pose.x + lx * cos + lz * sin, z = pose.z - lx * sin + lz * cos;
             const [a, back] = G.toFace(B.sides[door.side], x, z);
             if (back < 0.05 || (Math.abs(a - door.a) < door.half && back > door.n - 0.3)) continue;   // (on the pavement, or in the open doorway)
-            const P = walls ??= cityBatches(plan, tx, tz, null).solid.view().pos, X = x - tx * BLOCK, Z = z - tz * BLOCK;
+            const P = walls ??= solidTriangles(plan, tx, tz), X = x - tx * BLOCK, Z = z - tz * BLOCK;
             box.min.set(X - HALF, door.base + LOW, Z - HALF); box.max.set(X + HALF, door.base + HIGH, Z + HALF);
             for (let t = 0; t + 8 < P.length; t += 9) {
               if (Math.min(P[t], P[t + 3], P[t + 6]) > box.max.x || Math.max(P[t], P[t + 3], P[t + 6]) < box.min.x || Math.min(P[t + 2], P[t + 5], P[t + 8]) > box.max.z || Math.max(P[t + 2], P[t + 5], P[t + 8]) < box.min.z) continue;

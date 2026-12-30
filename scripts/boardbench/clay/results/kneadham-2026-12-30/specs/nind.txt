@@ -1,1 +1,0 @@
-RUN_SPEC=seed=11 visit=city=putty-kneadham hour=12 at=22

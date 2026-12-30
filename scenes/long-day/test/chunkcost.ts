@@ -42,7 +42,9 @@ function drawn(o: any, cam: THREE.Camera): number {
 function heaviest(plan: CityPlan) {
   plan.climate = { season: "autumn", weather: "clear", snowCover: false };
   interface Piece { obj: THREE.Object3D; meshes: { o: any; ball: THREE.Sphere }[] }
-  const build = makeCityChunkBuilder(mat, plan, null, false), held = new Map<string, { obj: THREE.Object3D; pieces: Piece[] }>(), G = plan.graph;
+  // (The clay town's models are meshes of their own, which a chunk has only when it is given a material for them.)
+  const mats = plan.style.id === "putty" ? { ...mat, clay: new THREE.MeshLambertMaterial() } : mat;
+  const build = makeCityChunkBuilder(mats, plan, null, false), held = new Map<string, { obj: THREE.Object3D; pieces: Piece[] }>(), G = plan.graph;
   for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) {
     const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
     const obj = r.value; if (!obj) continue;

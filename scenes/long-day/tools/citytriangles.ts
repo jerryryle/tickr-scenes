@@ -13,6 +13,7 @@ import { disposeTree } from "../src/chunks.ts";
 import { makeCityChunkBuilder } from "../src/city.ts";
 import { cityDress } from "../src/citydress.ts";
 import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
+import { CLAY } from "../src/clay.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { RING } from "../src/grid.ts";
@@ -29,10 +30,12 @@ function countCity(id: string): string {
   const build = makeCityChunkBuilder(mat, plan, null, false);
   let all = 0, most = 0;
   for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) {
+    CLAY.items = [];
     const steps = build(cx, cz);
-    let r = steps.next(), tris = 0;
+    let r = steps.next();
     while (!r.done) r = steps.next();
     if (!r.value) continue;
+    let tris = CLAY.items.reduce((n, i) => n + i.lods[0].tris, 0);   // (the clay town's models, which the chunk has no meshes of here: clay.ts)
     r.value.traverse((o: any) => {
       if (!o.isMesh) return;
       const g = o.geometry as THREE.BufferGeometry;

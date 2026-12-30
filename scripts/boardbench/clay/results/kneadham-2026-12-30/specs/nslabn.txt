@@ -1,1 +1,0 @@
-RUN_SPEC=seed=41 hour=22 stop=1 lead=11 visit={"city":"putty-kneadham","season":"summer","weather":"clear","truck":"box26","freight":"none","stops":[{"stops":[{"kind":"pickup","at":"-8,-6","cargo":"mouldedHats","units":3},{"kind":"drop","at":"-6,-10","cargo":"mouldedHats","units":3}]}]}

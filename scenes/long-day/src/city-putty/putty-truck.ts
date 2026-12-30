@@ -1,4 +1,4 @@
-// Kneadham's own trucks: pressed out of clay with a thumb (scripts/boardbench/clay/models/truck-thumb.ts), in place of the
+// Kneadham's own trucks: pressed out of clay with a thumb (src_clay/models/truck-thumb.ts), in place of the
 // truck's painted outside. The truck keeps its frame, the insides of its box and cab, its back doors and its places (truck.ts
 // Truck.clayBody), so the crew loads and drives it as any other.
 import * as THREE from "three@0.187.0";

@@ -7,7 +7,7 @@ import { PUTTY_CARGO, PUTTY_FREIGHT, PUTTY_FREIGHT_IN, PUTTY_TOWN } from "../car
 const PUTTY_NAMES: Partial<Record<FacilityId, string[]>> = {
   kdPressWorks: ["Squash & Sons Press Works", "The Great Flattener"], kdExtruder: ["The Long Noodle Extruding Co.", "Squeeze & Daughters"],
   kdRollingMill: ["Pinn's Rolling Mill", "Level Best Mill"], kdSlipYard: ["The Slip Yard", "Dribble Brothers"], kdCutterWorks: ["Star & Heart Cutters"],
-  kdColourMixer: ["Marble's Colour Mixers", "The Never Brown Co."], kdWedgeYard: ["Slap & Thump Wedging"], kdBakery: ["The Baker's Thumb", "Proof & Crumb"],
+  kdWedgeYard: ["Slap & Thump Wedging"], kdBakery: ["The Baker's Thumb", "Proof & Crumb"],
   kdCafe: ["The Tilted Teapot", "The Lidless Cafe"], kdGrocer: ["Everything Is Clay", "The Round Apple"], kdButtonShop: ["Two Holes or Four"],
   kdPotShop: ["The Wobbly Pot", "Handles & Spouts"], kdEyeShop: ["Googly's", "The Other Eye"], kdRockShop: ["Lettered All Through"],
   kdHatShop: ["Brim's Hat Moulders", "The Pressed Bowler"], kdDampLaundry: ["The Damp Laundry", "Never Quite Dry"], kdToolShop: ["The Wire & Roller"],
@@ -16,7 +16,7 @@ const PUTTY_NAMES: Partial<Record<FacilityId, string[]>> = {
 const PUTTY_PEOPLE = ["Ida Spatling's", "Old Wedge's", "Mrs. Dollop's", "Pinch & Daughters'", "Mr. Smudge's", "Aunt Blob's", "Doctor Dent's", "The Squash Brothers'"];
 const PUTTY_PLACES = ["The Wheel", "Pinchbeck", "Coilham", "The Canes", "Slabside", "Brownend", "Thumb Green", "The Heap"];
 const PUTTY_STREETS = ["Long Fold", "Thumb Street", "Pinch Street", "Humbug Cut", "Rope Way", "Mould Road", "West Quay", "Outer Ring"];
-const PUTTY_PUBLIC = new Set<FacilityId>(["kdTownHall", "kdMuseum", "kdSchool", "kdColourOffice", "kdAllotments", "kdThumbGreen", "kdSculptureGarden", "kdColourMixer"]);
+const PUTTY_PUBLIC = new Set<FacilityId>(["kdTownHall", "kdMuseum", "kdSchool", "kdColourOffice", "kdAllotments", "kdThumbGreen", "kdSculptureGarden"]);
 const PUTTY_TRAFFIC: Record<string, number> = { kdBeetle: 2, kdSaloon: 1.6, kdBun: 1.6, kdVan: 1.1, kdPickup: 0.9, kdSnail: 0.6, kdBus: 0.5, kdLorry: 0.5, kdCone: 0.4, kdBars: 0.6, ryder: 0.7 };
 
 export const PUTTY_CITY: CityTheme = {

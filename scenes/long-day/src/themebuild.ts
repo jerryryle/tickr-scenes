@@ -27,8 +27,8 @@ export interface ThemeBuild {
   // The ground shader's tags for its roads and pavements (citykit.ts roadTag, walkTag; -1 for none),
   // and whether it paves its lots and lanes its own way in place of the modern city's (modernPave).
   paving?: { road: number; walk: number; own: boolean; plaza?: number };
-  // The colours that take the place of the shared builders' own, by the colour each replaces: a bridge's stone, the
-  // freeway's concrete, a railing's iron.
+  // The colours that take the place of the shared builders' own, by the colour each replaces: a bridge's stone,
+  // a railing's iron, a river's water.
   tones?: ReadonlyMap<number, number>;
   // The extra paving its blocks' ground material draws, beside the modern pavings (longday.ts
   // cityGround): the setts and flags, or the candy stripes.

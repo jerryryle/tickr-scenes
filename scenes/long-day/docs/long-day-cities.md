@@ -2260,7 +2260,7 @@ Falls' place in the catalogue, with that town's five roads (r8, r25, r45, r57 an
 sea and no freeway. It has 267 blocks, of which 34 are water.
 
 1. **The models.** Nearly everything that stands or drives in the town is a finished clay model, sculpted on the Mac by the tool in
-   `scripts/boardbench/clay/tool/` from the files in `scripts/boardbench/clay/models/`. `tools/claypack.ts` packs them into
+   `src_clay/tool/` from the files in `src_clay/models/`. `tools/claypack.ts` packs them into
    an asset of their own, `clay_<hash>`, which is uploaded with the scene as the world asset is.
 2. **Three levels.** Each model has a near and a far version, and a building, a tree and a street lamp have a distant one too.
    `clayMeshes` in `src/clay.ts` merges a tile's models, and `CLAY_FAR` there says how far off each level begins. A tile far off
@@ -2282,8 +2282,23 @@ sea and no freeway. It has 267 blocks, of which 34 are water.
 7. **The lanes** stand 2.7 m apart, where other towns have 3 m (`laneGap` in `putty-style.ts`), so that the truck's fat wheels keep
    off the kerb.
 8. **The River Slip and its canals.** `putty-build.ts` draws ribbons of colour on the water, and its barges and pinched boats.
-9. **No cast shadows.** Clay models cast none, since shadows took the night drive from 28.6 to 38.4 ms a frame on a board
-   (`scripts/boardbench/clay/PLAN.md`, "Results (2026-12-29)").
+9. **No cast shadows.** Clay models cast none, since shadows took the night drive from 28.6 to 38.4 ms a frame (the
+   median) on test board 03 on 2026-12-29, when the models stood on Foundry Falls' streets.
+
+The finished town was timed on the same board on 2026-12-30, from 15 s into each run. These runs were made before
+the town's traffic lights and stop signs were drawn:
+
+| Run | Median | 90th percentile, at worst | Most triangles | Most draws | Frames over 33 ms |
+|---|---|---|---|---|---|
+| Delivery in Slabside, day | 15.6 ms | 20.5 ms | 179,400 | 77 | 1 of 457 |
+| Delivery in Slabside, night | 17.5 ms | 21.9 ms | 185,652 | 74 | 1 of 699 |
+| Delivery in Pinchbeck, day | 15.3 ms | 20.3 ms | 200,950 | 71 | 1 of 519 |
+| Delivery in Coilham, night | 18.3 ms | 21.5 ms | 229,605 | 97 | 2 of 824 |
+| Drive in, noon | 17.3 ms | 34.5 ms | 251,595 | 128 | 9 of 1,651 |
+| Drive in, evening | 20.7 ms | 41.7 ms | 216,991 | 118 | 23 of 1,658 |
+| The road where the town's programs compile | 13.6 ms | 291.2 ms | 144,543 | 89 | 26 of 1,571 |
+
+The road's stalls, of up to 291 ms, are the town's programs compiling on open road, before the town comes into view.
 
 ## Overpost, the flown town
 

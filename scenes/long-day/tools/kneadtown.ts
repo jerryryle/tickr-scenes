@@ -7,7 +7,6 @@ import "../src/city.ts";   // (It comes first, since the tables of building type
 import { CLAY_M, clayFacts } from "../src/clay.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
-import type { CBlock } from "../src/citygraph.ts";
 import { inPoly } from "../src/citygraph.ts";
 import { rowOf, recipeOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
@@ -24,49 +23,48 @@ type KtZone = "houses" | "shops" | "works" | "downtown";
 type KtBox = [number, number][];
 const KT_ID = "putty-kneadham", KT_GAP = 0.25, KT_STRETCH = 0.16;   // (m between two neighbours, and how much a model is stretched or squeezed along a front at most)
 // The models of each quarter by zone, each with its weight. A model may be in several quarters only if it has no wall colour of its own.
-const KT_MODELS: Record<PuttyQuarter, Record<KtZone, Record<string, number>>> = {
+const KT_MODELS: Record<PuttyQuarter, Partial<Record<KtZone, Record<string, number>>>> = {
   wheel: {
     houses: { potHouse: 1, jugHouse: 1, bowlPair: 1 }, shops: { potHouse: 1, jugHouse: 1, bowlPair: 1 },
-    works: { wheelWorks: 1, potHouse: 0.8, jugHouse: 0.8, bowlPair: 0.8 }, downtown: { potHouse: 1, jugHouse: 1, bowlPair: 1 },
   },
   slabside: {
     houses: { foldHouse: 1, tankHouse: 1, lapRow: 0.7 }, shops: { tuckShop: 1.3, foldHouse: 0.7, tankHouse: 0.7, tallHouse: 0.6 },
-    works: { tankHouse: 0.7, tuckShop: 0.5, tallHouse: 0.5, pinWorks: 0.8, lapRow: 0.6 }, downtown: { drapeOffice: 1, tallHouse: 1, cardTower: 0.9, tuckShop: 0.7, cinema: 0.25, rerollFlats: 0.2 },
+    downtown: { drapeOffice: 1, tallHouse: 1, cardTower: 0.9, tuckShop: 0.7, cinema: 0.25, rerollFlats: 0.2 },
   },
   pinchbeck: {
     houses: { pinchHouse: 1, gableHouse: 1, earHouse: 0.9, greenHouse: 0, stackHouse: 0.25, rerollFlats: 0.06 }, shops: { bakery: 0.7, cupCafe: 0.5, dentGrocer: 0.8, gableHouse: 0.7, pinchHouse: 0.6, stackHouse: 0.6, potFlats: 0.4 },
-    works: { stackHouse: 0.25, potFlats: 0.4, bakery: 0.3, gableHouse: 0.4, pinchHouse: 0.5, dentGrocer: 0.4, cutterDepot: 0.5 }, downtown: { potFlats: 1, thumbTower: 0.9, stackHouse: 0.9, dentGrocer: 0.5, bakery: 0.4, cupCafe: 0.3, rerollFlats: 0.25 },
+    downtown: { potFlats: 1, thumbTower: 0.9, stackHouse: 0.9, dentGrocer: 0.5, bakery: 0.4, cupCafe: 0.3, rerollFlats: 0.25 },
   },
   coilham: {
     houses: { coilHouse: 1, snailHouse: 1, ropeRow: 0.5 }, shops: { basketShop: 1, coilHouse: 0.6, snailHouse: 0.6, springFlats: 0.5 },
-    works: { basketShop: 0.6, springFlats: 0.6, extruderWorks: 0.6, coilHouse: 0.5 }, downtown: { coilTower: 0.9, springFlats: 1, basketShop: 0.8, rerollFlats: 0.25 },
+    downtown: { coilTower: 0.9, springFlats: 1, basketShop: 0.8, rerollFlats: 0.25 },
   },
   canes: {
     houses: { flowerHouse: 1, turretHouse: 1, mansard: 0.7 }, shops: { rockShop: 1, flowerHouse: 0.7, turretHouse: 0.6, chequerFlats: 0.5 },
-    works: { rockShop: 0.5, mansard: 0.8, chequerFlats: 0.6, slipTanks: 0.6 }, downtown: { caneTower: 1, chequerFlats: 1, rockShop: 0.7, mansard: 0.5, rerollFlats: 0.2 },
+    downtown: { caneTower: 1, chequerFlats: 1, rockShop: 0.7, mansard: 0.5, rerollFlats: 0.2 },
   },
   presses: {
     houses: { pressRow: 1.2, rerollFlats: 0.3 }, shops: { pressRow: 0.7, cutterDepot: 0.8, rerollFlats: 0.6 },
-    works: { mouldWorks: 1, extruderWorks: 0.9, pinWorks: 1, cutterDepot: 0.9, slipTanks: 0.9, pressRow: 0.35, rerollFlats: 0.15 }, downtown: { rerollFlats: 1, cutterDepot: 0.6, mouldWorks: 0.6 },
+    works: { mouldWorks: 1, extruderWorks: 0.9, pinWorks: 1, cutterDepot: 0.9, slipTanks: 0.9, pressRow: 0.35, rerollFlats: 0.15 },
   },
   brownend: {
     houses: { heapHouse: 1, rerollFlats: 0.3 }, shops: { heapHouse: 1, rerollFlats: 0.5, wedgeWorks: 0.4 },
-    works: { ballYard: 1, wedgeWorks: 1, heapHouse: 0.5 }, downtown: { rerollFlats: 1, heapHouse: 1 },
+    works: { ballYard: 1, wedgeWorks: 1, heapHouse: 0.5 },
   },
 };
 // The trades of each quarter by zone, and the model that a trade is found in where it has one of its own.
-const KT_TRADES: Record<PuttyQuarter, Record<KtZone, FacilityId[]>> = {
-  wheel: { houses: ["kdHouse"], shops: ["kdPotShop"], works: ["kdPotShop", "kdColourMixer", "kdHouse"], downtown: ["kdPotShop", "kdMuseum"] },
-  slabside: { houses: ["kdHouse", "kdHouse", "kdFlats"], shops: ["kdDampLaundry", "kdHatShop", "kdToolShop", "kdStraightening"], works: ["kdRollingMill"], downtown: ["kdPictureHouse", "kdHotel", "kdFlats", "kdColourOffice", "kdHatShop"] },
-  pinchbeck: { houses: ["kdHouse", "kdHouse", "kdHouse", "kdHouse", "kdFlats", "kdSchool"], shops: ["kdBakery", "kdCafe", "kdGrocer", "kdEyeShop", "kdStraightening"], works: ["kdCutterWorks", "kdGrocer"], downtown: ["kdCafe", "kdGrocer", "kdFlats", "kdHotel", "kdBakery"] },
-  coilham: { houses: ["kdHouse", "kdHouse", "kdFlats"], shops: ["kdButtonShop", "kdDampLaundry", "kdToolShop"], works: ["kdExtruder"], downtown: ["kdFlats", "kdHotel", "kdButtonShop"] },
-  canes: { houses: ["kdHouse", "kdHouse", "kdFlats"], shops: ["kdRockShop", "kdRockShop", "kdHatShop", "kdEyeShop"], works: ["kdSlipYard", "kdColourMixer"], downtown: ["kdRockShop", "kdFlats", "kdHotel", "kdMuseum"] },
-  presses: { houses: ["kdHouse", "kdFlats"], shops: ["kdCutterWorks", "kdToolShop", "kdFlats"], works: ["kdPressWorks", "kdExtruder", "kdRollingMill", "kdCutterWorks", "kdSlipYard"], downtown: ["kdFlats", "kdCutterWorks"] },
-  brownend: { houses: ["kdHouse"], shops: ["kdWedgeYard", "kdFlats"], works: ["kdWedgeYard"], downtown: ["kdFlats"] },
+const KT_TRADES: Record<PuttyQuarter, Partial<Record<KtZone, FacilityId[]>>> = {
+  wheel: { houses: ["kdHouse"], shops: ["kdPotShop"] },
+  slabside: { houses: ["kdHouse", "kdHouse", "kdFlats"], shops: ["kdDampLaundry", "kdHatShop", "kdToolShop", "kdStraightening"], downtown: ["kdPictureHouse", "kdHotel", "kdFlats", "kdColourOffice", "kdHatShop"] },
+  pinchbeck: { houses: ["kdHouse", "kdHouse", "kdHouse", "kdHouse", "kdFlats", "kdSchool"], shops: ["kdBakery", "kdCafe", "kdGrocer", "kdEyeShop", "kdStraightening"], downtown: ["kdCafe", "kdGrocer", "kdFlats", "kdHotel", "kdBakery"] },
+  coilham: { houses: ["kdHouse", "kdHouse", "kdFlats"], shops: ["kdButtonShop", "kdDampLaundry", "kdToolShop"], downtown: ["kdFlats", "kdHotel", "kdButtonShop"] },
+  canes: { houses: ["kdHouse", "kdHouse", "kdFlats"], shops: ["kdRockShop", "kdRockShop", "kdHatShop", "kdEyeShop"], downtown: ["kdRockShop", "kdFlats", "kdHotel", "kdMuseum"] },
+  presses: { houses: ["kdHouse", "kdFlats"], shops: ["kdCutterWorks", "kdToolShop", "kdFlats"], works: ["kdPressWorks", "kdExtruder", "kdRollingMill", "kdCutterWorks", "kdSlipYard"] },
+  brownend: { houses: ["kdHouse"], shops: ["kdWedgeYard", "kdFlats"], works: ["kdWedgeYard"] },
 };
 const KT_HOME: Partial<Record<FacilityId, string>> = {
   kdBakery: "bakery", kdCafe: "cupCafe", kdGrocer: "dentGrocer", kdSchool: "pinchSchool", kdPictureHouse: "cinema", kdRockShop: "rockShop", kdRollingMill: "pinWorks", kdExtruder: "extruderWorks",
-  kdSlipYard: "slipTanks", kdCutterWorks: "cutterDepot", kdPressWorks: "mouldWorks", kdWedgeYard: "wedgeWorks", kdColourMixer: "slipTanks", kdHatShop: "tuckShop", kdDampLaundry: "tankHouse", kdButtonShop: "basketShop",
+  kdSlipYard: "slipTanks", kdCutterWorks: "cutterDepot", kdPressWorks: "mouldWorks", kdWedgeYard: "wedgeWorks", kdHatShop: "tuckShop", kdDampLaundry: "tankHouse", kdButtonShop: "basketShop",
 };
 // There is one of each of these in the town, on the block nearest the place given, and all but the school's likes are town halls.
 const KT_ONCE: [string, PuttyQuarter, KtZone][] = [["flatHall", "slabside", "downtown"], ["thumbTower", "pinchbeck", "downtown"], ["coilHall", "coilham", "downtown"], ["sliceHall", "canes", "downtown"], ["twistTower", "wheel", "works"], ["greenHouse", "pinchbeck", "houses"]];
@@ -135,10 +133,10 @@ function ktMeet(a: KtBox, b: KtBox): boolean {
       continue;
     }
     if (L.facility !== "kdRyderDepot") {
-      const trades = KT_TRADES[quarter][zone];
+      const trades = KT_TRADES[quarter][zone]!;
       L.facility = (own && own.endsWith("Hall") ? "kdTownHall" : trades[Math.floor(H(1) * trades.length)]) as FacilityId;
     }
-    const home = own ?? KT_HOME[L.facility!], models = KT_MODELS[quarter][zone];
+    const home = own ?? KT_HOME[L.facility!], models = KT_MODELS[quarter][zone]!;
 
     B.sides.forEach((f, side) => {
       if (!G.hasFrontage(f)) return;
@@ -196,8 +194,10 @@ function ktMeet(a: KtBox, b: KtBox): boolean {
       if ((zone !== "works" && quarter !== "brownend") || !clear(x, z, 2.4)) continue;
       clay("rolledBall", x, z, H(110 + j) * 6.28, ktCm(1.2 + H(130 + j) * 0.9), 0); boxes.push([[x - 2, z - 2], [x + 2, z - 2], [x + 2, z + 2], [x - 2, z + 2]]); n++;
     }
-    const trees = stay.filter((r) => r[0] !== "ground").filter((r) => { const q = recipeOf(r as any) as any; if (q.x === undefined) return true; const [ox, oz, a] = q.at ?? [0, 0, 0]; return clear(ox + q.x * Math.cos(a) + q.z * Math.sin(a), oz - q.x * Math.sin(a) + q.z * Math.cos(a), 1); });
-    if (zone === "houses" || zone === "shops") for (let j = 0, n = 0; j < 12 && n < 3; j++) { const x = B.cx + (H(150 + j) - 0.5) * 22, z = B.cz + (H(170 + j) - 0.5) * 22; if (clear(x, z, 1.8)) { trees.push(rowOf({ k: "tree", at: [0, 0, 0], x: ktCm(x), z: ktCm(z), h: ktCm(6 + H(190 + j) * 2.5), r: 2, kind: 0, g: 0 } as unknown as Recipe) as never); boxes.push([[x - 1.5, z - 1.5], [x + 1.5, z - 1.5], [x + 1.5, z + 1.5], [x - 1.5, z + 1.5]]); n++; } }
+    const yardTree = (j: number) => ({ x: ktCm(B.cx + (H(150 + j) - 0.5) * 22), z: ktCm(B.cz + (H(170 + j) - 0.5) * 22), h: ktCm(6 + H(190 + j) * 2.5) });
+    const planted = (q: any) => q.k === "tree" && Array.from({ length: 12 }, (_, j) => yardTree(j)).some((t) => t.x === q.x && t.z === q.z && t.h === q.h);   // (by the run before)
+    const trees = stay.filter((r) => r[0] !== "ground" && !planted(recipeOf(r as any))).filter((r) => { const q = recipeOf(r as any) as any; if (q.x === undefined) return true; const [ox, oz, a] = q.at ?? [0, 0, 0]; return clear(ox + q.x * Math.cos(a) + q.z * Math.sin(a), oz - q.x * Math.sin(a) + q.z * Math.cos(a), 1); });
+    if (zone === "houses" || zone === "shops") for (let j = 0, n = 0; j < 12 && n < 3; j++) { const { x, z, h } = yardTree(j); if (clear(x, z, 1.8)) { trees.push(rowOf({ k: "tree", at: [0, 0, 0], x, z, h, r: 2, kind: 0, g: 0 } as unknown as Recipe) as never); boxes.push([[x - 1.5, z - 1.5], [x + 1.5, z - 1.5], [x + 1.5, z + 1.5], [x - 1.5, z + 1.5]]); n++; } }
     C.blocks[bi] = [...stay.filter((r) => r[0] === "ground"), ...trees, ...out.map(rowOf)] as CityFileContents["blocks"][number];
   }
 

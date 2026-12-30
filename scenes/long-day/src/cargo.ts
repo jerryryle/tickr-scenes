@@ -233,7 +233,7 @@ export const CARGO: CargoType[] = [
   // is a clay model (city-putty/putty-build.ts PTY_GOODS_MODEL). The Kiln's teapots and doorsteps go on as freight to the next city.
   cargoType("teapots", "Crates of teapots", "common", "handTruck", ["kdKiln"], ["kdPotShop", "kdCafe", "kdGrocer", "kdHotel", ...away("kd", SHOPS, TABLES), "retail", "cafe", "hotel", "grocery"], "box26", [4, 12], 0.5),
   cargoType("doorsteps", "Freshly baked doorsteps", "common", "teamLift", ["kdKiln"], ["kdHouse", "kdFlats", "kdTownHall", "kdSchool", ...away("kd", HOMES), "residence", "apartment"], "box26", [1, 3], 1),
-  cargoType("clayBlocks", "Blocks of clay", "common", "handTruck", ["kdColourMixer", "kdWedgeYard"], ["kdPotShop", "kdSchool", "kdPressWorks", "kdExtruder", "kdSculptureGarden", "kdThumbGreen"], "box26", [6, 14], 0.5),
+  cargoType("clayBlocks", "Blocks of clay", "common", "handTruck", ["kdWedgeYard"], ["kdPotShop", "kdSchool", "kdPressWorks", "kdExtruder", "kdSculptureGarden", "kdThumbGreen"], "box26", [6, 14], 0.5),
   cargoType("clayCoils", "Coils of clay", "common", "carry", ["kdExtruder"], ["kdPotShop", "kdSchool", "kdHouse", "kdFlats", "kdAllotments"], "box26", [3, 6], 0.5),
   cargoType("slabRolls", "Rolled slabs", "common", "carry", ["kdRollingMill"], ["kdStraightening", "kdPotShop", "kdHouse", "kdFlats", "kdPictureHouse"], "box26", [3, 6], 0.5),
   cargoType("rockSticks", "Sticks of seaside rock", "common", "carry", ["kdExtruder", "kdRockShop"], ["kdRockShop", "kdGrocer", "kdPictureHouse", "kdHouse", "kdHotel"], "box16", [3, 8], 0.25),
@@ -250,7 +250,7 @@ export const CARGO: CargoType[] = [
   cargoType("rolledHouse", "A house, rolled up to move", "rare", "roll", ["kdHouse", "kdStraightening"], ["kdHouse", "kdWedgeYard", "kdThumbGreen"], "box26", [1, 1], 2),
   // (Its freight in, PUTTY_FREIGHT_IN: picked up in the city before, from what every city has.)
   cargoType("plasterSacks", "Sacks of plaster", "common", "handTruck", ["mill", "factory", "dc"], ["kdPressWorks", "kdSlipYard", "kdCutterWorks", "kdHatShop"], "box26", [6, 14], 0.25),
-  cargoType("glazeDrums", "Drums of glaze", "common", "roll", ["chemPlant", "factory", "dc"], ["kdKiln", "kdColourMixer", "kdPotShop", "kdColourOffice"], "box26", [4, 10], 0.5),
+  cargoType("glazeDrums", "Drums of glaze", "common", "roll", ["chemPlant", "factory", "dc"], ["kdKiln", "kdPotShop", "kdColourOffice"], "box26", [4, 10], 0.5),
   cargoType("eyeCrates", "Crates of googly eyes", "common", "carry", ["dc", "parcelHub", "factory"], ["kdEyeShop", "kdStraightening", "kdButtonShop", "kdPictureHouse"], "box26", [6, 12], 0.25),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's

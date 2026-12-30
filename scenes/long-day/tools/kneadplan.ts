@@ -10,6 +10,8 @@ import type { District } from "../src/cityplan.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import type { FacilityId } from "../src/facilities.ts";
 import { hash2 } from "../src/rng.ts";
+import { setLaneGap } from "../src/route.ts";
+import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { catalogue } from "../src/world.ts";
 import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf } from "./cityfiles.ts";
 import { PUTTY_HEARTS, PUTTY_STREET_NAMES, puttyPlan } from "./puttytown.ts";
@@ -77,6 +79,10 @@ import type { PuttyCell, PuttyPoint, PuttyQuarter } from "./puttytown.ts";
   const bare: CityFile = { format: 1, id: old.id, name: old.name, style: old.style, key: old.key, layout: "organic", outline: { scale: 1 }, sea: null, nodes, streets, gates, blocks, contents: () => null };
   const style = cityStyleOf(bare), plan = new CityPlan(bare.key, style, bare.key, bare); plan.listedPlaza = -1;
   const wrong = cityProblems(plan); if (wrong.length) throw new Error(`Kneadham: ${wrong.join("; ")}`);
+  // (A plan made from a file has only the signal poles and stop signs' posts that the file lists, and this one lists none yet: they are placed here.)
+  const misses = { none: 0, paths: 0 }; setLaneGap(style.laneGap ?? 3, 1.5);
+  for (const n of plan.graph.nodes) { signalPoles(plan.graph, n, misses); stopSignPosts(plan.graph, n, misses); }
+  if (misses.none) throw new Error(`Kneadham: ${misses.none} ways into a junction have nowhere for a signal or a stop sign`);
   const F = cityFileOfPlan(plan, old.id, old.name);
   fs.writeFileSync(cityPath(F), cityFileText(F, ["// Kneadham, a putty city (docs/long-day-cities.md, \"Kneadham, the clay town\"). Laid out by tools/kneadplan.ts and built up by", "// tools/kneadtown.ts from its history (docs/histories/kneadham.md)."]));
   fs.writeFileSync(contentsPath(F), contentsFileText(F, contentsRowsOf(plan, cityContentsOf(plan))!));

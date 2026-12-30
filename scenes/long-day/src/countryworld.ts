@@ -61,7 +61,7 @@ import { skPen, skTree } from "./city-sketch/sketch-buildings-town.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { puttyRigs } from "./city-putty/putty-vehicles.ts";
-import { PTY_TONES, puttyTree } from "./city-putty/putty-build.ts";
+import { puttyTree } from "./city-putty/putty-build.ts";
 import { stampClay } from "./clay.ts";
 import { FR, frStarburst, frTree } from "./city-fair/fair-buildings-town.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
@@ -992,14 +992,12 @@ export class CountryWorld {
     const fwF = road.inp.toFreeway ? road.freewayFrame : road.inp.fromFreeway ? road.fromFreewayFrame : null;
     if (fwF) {
       const F = fwF, L = road.gateS;
-      if (this.V.themeAt("putty", L) > 0) g.tones = s.tones = PTY_TONES;   // (Kneadham's, in its colours)
       for (let d = 0; d < FW_TIP; d += 60) {
         const sc = L - (d + 30);
         if (sc < s0 || sc >= s1) continue;
         buildFreeway(g, F, d, Math.min(FW_TIP, d + 60), this.ox, this.oz, { main: true, ramp: true }, null, this.plates, 0, { b: s, night: this.signNight });   // (the ground batch: the truck's see-through spotlight leaves it be; its sign in the solid one, which lights its lamps)
       }
     }
-    g.tones = s.tones = null;
     // The roadside items: the map's, or (drafting) placed by the rules and recorded.
     const rec = this.record, items = rec ? null : R.map.items;
     // Utility poles on the right, every 50 m where the land is clear, with wires only between two

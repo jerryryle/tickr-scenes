@@ -119,6 +119,7 @@ export function* clayMeshes(items: readonly ClayItem[], material: THREE.Material
   };
   const all = boxes.reduce((u, b) => u.union(b), new THREE.Box3()), eye = new THREE.Vector3(), M = new THREE.Matrix4(), view = new THREE.Frustum(), { mesh: root } = parts[0];
   const pick = (camera: THREE.Camera) => {
+    root.updateWorldMatrix(true, false);   // (A tile new this frame has moved to its place since its matrix was last worked out.)
     view.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld));
     if (!view.intersectsBox(all)) return;   // (three.js leaves it out)
     root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));

@@ -11,6 +11,7 @@
 // comes to a pole. (Not covered: a tractor-trailer pulling out of a dock or a kerb stop just short
 // of a right, too short a leg to swing wide, whose trailer drags in across the corner's sidewalk,
 // pole and all, as offtrack.ts notes: seed 11, 11 minutes in.)
+// A city's file lists its poles and posts, so a file with none at all would show none: that is a fault too.
 // Args (all optional): minutes driven, seeds driven...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -18,7 +19,7 @@ import { pavementObstacles } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
-import { Path, LANE_KERB, LANE_INNER } from "../src/route.ts";
+import { Path, LANE_KERB, LANE_INNER, setLaneGap } from "../src/route.ts";
 import { signalPoles, stopSignPosts, POLE_PATH_CLEAR, STOP_POST_CLEAR, STOP_PLATE } from "../src/signals.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
@@ -31,12 +32,14 @@ import { hitched } from "../src/styles.ts";
   const minutes = Number(argv[0] ?? 12), driveSeeds = argv.length > 1 ? argv.slice(1).map(Number) : [8, 12, 3];
   // (The cities checked against the sidewalk's furniture as well, as the probe builds are slow.)
   const FURNISHED = new Set(["coastal-twin-peaks-bay", "mainstreet-elm-grove", "metro-metropolis-heights"]);
+  const UNPOSTED = new Set(["victorian", "scifi"]);   // (Their constables, and lights hung over the crossings, stand in for posts.)
   const CLEAR = POLE_PATH_CLEAR - 0.01;
   const q = { x: 0, z: 0, h: 0, k: 0 };
   let poles = 0, worst = Infinity, bad = 0, stopPosts = 0, furnChecked = 0;
   const misses = { none: 0, paths: 0 }, stopMisses = { none: 0, paths: 0 };
   for (const F of catalogue()) {
     const P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph, city = F.id;
+    setLaneGap(P.style.laneGap ?? 3, 1.5);   // (as a journey does in the town: journey.ts setLanes)
     // (A post or pole of radius r at (x, z) clear of the sidewalk's furniture, streetlights and
     // trees, its own pavement obstacle aside, which the city file holds to the centimetre and so may
     // lie a few millimetres off the rule's: in FURNISHED alone.)
@@ -48,11 +51,13 @@ import { hitched } from "../src/styles.ts";
         if (d > 0.02 && d < o.r + r + 0.1 && errs.length < 400) { errs.push(`${city}: ${what} at (${x.toFixed(1)}, ${z.toFixed(1)}) in the sidewalk's furniture (kind ${o.kind}, ${d.toFixed(2)} m from it)`); return; }
       }
     };
+    const want = [0, 0], has = [0, 0];   // (how many poles and posts the rules give the city, and how many its file lists)
     for (const n of G.nodes) {
       // (An all-way stop's sign posts, too: clear of every way through.)
       if (n.control === "stop") {
-        const posts = [...stopSignPosts(G, n, stopMisses).values()], q2 = { x: 0, z: 0, h: 0, k: 0 };
+        const listed = stopSignPosts(G, n).size, posts = [...stopSignPosts(G, n, stopMisses).values()], q2 = { x: 0, z: 0, h: 0, k: 0 };
         stopPosts += posts.length;
+        want[1] += posts.length; has[1] += listed;
         // (None past its street's far mouth, in the next junction; and, in FURNISHED, none
         // in the sidewalk's furniture: furnished, below.)
         for (const [i, [x, z]] of stopSignPosts(G, n)) {
@@ -76,7 +81,8 @@ import { hitched } from "../src/styles.ts";
         }
       }
       if (n.control !== "signal" || F.style === "scifi") continue;   // (a flown town's lights hang over its crossings on no pole)
-      const ps = signalPoles(G, n, misses);
+      const listed = signalPoles(G, n).length, ps = signalPoles(G, n, misses);
+      want[0] += ps.length; has[0] += listed;
       poles += ps.length;
       for (const p of ps) {
         const st = G.streets[n.arms[p.i].street];
@@ -125,6 +131,7 @@ import { hitched } from "../src/styles.ts";
         if (errs.length < 400) errs.push(`${city}: node ${n.id} (${n.x.toFixed(0)}, ${n.z.toFixed(0)}, ${n.arms.length} arms), pole for ${G.streets[n.arms[p.i].street].name} at (${p.px.toFixed(1)}, ${p.pz.toFixed(1)}) ${near[k].d.toFixed(2)} m from the path of ${near[k].what}`);
       });
     }
+    ["signal poles", "stop signs"].forEach((what, k) => { if (want[k] && !has[k] && !UNPOSTED.has(F.style)) errs.push(`${city}: its file lists none of its ${want[k]} ${what}`); });
   }
   if (misses.none) errs.push(`${misses.none} approaches have no pole`);
   if (stopMisses.none) errs.push(`${stopMisses.none} stop sign posts found nowhere clear of the traffic`);

@@ -107,10 +107,9 @@ function ptySignal({ solid: s, lamps, px, pz, fx, fz, ax, az, tag, colors, cross
 }
 // The shared builders' greys in the town's colours. The bridges are baked, and blue with it.
 const PTY_STONE = 0x9c968a;
-export const PTY_TONES = new Map([
+const PTY_TONES = new Map([
   [PTY_STONE, 0x2b5fd0], [shade(PTY_STONE, 1.08), 0x62bfe8], [shade(PTY_STONE, 0.8), 0x2349a4], [0x2b2e33, 0xe23a26],
-  [RIVER_BLUE, 0xecd6b0], [0x8f8a7e, 0xb8683c], [0x9a978e, 0xe2ae72], [0x6f7276, 0x2b5fd0], [0x3a3b3f, 0x574a63], [0x34353a, 0x574a63], [0x7a776c, 0xe0b583], [0x8a867c, 0xd29a68], [0x8d9296, 0x2c2440],
-  [0xb5b2a8, 0xfff0d0], [0x8d8a82, 0xe2ae72], [0x5f8f4a, 0x58b030], [0x8f8b80, 0xd29a68], [0xe8e8e0, 0xfff0d0], [0xf2c200, 0xf5b01a],
+  [RIVER_BLUE, 0xecd6b0], [0x8f8a7e, 0xb8683c],
 ]);
 
 export const PUTTY_BUILD: ThemeBuild = {
@@ -125,9 +124,6 @@ export const PUTTY_BUILD: ThemeBuild = {
   medianLamp(_s, px, pz, axis) { ptyLamp(px, pz, axis === 0 ? px : px + 1, axis === 0 ? pz + 1 : pz, CURB_H); },
   medianShrub(_s, x, z, k) { placeClay(k % 2 ? "planter" : "treeSwirl", x, CURB_H, z, k, k % 2 ? 1 : 0.4); },
   parapetLamp(_s, x, z, hx, hz) { ptyLamp(x, z, hx, hz, CURB_H + 1.07); },
-  plazaPiece(_s, cx, y, cz, R) { placeClay("fountain", cx, y, cz, 0, Math.min(1.6, R / 3)); },
-  plazaBench(_s, bx, bz, ux, uz, y) { placeClay("bench", bx, y, bz, Math.atan2(-ux, -uz)); },
-  plazaLamp(_s, x, z, cx, cz, _r, y) { ptyLamp(x, z, cx, cz, y); },
   furniture: {
     [PK.hydrant]: ptyPiece("hydrant", 0.6), [PK.trash]: ptyPiece("bin", 0.6), [PK.bench]: ptyPiece("bench", 0.8, true), [PK.mailbox]: ptyPiece("mailbox", 0.6),
     [PK.news]: ptyPiece("newsBox", 0.7, true), [PK.meter]: ptyPiece("parkMeter", 0.45), [PK.shelter]: ptyPiece("shelter", 1.1), [PK.rack]: ptyPiece("bikeRack", 0.8),
@@ -177,7 +173,6 @@ export const PUTTY_BUILD: ThemeBuild = {
         }
       }
     },
-    conifer(R) { ptyTree(R.x as number, CURB_H, R.z as number, R.h as number); },
     landTree(R) { ptyTree(R.x as number, 0, R.z as number, 8); },
   },
 };

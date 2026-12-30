@@ -302,7 +302,6 @@ export const FAC = {
   kdRollingMill: { label: "Rolling Mill", w: { industrial: 1.5 }, clay: true },
   kdSlipYard: { label: "Slip Yard", w: { industrial: 2 }, clay: true },
   kdCutterWorks: { label: "Biscuit Cutter Works", w: { industrial: 1.5 }, clay: true },
-  kdColourMixer: { label: "Colour Mixers", w: { industrial: 2 }, clay: true },
   kdWedgeYard: { label: "Wedging Yard", w: { industrial: 1 }, clay: true },
   kdRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, clay: true },
   kdBakery: { label: "Bakery", w: { commercial: 2, residential: 0.4 }, clay: true },

@@ -199,7 +199,6 @@ for stage 3, and the rest are for stage 4.
 | `potHouse` | 1781 to 1811 | It is a round pot with throwing rings, swirled in marble, under a lid with a knob. | The wheel threw it. | sample |
 | `jugHouse` | 1781 to 1811 | It is a tall jug whose handle is a balcony and whose spout drains the roof. | The wheel was getting better at it. | stage 4 |
 | `bowlPair` | 1781 to 1811 | One bowl is turned over on another, with windows in the join. | Two households shrank in the Big Dry and moved in together. | stage 4 |
-| `wheelWorks` | 1874 to 1938 | It is a low works under a great flat wheel head, with a half-thrown pot still on it. | People went on trying to start the wheel again. | sample |
 | `twistTower` | 1812 | It is three ropes of clay twisted into a clock tower. | It was put up to see how long the wheel would be stopped. | prototype |
 
 ### Slabside
