@@ -171,6 +171,8 @@ export function updateLampLights(at: THREE.Vector3) {
   // scrubbed frame must light the same lamps as the played one.)
   best.sort((a, b) => a.d - b.d || a.x - b.x || a.z - b.z || a.y - b.y);
   if (best.length > LAMP_N) best.length = LAMP_N;
+  // (The chosen lamps are put in order of position, so two that swap places by distance as the truck moves leave the key as it was.)
+  best.sort((a, b) => a.x - b.x || a.z - b.z || a.y - b.y || a.w - b.w);
   // (Last, so each is measured against all the others.)
   if (LAMPS_ON.value > 0) for (let i = 0; i < SCENE_LAMPS.length; i += 3) best.push({ d: 0, x: SCENE_LAMPS[i], y: SCENE_LAMPS[i + 1], z: SCENE_LAMPS[i + 2], w: SCENE_LAMP, fill: true });
   // (The map's middle within LM_SNAP / 2 of the point, so a lamp's pool, 110 m from it at most, stays inside the map.)
