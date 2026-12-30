@@ -122,7 +122,7 @@ export class TrafficView {
   // How the city's Ryder trucks in traffic are drawn (styles.ts parkedLook): a carriage's team walks (draw).
   ryder: ParkedLook = { toon: 0, carriage: 0, atomic: 0, body: null };
   private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.body}/${!!L.ship}`; }
-  private drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
+  readonly drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
   private liftList: LiftDraw[] = [];
   private liftE = new THREE.Euler();
   // The city's ground (ground.ts) as the last draw had it: a hill town's vehicles ride it.

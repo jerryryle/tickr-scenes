@@ -558,7 +558,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     const d = w * THREE.MathUtils.smoothstep(this.elevation, 0.05, 0.3) * (1 - 0.8 * this.weather.cloud);
     if (d > 0) {
       engine.sun.color.lerp(this.tmp.setHex(0xfff0d2), d); engine.hemi.color.lerp(this.tmp.setHex(0xe6f2ff), d); engine.hemi.groundColor.lerp(this.tmp.setHex(0xd8a888), d);
-      engine.hemi.intensity += (1.75 - engine.hemi.intensity) * 0.6 * d;
+      engine.hemi.intensity += (1.25 - engine.hemi.intensity) * d; engine.sun.intensity += (2.9 - engine.sun.intensity) * d;   // (a studio's key light, over a soft fill)
       this.zenith.value.lerp(this.tmp.setHex(0x3fa6e6), d); engine.sky.lerp(this.tmp, d); this.horizon.value.lerp(this.tmp.setHex(0xbfe8f4), d); engine.fog.color.lerp(this.tmp.setHex(0xb4def0), 0.7 * d);
     }
     const k = this.night * w * (1 - 0.6 * this.weather.cloud);

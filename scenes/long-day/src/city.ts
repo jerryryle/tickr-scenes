@@ -1333,7 +1333,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     const clay = CLAY.items;
     dropped = true;
     try {
-      if (mats.clay) { yield; const c = yield* clayMeshes(clay, mats.clay); if (c) { group.add(...c.meshes); group.userData.pick = c.pick; } }
+      if (mats.clay) { yield; const c = yield* clayMeshes(clay, mats.clay); if (c) { group.add(...c.meshes); group.userData.pick = c.pick; group.userData.cast = c.cast; } }
       if (pack) for (const g of toPack) { yield; yield* packSteps(g); }
       if (cards) { const g = yield* cards; if (g) cardsAt!.add(g); }
       dropped = false;

@@ -2265,8 +2265,11 @@ sea and no freeway. It has 267 blocks, of which 34 are water.
 2. **Three levels.** Each model has a near and a far version, and a building, a tree and a street lamp have a distant one too.
    `clayMeshes` in `src/clay.ts` merges a tile's models, and `CLAY_FAR` there says how far off each level begins. A tile far off
    is a single draw.
-3. **The finish.** `applyClay` in `src/clay.ts` adds the finger marks and the soft light to the scene's own materials. The trucks'
-   and the crew's materials have it only while Kneadham's land is near, so no other town pays for it.
+3. **The finish.** `applyClay` in `src/clay.ts` adds the marks of hands and tools, streaks in the pigment, a soft oily sheen and the
+   sun's shadows to the scene's own materials. The marks also shade the light that comes from all round, so they show in shade and
+   under the lamps. The strengths are the constants above `applyClay`; `CLAY_PRINTS` is how many of the thumb presses in a repeat of
+   the pattern show a print. The trucks' and the crew's materials have the finish only while Kneadham's land is near, so no other
+   town pays for it.
 4. **The street plan.** `puttyPlan` in `tools/puttytown.ts` draws it. Every block grows round a seed and reaches as far as is nearer
    to that seed than to any other, and each quarter sets its seeds in a pattern of its own. `make kneadplan` writes the city file and an empty
    contents file from the plan, over any edit made by hand, and places the street furniture by the shared rules (`src/decor.ts`). `make kneadtown` then fills the lots from the history (`tools/kneadtown.ts`). The doors,
@@ -2283,26 +2286,28 @@ sea and no freeway. It has 267 blocks, of which 34 are water.
 7. **The lanes** stand 2.7 m apart, where other towns have 3 m (`laneGap` in `putty-style.ts`), so that the truck's fat wheels keep
    off the kerb.
 8. **The River Slip and its canals.** `putty-build.ts` draws ribbons of colour on the water, and its barges and pinched boats.
-9. **No cast shadows.** Clay models cast none, since shadows took the night drive from 28.6 to 38.4 ms a frame (the
-   median) on test board 03 on 2026-12-29, when the models stood on Foundry Falls' streets.
+9. **The shadows.** `src/clayshade.ts` draws the town's distant models into a shadow map, and draws it again only when the view has
+   gone 9 m, the sun has moved, the sun has come out or a tile has come. Shadows drawn every frame took the night drive from 28.6 to
+   38.4 ms a frame (the median) on test board 03 on 2026-12-29. Vehicles move, so the map leaves them out, and the
+   quad on the ground that darkens each one's foot holds its shadow too. Buildings, trees and street furniture have such a quad for
+   their feet, and people have none.
 
-The finished town was timed on the same board on 2026-12-30, from 15 s into each run. These runs were made before
-the town's traffic lights and stop signs were drawn:
+The town was timed on the same board on 2026-12-30 in this finish and in the one before it, which had fainter marks and no shadows.
+Each finish ran once on each run, and the figures are from 5 s into it. The 90th percentile is that of the slowest second:
 
-| Run | Median | 90th percentile, at worst | Most triangles | Most draws | Frames over 33 ms |
-|---|---|---|---|---|---|
-| Delivery in Slabside, day | 15.6 ms | 20.5 ms | 179,400 | 77 | 1 of 457 |
-| Delivery in Slabside, night | 17.5 ms | 21.9 ms | 185,652 | 74 | 1 of 699 |
-| Delivery in Pinchbeck, day | 15.3 ms | 20.3 ms | 200,950 | 71 | 1 of 519 |
-| Delivery in Coilham, night | 18.3 ms | 21.5 ms | 229,605 | 97 | 2 of 824 |
-| Drive in, noon | 17.3 ms | 34.5 ms | 251,595 | 128 | 9 of 1,651 |
-| Drive in, evening | 20.7 ms | 41.7 ms | 216,991 | 118 | 23 of 1,658 |
-| The road where the town's programs compile | 13.6 ms | 291.2 ms | 144,543 | 89 | 26 of 1,571 |
+| Run | Mean before | Mean | 90th percentile, at worst | Most triangles | Most draws | Frames over 33 ms |
+|---|---|---|---|---|---|---|
+| Delivery in Slabside, day | 17.4 ms | 19.0 ms | 29.3 ms | 291,762 | 125 | 3 of 669 |
+| Delivery in Pinchbeck, day | 18.2 ms | 19.0 ms | 27.1 ms | 344,941 | 147 | 4 of 644 |
+| Delivery in Coilham, night | 20.1 ms | 21.3 ms | 29.8 ms | 279,894 | 128 | 3 of 1,039 |
+| Drive in, evening | 21.1 ms | 22.6 ms | 51.4 ms | 263,793 | 153 | 65 of 1,888 |
+| The road where the town's programs compile | 16.0 ms | 16.5 ms | 377.9 ms | 143,193 | 90 | 28 of 1,837 |
 
-The road's stalls, of up to 291 ms, are the town's programs compiling on open road, before the town comes into view.
+The road's stalls are the town's programs compiling on open road, before the town comes into view. The longest is 378 ms, where the
+finish before had 294 ms.
 
 Street furniture cost nothing measurable. It was timed on the same board on 2026-12-30, with the traffic lights and stop signs
-drawn, against the same town without furniture. Each version ran twice, and the figures are each run's mean frame from 5 s on:
+drawn and in the finish before this one, against the same town without furniture. Each version ran twice, and the figures are each run's mean frame from 5 s on:
 
 | Run | Without furniture | With furniture |
 |---|---|---|

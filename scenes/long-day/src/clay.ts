@@ -98,7 +98,7 @@ type ClayRun = readonly [quarter: number, level: number];
 // off is a single draw. (Two halves, since a draw call costs the board more than the triangles that smaller meshes would save.)
 // `pick` chooses what each draws from a camera, and hides those that draw nothing. It runs before the frame is drawn
 // (chunkcull.ts), since three.js still makes a draw call of a mesh whose range is empty.
-export function* clayMeshes(items: readonly ClayItem[], material: THREE.Material): Generator<void, { meshes: THREE.Mesh[]; pick: (camera: THREE.Camera) => void } | null, void> {
+export function* clayMeshes(items: readonly ClayItem[], material: THREE.Material): Generator<void, { meshes: THREE.Mesh[]; pick: (camera: THREE.Camera) => void; cast: ClayCast } | null, void> {
   if (!items.length) return null;
   const quarters = clayCut(items).flatMap(clayCut), boxes = quarters.map(() => new THREE.Box3()), levels = [0, 0, 0, 0], parts: { mesh: THREE.Mesh; at: number[]; runs: readonly ClayRun[] }[] = [];
   // One draw is one stretch of the index list. The runs of a half put its two quarters side by side at every pair of levels, and
@@ -128,7 +128,36 @@ export function* clayMeshes(items: readonly ClayItem[], material: THREE.Material
     if (parts.some(({ runs }) => !stretch(runs))) for (let q = 0; q < 4; q++) levels[q] = Math.min(1, levels[q]);
     for (const { mesh, at, runs } of parts) { const [k, n] = stretch(runs)!; mesh.visible = n > 0; mesh.geometry.setDrawRange(at[k], at[k + n] - at[k]); }
   };
-  return { meshes: parts.map((p) => p.mesh), pick };
+  return { meshes: parts.map((p) => p.mesh), pick, cast: clayCast(items, parts[parts.length - 1]) };
+}
+// What a tile shades (clayshade.ts): its distant models as one mesh, which casts the sun's shadows, and the foot of each of its
+// models, CLAY_FOOT numbers each: the middle x and z, half the width and depth, the cosine and sine of its turn, and its height.
+export interface ClayCast { mesh: THREE.Mesh | null; feet: Float32Array }
+export const CLAY_FOOT = 7;
+function clayCast(items: readonly ClayItem[], last: { mesh: THREE.Mesh; at: number[]; runs: readonly ClayRun[] }): ClayCast {
+  let mesh: THREE.Mesh | null = null;
+  if (last.runs[0][1] === 2) {
+    const g = new THREE.BufferGeometry(), from = last.mesh.geometry;
+    g.setAttribute("position", from.getAttribute("position")); g.setIndex(from.index); g.setDrawRange(0, last.at[4]); g.boundingSphere = from.boundingSphere;   // (the first four runs are the four quarters)
+    mesh = new THREE.Mesh(g); from.addEventListener("dispose", () => g.dispose());
+  }
+  const feet: number[] = [];
+  for (const { lods, x, z, rot, sx, sy, sz } of items) {
+    const [cx, cz, hw, hd, h] = clayFoot(lods[0]), c = Math.cos(rot), s = Math.sin(rot);
+    if (hw > 0) feet.push(x + c * cx * sx + s * cz * sz, z - s * cx * sx + c * cz * sz, hw * sx, hd * sz, c, s, h * sy);
+  }
+  return { mesh, feet: new Float32Array(feet) };
+}
+// Where a model stands: the middle and half the size of what lies within 0.6 m of the ground, and the model's height.
+const clayFeet = new Map<ClayLod, readonly number[]>();
+function clayFoot(l: ClayLod): readonly number[] {
+  let f = clayFeet.get(l);
+  if (!f) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = 0;
+    for (let i = 0; i < l.verts * 4; i += 4) { const y = l.pos[i + 1] * l.k; top = Math.max(top, y); if (y < 0.6) { x0 = Math.min(x0, l.pos[i]); x1 = Math.max(x1, l.pos[i]); z0 = Math.min(z0, l.pos[i + 2]); z1 = Math.max(z1, l.pos[i + 2]); } }
+    clayFeet.set(l, f = x1 < x0 ? [0, 0, 0, 0, 0] : [(x0 + x1) / 2 * l.k, (z0 + z1) / 2 * l.k, (x1 - x0) / 2 * l.k, (z1 - z0) / 2 * l.k, top]);
+  }
+  return f;
 }
 function clayCut(items: readonly ClayItem[]): [ClayItem[], ClayItem[]] {
   const span = (v: number[]) => [Math.min(...v), Math.max(...v)], X = span(items.map((i) => i.x)), Z = span(items.map((i) => i.z)), wide = X[1] - X[0] > Z[1] - Z[0], mid = wide ? (X[0] + X[1]) / 2 : (Z[0] + Z[1]) / 2;
@@ -176,69 +205,112 @@ function* claySteps(quarters: ClayItem[][], runs: readonly ClayRun[], boxes: THR
 const clayByte = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
 
 // ---- the finish -----------------------------------------------------------------------------------
-// The marks of fingers, one tile that repeats: broad thumb presses that meet in soft ridges, over slow lumps. Red and
-// green hold the slope and blue the height, all about a half. Its mipmaps average the slopes, so the marks fade out
-// with distance and never shimmer.
+// The marks of hands, one tile that repeats: thumb presses with the ridges of a print in them, nicks, the strokes of a
+// tool, and slow lumps. Red and green hold the slope, blue the height, and alpha how the pigments are streaked, all about a
+// half. Its mipmaps average the slopes, so the marks fade out with distance and never shimmer.
 let clayTile: THREE.DataTexture | null = null;
-function clayMarks(N = 128) {
+function clayMarks(N = 256) {
   if (clayTile) return clayTile;
   const h = new Float32Array(N * N), T = Math.PI * 2; let seed = 4711;
-  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), px = new Uint8Array(N * N * 4), b = (v: number) => clayByte(Math.round(127.5 + v * 127.5));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const u = (x / N) * T, v = (y / N) * T;
-    h[y * N + x] = 0.22 * Math.sin(2 * u + 1.3 * Math.sin(v)) * Math.sin(3 * v + Math.sin(2 * u)) + 0.12 * Math.sin(5 * v + 1.5 * Math.sin(3 * u + 1)) * Math.sin(3 * u - v);
+    const u = (x / N) * T, v = (y / N) * T, w = Math.sin(v + 1.7 * Math.sin(u) + 0.8 * Math.sin(2 * v + 3 * u));
+    h[y * N + x] = 0.2 * Math.sin(2 * u + 1.3 * Math.sin(v)) * Math.sin(3 * v + Math.sin(2 * u)) + 0.1 * Math.sin(5 * v + 1.5 * Math.sin(3 * u + 1)) * Math.sin(3 * u - v);
+    px[(y * N + x) * 4 + 3] = b(0.6 * w * Math.sin(3 * u + 2.2 * w) + 0.4 * Math.sin(9 * v + 4 * w + 2 * Math.sin(2 * u)));
   }
-  for (let k = 0; k < 26; k++) {
-    const cx = Math.floor(r() * N), cy = Math.floor(r() * N), a = r() * T, rad = (0.09 + r() * 0.09) * N, deep = 0.5 + r() * 0.6, ca = Math.cos(a), sa = Math.sin(a), R = Math.ceil(rad * 2.2);
-    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-      const p = (i * ca + j * sa) / (rad * 1.35), q = (j * ca - i * sa) / rad, d = p * p + q * q;
-      h[((cy + j) & (N - 1)) * N + ((cx + i) & (N - 1))] += deep * (0.42 * Math.exp(-((d - 1.35) ** 2) * 2.2) - Math.exp(-d * d * 1.1));   // (a cup with a soft rim)
-    }
+  // Adds `f(along, across)` round a random place, turned at random, out to `R` texels.
+  const press = (R: number, f: (p: number, q: number) => number) => {
+    const cx = Math.floor(r() * N), cy = Math.floor(r() * N), a = r() * T, ca = Math.cos(a), sa = Math.sin(a), n = Math.ceil(R);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) h[((cy + j) & (N - 1)) * N + ((cx + i) & (N - 1))] += f(i * ca + j * sa, j * ca - i * sa);
+  };
+  for (let k = 0; k < 30; k++) {
+    const rad = (0.05 + r() * 0.075) * N, deep = 0.3 + r() * 0.45, turn = r() * T;
+    press(rad * 2.4, (p, q) => {
+      const d = (p / (rad * 1.35)) ** 2 + (q / rad) ** 2;
+      if (d > 4) return 0;
+      const cup = deep * (0.42 * Math.exp(-((d - 1.35) ** 2) * 2.2) - Math.exp(-d * d * 1.1));   // (a cup with a soft rim)
+      // (A few still show the print: its ridges run in loops round a point off the middle.)
+      return k >= CLAY_PRINTS || d > 1.5 ? cup : cup + CLAY_PRINT * (1 - d / 1.5) * Math.sin((Math.hypot(p * 0.8 + rad * 0.35, q) + 1.2 * Math.sin(p * 0.14 + turn)) * (T / 5.2));
+    });
   }
-  const px = new Uint8Array(N * N * 4), at = (x: number, y: number) => h[(y & (N - 1)) * N + (x & (N - 1))], b = (v: number) => clayByte(Math.round(127.5 + v * 127.5));
+  for (let k = 0; k < 90; k++) { const s = 1.2 + r() * 2.2, long = 1 + r() * 2.5, deep = (r() < 0.3 ? -0.16 : 0.2) * (0.5 + r()); press(s * long * 2.5, (p, q) => -deep * Math.exp(-((p / (s * long)) ** 2) - (q / s) ** 2)); }
+  for (let k = 0; k < 9; k++) { const long = 18 + r() * 34, bend = (r() - 0.5) * 0.02; press(long * 1.3, (p, q) => { const e = q - bend * p * p; return Math.abs(e) > 5 ? 0 : -0.13 * Math.exp(-((p / long) ** 4) - (e / 1.5) ** 2) + 0.05 * Math.exp(-((p / long) ** 4) - ((Math.abs(e) - 2.8) / 1.2) ** 2); }); }
+  const at = (x: number, y: number) => h[(y & (N - 1)) * N + (x & (N - 1))], steep = (2.2 * N) / 128;
   let mean = 0; for (const v of h) mean += v / h.length;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) px.set([b((at(x + 1, y) - at(x - 1, y)) * 2.2), b((at(x, y + 1) - at(x, y - 1)) * 2.2), b((at(x, y) - mean) * 0.5), 255], (y * N + x) * 4);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (y * N + x) * 4; px[o] = b((at(x + 1, y) - at(x - 1, y)) * steep); px[o + 1] = b((at(x, y + 1) - at(x, y - 1)) * steep); px[o + 2] = b((at(x, y) - mean) * 0.6); }
   clayTile = new THREE.DataTexture(px, N, N); clayTile.wrapS = clayTile.wrapT = THREE.RepeatWrapping; clayTile.magFilter = THREE.LinearFilter; clayTile.minFilter = THREE.LinearMipmapLinearFilter; clayTile.generateMipmaps = true; clayTile.needsUpdate = true;
   return clayTile;
 }
 
-// The finish's strengths: the marks' slope and tone, how deep the shade is, and the bloom at a skimmed edge.
-const CLAY_RELIEF = "0.9", CLAY_TINT = "0.35", CLAY_DEEP = "0.3", CLAY_BLOOM = "0.45", CLAY_MARK_SIZE = (0.55 / CLAY_M).toFixed(3);
+// The finish's strengths: how many of the presses show a print and how high its ridges stand, the marks' slope and tone, how
+// pure the pigments are and how far they streak, how deep the shade is, the bloom at a skimmed edge, the oily sheen on a model
+// and on the ground, and how far the marks show in the light that comes from all round.
+const CLAY_PRINTS = 2, CLAY_PRINT = 0.03, CLAY_RELIEF = "0.85", CLAY_TINT = "0.4", CLAY_PURE = "0.86", CLAY_STREAK = "0.16", CLAY_DEEP = "0.3", CLAY_BLOOM = "0.3", CLAY_SHEEN = "0.24", CLAY_SHEEN_LOW = "0.08", CLAY_FILL = "0.9", CLAY_MARK_SIZE = (0.55 / CLAY_M).toFixed(3);
 // How deep snow lies on the town's clay, 0 to 1: it settles on whatever faces up.
 export const CLAY_SNOW = { value: 0 };
+// The sun's shadow map of the town (clayshade.ts): the map, the world's place in it, and how strong the shadows are.
+export const CLAY_SUN = { map: { value: null as THREE.Texture | null }, place: { value: new THREE.Matrix4() }, on: { value: 0 } };
+export const CLAY_SUN_SIZE = 1024;
 // `glows`: a model's own mesh, whose colour has an alpha that says what is lit from inside after dark.
 // `gated`: a material that every town shares, which has the finish, by CLAY_REACH, only in the program that clayGate turns on
 // ("plain": its instances have no colours of their own, as the trucks' wheels have none; "fleet": it is only ever instanced).
 export function applyClay(m: THREE.Material, glows = false, gated: boolean | "plain" | "fleet" = false, snows = false) {
   if (gated) clayGated.set(m, gated === "plain" ? [false, "plain"] : gated === "fleet" ? [true] : [false, true]);
-  const by = gated ? " * uClayOn" : "";
+  const by = gated ? " * uClayOn" : "", sheen = gated || snows ? CLAY_SHEEN : CLAY_SHEEN_LOW;
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
     if (gated && m.defines?.CLAY === undefined) return;
     sh.uniforms.uClayOn = CLAY_REACH; sh.uniforms.uClaySnow = CLAY_SNOW; sh.uniforms.uClayMarks = { value: clayMarks() }; sh.uniforms.uClayNight = NIGHT_GLOW;
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vClayP; varying vec3 vClayN;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvClayP = position; vClayN = normal;");
+    sh.uniforms.uClaySun = CLAY_SUN.map; sh.uniforms.uClaySunAt = CLAY_SUN.place; sh.uniforms.uClaySunOn = CLAY_SUN.on;
+    // (The place looked up in the shadow map stands a little off the surface, or a wall would shade itself.)
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vClayP; varying vec3 vClayN; varying vec3 vClayS; uniform mat4 uClaySunAt;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+  vClayP = position; vClayN = normal;
+  { vec4 p = vec4(transformed, 1.0); vec3 n = objectNormal;
+  #ifdef USE_INSTANCING
+    p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+  #endif
+    vClayS = (uClaySunAt * vec4((modelMatrix * p).xyz + 0.3 * normalize(mat3(modelMatrix) * n), 1.0)).xyz; }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vClayP; varying vec3 vClayN;\nuniform sampler2D uClayMarks; uniform float uClaySnow; uniform float uClayNight; uniform float uClayOn; uniform mat3 normalMatrix;\nvec3 claySoak = vec3(0.0);")
+      .replace("#include <common>", `#include <common>
+varying vec3 vClayP; varying vec3 vClayN; varying vec3 vClayS;
+uniform sampler2D uClayMarks; uniform float uClaySnow; uniform float uClayNight; uniform float uClayOn; uniform mat3 normalMatrix;
+uniform highp sampler2DShadow uClaySun; uniform float uClaySunOn;
+vec3 claySoak = vec3(0.0), claySheen = vec3(0.0); float clayLit = 1.0, clayFill = 1.0;
+const vec3 CLAY_BOX = vec3(-0.48, 0.72, 0.5);   // (towards the soft light that the fill is thought to come from, up and to the left of the camera)`)
       // (The marks are looked up along the three axes of the object. The clamp on the normal's length is for slivers,
       // where a multisampled pixel reads values from outside the triangle.)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   vec3 clayM = vClayN / max(length(vClayN), 0.01);
   { vec3 w = clayM * clayM, q = vClayP * ${CLAY_MARK_SIZE};
-    vec3 a = texture2D(uClayMarks, q.zy).xyz - 0.5, b = texture2D(uClayMarks, q.xz).xyz - 0.5, c = texture2D(uClayMarks, q.xy).xyz - 0.5;
+    vec4 a = texture2D(uClayMarks, q.zy) - 0.5, b = texture2D(uClayMarks, q.xz) - 0.5, c = texture2D(uClayMarks, q.xy) - 0.5;
+    vec3 flatN = normal;
     normal = normalize(normal - ${CLAY_RELIEF}${by} * (normalMatrix * (vec3(0.0, a.yx) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.xy, 0.0) * w.z)));
-    diffuseColor.rgb = clamp(diffuseColor.rgb, 0.0, 1.0) * (1.0 + ${CLAY_TINT}${by} * (a.z * w.x + b.z * w.y + c.z * w.z));
-    ${snows ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 1.0), uClaySnow * smoothstep(0.5, 0.72, clayM.y + 0.5 * a.z * w.y));\n    " : ""}claySoak = (0.05 + 0.3 * diffuseColor.rgb)${gated ? " * uClayOn" : ""};${glows ? "\n    totalEmissiveRadiance += uClayNight * step(0.9, vColor.a) * vec3(1.0, 0.62, 0.24) * 1.5;" : ""} }`)
-      // (Light that soaks in reaches a little way round past the edge of the shade, farther in the paler channels.)
+    clayFill = 1.0 + ${CLAY_FILL}${by} * dot(normal - flatN, CLAY_BOX);
+    vec2 t = a.zw * w.x + b.zw * w.y + c.zw * w.z;
+    vec3 d = clamp(diffuseColor.rgb, 0.0, 1.0);
+    d = mix(d, mix(vec3(dot(d, vec3(0.2126, 0.7152, 0.0722))), d, ${CLAY_PURE}) * (1.0 + ${CLAY_TINT} * t.x + ${CLAY_STREAK} * t.y * vec3(1.4, 1.0, 0.3)), ${gated ? "uClayOn" : "1.0"});
+    ${snows ? "d = mix(d, vec3(0.86, 0.91, 1.0), uClaySnow * smoothstep(0.5, 0.72, clayM.y + 0.5 * a.z * w.y));\n    " : ""}diffuseColor.rgb = d; claySoak = (0.05 + 0.3 * d)${by};${glows ? "\n    totalEmissiveRadiance += uClayNight * step(0.9, vColor.a) * vec3(1.0, 0.62, 0.24) * 1.5;" : ""} }
+  if (uClaySunOn > 0.0) {
+    vec2 e = abs(vClayS.xy - 0.5); const float k = ${(1.7 / CLAY_SUN_SIZE).toFixed(6)};
+    float s = texture(uClaySun, vClayS + vec3(-0.4, -1.0, 0.0) * k) + texture(uClaySun, vClayS + vec3(1.0, -0.4, 0.0) * k) + texture(uClaySun, vClayS + vec3(0.4, 1.0, 0.0) * k) + texture(uClaySun, vClayS + vec3(-1.0, 0.4, 0.0) * k);
+    clayLit = mix(1.0, 0.25 * s, uClaySunOn${by} * (1.0 - smoothstep(0.42, 0.49, max(e.x, e.y))));
+  }`)
+      // (Light that soaks in reaches a little way round past the edge of the shade, farther in the paler channels. The sheen is
+      // plasticine's oil: a wide soft one, and a tighter one that the prints break up.)
       .replace("#include <lights_lambert_pars_fragment>", THREE.ShaderChunk.lights_lambert_pars_fragment
-        .replace("float dotNL = saturate( dot( geometryNormal, directLight.direction ) );", "vec3 dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + claySoak ) / ( 1.0 + claySoak ) );"))
-      // (Shade in clay is a deeper colour, and light that skims it leaves a pale bloom.)
-      .replace("#include <opaque_fragment>", `{ float l = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), f = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
-    outgoingLight = max(mix(vec3(l), outgoingLight, 1.0 + ${CLAY_DEEP}${by} * (1.0 - min(l * 1.8, 1.0))), 0.0) + (reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.08))) * (0.02 + f * f * f * ${CLAY_BLOOM} * 0.4)${by}; }
+        .replace("float dotNL = saturate( dot( geometryNormal, directLight.direction ) );", `float clayNL = dot( geometryNormal, directLight.direction ), clayNH = saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), clayT = clayNH * clayNH;
+  clayT *= clayT; clayT *= clayT; claySheen = ( clayT + 0.8 * clayT * clayT * clayT * clayT ) * saturate( clayNL * 3.0 ) * clayLit * directLight.color;
+  vec3 dotNL = clayLit * saturate( ( clayNL + claySoak ) / ( 1.0 + claySoak ) );`))
+      // (The marks show in every light, the lamps' too. Shade in clay is a deeper colour, and light that skims it leaves a pale bloom.)
+      .replace("#include <opaque_fragment>", `{ outgoingLight *= mix(clayFill, 1.0, 0.6 * clayLit * step(0.001, uClaySunOn)); vec3 h = normalize(CLAY_BOX + normalize(vViewPosition)); float g = max(dot(normal, h), 0.0); g *= g; g *= g; g *= g; g *= g;
+    claySheen += 0.35 * g * g * (reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.08))) * 3.1416;
+    float l = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), f = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+    outgoingLight = max(mix(vec3(l), outgoingLight, 1.0 + ${CLAY_DEEP}${by} * (1.0 - min(l * 1.8, 1.0))), 0.0) + (reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.08))) * (0.02 + f * f * f * ${CLAY_BLOOM} * 0.4)${by} + claySheen * ${sheen} * 0.3183${by}; }
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => prevKey() + `|clay-v2${glows ? "g" : ""}${gated ? "r" : ""}${snows ? "s" : ""}`;
+  m.customProgramCacheKey = () => prevKey() + `|clay-v4${glows ? "g" : ""}${gated ? "r" : ""}${snows ? "s" : ""}`;
   m.needsUpdate = true;
 }
 
