@@ -22,7 +22,7 @@ import type { PuttyCell, PuttyPoint, PuttyQuarter } from "./puttytown.ts";
   const keys = () => { const used = new Set<string>(); return ([x, z]: PuttyPoint): [number, number] => { const kx = Math.floor((x - 9) / 60); let kz = Math.floor((z - 9) / 60); while (used.has(`${kx},${kz}`)) kz += 1000; used.add(`${kx},${kz}`); return [kx, kz]; }; };
 
   // What each block is for: the nearest to a quarter's heart are its downtown, the next its shops, and the rest its homes.
-  // The Presses and Brownend are works, and works line the river's west bank. The pits that clay was dug from are parks.
+  // The Presses and Brownend are mostly works. The pits that clay was dug from are parks.
   const land = P.cells.filter((c) => !c.water), what = new Map<PuttyCell, District>(), H = (c: PuttyCell, k: number) => hash2(Math.round(c.at[0]), Math.round(c.at[1]), 0x9ead, k);
   for (const [quarter, heart, town, shops, pits] of PUTTY_HEARTS) {
     const own = land.filter((c) => c.quarter === quarter && !c.green).sort((a, b) => far(a.at, heart) - far(b.at, heart)), works = quarter === "presses" || quarter === "brownend";

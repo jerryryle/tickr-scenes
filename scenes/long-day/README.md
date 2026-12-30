@@ -736,12 +736,12 @@ make view VIEW=fairgoods             # the town's goods
 ```
 
 The clay city is Kneadham, a town made of modelling clay (`putty` in `src/styles.ts`, `src/city-putty/`, its city file in
-`src_world/city-putty/kneadham/`). It took Foundry Falls' place on that town's five roads. Its history is in
+`src_world/city-putty/kneadham/`). It took Foundry Falls' place on that town's five roads, with a street plan of its own. Its history is in
 `docs/histories/kneadham.md`, and docs/long-day-cities.md, "Kneadham, the clay town", tells how its models are made and drawn. The
 style's folder holds its parts.
 
-1. `putty-build.ts` places the models, and draws the traffic lights and the lamps.
-2. `putty-truck.ts` is the truck as a beast of burden, and `putty-vehicles.ts` holds the traffic.
+1. `putty-build.ts` places the models, and draws the traffic lights, the lamps and the river.
+2. `putty-truck.ts` is the truck pressed out of clay with a thumb, and `putty-vehicles.ts` holds the traffic.
 3. `putty-figures.ts` is how the people and the crew are dressed.
 4. `putty-sky.ts` is the skyline, of rolled hills and thumbed towers under clay clouds.
 

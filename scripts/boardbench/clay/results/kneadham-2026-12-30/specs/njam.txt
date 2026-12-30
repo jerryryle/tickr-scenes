@@ -1,0 +1,1 @@
+RUN_SPEC=seed=11 visit=city=putty-kneadham hour=12 clock="2026-06-21T12:00:00-07:00 America/Los_Angeles" at=1255

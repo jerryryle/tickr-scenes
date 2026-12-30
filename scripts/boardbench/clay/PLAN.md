@@ -161,7 +161,7 @@ The user chose no cast shadows and movement that glides. The street is Foundry F
 The work is done and shown, and waits for a verdict:
 
 1. The history is in `scenes/long-day/docs/histories/kneadham.md`, with the laws and a list of every model by quarter.
-2. The town keeps Foundry Falls' street plan. Its ring is the potter's wheel, its water parts the quarters and it has
+2. The town first kept Foundry Falls' street plan, and has had one of its own since stage 5. Its ring is the potter's wheel, its water parts the quarters and it has
    four downtowns, one to a party. The user is open to a new plan. The straight grid is its weakness, so some streets may
    be bent in stage 4. `scenes/long-day/tools/puttytown.ts` holds the quarters' borders and the new street names.
 3. The sixteen samples are in `models/quarter-*.ts`. The eleven earlier buildings were recoloured to their quarters.
@@ -179,7 +179,7 @@ The work is done and shown, and waits for a verdict:
 
 1. The town is built, and it has replaced Foundry Falls.
 2. The borrowed cartoon trucks were turned down. Of three designs drawn for the town (a folded parcel, a coil pot and a beast of
-   burden), the user chose the beast. Seconds 15 to 44 of one delivery in Slabside by day, on the board:
+   burden), the user chose the beast, and turned it down in stage 5. Seconds 15 to 44 of one delivery in Slabside by day, on the board:
 
 | Truck | Median | 90th percentile, at worst | Most triangles |
 |---|---|---|---|
@@ -201,6 +201,31 @@ vertex layout. Only the short program of the logo on the clay truck still compil
 1. Time the whole city on a board, including the drive in from the road.
 2. Update the docs and the tests that list cities, and run the full check.
 3. Open one pull request for the city.
+
+#### Results (2026-12-30)
+
+1. The town has a street plan of its own, with no motorway (`scenes/long-day/tools/puttytown.ts`).
+2. The beast of burden was dropped. Of four designs, the user chose the truck pressed with a thumb for the Ryder fleet, and the
+   one made of modelling-clay bars drives in the town's traffic.
+3. The finished town was timed on test board 03. The logs and each run's spec are in `results/kneadham-2026-12-30/`, and `sum.mjs` there
+   makes this table from 15 s into each run:
+
+| Run | Median | 90th percentile, at worst | Most triangles | Most draws | Frames over 33 ms |
+|---|---|---|---|---|---|
+| Delivery in Slabside, day | 15.6 ms | 20.5 ms | 179,400 | 77 | 1 of 457 |
+| Delivery in Slabside, night | 17.5 ms | 21.9 ms | 185,652 | 74 | 1 of 699 |
+| Delivery in Pinchbeck, day | 15.3 ms | 20.3 ms | 200,950 | 71 | 1 of 519 |
+| Delivery in Coilham, night | 18.3 ms | 21.5 ms | 229,605 | 97 | 2 of 824 |
+| Drive in, noon | 17.3 ms | 34.5 ms | 251,595 | 128 | 9 of 1,651 |
+| Drive in, evening | 20.7 ms | 41.7 ms | 216,991 | 118 | 23 of 1,658 |
+| The road where the town's programs compile | 13.6 ms | 291.2 ms | 144,543 | 89 | 26 of 1,571 |
+| A jam filmed from inside a tree | 18.4 ms | 21.4 ms | 286,800 | 131 | 1 of 425 |
+
+4. The road's stalls, of up to 291 ms, are its programs compiling, on open road before the town comes into view.
+5. The jam's shot had more triangles than the limit allows for its length. Its camera now stands clear of the tree
+   (`scenes/long-day/src/director.ts`, "clowns"), where the same jam has 163,000.
+6. The drive in at evening and the road were the only runs timed with the vehicles' own program warmed up as fleets alone. The
+   other runs tried to compile it for a single object as well, which failed with an error in the log and drew nothing.
 
 ## Where the city goes
 

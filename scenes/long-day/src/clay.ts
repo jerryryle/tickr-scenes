@@ -207,9 +207,9 @@ const CLAY_RELIEF = "0.9", CLAY_TINT = "0.35", CLAY_DEEP = "0.3", CLAY_BLOOM = "
 export const CLAY_SNOW = { value: 0 };
 // `glows`: a model's own mesh, whose colour has an alpha that says what is lit from inside after dark.
 // `gated`: a material that every town shares, which has the finish, by CLAY_REACH, only in the program that clayGate turns on
-// ("plain": its instances have no colours of their own, as the trucks' wheels have none).
-export function applyClay(m: THREE.Material, glows = false, gated: boolean | "plain" = false, snows = false) {
-  if (gated) clayGated.push(m); if (gated === "plain") clayPlain.add(m);
+// ("plain": its instances have no colours of their own, as the trucks' wheels have none; "fleet": it is only ever instanced).
+export function applyClay(m: THREE.Material, glows = false, gated: boolean | "plain" | "fleet" = false, snows = false) {
+  if (gated) clayGated.set(m, gated === "plain" ? [false, "plain"] : gated === "fleet" ? [true] : [false, true]);
   const by = gated ? " * uClayOn" : "";
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (sh, r) => {
@@ -243,7 +243,7 @@ export function applyClay(m: THREE.Material, glows = false, gated: boolean | "pl
 
 // How far Kneadham's land has reached the trucks (city-putty/putty-theme.ts), 0 to 1, and the materials that have the finish by it.
 export const CLAY_REACH = { value: 0 };
-const clayGated: THREE.Material[] = [], clayPlain = new Set<THREE.Material>();
+const clayGated = new Map<THREE.Material, (boolean | "plain")[]>();   // (each with how it is drawn: alone, instanced, or instanced with no colours; claySamples)
 const clayWarm: THREE.MeshLambertMaterial[] = [], CLAY_CREAM = new THREE.Color(0xfff0d8);
 // Those whose white paint turns to cream clay.
 export const clayCream = (...m: THREE.Material[]) => { clayWarm.push(...(m as THREE.MeshLambertMaterial[])); };
@@ -251,7 +251,7 @@ export function clayReach(k: number) {
   if (k === CLAY_REACH.value) return;
   CLAY_REACH.value = k;
   for (const m of clayWarm) m.color.setHex(0xffffff).lerp(CLAY_CREAM, k);
-  for (const m of clayGated) clayGate(m, k > 0);
+  for (const m of clayGated.keys()) clayGate(m, k > 0);
 }
 // Gives a gated material its program with the finish, or the one without. (three.js keeps both, so each compiles once.)
 function clayGate(m: THREE.Material, on: boolean) {
@@ -269,7 +269,7 @@ export function claySpeck(m: THREE.Material): THREE.Mesh {
 // Stand-ins that compile the gated materials' programs with the finish while the land is still ahead (theme.ts samples): each
 // turns its material's gate on for its own draw.
 export function claySamples(): THREE.Object3D[] {
-  return clayGated.flatMap((m) => (clayPlain.has(m) ? [false, "plain"] as const : [false, true]).map((instanced) => {
+  return [...clayGated].flatMap(([m, kinds]) => kinds.map((instanced) => {
     const k = materialSpeck(m, instanced); k.userData.gate = true;
     k.onBeforeRender = () => clayGate(m, true);
     k.onAfterRender = () => clayGate(m, CLAY_REACH.value > 0);

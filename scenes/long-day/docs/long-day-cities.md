@@ -2256,7 +2256,8 @@ that stand round it (`docs/histories/futura.md`).
 ## Kneadham, the clay town
 
 Kneadham (`putty-kneadham`) is a town made of modelling clay. Its history is in `docs/histories/kneadham.md`. It took Foundry
-Falls' place in the catalogue, with that town's five roads (r8, r25, r45, r57 and r77) and its street plan.
+Falls' place in the catalogue, with that town's five roads (r8, r25, r45, r57 and r77). Its street plan is its own, and it has no
+sea and no freeway. It has 267 blocks, of which 34 are water.
 
 1. **The models.** Nearly everything that stands or drives in the town is a finished clay model, sculpted on the Mac by the tool in
    `scripts/boardbench/clay/tool/` from the files in `scripts/boardbench/clay/models/`. `tools/claypack.ts` packs them into
@@ -2266,16 +2267,22 @@ Falls' place in the catalogue, with that town's five roads (r8, r25, r45, r57 an
    is a single draw.
 3. **The finish.** `applyClay` in `src/clay.ts` adds the finger marks and the soft light to the scene's own materials. The trucks'
    and the crew's materials have it only while Kneadham's land is near, so no other town pays for it.
-4. **The street plan's quarters.** `puttyQuarter` in `tools/puttytown.ts` holds their borders. `make kneadtown` fills the lots from
-   the history (`tools/kneadtown.ts`).
+4. **The street plan.** `puttyPlan` in `tools/puttytown.ts` draws it. Every block grows round a seed and reaches as far as is nearer
+   to that seed than to any other, and each quarter sets its seeds in a pattern of its own. `make kneadplan` writes the city file and an empty
+   contents file from the plan, over any edit made by hand. `make kneadtown` then fills the lots from the history (`tools/kneadtown.ts`). The doors,
+   the furniture, the tractor's turns and the paths follow as in "Authoring".
 5. **The trades and goods.** Every trade is a kerb stop, and its id in `src/facilities.ts` starts with `kd`. Every job draws from
    `PUTTY_TOWN` in `src/cargo.ts`. Teapots and doorsteps go on as freight to the next city (`PUTTY_FREIGHT`), and the city before
    brings in what `PUTTY_FREIGHT_IN` lists. All of the goods fit a box truck, so the reefer's lift gate never works there.
-6. **The trucks.** On the way into town the Ryder truck is kneaded into a beast of burden: a blue animal whose cab is its head,
-   with the cargo box strapped to its back (`src/city-putty/putty-truck.ts`, and `clayBody` in `src/truck.ts`). Its cargo box, doors,
-   ramp and lift gate stay the size they were, so the crew work as they do anywhere. The town's other Ryder trucks, and those parked
-   at a truck stop on its land, are beasts too.
-7. **No cast shadows.** Clay models cast none, since shadows took the night drive from 28.6 to 38.4 ms a frame on a board
+6. **The trucks.** On the way into town the Ryder truck turns to clay that was pressed into shape with a thumb: a mustard cab like an
+   egg, and a cream box with dents and a red band (`src/city-putty/putty-truck.ts`, and `clayBody` in `src/truck.ts`). Every size of truck has
+   one (`truck-thumb.ts` among the models). Its cargo box, doors, ramp and lift gate stay the size they were, so the crew work as they
+   do anywhere. The town's other Ryder trucks, and those parked at a truck stop on its land, are clay too. A lorry made of rolled
+   modelling-clay bars (`kdBars`) drives in the town's own traffic.
+7. **The lanes** stand 2.7 m apart, where other towns have 3 m (`laneGap` in `putty-style.ts`), so that the truck's fat wheels keep
+   off the kerb.
+8. **The River Slip and its canals.** `putty-build.ts` draws ribbons of colour on the water, and its barges and pinched boats.
+9. **No cast shadows.** Clay models cast none, since shadows took the night drive from 28.6 to 38.4 ms a frame on a board
    (`scripts/boardbench/clay/PLAN.md`, "Results (2026-12-29)").
 
 ## Overpost, the flown town

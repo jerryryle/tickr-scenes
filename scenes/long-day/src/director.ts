@@ -744,11 +744,13 @@ export class Director {
           // (Over the ground where what they came for stood.)
           const fx = Math.cos(cf.h), fz = -Math.sin(cf.h), rx = Math.sin(cf.h), rz = Math.cos(cf.h), y = j.plan.lanes.at(cf.x, cf.z);
           this.clownLook.set(cf.x + fx * 2 + rx * cf.side * 1.5, y + 1.6, cf.z + fz * 2 + rz * cf.side * 1.5);
-          // (The first of these clear of buildings, with a clear look at it (occlusion.ts); else the first.)
+          // (The first of these clear of buildings, with a clear look at it (occlusion.ts); else the best of them.)
+          let best = -Infinity;
           for (let i = 0; i < CLOWN_SPOTS.length; i++) {
             const [a, b, u] = CLOWN_SPOTS[i], c = this.v4.set(cf.x + fx * a - rx * cf.side * b, y + u, cf.z + fz * a - rz * cf.side * b);
-            if (i === 0) this.clownPos.copy(c);
-            if (OCCLUSION.clearance(c, 1.5) >= 1.5 && OCCLUSION.blocked(c, this.clownLook, [], 0.5) <= 0.2) { this.clownPos.copy(c); break; }
+            const clear = OCCLUSION.clearance(c, 1.5), hidden = OCCLUSION.blocked(c, this.clownLook, [], 0.5), score = clear / 1.5 - hidden;
+            if (score > best) { best = score; this.clownPos.copy(c); }
+            if (clear >= 1.5 && hidden <= 0.2) { this.clownPos.copy(c); break; }
           }
         }
         s.pos.copy(this.clownPos); s.look.copy(this.clownLook); s.fov = CLOWN_FOV;

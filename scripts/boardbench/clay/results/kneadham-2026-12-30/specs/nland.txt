@@ -1,0 +1,1 @@
+RUN_SPEC=seed=35 at=1480 visit=[{"city":"metro-metropolis-heights","season":"summer","weather":"clear","truck":"box26","freight":"none"},{"city":"putty-kneadham","season":"summer","weather":"clear","arriveBy":"r25"}]

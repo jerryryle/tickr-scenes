@@ -1,0 +1,1 @@
+RUN_SPEC=seed=18 visit=city=putty-kneadham hour=19.6 at=22

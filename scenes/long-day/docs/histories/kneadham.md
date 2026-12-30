@@ -9,7 +9,7 @@ they match nobody in the town. The subject is thought to be a little personal, a
 ## How Kneadham grew
 
 **1781 to 1811, the Wheel.** A carter named Ida Spatling was taking a potter's wheel to market when her cart sank to
-the axles in the bank of the River Slip. The Slip is a river of runny clay, the colour of milky tea. The wheel tipped over, landed flat and
+the axles in the bank of the River Slip. The Slip is a river of runny clay, the colour of milky tea, with ribbons of whatever was last washed out upstream. The wheel tipped over, landed flat and
 began to turn, and the bank began to climb up it. By evening it had thrown a house, with a lid. Ida moved in, since the
 cart was plainly not going anywhere. The wheel threw a house a week for thirty years, in whatever colours the
 river brought down, and the houses stood round it in a ring. They are swirled like marble because nobody had yet
@@ -73,34 +73,49 @@ their kitchen used to be.
 
 Water divides the town, because wet clay sticks to its neighbour and the parties wished to be sure.
 
-1. **The Wheel** is the ring of streets round the green where the wheel stopped. The eight short streets that leave it
-   are the wheel's spokes.
-2. **Industry** has the west bank between Slabside and the Canes. The presses need slip by the bargeload, so works also line the whole west bank of the river.
+1. **The Wheel** is two rings of streets round the green where the wheel stopped, the Inner Ring and the Outer Ring. The eight
+   short streets between them are the wheel's spokes.
+2. **Industry** has the west bank between Slabside and the Canes. The presses need slip by the bargeload, so their land comes down to
+   the river. A few works stand at Brownend, where the clay is free.
 3. **Downtown** is in four places, one to a party. Each has its own town hall, and each hall has a map of
-   Kneadham on the wall with the other three left off.
-4. **Shops** stand round each downtown, and more of them face north than south. A shop's goods are clay too.
-5. **Homes** fill the east bank, which gets the morning sun and is in the shade by the time that the sun is strong.
+   Kneadham on the wall with the other three left off. Pinchbeck's hall is the one that looks like a thumb.
+4. **Shops** stand round each downtown, and round the Kiln, where people wait for their teapots. A shop's goods are clay too.
+5. **Homes** have the rest of each quarter. Nobody has ever moved to a different one, since it would mean admitting something.
 6. **The brown end** is in the far east, where the flood of 1869 came to rest.
-7. **Parks** are the holes that clay was dug from. The two large square ones are the Thumb, which is much too big to have been
-   made by anyone in the town, and the Spare, where the town keeps a lump in case.
-8. **The long diagonal** in the south-east is the Wire. In 1866 a coil builder and a pinch builder had settled a
-   boundary dispute by pulling a potter's cutting wire through everything between their two front doors. It made the only slanting street on
-   the east bank, and both of them lost a parlour.
+7. **Parks** are the holes that clay was dug from. They have grown grass, and no quarter was allowed to dig two close together in case they
+   met. Some are greens with a great thumbprint in them, which is much too big to have been made by anyone in the town. The others have
+   allotments or statues.
+
+### How the streets were laid
+
+Each party laid its streets the way that it worked its clay, and none would copy another's. No two quarters have the same street plan.
+
+1. **The Wheel** has rings, because the wheel was still turning when the first of them was trodden down.
+2. **Slabside** has long sheets of blocks that fold up and down and up again.
+3. **Pinchbeck** has rows that were pinched in and let out again, so its streets swell and narrow.
+4. **Coilham** has one long street, the Long Coil, that starts at its town hall and winds outward until it meets the water.
+5. **The Canes** has six-sided blocks, packed as slices of a stick are packed in a box.
+6. **The Presses** has one block, stamped again and again. The stamp cost a good deal, and they meant to have the use of it.
+7. **Brownend** has streets wherever the heap left room for them.
+
+There is no motorway. One was proposed in 1961, and it would have crossed every quarter. The four halls each offered to make it, and none would
+drive on a road that another had made. The country roads therefore stop at the edge of the town and become ordinary streets.
 
 ### The seven quarters
 
 A quarter is a way of working clay and a family of colours. The borders below are in the city file's metres, with x to
-the east and z to the south. Blocks are counted without the 41 blocks of water. `puttyQuarter` in `tools/puttytown.ts` holds the borders, and the new street names are beside it.
+the east and z to the south. The town has 267 blocks, and the 34 blocks of water are left out of the table's counts. `puttyQuarter` in
+`tools/puttytown.ts` holds the borders, and the street names are beside it.
 
 | Quarter | Where it lies | Blocks | How it builds | Wall colours |
 |---|---|---|---|---|
-| **The Wheel** | It is within 150 m of the green at (-231, 189). | 21 | Its buildings are thrown on a wheel. | They are marbled in any colours. |
-| **Slabside** | It is west of the Slip and north of the Upper Cut. | 47 | It rolls sheets out and folds them. | They are cobalt, sky and teal. |
-| **Pinchbeck** | It is east of the Slip and north of the Lower Cut. | 122 | It pinches lumps with a thumb. | They are butter, mustard and orange. |
-| **Coilham** | It is east of the Slip and south of the Lower Cut. | 39 | It winds coils. | They are tomato, coral and pink. |
-| **The Canes** | It is west of the Slip, south of z = 325. | 49 | It slices patterned sticks. | They are plum, violet and lilac, with cream. |
-| **The Presses** | It is west of the Slip, between Slabside and the Canes. | 79 | It uses moulds and extruders. | They are terracotta, biscuit and cream. |
-| **Brownend** | It is east of x = 505, from z = -100 to the Lower Cut. | 15 | It uses whatever is left. | They are brown, with flecks. |
+| **The Wheel** | It is within 210 m of the green at (-205, 135). | 29 | Its buildings are thrown on a wheel. | They are marbled in any colours. |
+| **Slabside** | It is west of the Slip and north of the Upper Cut. | 51 | It rolls sheets out and folds them. | They are cobalt, sky and teal. |
+| **Pinchbeck** | It is east of the Slip and north of the Lower Cut. | 41 | It pinches lumps with a thumb. | They are butter, mustard and orange. |
+| **Coilham** | It is east of the Slip and south of the Lower Cut. | 31 | It winds coils. | They are tomato, coral and pink. |
+| **The Canes** | It is west of the Slip, south of z = 372. | 34 | It slices patterned sticks. | They are plum, violet and lilac, with cream. |
+| **The Presses** | It is west of the Slip, between the Upper Cut and the Canes. | 38 | It uses moulds and extruders. | They are terracotta, biscuit and cream. |
+| **Brownend** | It is east of x = 520, from z = -190 to the Lower Cut. | 9 | It uses whatever is left. | They are brown, with flecks. |
 
 ## Kneadham's zoning and building laws
 
@@ -213,7 +228,7 @@ for stage 3, and the rest are for stage 4.
 | `dentGrocer` | 1840 to 2024 | It is a wide shop with a row of deep dents that hold the fruit. | The dents were there first. | stage 4 |
 | `stackHouse` | 1911 to 2024 | Four lumps are set one on another. | Each floor was pinched by a different family. | prototype |
 | `potFlats` | 1911 to 2024 | Pinched bowls are stacked rim to rim, and each rim is a balcony. The top one has a parasol. | Everyone wanted the rim. | sample |
-| `thumbTower` | 1911 to 1938 | It is a tall tapering lump with a spiral of enormous thumb dents and a wire spike. | All of the quarter did one dent each. | stage 4 |
+| `thumbTower` | 1911 to 1938 | It is a tall tapering town hall with a spiral of enormous thumb dents and a wire spike. | All of the quarter did one dent each. | stage 4 |
 | `pinchSchool` | 1874 to 2024 | It is a long low school with small handprints all over it. | The children did it, and it has never needed repairs. | stage 4 |
 | `greenHouse` | 1868 | It is a green house beside a tree that has a letterbox. | It was there before the law. | stage 4 |
 

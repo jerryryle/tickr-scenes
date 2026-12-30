@@ -907,7 +907,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       for (const m of [movers, rigs, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, rigs, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       // (And in clay in Kneadham, with the trucks' own: clay.ts applyClay.)
-      for (const m of [kit.paint, kit.doorInside, kit.slatInside, ...Object.values(kit.livery), movers, rigs, people, crewMat]) applyClay(m, false, true);
+      for (const m of [kit.paint, kit.doorInside, kit.slatInside, ...Object.values(kit.livery), movers, people, crewMat]) applyClay(m, false, true);
+      applyClay(rigs, false, "fleet");
       applyClay(kit.paintInstanced, false, "plain");
       clayCream(kit.paint, kit.paintInstanced, ...Object.values(kit.livery));
       traffic = run.life.traffic;
