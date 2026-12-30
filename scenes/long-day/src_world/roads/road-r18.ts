@@ -1,4 +1,4 @@
-// World road r18: post-overpost (gate g5) to mainstreet-willow-creek (gate g1). Drafted by
+// World road r18: scifi-overpost (gate g5) to mainstreet-willow-creek (gate g1). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 

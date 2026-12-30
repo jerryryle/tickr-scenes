@@ -73,7 +73,7 @@ export const VICTORIAN_VEHICLES_SET: VehicleParts = { parts: () => {
       for (const s of [-1, 1]) { b.box(0.22, 0.08, s * 0.1, 0.42, 0.14, 0.14, d.legs); b.box(0.4, -0.17, s * 0.1, 0.13, 0.42, 0.13, d.legs); b.box(0.45, -0.4, s * 0.1, 0.22, 0.07, 0.12, INK); }
     }
     b.box(-0.02, 0.4, 0, 0.26, 0.5, 0.38, d.coat);
-    if (d.long) { b.box(-0.08, 0.14, 0, 0.2, 0.32, 0.42, d.coat); for (const s of [-1, 1]) b.box(0.2, 0.12, s * 0.12, 0.4, 0.08, 0.18, d.coat); }
+    if (d.long) { b.box(-0.08, 0.14, 0, 0.2, 0.32, 0.42, d.coat); for (const s of [-1, 1]) b.box(0.2, 0.123, s * 0.12, 0.4, 0.086, 0.186, d.coat); }
     if (d.cape) b.box(0.0, 0.52, 0, 0.36, 0.24, 0.56, d.coat);
     if (d.apron) b.box(0.15, 0.2, 0, 0.04, 0.55, 0.34, d.apron);
     b.box(0.03, 0.66, 0, 0.18, 0.06, 0.2, d.scarf ?? CREAM);   // (a collar, or a neckerchief)
@@ -129,7 +129,7 @@ export const VICTORIAN_VEHICLES_SET: VehicleParts = { parts: () => {
           lamp(b, -0.28, 1.7, s * 0.68);
         }
         b.box(-0.33, 1.0, 0, 0.05, 0.55, 1.12, 0xffffff);                    // the folding doors
-        b.box(-0.36, 1.62, 0, 0.02, 0.62, 1.0, GLASS);                       // the front glass, up
+        b.box(-0.35, 1.62, 0, 0.02, 0.62, 1.0, GLASS);                       // the front glass, up
         seated(b, -1.15, 0.92, 0, 0, { coat: BLACK, legs: GREY, hat: "top", hands: "lap" });   // a fare inside
         b.box(-1.75, 2.0, 0, 0.3, 0.4, 0.6, INK); b.box(-1.78, 2.27, 0, 0.42, 0.06, 0.62, LEATHER);   // the cabby's perch
         seated(b, -1.82, 2.3, 0, 0, { coat: DRAB, legs: BROWN, hat: "top", hands: "reins", long: true, cape: true, scarf: RED });

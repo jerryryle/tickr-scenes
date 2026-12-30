@@ -73,7 +73,7 @@ import { ANTICS, HOVER, deckAcross, hullOnPath, stillHull, townMiddle } from "./
 import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns, TWO_WAY_SIGNS } from "./country.ts";
 import { FW_BELOW, FW_OFF_D } from "./freewaygeom.ts";
 import type { RoadSign } from "./country.ts";
-import { NAME_BOARD } from "./city-post/name-boards.ts";
+import { NAME_BOARD } from "./city-scifi/name-boards.ts";
 import { bladeSignA } from "./citykit.ts";
 import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
 import { JAM_SHOT, Journey, SWAP_RAMP } from "./journey.ts";

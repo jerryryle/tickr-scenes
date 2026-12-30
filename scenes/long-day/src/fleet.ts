@@ -6,7 +6,7 @@
 import * as THREE from "three@0.187.0";
 import { toonKind, Truck, TruckKit } from "./truck.ts";
 import { DOCK_TRUCK, SPECS, TRUCK_MODELS } from "./truckspec.ts";
-import { lightShip } from "./city-post/ship-light.ts";
+import { lightShip } from "./city-scifi/ship-light.ts";
 import { ShipCoats } from "./ship.ts";
 import { HorseTeam } from "./carriage.ts";
 import { teamLayout } from "./truckspec.ts";

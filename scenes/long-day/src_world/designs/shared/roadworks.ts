@@ -66,14 +66,14 @@ export function roller(b: Batch) {
   // The articulation joint, low between the yoke and the frame.
   b.box(0.9, 0.95, 0, 0.6, 0.45, 0.7, RW_DARK); pin(b, 0.9, 1.0, 0, 0.12, 0.9);
   // The engine frame and hood, a vent along its top, the rear grille, the exhaust stack.
-  b.box(-1.3, 1.0, 0, 2.7, 0.5, 1.5, RW_DARK);
+  b.box(-1.3, 1.0, 0, 2.66, 0.5, 1.5, RW_DARK);
   b.box(-1.3, 1.65, 0, 2.7, 0.85, 1.9, RW_YEL); b.box(-1.25, 2.1, 0, 2.4, 0.06, 1.7, RW_YEL_DK);
   b.box(-1.5, 2.15, 0, 1.0, 0.04, 1.2, RW_DARK);
   b.box(-2.66, 1.6, 0, 0.04, 0.6, 1.5, RW_DARK);
   b.cyl(-0.6, 2.5, -0.6, 0.06, 0.8, 0x4a4d52, 6);
   // The rear tyres on yellow hubs, with fenders over them.
   for (const z of [-1, 1]) {
-    b.cyl(-1.3, 0.78, z * 0.95, 0.78, 0.55, RW_TIRE, 14, Math.PI / 2); b.cyl(-1.3, 0.78, z * 0.96, 0.36, 0.57, RW_YEL, 10, Math.PI / 2);
+    b.cyl(-1.3, 0.78, z * 0.95, 0.78, 0.55, RW_TIRE, 14, Math.PI / 2); b.cyl(-1.3, 0.78, z * 0.95, 0.36, 0.59, RW_YEL, 10, Math.PI / 2);
     b.box(-1.3, 1.62, z * 0.95, 1.8, 0.08, 0.62, RW_YEL);
   }
   // The operator's platform and steps, the cab: four posts, glass all round, a roof, a beacon.

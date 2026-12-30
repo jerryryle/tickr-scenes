@@ -64,7 +64,7 @@ import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.t
 import { drawHousePath } from "./housepath.ts";
 import { rectFrom } from "./districts.ts";
 import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
-import { plMovingMesh } from "./city-post/moving.ts";
+import { plMovingMesh } from "./city-scifi/moving.ts";
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import "./city-brick/steelton-landmark-blast-furnace.ts";
@@ -1283,7 +1283,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // (A themed city's blocks and signs move, so it keeps its undersides.)
     const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     const toPack: THREE.BufferGeometry[] = [];
-    const moving = plMovingMesh(solid); if (moving) group.add(moving);   // (Overpost's buildings' moving parts: city-post/moving.ts)
+    const moving = plMovingMesh(solid); if (moving) group.add(moving);   // (Overpost's buildings' moving parts: city-scifi/moving.ts)
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }
@@ -1478,7 +1478,7 @@ export function kerbDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | n
     const d = own?.find((o) => o.side === side);
     if (!blk || !d) return null;
     const f = blk.sides[side], P = G.facePt(f, d.a, d.n), h = G.facePt(f, d.a, 0).h;
-    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, look: d.look, way: d.way, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
+    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, look: d.look, way: d.way, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(site.kind === "kerb" && !plan.flown && d.n > 0 ? { back: d.n } : {}), ...(d.y !== undefined ? { y: d.y } : {}) };
   });
   doors.set(key, out);
   return out;

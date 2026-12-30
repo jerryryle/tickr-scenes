@@ -197,7 +197,7 @@ export const CARGO: CargoType[] = [
   cargoType("plasticPellets", "Drums of plastic pellets", "common", "roll", ["chemPlant", "factory", "dc"], ["frPlasticsPlant", "frRocketWorks", "frKitchenWorks"], "box26", [4, 10], 0.5),
   cargoType("aluminiumSheets", "Sheets of aluminium", "common", "handTruck", ["factory", "dc", "ryderWarehouse"], ["frRobotWorks", "frKitchenWorks", "frMonorailYard", "frRocketWorks"], "box26", [4, 10], 0.5),
   cargoType("vacuumTubes", "Crates of vacuum tubes", "common", "carry", ["electronicsDC", "dc", "parcelHub"], ["frTelevisionCo", "frRobotWorks", "frHiFiShop", "frPicturephone"], "box26", [6, 14], 0.25),
-  // Overpost's goods (POST_CARGO) are drawn only there. Those carried, rolled or wheeled on the hand truck may go down
+  // Overpost's goods (SCIFI_CARGO) are drawn only there. Those carried, rolled or wheeled on the hand truck may go down
   // the ship's glass tube (chores.ts tubeTakes); the walked, lifted and jacked ones go by its tail; the reefer's are the
   // cryo ship's, the tractor's the tug's, and the flatbed's hangs under the sky sled.
   // The sorting hall's two go on as freight, so they also go to the next city's homes, shops and offices.
@@ -225,7 +225,7 @@ export const CARGO: CargoType[] = [
   cargoType("walkParcel", "A parcel that walks itself", "rare", "walkOn", ["poReturned", "poSortingHall"], ["poHouse", "poFlats", "poRobotHospital"], "box26", [1, 1], 2),
   cargoType("noodleReels", "Reels of noodle", "uncommon", "flatbed", ["poNoodleMain"], ["poCafe", "poHotel", "poTubeFitters"], "flatbed", [1, 2], 2),
   cargoType("flatBillboards", "Flat-packed billboards", "common", "palletJack", ["poBillboards"], ["poCourt", "poGrocer", "poNoodleMain", "poFurniture", "poSortingHall"], "tractor", [2, 6], 1),
-  // (Its freight in, POST_FREIGHT_IN: picked up in the city before, from what every city has.)
+  // (Its freight in, SCIFI_FREIGHT_IN: picked up in the city before, from what every city has.)
   cargoType("realGround", "Squares of real ground", "common", "carry", ["dc", "ryderWarehouse", "parcelHub"], ["poAllotments", "poRoofGarden", "poFirstDoorstep", "poNursery", "poTownHall"], "box26", [3, 6], 0.5),
   cargoType("tubeGlass", "Lengths of tube glass", "common", "roll", ["factory", "dc", "ryderWarehouse"], ["poTubeFitters", "poSortingHall", "poNursery", "poHoverRepair"], "box26", [2, 5], 1),
   cargoType("stringBalls", "Balls of parcel string", "common", "roll", ["dc", "parcelHub", "factory"], ["poSortingHall", "poBoxShop", "poHaberdasher", "poReturned"], "box26", [3, 6], 0.5),
@@ -377,15 +377,15 @@ export const FAIR_FREIGHT_IN = ["plasticPellets", "aluminiumSheets", "vacuumTube
 export const FAIR_TOWN = new Set(["souvenirCrates", "robotVacuums", "tulipChairs", "tvSets", "rocketKits", "recordCrates", "pieTrays", "snowGlobes", "toasters",
   "robotButlers", "kitchens", "hifiConsoles", "picturephones", "monorailParts", "needleModel", "robotDog"]);
 export const FAIR_CARGO = new Set([...FAIR_TOWN, ...FAIR_FREIGHT_IN]);
-// Overpost's goods are likewise drawn only there, and there every job draws from POST_TOWN alone (journey.ts makeJob).
-// The Grand Sorting Hall's are what it sends on as freight, and the city before it brings in one of POST_FREIGHT_IN,
+// Overpost's goods are likewise drawn only there, and there every job draws from SCIFI_TOWN alone (journey.ts makeJob).
+// The Grand Sorting Hall's are what it sends on as freight, and the city before it brings in one of SCIFI_FREIGHT_IN,
 // which come from facilities every city has (journey.ts freightFor).
-export const POST_FREIGHT = ["letterCrates", "boxInBox"];
-export const POST_FREIGHT_IN = ["realGround", "tubeGlass", "stringBalls"];
-export const POST_TOWN = new Set(["letterCrates", "boxInBox", "triplicate", "hotDinner", "rainCrate", "leftFeet", "gaskets", "spareTube", "jarTrees", "risingCloth",
+export const SCIFI_FREIGHT = ["letterCrates", "boxInBox"];
+export const SCIFI_FREIGHT_IN = ["realGround", "tubeGlass", "stringBalls"];
+export const SCIFI_TOWN = new Set(["letterCrates", "boxInBox", "triplicate", "hotDinner", "rainCrate", "leftFeet", "gaskets", "spareTube", "jarTrees", "risingCloth",
   "moonCheese", "planetLamps", "balloonAnvils", "knockDoors", "rubberStamps", "foldedStairs", "floatSofas", "sleepers", "pointLadders", "frankLasers",
   "frozenComets", "walkParcel", "noodleReels", "flatBillboards"]);
-export const POST_CARGO = new Set([...POST_TOWN, ...POST_FREIGHT_IN]);
+export const SCIFI_CARGO = new Set([...SCIFI_TOWN, ...SCIFI_FREIGHT_IN]);
 // Kneadham's goods are likewise drawn only there, and there every job draws from PUTTY_TOWN alone (journey.ts makeJob).
 export const PUTTY_FREIGHT = ["teapots", "doorsteps"];
 export const PUTTY_FREIGHT_IN = ["plasterSacks", "glazeDrums", "eyeCrates"];
@@ -396,10 +396,10 @@ export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, POST_CARGO, PUTTY_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, SCIFI_CARGO, PUTTY_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !POST_CARGO.has(c.id) && !PUTTY_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !SCIFI_CARGO.has(c.id) && !PUTTY_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);
@@ -526,7 +526,7 @@ export const CARGO_SHAPES: Record<string, CargoShape> = {
   plasticPellets: { size: [0.58, 0.58, 0.82], round: true },
   aluminiumSheets: { size: [1.0, 0.24, 0.62] },
   vacuumTubes: { size: [0.5, 0.32, 0.4] },
-  // ---- Overpost's goods (cargo.ts POST_CARGO). What floats over a load, balloons or a sofa, is above its size ----
+  // ---- Overpost's goods (cargo.ts SCIFI_CARGO). What floats over a load, balloons or a sofa, is above its size ----
   letterCrates: { size: [0.8, 1.3, 0.44] },
   boxInBox: { size: [0.6, 0.66, 0.6] },
   triplicate: { size: [0.46, 1.15, 0.6] },

@@ -26,7 +26,7 @@ import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H } from "./grid.ts";
-import { wayMouth } from "./doorway.ts";
+import { doorOut } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
 
 export const BACK_LEN = 3.2;   // m: no walk longer than this is made backwards (crewpath.ts)
@@ -91,9 +91,10 @@ export interface ShipStop { hover: number | null; lock?: boolean }   // (lock: a
 export const tubeLen = (L: TruckLayout, hover: number) => (hover ? L.floor + hover - CURB_H : 0);
 const TAIL_LEN = { ramp: 4.2, tube: 4.6, dock: 2.2 }, RIDE_DOWN = 4.8, RIDE_UP = 5.2;   // s
 // Where everything of the tail is, `t` seconds after the first chore begins: `petal` 0 shut, 0.5
-// level, 1 let down; `tube` the share of the glass that is let down; `disc` 0 up at the hold's floor,
+// level, 1 let down; `iris` how far the level tail has opened from a plain leaf into the ring round the tube (it goes
+// a little past 1 and back); `tube` the share of the glass that is let down; `disc` 0 up at the hold's floor,
 // 1 down on the deck; `stage` the share of the landing stage that is out.
-export interface Tail { petal: number; tube: number; disc: number; stage: number }
+export interface Tail { petal: number; iris: number; tube: number; disc: number; stage: number }
 const share01 = (x: number) => Math.min(1, Math.max(0, x)), step01 = (x: number, a: number, b: number) => { const k = share01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // (Dropped, bouncing twice as it lands: 0 to 1, never past it.)
 const dropBounce = (k: number) => {
@@ -104,16 +105,16 @@ const dropBounce = (k: number) => {
 // (Raised, a little past the top and back: 0 to 1.)
 const riseOver = (k: number) => k <= 0 ? 0 : k >= 1 ? 1 : k < 0.7 ? step01(k, 0, 0.7) * 1.02 : 1 + 0.02 * Math.cos(Math.PI * (k - 0.7) / 0.15) * (1 - k) / 0.3;
 export function tailAt(ch: readonly Chore[], starts: readonly number[], t: number, glass: number): Tail {
-  const k: Tail = { petal: 0, tube: 0, disc: 0, stage: 0 }, up = glass ? 1 - TUBE.gap / glass : 0;
+  const k: Tail = { petal: 0, iris: 0, tube: 0, disc: 0, stage: 0 }, up = glass ? 1 - TUBE.gap / glass : 0;
   for (let i = 0; i < ch.length && starts[i] <= t; i++) {
     const c = ch[i], u = share01((t - starts[i]) / c.len);
     if (c.kind === "tailOpen") {
       if (c.level) k.petal = 0.5 * dropBounce(u / 0.6);
-      else if (glass) { k.petal = 0.5 * dropBounce(u / 0.4); k.tube = dropBounce((u - 0.42) / 0.55); }
+      else if (glass) { k.petal = 0.5 * dropBounce(u / 0.3); k.iris = riseOver((u - 0.29) / 0.22); k.tube = step01(u, 0.46, 0.98); }
       else { k.stage = step01(u, 0, 0.42); k.petal = dropBounce((u - 0.38) / 0.6); }
     } else if (c.kind === "tailShut") {
       if (c.level) k.petal = 0.5 * (1 - step01(u, 0.15, 0.9));
-      else if (glass) { k.tube = 1 - step01(u, 0, 0.5); k.petal = 0.5 * (1 - step01(u, 0.52, 0.95)); }
+      else if (glass) { k.tube = 1 - step01(u, 0, 0.46); k.iris = 1 - step01(u, 0.43, 0.61); k.petal = 0.5 * (1 - step01(u, 0.55, 0.96)); }
       else { k.petal = 1 - step01(u, 0.08, 0.6); k.stage = 1 - step01(u, 0.55, 1); }
     } else if (c.kind === "gateRide" && c.tube) {
       if (c.dir === "down") { k.disc = u < 0.1 ? -0.012 * Math.sin(Math.PI * u / 0.1) : dropBounce((u - 0.1) / 0.66); k.tube = 1 - (1 - up) * step01(u, 0.76, 1); }
@@ -499,11 +500,11 @@ export function doorCloseLen(L: TruckLayout, feetY: number) {
 interface TripStyle { item: ItemKind; tool: Chore["tool"]; speed: number; helper?: boolean }
 // Whether a cargo goes over a door's steps on a ramp (doorway.ts wayPlank): all but what is carried.
 export const needsPlank = (cargo: string) => { const h = CARGO_BY_ID.get(cargo)?.handling; return !!h && h !== "carry" && h !== "teamLift"; };
-// Where the crew stand to go in at a door with a cargo: `out` from it, half a metre from the mouth of its way in
-// (doorway.ts DoorWay); half the width of the way; and how much further in the door is than the mouth.
+// Where the crew stand to go in at a door with a cargo: `out` from it, half a metre past where they turn
+// (doorway.ts doorOut); half the width of the way in; and how much further in the door is than there.
 export interface DoorFrame { x: number; z: number; yaw: number; half: number; kerb: number; deep: number }
 export function doorMouth(d: KerbDoor, cargo: string) {
-  const deep = wayMouth(d.way, needsPlank(cargo));
+  const deep = doorOut(d, needsPlank(cargo));
   return { out: deep + 0.5, half: d.way ? Math.min(d.half, d.way.half) : d.half, deep };
 }
 export const STYLE: Record<Handling, TripStyle> = {
@@ -1454,7 +1455,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // bed left on its jack: the jack pushed in empty and drawn back out loaded, the driver backing.
   const flipIn = (pickup: boolean, door = !!kerbDoor): Partial<Chore> => {
     if (!door) return {};
-    // (`deep`: how much further in the door is than the mouth of its way, doorway.ts DoorWay.)
+    // (`deep`: how much further in the door is than where the driver turns, doorway.ts doorOut.)
     const deep = kerbDoor?.deep ?? 0, len = (d: number) => (kerbDoor ? 2.6 : 1.3) + 2 * d / FLIP_V;
     if (st.helper) {
       const d = (pickup ? 1.4 : teamSpan(size[0]) + 1.3) + deep;
@@ -1817,11 +1818,12 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // (Out of the facility's door and back in, when it has one: a longer drive.)
     // (Long enough, by how far it is from the door round to the deck's side, for it to go no
     // faster than a forklift does: crew.ts drives it out over 0.4 of the wait and back over 0.4.)
-    const doorRun = kerbDoor ? Math.hypot(kerbDoor.x - (rear + L.bedFront) / 2, kerbDoor.z - (L.hw + 1.5)) + FORK_CURVE : 0;
+    const doorRun = kerbDoor ? Math.hypot(kerbDoor.x - (rear + L.bedFront) / 2, kerbDoor.z - (L.hw + 1.5)) + (kerbDoor.deep ?? 0) + FORK_CURVE : 0;
     // (To and from a stack: as long as the trip's legs take, each as long as its way, crew.ts
     // stackTrip playing them; the door's place in the truck's frame from where the driver stands
-    // at it, half a metre out.)
-    const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * 0.5, kerbDoor.z - Math.sin(kerbDoor.yaw) * 0.5, kerbDoor.kerb, stack) : null;
+    // at it, half a metre out from where they turn.)
+    const doorIn = 0.5 + (kerbDoor?.deep ?? 0);
+    const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * doorIn, kerbDoor.z - Math.sin(kerbDoor.yaw) * doorIn, kerbDoor.kerb, stack) : null;
     const tripLen = (i: number) => geom && geom.trips.length ? stackTripLegs(L, geom, Math.min(i, geom.trips.length - 1), size[1], pickup).reduce((a, g) => a + g.d, 0) + STACK_SLACK : 11.5;
     const len = (i: number) => stack ? tripLen(i) : kerbDoor ? Math.max(9.5, doorRun / FORK_V / 0.4) : 7;
     for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: len(i), face: -Math.PI / 2, gesture: i % 2 ? "wave" : "clipboard", forklift: true });

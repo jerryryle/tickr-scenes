@@ -124,6 +124,7 @@ const CGREEN = new Set(["conifer", "cypress", "cactus"]);              // scener
 // edges fall on columns.
 const LAND_N = [0, 6.8, 11, 14, 20, 28, 37, 47, -COAST_N, 66, -SEA_N, 88, 106, 128, 150, SIDE_W, 210, 260, 320];
 const LAND_ROW = 6;
+const LAND_GONE = 0.07;          // land sunk further than this (m) toward the road is not drawn (country.ts landSink)
 const LAND_COLS = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];   // (the land's columns across the road)
 export const COUNTRY_CLEAR = 300;       // view distance in the country
 // The looks (toon, carriage, atomic) a road's truck stops park their Ryder trucks and semis in, for
@@ -899,14 +900,19 @@ export class CountryWorld {
       rows.sort((x, y) => x - y);
       const portal = (a: number) => cliffs.some((e) => Math.abs(a - e) < 1e-6);
       const cols = LAND_COLS, pondsHere = this.pondsNear(R, r0, r1);   // (the ponds' basins: pondCell)
-      const rowAt = (a: number) => { const row: number[] = []; for (const n of cols) { const [x, z, , y] = this.L(a, n); row.push(x, y - 0.12, z); } return row; };
-      let prev: number[] | null = null;
+      const sinks = (a: number) => cols.map((n) => R.landSink(a, n));
+      const rowAt = (a: number, sunk: number[]) => { const row: number[] = []; cols.forEach((n, c) => { const [x, z, , y] = this.L(a, n); row.push(x, y - 0.12 - sunk[c], z); }); return row; };
+      let prev: number[] | null = null, prevSunk: number[] = [];
       for (let ri = 0; ri < rows.length; ri++) {
         const a = rows[ri], cut = portal(a);
-        const row = cut ? rowAt(a - 1e-4) : rowAt(a);
+        const sunk = sinks(a), row = rowAt(cut ? a - 1e-4 : a, sunk);
         if (prev) {
           const pa = rows[ri - 1], sm = (pa + a) / 2;
           for (let c = 0; c + 1 < cols.length; c++) {
+            // (Land that is all nearer another stretch of the road is that stretch's to draw: its corners
+            // toward the road have sunk already.)
+            const near = cols[c] < 0 ? c + 1 : c;
+            if (prevSunk[near] > LAND_GONE && sunk[near] > LAND_GONE) continue;
             let color = this.landColor(R, sm, pa, cols[c], cols[c + 1]);
             const A = c * 3, B = (c + 1) * 3;
             // Steep ground (a cutting, a hillside over a portal) is bare rock.
@@ -926,7 +932,7 @@ export class CountryWorld {
           // The sea, level, beyond a coast's beach.
           if (R.coastAt(sm) > 0.5) this.rbox(g, sm, -R.coastSide * (SEA_N - 320) / 2, -0.07, a - pa + 0.4 + Math.abs(R.center(sm, this.p).k) * (a - pa) * 320, 0.1, 320 + SEA_N, CW.water);
         }
-        prev = cut ? rowAt(a + 1e-4) : row;
+        prev = cut ? rowAt(a + 1e-4, sunk) : row; prevSunk = sunk;
       }
     }
     this.prdFields(g, R, s0, s1, land);
@@ -1318,7 +1324,7 @@ export class CountryWorld {
   private landCol(n: number) { let c = 0; while (c + 2 < LAND_COLS.length && LAND_COLS[c + 1] <= n) c++; return c; }
   private landMeshAt(s: number, n: number) {
     const pa = Math.floor(s / LAND_ROW) * LAND_ROW, c = this.landCol(n), n0 = LAND_COLS[c], n1 = LAND_COLS[c + 1];
-    const u = (s - pa) / LAND_ROW, v = Math.min(1, Math.max(0, (n - n0) / (n1 - n0))), G = (a: number, b: number) => this.V.groundAt(a, b) - 0.12;
+    const u = (s - pa) / LAND_ROW, v = Math.min(1, Math.max(0, (n - n0) / (n1 - n0))), G = (a: number, b: number) => this.V.groundAt(a, b) - 0.12 - this.geo!.landSink(a, b);
     const h00 = G(pa, n0), h01 = G(pa, n1), h10 = G(pa + LAND_ROW, n0), h11 = G(pa + LAND_ROW, n1);
     return v >= u ? h00 + v * (h01 - h00) + u * (h11 - h01) : h00 + u * (h10 - h00) + v * (h11 - h10);
   }

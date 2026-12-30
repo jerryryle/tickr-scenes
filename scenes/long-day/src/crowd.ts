@@ -28,7 +28,7 @@ import type { Obstacle } from "./traffic.ts";
 import type { Path, Pose } from "./route.ts";
 import { TRAILER } from "./truckspec.ts";
 import { Clowns } from "./clowns.ts";
-import { plfCart, plfHorn, plfParcel } from "./city-post/folk.ts";
+import { plfCart, plfHorn, plfParcel } from "./city-scifi/folk.ts";
 import type { StreetProbes } from "./cityprobes.ts";
 import { FaceDrape, FLAT } from "./ground.ts";
 import type { Ground } from "./ground.ts";
@@ -66,7 +66,7 @@ const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
 // on, where most of them are; and how far off someone may appear in its sight, out in the haze.
 const PED_DECKS = 32, PED_LEVEL = 9, PED_ELSEWHERE = 0.8, PED_HAZE = 70;
 // Where `m` metres in from a deck's edge is, from the back of a pavement (citygraph.ts facePt). The walkway is 4.2 m wide, up to the shops' fronts.
-// Its walkers keep by the shops, behind whoever stands about (city-post/life.ts), and step out round a front that stands in their way.
+// Its walkers keep by the shops, behind whoever stands about (city-scifi/life.ts), and step out round a front that stands in their way.
 // (`PED_WALLS`: m from the front that someone walks, each way; `PED_AHEAD`: s before they come to it that they begin to step out, and at most how many m; `PED_OUT`: m in
 // from the deck's edge, as far out as they go, by what stands along the railing; `PED_BY`: m past the front before they step in again.)
 const PED_WALLS = [0.35, 0.55], PED_AHEAD = [1.6, 2.3], PED_OUT = 2.1, PED_BY = 0.5;
@@ -223,9 +223,9 @@ export class Crowd {
     const bx = B.kx, bz = B.kz, district = plan.district(bx, bz);
     if (district === "industrial" && r() < 0.6) return;
     // (The Victorian city and the whimsy one: nobody jogs, no coffee in paper cups, and children about.)
-    const vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy" || plan.style.theme?.id === "post";   // (Overpost as the whimsy town)
+    const vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy" || plan.style.theme?.id === "scifi";   // (Overpost as the whimsy town)
     let kind: PedKind = r() < (district === "park" ? 0.4 : 0.14) ? (vic || wh ? "walk" : "jog") : r() < 0.15 ? "dog" : "walk";
-    const fixed = !plan.flown && (district === "downtown" || district === "commercial") && this.vendorCount < 2 && r() < 0.08;   // (Overpost's carts and horns are its knots': city-post/life.ts)
+    const fixed = !plan.flown && (district === "downtown" || district === "commercial") && this.vendorCount < 2 && r() < 0.08;   // (Overpost's carts and horns are its knots': city-scifi/life.ts)
     if (fixed) kind = r() < 0.55 ? "vendor" : "musician";
     else if (!this.peds.some((p) => p.kind === "chase") && r() < 0.04) kind = "chase";
     const dir: 1 | -1 = r() < 0.5 ? 1 : -1;
@@ -240,7 +240,7 @@ export class Crowd {
   // A person of kind `kind` at (bx, bz, side, a) walking way `dir`, the rest drawn from `r`: their
   // pace, clothes, dog or balloon, and what they carry for the weather and the hour.
   private person(r: () => number, plan: CityPlan, district: string, kind: PedKind, bx: number, bz: number, side: number, a: number, dir: 1 | -1): Ped {
-    const fixed = kind === "vendor" || kind === "musician", vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy" || plan.style.theme?.id === "post";
+    const fixed = kind === "vendor" || kind === "musician", vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy" || plan.style.theme?.id === "scifi";
     const p: Ped = {
       kind, bx, bz, side, a, dir, n: fixed ? -2.0 : this.lane(plan, dir, sideFace(plan.graph, bx, bz, side), a, PED_BY + PED_AHEAD[1]),
       speed: kind === "jog" ? 2.8 + r() * 0.6 : kind === "chase" ? 3.0 : 1.1 + r() * 0.35, phase: r() * 10,
@@ -647,11 +647,11 @@ export class Crowd {
       F.box(hd[0] + fx * 0.18 - rx * 0.12, hd[1] - 0.2, hd[2] + fz * 0.18 - rz * 0.12, 0.34, 0.05, 0.12, h + 0.5, 0.25, 0x7a3a1a);
       F.box(hd[0] + fx * 0.32 + rx * (0.05 + bw), hd[1] - 0.24, hd[2] + fz * 0.32 + rz * (0.05 + bw), 0.02, 0.02, 0.5, h, 0, 0xd8c8a0);
     } else if (p.kind === "musician" && FIG_STYLE.theme === "whimsy") tuba(this.F, p, b);
-    else if (p.kind === "musician" && FIG_STYLE.theme === "post") plfHorn(this.F, p, b);
+    else if (p.kind === "musician" && FIG_STYLE.theme === "scifi") plfHorn(this.F, p, b);
     else if (p.kind === "musician") this.box(p.x + fx * 0.25, b.y! + 0.86 + 0.25, p.z + fz * 0.25, 0.12, 0.3, 0.8, h + 0.7, 0, 0x8a5a2a);   // guitar
     if (p.kind === "vendor" && vic) this.barrow(p.x + fx * 1.0, p.z + fz * 1.0, h);
     else if (p.kind === "vendor" && FIG_STYLE.theme === "whimsy") flossCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
-    else if (p.kind === "vendor" && FIG_STYLE.theme === "post") plfCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
+    else if (p.kind === "vendor" && FIG_STYLE.theme === "scifi") plfCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
     else if (p.kind === "vendor") {   // cart with an umbrella, between the vendor and the kerb
       const cx = p.x + fx * 1.0, cz = p.z + fz * 1.0;
       this.box(cx, 0.6 + CURB_H, cz, 0.9, 0.8, 1.6, h, 0, 0xd8dadc);
@@ -662,7 +662,7 @@ export class Crowd {
     if (p.balloon) {
       const bl = p.balloon, dr = F.drape;
       if (bl.free) F.drape = null;   // (its own height: walk)
-      if (FIG_STYLE.theme === "post") plfParcel(F, bl.x, bl.y, bl.z, 0.5, 0.4, 0.6, h * 0.5 + this.time, 0xb98650);   // (a parcel that got away)
+      if (FIG_STYLE.theme === "scifi") plfParcel(F, bl.x, bl.y, bl.z, 0.5, 0.4, 0.6, h * 0.5 + this.time, 0xb98650);   // (a parcel that got away)
       else this.box(bl.x, bl.y, bl.z, 0.42, 0.5, 0.42, 0, 0, 0xe8202a);
       F.drape = dr;
       if (!bl.free) { const mx = (bl.x + p.x) / 2, mz = (bl.z + p.z) / 2; this.box(mx, (bl.y + 1.5) / 2, mz, 0.02, bl.y - 1.5, 0.02, 0, 0, 0xeeeeee); }

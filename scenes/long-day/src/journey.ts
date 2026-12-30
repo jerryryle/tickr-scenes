@@ -36,8 +36,8 @@
 import * as THREE from "three@0.187.0";
 import { FLOWN_LANES, ANTICS, doorAhead, hover, hoverBy, hullOnPath, hullOnRoad, hullRock, HOVER, TUBE_SIDE, flownGoals, levelFlight, flightSteps, stillHull } from "./flight.ts";
 import type { Hull } from "./flight.ts";
-import { planAmbush } from "./city-post/ambush-plan.ts";
-import type { AmbushCount, AmbushPlan } from "./city-post/ambush-plan.ts";
+import { planAmbush } from "./city-scifi/ambush-plan.ts";
+import type { AmbushCount, AmbushPlan } from "./city-scifi/ambush-plan.ts";
 import { hash2, hash3 } from "./rng.ts";
 import { VisitPlan, cityName } from "./visits.ts";
 import type { RoadWay, StopBatch, StopBy, StopSpec, VisitSpec } from "./visits.ts";
@@ -161,7 +161,7 @@ interface JourneyState {
   garageExit?: GarageGeom | null;                  // up on a garage's roof: the next route starts down its ramp
   spare: TruckModel | null; parked: ParkedTruck | null;
   hover?: number;   // (in a flown town, how far over its deck the truck stops at the stop its last route went to: flight.ts HOVER, at a tube stop)
-  ambush?: AmbushPlan | null; ambushes?: AmbushCount;   // (in a flown town, the billboard ambush on this route, and how many this visit has had: city-post/ambush-plan.ts)
+  ambush?: AmbushPlan | null; ambushes?: AmbushCount;   // (in a flown town, the billboard ambush on this route, and how many this visit has had: city-scifi/ambush-plan.ts)
   levels?: Record<number, number>;   // (in a flown town, how many stops this visit has planned at each level: levelsLeast)
   level?: number;   // (in a flown town, over its land, the height its last route ended at, or its route now ends at: flight.ts)
   stops: Stop[]; aboard: Aboard[]; loaded: number; unloaded: number;
@@ -1419,9 +1419,9 @@ export class Journey {
     return { ...tailAt(this.chores, this.choreStart, this.st.modeTime - DWELL.park, tubeLen(truckLayout(this.st.truck), c.hover!)), hover: c.hover! };
   }
   // (And as ship.ts draws it.)
-  shipCrew(): { petal: number; tube: number; tubeLen: number } {
+  shipCrew(): { petal: number; iris: number; tube: number; tubeLen: number } {
     const T = this.tail;
-    return { petal: T?.petal ?? 0, tube: T?.tube ?? 0, tubeLen: T ? tubeLen(truckLayout(this.st.truck), T.hover) : 0 };
+    return { petal: T?.petal ?? 0, iris: T?.iris ?? 0, tube: T?.tube ?? 0, tubeLen: T ? tubeLen(truckLayout(this.st.truck), T.hover) : 0 };
   }
 
   // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver
@@ -1523,11 +1523,11 @@ export class Journey {
     const near = this.st.hover ? 0.5 : L.hw + 1.5;   // (how far to its right a door is at least: at a tube stop it hovers over the walkway)
     const cands: [number, KerbDoor][] = [];   // anywhere along the block side: a longer walk beats no door
     // (In a hill town, only a door standing on the stop's own ground: the crew's ground is the
-    // truck's, level from the road to the sill. Every door on a level face does. It must also be on
-    // the stop's own street, which the path the truck stops at the end of names (a garage's roof
-    // aside): crew.ts draws the kerb straight, so a door round the corner, on the next face, would
-    // be walked to through the block's corner.)
-    const flat = this.plan.ground.flat, gy = flat ? this.levelOf(stop) : this.plan.ground.at(pose.x, pose.z), own = flat || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
+    // truck's, level from the road to the sill. Every door on a level face does. In any town but a
+    // flown one it must also be on the stop's own street, which the path the truck stops at the end
+    // of names (a garage's roof aside): crew.ts draws the kerb straight, and a door round the corner,
+    // on the next face, would be walked to through the block's corner.)
+    const flat = this.plan.ground.flat, gy = flat ? this.levelOf(stop) : this.plan.ground.at(pose.x, pose.z), own = this.plan.flown || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
     for (const d of this.probes.doors(this.plan, stop.site.bx, stop.site.bz)) {
       if (!d || Math.abs(d.base - gy) > 0.01 || (own >= 0 && this.plan.face(stop.site.bx, stop.site.bz, d.side) >> 1 !== own)) continue;
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;

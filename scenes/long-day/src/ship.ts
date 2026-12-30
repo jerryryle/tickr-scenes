@@ -1,25 +1,25 @@
 // The ships that Ryder's trucks are in a flown town (docs/long-day-cities.md, "Its vehicles"): how one stands at any moment (ShipPose), and
-// its body (Ship), which truck.ts draws in place of the truck's own. Each model's shape is in city-post/ship-specs.ts. A
+// its body (Ship), which truck.ts draws in place of the truck's own. Each model's shape is in city-scifi/ship-specs.ts. A
 // ship's cargo bed is the truck's, so the crew's work in it is the same. A tractor's trailer is a ship of its own, the barge.
 import * as THREE from "three@0.187.0";
-import { SHIP_BELT, SHIP_RIDGE, hullAt, hullK, shipBelly, shipClamp01, shipEased } from "./city-post/ship-hulls.ts";
-import type { SHIP_P3, ShipForm } from "./city-post/ship-hulls.ts";
+import { SHIP_BELT, SHIP_RIDGE, hullAt, hullK, shipBelly, shipClamp01, shipEased } from "./city-scifi/ship-hulls.ts";
+import type { SHIP_P3, ShipForm } from "./city-scifi/ship-hulls.ts";
 import { ROAD_CLIMB_FAR, ROAD_CLIMB_NEAR, TUBE_AT, roadClimb } from "./flight.ts";
 import type { Journey } from "./journey.ts";
 import { Batch } from "./geom.ts";
-import { FIFTH_WHEEL, TRAILER, tailLong } from "./truckspec.ts";
+import { FIFTH_WHEEL, TRAILER, irisOut, petalTurn, tailLong } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { sharpMipmaps } from "./livery.ts";
 import { WIPE_SHIP, applyDriverSpot, applyWipe } from "./cutaway.ts";
 import { applyLampLight } from "./atmosphere.ts";
 import { applySketchTone } from "./sketch.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
-import { applyPostShade } from "./city-post/post-air.ts";
-import { SHIP_AMBER, SHIP_BRASS, SHIP_COLD, SHIP_CREAM, SHIP_DARK, SHIP_DECK, SHIP_PLY, SHIP_RED, SHIP_STEEL, SHIP_WELL, SHIP_WHITE, ShipRig, shipBand, shipCap, shipSheet, shipSkin, shipSteps, shipTurned } from "./city-post/ship-shape.ts";
-import type { ShipPart } from "./city-post/ship-shape.ts";
-import { SHIP_SPECS } from "./city-post/ship-specs.ts";
-import type { ShipBed, ShipSpec } from "./city-post/ship-specs.ts";
-import { ShipGun } from "./city-post/ship-laser.ts";
+import { applyScifiShade } from "./city-scifi/scifi-air.ts";
+import { SHIP_AMBER, SHIP_BRASS, SHIP_COLD, SHIP_CREAM, SHIP_DARK, SHIP_DECK, SHIP_PLY, SHIP_RED, SHIP_STEEL, SHIP_WELL, SHIP_WHITE, ShipRig, shipBand, shipCap, shipSheet, shipSkin, shipSteps, shipTurned } from "./city-scifi/ship-shape.ts";
+import type { ShipPart } from "./city-scifi/ship-shape.ts";
+import { SHIP_SPECS } from "./city-scifi/ship-specs.ts";
+import type { ShipBed, ShipSpec } from "./city-scifi/ship-specs.ts";
+import { ShipGun } from "./city-scifi/ship-laser.ts";
 
 // ---- how it stands -----------------------------------------------------------------------------
 // Every share is 0 to 1. The drive sets the first four (flyShip), and the crew's work the rest (Journey.shipCrew).
@@ -30,14 +30,15 @@ export interface ShipPose {
   wings: number;     // 0 folded against its sides, as at every stop, 1 spread
   thrust: number;    // its engines' flames
   petal: number;     // its tail door: 0 shut, 0.5 level, 1 let down as the ramp
+  iris: number;      // its opening, once level: 0 a plain leaf, 1 the ring round the delivery tube
   tube: number;      // the delivery tube: the share of tubeLen that is let down
   tubeLen: number;   // m
   // (An ambush drives these three: flyShip leaves them at 0.)
-  laser: number;     // the gun: 0 under its shut hatch, 1 up with its barrel run out (city-post/ship-laser.ts)
+  laser: number;     // the gun: 0 under its shut hatch, 1 up with its barrel run out (city-scifi/ship-laser.ts)
   kick: number;      // its recoil: 1 at the shot, falling back to 0
   aim: number;       // rad: how far its barrel is tipped up
 }
-export const parkedShip = (): ShipPose => ({ morph: 1, back: false, gear: 0, wings: 0, thrust: 0, petal: 0, tube: 0, tubeLen: 0, laser: 0, kick: 0, aim: 0 });
+export const parkedShip = (): ShipPose => ({ morph: 1, back: false, gear: 0, wings: 0, thrust: 0, petal: 0, iris: 0, tube: 0, tubeLen: 0, laser: 0, kick: 0, aim: 0 });
 
 // m: how far short of its lift-off the truck begins and ends its change into the ship, how far past the
 // lift-off its wheels begin and end folding, and how far from a stop its wings are folded and spread.
@@ -73,11 +74,11 @@ export function flyShip(P: ShipPose, j: Journey): ShipPose {
 }
 
 // The truck's own patches (truck.ts TruckKit), and Overpost's shade by day and the light off its decks by night
-// (applyPostShade). That makes a program of its own, compiled before a ship is seen (longday.ts readyItems).
+// (applyScifiShade). That makes a program of its own, compiled before a ship is seen (longday.ts readyItems).
 // The night's lamps light it by `lamps` in place of their full strength: its paint is brightened already (setNight),
 // and in a street lamp's full light it flashed white.
 function shipPaint(m: THREE.MeshLambertMaterial, lamps: { value: number }) {
-  applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m); applyPostShade(m);
+  applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m); applyScifiShade(m);
   const patch = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => { patch(shader, renderer); shader.uniforms.uLampLightOn = lamps; };
   applyWipe(m, WIPE_SHIP, !m.map);
@@ -156,7 +157,7 @@ function holdSide(b: Batch, B: ShipBed, side: number) {
 // it from a plain leaf, `leaf` long and `hw` half wide, into the ring round the tube, whose axis is `axis` out.
 const LEAF_SEG = 32;
 function petal(b: Batch, iris: number, leaf: number, hw: number, axis: number) {
-  const mid = Math.min(axis, 0.63 * leaf), at = mid + (axis - mid) * iris;
+  const mid = irisOut(leaf, axis, 0), at = irisOut(leaf, axis, iris);
   const ray = (a: number): [number, number] => {
     const c = Math.cos(a), d = Math.sin(a), hinge = (from: number) => (c < 0 ? -from / c : Infinity);
     const flat = Math.min(hinge(mid), c > 0 ? (leaf - mid) / c : Infinity, hw / Math.max(1e-6, Math.abs(d)));
@@ -173,6 +174,7 @@ function petal(b: Batch, iris: number, leaf: number, hw: number, axis: number) {
 
 const VAPOUR = 12;   // how many puffs of cold there are at once
 const TUBE_BANDS = 8, BAND_GAP = 1.6;   // how many bands the tube's glass has at most, and m between them
+const BAND_IN = 0.36;   // m down the tube: where a band is hidden inside the collar
 const RING_AT = 0.24, RING_BY = 0.64;   // the shares of the morph over which the ring of light sweeps back along the truck
 // How tall the truck, and then the ship, is `m` through the morph: it crouches, holds while the ring sweeps
 // it, and springs up past its height and settles.
@@ -197,7 +199,7 @@ export class Ship {
   private solid = new ShipRig(); private glow = new ShipRig(); private lit = new ShipRig();
   private wings: { side: number; wing: ShipPart; tip: ShipPart; lamp: ShipPart }[] = [];
   private gears: { x: number; side: number; door: ShipPart; leg: ShipPart; hinge: SHIP_P3 }[] = [];
-  private tail: { leaf: ShipPart; shapes: [Float32Array, Float32Array][]; long: number } | null = null;
+  private tail: { leaf: ShipPart; shapes: [Float32Array, Float32Array][]; long: number; axis: number } | null = null;
   private vapour: ShipPart[] = [];   // (puffs of cold, off the Cryo ship's tanks)
   private flames: { side: number; out: ShipPart; core: ShipPart }[] = [];
   private ring: ShipPart; private collar: ShipPart | null = null; private bands: ShipPart[] = []; private nearLit: ShipPart | null = null; private farLit: ShipPart; private pads: ShipPart; private belts: ShipPart[];
@@ -271,7 +273,7 @@ export class Ship {
     }
     if (bed) {
       const long = tailLong(bed), hw = Math.min(1.17, bed.hw - 0.1), axis = spec.tube ? bed.x0 - TUBE_AT : 0.63 * long;
-      this.tail = { long, leaf: S.add((b) => petal(b, 0, long, hw, axis)), shapes: (spec.tube ? [0, 1] : [0]).map((k) => { const b = new Batch(); petal(b, k, long, hw, axis); const t = b.take(); return [t.pos, t.nrm] as [Float32Array, Float32Array]; }) };
+      this.tail = { long, axis, leaf: S.add((b) => petal(b, 0, long, hw, axis)), shapes: (spec.tube ? [0, 1] : [0]).map((k) => { const b = new Batch(); petal(b, k, long, hw, axis); const t = b.take(); return [t.pos, t.nrm] as [Float32Array, Float32Array]; }) };
     }
     this.pads = G.add((b) => {
       for (const x of spec.pads) { const y = shipBelly(formAt(x), x), r = spec.padR; b.cyl(x, y - 0.12, 0, r - 0.08, 0.05, 0xffc060, 12); }
@@ -376,7 +378,7 @@ export class Ship {
   // The tail petal, and the tube under it.
   private poseTail(P: ShipPose, lift: number, back: THREE.Matrix4, place: (x: number, y: number, z: number, rx?: number, sx?: number, sy?: number, sz?: number) => THREE.Matrix4) {
     const { m, solid: S, spec } = this, T = this.tail!, bed = spec.bed!, TAIL = bed.x0, SILL = bed.floor, LEAF = T.long;
-    const deep = P.tube * P.tubeLen, iris = this.tube && P.tubeLen > 0 ? shipEased(P.petal, 0.2, 0.48) : 0;
+    const deep = P.tube * P.tubeLen, iris = this.tube ? P.iris : 0;
     if (iris !== this.iris) {
       const [[p0, n0], [p1, n1]] = T.shapes; this.iris = iris;
       for (let i = 0; i < p0.length; i++) { T.leaf.pos[i] = p0[i] + (p1[i] - p0[i]) * iris; T.leaf.nrm[i] = n0[i] + (n1[i] - n0[i]) * iris; }
@@ -384,24 +386,26 @@ export class Ship {
     }
     const down = Math.max(0, P.petal * 2 - 1), low = shipEased(down, 0, 1);
     const toe = this.v.set(TAIL - Math.sqrt(LEAF * LEAF - SILL * SILL), 0, 0).applyMatrix4(back), drop = SILL - toe.y;
-    const a = Math.PI / 2 * shipEased(Math.min(1, P.petal * 2), 0, 1) + Math.asin(Math.min(1, drop / LEAF)) * low;
+    const a = petalTurn(P.petal) + Math.asin(Math.min(1, drop / LEAF)) * low;
     // (Shut, its walking face is to the front and its length up. It turns back and down about its hinge.)
     const c = Math.cos(a), s = Math.sin(a), long = 1 - 0.97 * lift;
     this.petalM.set(-s * long, c, 0, TAIL - 0.005, c * long, s, 0, SILL + LEAF * 0.97 * lift, toe.z / LEAF * low, 0, -1, 0, 0, 0, 0, 1);
     S.put(T.leaf, this.petalM);
-    const { at: mark, pos: flat } = this.tailMark!, M = this.marks.geometry.attributes.position as THREE.BufferAttribute, N = this.marks.geometry.attributes.normal as THREE.BufferAttribute, v = this.v;
-    for (let i = 0; i < 6; i++) { v.set(LEAF - 0.75 + flat[i * 3 + 1], -0.1, -flat[i * 3]).applyMatrix4(this.petalM); if (iris > 0) v.setScalar(0); M.setXYZ(mark + i, v.x, v.y, v.z); N.setXYZ(mark + i, -c, -s, 0); }
+    const { at: mark, pos: flat } = this.tailMark!, M = this.marks.geometry.attributes.position as THREE.BufferAttribute, N = this.marks.geometry.attributes.normal as THREE.BufferAttribute, v = this.v, logo = 1 - shipEased(iris, 0, 0.35);   // (its logo shrinks away as it opens)
+    for (let i = 0; i < 6; i++) { v.set(LEAF - 0.75 + flat[i * 3 + 1] * logo, -0.1, -flat[i * 3] * logo).applyMatrix4(this.petalM); M.setXYZ(mark + i, v.x, v.y, v.z); N.setXYZ(mark + i, -c, -s, 0); }
     M.needsUpdate = N.needsUpdate = true;
     const { tube, collar } = this;
     if (!tube || !collar) return;
-    if (iris > 0) S.put(collar, place(TUBE_AT, SILL, 0, 0, iris, iris, iris)); else S.hide(collar);
+    // (The collar grows from the middle of the tail's underside, and turns with it.)
+    if (iris > 0) S.put(collar, m.makeTranslation(irisOut(LEAF, T.axis, iris), 0, 0).premultiply(this.petalM).multiply(this.m2.makeScale(iris, iris, iris))); else S.hide(collar);
     tube.visible = deep > 0.05;
     // (Its axis, from the ship down: where a point `d` metres down it is.)
     const end = this.end.set(TUBE_AT, SILL - deep, 0), w = P.tubeLen > 0 ? 1 - P.tube : 1;
     end.lerp(this.v.copy(end).applyMatrix4(back), 1 - w);
     const lean = (d: number): SHIP_P3 => { const f = deep > 0 ? d / deep : 0; return [TUBE_AT + (end.x - TUBE_AT) * f, SILL + (end.y - SILL) * f, end.z * f]; };
     if (tube.visible) { const [x, y, z] = lean(deep / 2); tube.matrix.set(1, TUBE_AT - end.x, 0, x, 0, SILL - end.y, 0, y, 0, -end.z, 1, z, 0, 0, 0, 1); tube.matrixWorldNeedsUpdate = true; }
-    this.bands.forEach((b, i) => { const d = deep - i * BAND_GAP; if (deep > 0.5 && d > 0.6) S.put(b, place(...lean(d))); else S.hide(b); });
+    // (A band comes out of the collar, and goes back up into it, out of sight there. The first is there as the glass sets off.)
+    this.bands.forEach((b, i) => { const d = i ? deep - i * BAND_GAP : Math.max(deep, BAND_IN); if (deep > 0 && d >= BAND_IN) S.put(b, place(...lean(d))); else S.hide(b); });
   }
   // Where the gun's mouth is and which way it points, in the ship's own frame; false on a ship with none.
   mouth(at: THREE.Vector3, dir: THREE.Vector3, P: ShipPose) { if (this.gun) this.gun.mouth(at, dir, P.laser, P.kick, P.aim); return !!this.gun; }

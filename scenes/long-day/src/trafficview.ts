@@ -10,13 +10,13 @@ import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { puttyRigs } from "./city-putty/putty-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
-import { eachStream, hoverRigs, streamsOf } from "./city-post/hover.ts";
-import type { Flyer } from "./city-post/skirmish.ts";
-import { RIDER_KINDS, riderRigs } from "./city-post/riders.ts";
-import { tubeGuests } from "./city-post/tubes.ts";
-import type { TubeGuest } from "./city-post/tubes.ts";
-import type { TubePlace } from "./city-post/tubes.ts";
-import { TubeView, tubeFrame } from "./city-post/tubeview.ts";
+import { eachStream, hoverRigs, streamsOf } from "./city-scifi/hover.ts";
+import type { Flyer } from "./city-scifi/skirmish.ts";
+import { RIDER_KINDS, riderRigs } from "./city-scifi/riders.ts";
+import { tubeGuests } from "./city-scifi/tubes.ts";
+import type { TubeGuest } from "./city-scifi/tubes.ts";
+import type { TubePlace } from "./city-scifi/tubes.ts";
+import { TubeView, tubeFrame } from "./city-scifi/tubeview.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { WhimsyRig } from "./whimsyvehicles.ts";
 import { Batch, coarseAt, coarseSteps, keepWarm, markInstances, packGeometry, pickVertices } from "./geom.ts";
@@ -52,7 +52,7 @@ const KIND_MODELS: Record<string, (b: Batch) => void> = {
 interface ViewKind { spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null; far?: THREE.InstancedMesh; plain?: THREE.InstancedMesh; rig?: WhimsyRig; row: number; reach: number; air?: boolean }
 
 const RIG_PARTS = 24;    // a rig's most parts: a horse-drawn one's (victorian-vehicles.ts)
-const AIR_PARTS = 4;     // a flown town's rig's most parts (city-post/)
+const AIR_PARTS = 4;     // a flown town's rig's most parts (city-scifi/)
 const AIR_ROW = AIR_PARTS * 3 + 1;   // texels in a row of airPoses: the parts' poses, and how much of a tube's rider is drawn (drawAir)
 const RIG_MID = 1.5;     // m
 const RIG_SWING = 1;     // m a rig's parts may swing out past where they stand at rest

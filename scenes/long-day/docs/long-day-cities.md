@@ -143,7 +143,7 @@ src/
     fair-vignettes.ts                    its own street vignettes
     fair-theme.ts                        the atomic truck's reach, and its night
     fair-searchlights.ts                 the searchlights over the fair
-  city-post/                             Overpost's ("Overpost, the flown town" lists what each file holds)
+  city-scifi/                            Overpost's ("Overpost, the flown town" lists what each file holds)
 src_world/
   designs/
     themes/                              what the themed cities draw (building-tables.md, "Where things are")
@@ -2270,7 +2270,7 @@ that stand round it (`docs/histories/futura.md`).
 
 ## Overpost, the flown town
 
-Overpost (`post-overpost`) is the one flown town: its trucks turn into spaceships at its edge and fly between towers that
+Overpost (`scifi-overpost`) is the one flown town: its trucks turn into spaceships at its edge and fly between towers that
 stand on decks. Its history is in `docs/histories/overpost.md`. It took Bayview's place in the catalogue, with that town's
 five roads (r18, r28, r41, r52 and r71) and its street plan, and it has no sea and no freeway. It has 521 blocks.
 
@@ -2290,14 +2290,14 @@ heights they have everywhere else.
    other. A deck begins 9.2 m from the middle of its street (`DECK_FROM`) and has its corners cut off by 3 m, for a ship to
    turn past. People stay on their own block, since nothing crosses the gap on foot.
 3. **Under a deck** are the layers of the town that were once on top, down to the old streets on the land, whose lamps are
-   lit. `src_world/designs/post/deck.ts` draws a block's deck and its layers as one recipe, `postDeck`.
+   lit. `src_world/designs/scifi/deck.ts` draws a block's deck and its layers as one recipe, `scifiDeck`.
 4. **A block's ground** is a 33.2 m square behind a walkway 4.2 m deep. It holds one great tower, two slabs back to back
    or up to four small buildings round a court.
-5. **People tubes** (`flown.tubes`, `src/city-post/tubes.ts`) come out of one building, run over a walkway for two or
+5. **People tubes** (`flown.tubes`, `src/city-scifi/tubes.ts`) come out of one building, run over a walkway for two or
    three blocks and go into another. They rise and fall as the decks do. Over a street a tube is in one of the gaps
    between the heights that ships fly level at (`OT_GAPS` in `tools/overposttubes.ts`). Thin letter pipes run under some.
 6. **Bridges** are short tubes straight over a street, under the same rules. A bridge for walking on is not built.
-7. **Rings of lamps** float over the junctions in place of signals (`postRing`).
+7. **Rings of lamps** float over the junctions in place of signals (`scifiRing`).
 8. **What hangs over a street** is listed as boxes in `flown.hanging`, which are worked out from the tubes (`tubeHanging`).
    The planner keeps climbing ships clear of them.
 
@@ -2341,41 +2341,41 @@ most (`flown.grade`).
 
 ### Its theme
 
-1. **The style** is `src/city-post/post-style.ts`, and `post-theme.ts` does its work each frame.
-2. **The buildings** are types in `src_world/designs/post/`: the post office in `office.ts`, homes in `homes.ts`, works in
-   `works.ts`, the dock in `post-dock.ts`, what is public in `public.ts` and shops and offices in `shops.ts`. `examples.ts` has three more.
-   They share one kit, `post.ts` in that folder and `src/kit/post.ts`, and the guide for designers is at the top of the
-   first. `make postsheet TYPES=<types>` renders them one at a time.
-3. **The walls** are one material (`post-walls.ts`), which paints glazed tile, windows and shop signs from numbered
-   patterns (`post-tiles.ts`). Parts that move, such as a clock's hands or a chimney's smoke, are moved by a shader
+1. **The style** is `src/city-scifi/scifi-style.ts`, and `scifi-theme.ts` does its work each frame.
+2. **The buildings** are types in `src_world/designs/scifi/`: the post office in `office.ts`, homes in `homes.ts`, works in
+   `works.ts`, the dock in `scifi-dock.ts`, what is public in `public.ts` and shops and offices in `shops.ts`. `examples.ts` has three more.
+   They share one kit, `scifi.ts` in that folder and `src/kit/scifi.ts`, and the guide for designers is at the top of the
+   first. `make scifisheet TYPES=<types>` renders them one at a time.
+3. **The walls** are one material (`scifi-walls.ts`), which paints glazed tile, windows and shop signs from numbered
+   patterns (`scifi-tiles.ts`). Parts that move, such as a clock's hands or a chimney's smoke, are moved by a shader
    (`moving.ts`).
-4. **The air** (`post-air.ts`) is the light of each hour and the cream mist that fills the streets from below. Both come
-   and go with the road into town. `post-skyline.ts` draws the towers in the distance.
+4. **The air** (`scifi-air.ts`) is the light of each hour and the cream mist that fills the streets from below. Both come
+   and go with the road into town. `scifi-skyline.ts` draws the towers in the distance.
 5. **The people** (`folk.ts`) are clerks, posties, shoppers and others known by their outlines. About one in six is a robot
    made of post office furniture, or a visitor from elsewhere.
 6. **The scenes beside the route** (`life.ts`) take the place of the vignettes. There are eight: seven last about
    seven to nine seconds and one 11. A leg can have two at corners as well as those along its straights, and a kerb stop
    has one on its walkway where there is room.
-7. **A parcel balloon** (`post-balloon.ts`) drifts over the town in place of the blimp.
+7. **A parcel balloon** (`scifi-balloon.ts`) drifts over the town in place of the blimp.
 8. **The printed matter**, which is the adverts and the shop and street signs, is painted in
-   `src_world/art/post-adverts.ts` and played back by `post-signs.ts`.
+   `src_world/art/scifi-adverts.ts` and played back by `scifi-signs.ts`.
 
 ### Its trades and goods
 
 Overpost has its own trades and the Grand Sorting Hall, and no facility of any other city's, in the way Futura has
-its own. The trades are the facilities in `src/facilities.ts` whose ids start with `po` (each marked `post`). They
+its own. The trades are the facilities in `src/facilities.ts` whose ids start with `po` (each marked `scifi`). They
 serve a city that lives in the air by post, such as the tube fitters, the noodle main, the haberdasher who sells gravity
 and the workshop for franking lasers. The rest are its houses, flats, parks and Ryder depot. The town hall, the library and
 others that there are only a few of are placed by `OP_FEW` in `tools/overposttown.ts`. Their names are in
-`src/city-post/post-city.ts`, and a trade with a painted sign always goes by the sign's name. Every trade
-has its name on a board over its door, at the height in `src/city-post/name-boards.ts`. The board is the trade's painted
-sign if it has one, and gilt letters if not (`src_world/designs/post/boards.ts`). Every trade is a kerb stop, so
+`src/city-scifi/scifi-city.ts`, and a trade with a painted sign always goes by the sign's name. Every trade
+has its name on a board over its door, at the height in `src/city-scifi/name-boards.ts`. The board is the trade's painted
+sign if it has one, and gilt letters if not (`src_world/designs/scifi/boards.ts`). Every trade is a kerb stop, so
 the hall's dock is the town's only site.
 
-Its goods are `POST_TOWN` in `src/cargo.ts`, and every job there draws from them alone. `src_world/designs/post/goods.ts`
+Its goods are `SCIFI_TOWN` in `src/cargo.ts`, and every job there draws from them alone. `src_world/designs/scifi/goods.ts`
 draws them. The hall sends capital letters, and boxes that contain slightly larger boxes, on as freight to the next city.
 The city before Overpost brings in squares of real ground, lengths of tube glass or balls of parcel string
-(`POST_FREIGHT_IN`, `freightFor` in `src/journey.ts`).
+(`SCIFI_FREIGHT_IN`, `freightFor` in `src/journey.ts`).
 
 Every city can take every other city's exports, whether or not a road joins the two now. When a road leads from one
 themed city to another, the truck carries the first one's exports. The shops, homes and eating places that take them
@@ -2385,15 +2385,15 @@ are `SHOPS`, `HOMES` and `TABLES` in `src/cargo.ts`, and a new themed city adds 
 ### Its vehicles
 
 1. **The ships** are what Ryder's trucks become (`src/ship.ts`). Each truck has a shape of its own in
-   `src/city-post/ship-specs.ts`: the 16 ft box is the Hopper, the 26 ft box the Freighter, the reefer the Cryo ship, the
+   `src/city-scifi/ship-specs.ts`: the 16 ft box is the Hopper, the 26 ft box the Freighter, the reefer the Cryo ship, the
    flatbed the Sky sled, and the tractor-trailer a tug and its barge. A ship's bed is its truck's, so the crew's work in it
    is the same. Its wings fold at a stop.
-2. **The traffic** is hover vehicles alone (`HOVER_KINDS` in `src/vehiclekinds.ts`, `src/city-post/hover.ts`): runabouts,
+2. **The traffic** is hover vehicles alone (`HOVER_KINDS` in `src/vehiclekinds.ts`, `src/city-scifi/hover.ts`): runabouts,
    post vans, taxis, mopeds, buses, barges, noodle carts and a sofa whose owner is asleep.
 3. **The background streams** are more of the same, 28 m under the lanes and 44 m over them, with those that run the other
    way 5 m further off (`STREAM_AT`, `STREAM_STEP`). Nothing meets them, so they are only drawn.
-4. **The tubes' riders** (`src/city-post/riders.ts`) all go one way at one speed, and slow to a stand together now and
-   then. `src/city-post/tubeview.ts` draws the glass.
+4. **The tubes' riders** (`src/city-scifi/riders.ts`) all go one way at one speed, and slow to a stand together now and
+   then. `src/city-scifi/tubeview.ts` draws the glass.
 
 ### Its deliveries
 
@@ -2405,8 +2405,10 @@ A stop is made in one of six ways, and `StopBy` in `src/visits.ts` names the two
 2. **By the hover jack.** What is too heavy to carry goes at a ramp stop on a floating pallet jack. The driver rides it out
    of the tail, round over the street and in at the door (`src/crewfly.ts`).
 3. **By the tube.** The ship hovers 7 m over the deck (`HOVER`) and lets down a straight glass tube, and the driver rides a
-   disc in it. A box truck or the reefer does this at half the kerb stops whose goods fit with 10 cm to spare (`tubeTakes`
-   in `src/chores.ts`).
+   disc in it. The tail swings out level as a plain leaf and then opens into a ring, the disc growing in its middle,
+   and the glass slides out of the collar under the ring. It goes back in reverse (`tailAt` in `src/chores.ts`). A box
+   truck or the reefer does this at half the kerb stops whose goods fit with 10 cm to spare (`tubeTakes` in
+   `src/chores.ts`).
 4. **By the airlock.** At the Sorting Hall's dock the ship stops 3 m short of the bay. A collar runs out to its tail, and
    the loads roll across by themselves (`lockChores` in `src/crewfly.ts`). A load that does not roll, or leaves the driver
    no room, has the ship back right up to the platform, and so does the barge.
@@ -2427,7 +2429,7 @@ At a truck swap the driver rides from the one ship to the other on a lifting pad
 ### Its ambushes
 
 A billboard with rockets cuts in front of the ship, the ship shoots it with the one large laser in its roof, and it flies
-through what is left. `src/city-post/ambush-plan.ts` plans this, `ambush.ts` draws it, and `ship-laser.ts` draws the laser.
+through what is left. `src/city-scifi/ambush-plan.ts` plans this, `ambush.ts` draws it, and `ship-laser.ts` draws the laser.
 
 1. **How often.** The ship has one on nearly every leg with room for it, which makes two or three in most visits. `AMBUSH`
    holds that share, the most in a visit and the least time between two.
@@ -2439,7 +2441,7 @@ through what is left. `src/city-post/ambush-plan.ts` plans this, `ambush.ts` dra
    the way, so scrubbing back shows the same one.
 
 Other vehicles are ambushed too, in the background, and shoot their billboards from a gun that comes up through the roof
-(`src/city-post/skirmish.ts`). Every `SKIRMISH.every` seconds one begins with a vehicle that the camera sees now and is likely to see when
+(`src/city-scifi/skirmish.ts`). Every `SKIRMISH.every` seconds one begins with a vehicle that the camera sees now and is likely to see when
 the shot is fired, if there is one with open air before it. The billboard drops from above it or rises from below. None
 begins near the ship or during its own ambush. After a jump in time the vehicles are chosen afresh, so scrubbing back can
 show another one.
@@ -2451,7 +2453,7 @@ make shot RUN='overpost at=200' SECS=60 VIDEO=1            # a fixed visit, whic
 make shot RUN='overpost deliver=tube,drop,14' VIDEO=1      # one delivery (tools/run/spec.ts)
 make when RUN='overpost seed=5 ambush=nested' FIND=begins   # when that visit's ambushes begin, undrawn: a time for `at`
 make shot RUN='overpost ambush=nested' VIDEO=1             # an ambush of one kind wherever there is room
-make view VIEW=posthover                                   # its traffic (tools/view/post.ts); also postriders
+make view VIEW=scifihover                                  # its traffic (tools/view/scifi.ts); also scifiriders
 ```
 
 1. `test/flight.ts` plays the fixed visit and checks the flight, the cameras and the drawn hull. `test/flown16.ts` and
@@ -2462,7 +2464,7 @@ make view VIEW=posthover                                   # its traffic (tools/
    building.
 3. `test/tuberiders.ts` checks the same of the people tubes, and that the background streams keep apart.
    `test/movercross.ts` checks that no stream or tube runs through a building, and that each tube ends at a wall.
-4. `test/postfeet.ts` checks that everybody on foot stands on a deck, and `test/postcargo.ts` that only Overpost's goods
+4. `test/scififeet.ts` checks that everybody on foot stands on a deck, and `test/scificargo.ts` that only Overpost's goods
    move there.
 5. `make camcheck ARGS="<logs>"` reads renders made with `camlog` and counts the frames whose camera has no town round it.
 

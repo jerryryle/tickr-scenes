@@ -1,4 +1,4 @@
-// World road r28: post-overpost (gate g7) to metro-midtown (gate g2). Drafted by
+// World road r28: scifi-overpost (gate g7) to metro-midtown (gate g2). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 

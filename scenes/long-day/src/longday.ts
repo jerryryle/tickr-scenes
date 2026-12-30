@@ -6,7 +6,7 @@ import * as THREE from "three@0.187.0";
 import { keepMaterialWarm, materialSpeck } from "./geom.ts";
 import type { Config } from "./env.ts";
 import type { Season } from "./climate.ts";
-import { applyPostMist } from "./city-post/post-air.ts";
+import { applyScifiMist } from "./city-scifi/scifi-air.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
@@ -29,12 +29,12 @@ import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps.ts";
 import { weatherMix } from "./climate.ts";
 import { flownOverhead } from "./flight.ts";
-import { plSetClock } from "./city-post/clock.ts";
-import { RouteScenes } from "./city-post/life.ts";
-import { plMovingSample } from "./city-post/moving.ts";
-import { postMaterials } from "./city-post/post-walls.ts";
-import { Ambushes } from "./city-post/ambush.ts";
-import { Skirmishes } from "./city-post/skirmish.ts";
+import { plSetClock } from "./city-scifi/clock.ts";
+import { RouteScenes } from "./city-scifi/life.ts";
+import { plMovingSample } from "./city-scifi/moving.ts";
+import { scifiMaterials } from "./city-scifi/scifi-walls.ts";
+import { Ambushes } from "./city-scifi/ambush.ts";
+import { Skirmishes } from "./city-scifi/skirmish.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
@@ -70,8 +70,8 @@ import { Crowd } from "./crowd.ts";
 import { CrowdView } from "./crowdview.ts";
 import { recordSkipped } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
-import { ParcelBalloon } from "./city-post/post-balloon.ts";
-import { TubeView, tubeHulls, tubeLines } from "./city-post/tubeview.ts";
+import { ParcelBalloon } from "./city-scifi/scifi-balloon.ts";
+import { TubeView, tubeHulls, tubeLines } from "./city-scifi/tubeview.ts";
 import { Blimp } from "./blimp.ts";
 import { cliffFloor } from "./seacliff.ts";
 import { SeaLife } from "./sealife.ts";
@@ -82,7 +82,7 @@ import { FIG_STYLE } from "./bodies.ts";
 import { parkedLook } from "./styles.ts";
 import type { ThemeId } from "./styles.ts";
 import { THEMES } from "./theme.ts";
-import { postPaintAhead } from "./city-post/post-theme.ts";
+import { scifiPaintAhead } from "./city-scifi/scifi-theme.ts";
 import type { PresPart, SceneParts } from "./parts.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { FALLS_FAR, fallsHomes, fallsOf, fallsWaters, setFallsTime, warmFalls } from "./falls.ts";
@@ -220,7 +220,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // theme's samples (theme.ts).
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
     ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? buildingPaper : []).map((m) => materialSpeck(m)),
-    ...(id === "post" ? [...truck.shipMeshes, ...crew.flownMeshes, ...TubeView.samples(), ...ParcelBalloon.samples(), plMovingSample(), ...Object.values(postMaterials()).map((m) => materialSpeck(m)), ...ambushes.warm()] : []),
+    ...(id === "scifi" ? [...truck.shipMeshes, ...crew.flownMeshes, ...TubeView.samples(), ...ParcelBalloon.samples(), plMovingSample(), ...Object.values(scifiMaterials()).map((m) => materialSpeck(m)), ...ambushes.warm()] : []),
     ...(id === "popup" ? [materialSpeck(buildingPaper[0], "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
@@ -234,7 +234,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     journey.prepareKerb();   // (the door search for the kerb stop ahead: journey.ts)
     const P = journey.prepareNext(2);
     if (!P) return;
-    if (P.flown && postPaintAhead()) return;   // (its walls' patterns and signs, before a sign's hold compiles what draws them)
+    if (P.flown && scifiPaintAhead()) return;   // (its walls' patterns and signs, before a sign's hold compiles what draws them)
     fleet.aheadCity({ ...parkedLook(P.style), ship: !!P.flown });
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
@@ -388,7 +388,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     truck.hull = H;
     // (A truck is a ship there, ship.ts, whose tail and tube its crew work.)
     truck.ship = flyShip(shipPose, journey).morph > 0 ? Object.assign(shipPose, journey.shipCrew()) : null;
-    // (A billboard ambush, and how the ship takes it: city-post/ambush.ts.)
+    // (A billboard ambush, and how the ship takes it: city-scifi/ambush.ts.)
     ambushes.at(m === "drive" ? journey.st.ambush ?? null : null, journey.st.s - (1 - journey.alpha) * journey.lastStep);
     ambushes.act(H, truck.ship);
   }
@@ -957,7 +957,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       roadCandy = new THREE.MeshLambertMaterial({ vertexColors: true });
       applySketchTone(roadCandy); applyLampLight(roadCandy); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
       for (const m of [engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
-      for (const m of [engine.mats.ground, movers]) applyPostMist(m, true);   // (the land under Overpost's mist: city-post/post-air.ts)
+      for (const m of [engine.mats.ground, movers]) applyScifiMist(m, true);   // (the land under Overpost's mist: city-scifi/scifi-air.ts)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
       // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the whimsy's,
       // the modern pavings anywhere). Each paving a ground leaves out makes its program quicker to
@@ -1069,8 +1069,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // between its last two steps.
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.lanes, CULL_HIDDEN ? engine.camera : null, inCity || journey.countryS <= TOWN_BEHIND ? journey.plan : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
-      plSetClock(shown);   // (Overpost's people and its buildings' moving parts: city-post/clock.ts)
-      const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-post/life.ts)
+      plSetClock(shown);   // (Overpost's people and its buildings' moving parts: city-scifi/clock.ts)
+      const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-scifi/life.ts)
       if (!journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = 0; drawPeople(); }
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
       monorail.update(shown, journey.plan);
@@ -1103,7 +1103,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
         for (const t of [truck, other]) t?.lookAhead(soon("whimsy") || soon("putty"), soon("fair"), soon("victorian"));
         // (The ships that the trucks turn into in a flown town, one a frame, and then its vehicles' meshes and its painted textures, a step a frame, before its programs: the spare's too, which waits out of sight for its own.)
-        const making = soon("post") && ([truck, other].some((t) => t?.makeShips()) || trafficView.readyAir() || postPaintAhead());
+        const making = soon("scifi") && ([truck, other].some((t) => t?.makeShips()) || trafficView.readyAir() || scifiPaintAhead());
         // (Those not compiled on a sign's hold, a program a frame.)
         if (!making) for (const th of THEMES) if (!readied.has(th.id) && soon(th.id)) { readied.add(th.id); const s = readyItems(th.id); if (s.length) engine.sampleAhead(s); }
       }

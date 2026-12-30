@@ -394,7 +394,7 @@ export class Batch {
     for (let o = n0 * 3; o < this.n * 3; o += 3) { const k = k0 + (k1 - k0) * Math.max(0, Math.min(1, (P[o + 1] - y0) / (y1 - y0))); C[o] *= k; C[o + 1] *= k; C[o + 2] *= k; }
   }
   // How far lamps at its foot light each tiled vertex written since mark n0: `top` (up to 15) at y0 and below, nothing at y1. The tile's number
-  // carries it in steps of 1024, which Overpost's walls read (city-post/post-walls.ts). What is plain takes the tile `plain` for it.
+  // carries it in steps of 1024, which Overpost's walls read (city-scifi/scifi-walls.ts). What is plain takes the tile `plain` for it.
   footFrom(n0: number, y0: number, y1: number, top: number, plain: number) {
     const P = this.pos, A = this.auxArr;
     for (let i = n0; i < this.n; i++) { const t = A[i * 3 + 2], k = Math.round(top * Math.max(0, Math.min(1, (y1 - P[i * 3 + 1]) / (y1 - y0)))); if (t >= 0) A[i * 3 + 2] = t % 1024 + 1024 * k; else if (t === -1 && k) A[i * 3 + 2] = plain + 1024 * k; }
@@ -637,7 +637,7 @@ export class Batch {
     const { pos } = this, q = r * 0.79, cy = y + this.dy, inside = (k: number) => ((pos[k] - x) / q) ** 2 + ((pos[k + 1] - cy) / (q * sy)) ** 2 + ((pos[k + 2] - z) / q) ** 2 < 1;
     this.drop(n0, (i) => inside(i) && inside(i + 3) && inside(i + 6));
   }
-  // Overpost's moving parts (city-post/moving.ts): each the vertices [from, to), in order. The triangle at `carrier` has no area and holds the
+  // Overpost's moving parts (city-scifi/moving.ts): each the vertices [from, to), in order. The triangle at `carrier` has no area and holds the
   // part's place and the way it goes.
   moving: { from: number; to: number; carrier: number; kind: number; amount: number; turns: number; phase: number }[] = [];
   // Takes them out of the batch, each with its own vertices.

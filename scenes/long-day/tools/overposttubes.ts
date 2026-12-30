@@ -1,4 +1,4 @@
-// Lays out Overpost's people tubes and letter pipes (docs/long-day-cities.md; src/city-post/tubes.ts) round its blocks and
+// Lays out Overpost's people tubes and letter pipes (docs/long-day-cities.md; src/city-scifi/tubes.ts) round its blocks and
 // buildings, for tools/overposttown.ts. It gives the same tubes for the same town.
 //
 // A line comes out of a building, or over the street from the one across, goes along one side of a street over the
@@ -11,8 +11,8 @@
 // 4. It is OT_APART or more from every other tube but the one it joins, touches nothing in the town, and each end of it
 //    stops in a socket at the first wall it meets (tubeSockets).
 import type { TownSolid, TownWalls } from "./townsolid.ts";
-import type { TubePlace, TubeRun } from "../src/city-post/tubes.ts";
-import { COLLAR_R, GLASS_R, PIPE_COLLAR_R, PIPE_R, SOCKET_R, TubeLine } from "../src/city-post/tubes.ts";
+import type { TubePlace, TubeRun } from "../src/city-scifi/tubes.ts";
+import { COLLAR_R, GLASS_R, PIPE_COLLAR_R, PIPE_R, SOCKET_R, TubeLine } from "../src/city-scifi/tubes.ts";
 import { frontPt } from "../src/shapes.ts";
 import { recipeOf } from "../src/contents.ts";
 import type { RecipeRow } from "../src/contents.ts";

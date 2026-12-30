@@ -16,7 +16,7 @@ import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkGlowMat, pbkFog } from "./city-popup/popup-backdrop.ts";
 import { KG } from "./city-popup/popup-palette.ts";
 import { cityDress } from "./citydress.ts";
-import { postSkyline } from "./city-post/post-skyline.ts";
+import { scifiSkyline } from "./city-scifi/scifi-skyline.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
@@ -108,8 +108,8 @@ export class Backdrop {
         }
         break;
       }
-      case "post": {   // (city-post/post-skyline.ts)
-        const glow = new Batch(); ridge(12, 34, col, BACKDROP_R + 250); postSkyline(b, glow, r, BACKDROP_R, (k, far) => haze(shade(col, k), 0.12 + 0.45 * far));
+      case "scifi": {   // (city-scifi/scifi-skyline.ts)
+        const glow = new Batch(); ridge(12, 34, col, BACKDROP_R + 250); scifiSkyline(b, glow, r, BACKDROP_R, (k, far) => haze(shade(col, k), 0.12 + 0.45 * far));
         const g = glow.build(pbkGlowMat)!; g.renderOrder = 1; this.extra.push(g);
         break;
       }

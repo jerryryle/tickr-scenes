@@ -23,7 +23,7 @@ import { OV_SEED, inOverpost, overpostVisits } from "../tools/overpostvisits.ts"
 
 import * as THREE from "three@0.187.0";
 import { makeCityChunkBuilder } from "../src/city.ts";
-import { tubeHulls, tubeLines } from "../src/city-post/tubeview.ts";
+import { tubeHulls, tubeLines } from "../src/city-scifi/tubeview.ts";
 import { Director } from "../src/director.ts";
 import { ANTICS, flownOverhead, hangNear } from "../src/flight.ts";
 import { BLOCK } from "../src/grid.ts";

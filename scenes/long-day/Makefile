@@ -85,7 +85,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings postsheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads streets storybrooklots restyle kneadtown clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
+.PHONY: buildings scifisheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads streets storybrooklots restyle kneadtown clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -318,17 +318,17 @@ when: | prebuild $(DEPS)
 	@$(call node-program,tools/when.ts,build/when)
 	@node build/when/when.mjs '$(RUN)' $(if $(filter command line,$(origin SECS)),$(SECS),600) '$(FIND)'
 
-# The designers' sheet for Overpost's buildings (tools/postsheet.ts).
-POSTSHEET_OUT ?= build/postsheet
-postsheet: EACH := $(if $(filter command line,$(origin EACH)),$(EACH),2)
-postsheet: | prebuild $(DEPS)
-	@test -n "$(TYPES)" || { echo "usage: make postsheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far] [POSTSHEET_OUT=build/<yours>]" >&2; exit 2; }
+# The designers' sheet for Overpost's buildings (tools/scifisheet.ts).
+SCIFISHEET_OUT ?= build/scifisheet
+scifisheet: EACH := $(if $(filter command line,$(origin EACH)),$(EACH),2)
+scifisheet: | prebuild $(DEPS)
+	@test -n "$(TYPES)" || { echo "usage: make scifisheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far] [SCIFISHEET_OUT=build/<yours>]" >&2; exit 2; }
 	@$(need-toolkit)
-	@rm -rf $(POSTSHEET_OUT) && mkdir -p $(POSTSHEET_OUT)/tool
-	@$(call node-program,tools/buildingsheet.ts,$(POSTSHEET_OUT)/tool)
-	@$(call scene-dir,tools/postsheet.ts,$(POSTSHEET_OUT)/scene,--define 'PS_TYPES=$(TYPES)' --define PS_EACH=$(EACH) --define PS_LOOK=$(LOOK) $(DEFINES))
-	@$(TICKR) render $(POSTSHEET_OUT)/scene --steps "timeout none; render $(shell expr $(EACH) \* $(words $(subst $(comma), ,$(TYPES)))) png 1 to frames/" --out buildings > $(POSTSHEET_OUT)/log.txt 2>&1 || true
-	@node $(POSTSHEET_OUT)/tool/buildingsheet.mjs $(POSTSHEET_OUT)/log.txt $(POSTSHEET_OUT)/scene/dist/buildings/frames $(POSTSHEET_OUT)
+	@rm -rf $(SCIFISHEET_OUT) && mkdir -p $(SCIFISHEET_OUT)/tool
+	@$(call node-program,tools/buildingsheet.ts,$(SCIFISHEET_OUT)/tool)
+	@$(call scene-dir,tools/scifisheet.ts,$(SCIFISHEET_OUT)/scene,--define 'PS_TYPES=$(TYPES)' --define PS_EACH=$(EACH) --define PS_LOOK=$(LOOK) $(DEFINES))
+	@$(TICKR) render $(SCIFISHEET_OUT)/scene --steps "timeout none; render $(shell expr $(EACH) \* $(words $(subst $(comma), ,$(TYPES)))) png 1 to frames/" --out buildings > $(SCIFISHEET_OUT)/log.txt 2>&1 || true
+	@node $(SCIFISHEET_OUT)/tool/buildingsheet.mjs $(SCIFISHEET_OUT)/log.txt $(SCIFISHEET_OUT)/scene/dist/buildings/frames $(SCIFISHEET_OUT)
 
 SPEED ?= 1
 stage: | prebuild $(DEPS)

@@ -135,7 +135,7 @@ export const ATTRACTION_SET: Attraction[] = [
   { name: "GIANT ALLIGATOR", draw(s) {
     const g = 0x4a6a3a, l = 0xb8b890;
     attChain(s, [[-13, 0.8, 0, 0.4], [-8, 1.3, 0, 1.2], [-3, 1.8, 0, 2], [2, 1.8, 0, 2], [6, 1.6, 0, 1.4]], g);
-    s.box(9, 1.5, 0, 6, 1, 2.2, g); s.box(9, 0.85, 0, 6, 0.5, 2.1, l);
+    s.box(9, 1.5, 0, 6, 1, 2.2, g); s.box(9, 0.85, 0, 5.9, 0.5, 2.1, l);
     for (let k = 0; k < 8; k++) for (const z of [-1.05, 1.05]) s.cone(6.6 + k * 0.75, 1, z, 0.12, 0.4, ATT_WHITE, 4, Math.PI);
     for (const z of [-0.7, 0.7]) attEye(s, 6.8, 2.5, z, 0.45);
     for (let k = 0; k < 14; k++) s.cone(-10 + k * 1.2, 2.2 + Math.min(1.6, 1.6 - Math.abs(k - 8) * 0.18), 0, 0.3, 0.8, shade(g, 0.8), 4);
@@ -163,7 +163,7 @@ export const ATTRACTION_SET: Attraction[] = [
   // r7
   { name: "WORLD'S LARGEST STEER SKULL", draw(s) {
     s.box(0, 4, 1, 0.8, 8, 0.8, ATT_DARKWOOD); s.box(0, 0.4, 1, 3, 0.8, 3, ATT_STONE);
-    s.box(0, 9.4, 0, 3.6, 3.2, 2.6, 0xf2ede0); s.box(0, 6.9, -0.3, 2.4, 2.4, 1.8, 0xf2ede0); s.box(0, 5.4, -0.5, 1.6, 1.2, 1.4, 0xe8e0d0);
+    s.box(0, 9.4, 0, 3.6, 3.2, 2.6, 0xf2ede0); s.box(0, 6.9, -0.3, 2.4, 2.4, 1.8, 0xf2ede0); s.box(0, 5.4, -0.5, 1.6, 1.2, 1.36, 0xe8e0d0);
     for (const k of [-0.9, 0.9]) s.box(k, 9.2, -1.32, 1, 0.9, 0.06, 0x3a3226);
     for (const k of [-0.35, 0.35]) s.box(k, 5.2, -1.22, 0.3, 0.5, 0.06, 0x3a3226);
     for (const k of [-1, 1]) {
@@ -258,7 +258,7 @@ export const ATTRACTION_SET: Attraction[] = [
     attLegs(s, -3.8, 2.4, 1.5, 4.8, 0.6, head);
     attBall(s, -2.6, 6.2, 0, 3.0, rear, 0.9);
     attBall(s, 1.2, 7.2, 0, 3.8, front, 1.0); attBall(s, 0.4, 9.6, 0, 2.6, front, 0.8);
-    s.box(5.0, 6.4, 0, 3.0, 3.6, 2.8, head); s.box(6.6, 5.6, 0, 1.2, 2.0, 2.2, 0x2a1a10);
+    s.box(5.0, 6.4, 0, 3.0, 3.6, 2.8, head); s.box(6.6, 5.62, 0, 1.2, 2.0, 2.2, 0x2a1a10);
     attBall(s, 4.8, 4.0, 0, 1.1, head, 1.2);
     for (const k of [-1, 1]) { attChain(s, [[5.2, 7.8, k * 1.5, 0.35], [5.4, 8.2, k * 2.3, 0.3], [5.6, 9.2, k * 2.5, 0.22]], 0xe8e0c8); attEye(s, 6.4, 7.1, k * 1.15, 0.28); }
     attChain(s, [[-5.4, 7, 0, 0.25], [-6, 5, 0, 0.2]], head); attBall(s, -6.1, 4.4, 0, 0.5, head, 1.4);
@@ -590,7 +590,7 @@ export const ATTRACTION_SET: Attraction[] = [
     s.cyl(-2.6, 13.4, 1, 0.5, 2, 0x8a3a2a, 8);
     s.box(-2.6, 2.4, -2.95, 1.6, 2.8, 0.15, 0x3a6a4a);
     for (const [x, y] of [[-4.2, 6.5], [-1, 6.5], [-2.6, 9.4]]) { s.box(x, y, -2.95, 1.3, 1.3, 0.12, 0xf2e8a0); s.box(x, y, -3.0, 0.15, 1.3, 0.1, ATT_WHITE); }
-    for (let k = 0; k < 4; k++) { s.boxR(0.6, 3 + k * 0.9, -2.83, 0.15, 2.4, 0.1, 0xf2ede0, 0, 0, 1.0); s.boxR(0.6, 3 + k * 0.9, -2.85, 0.15, 2.4, 0.1, 0xf2ede0, 0, 0, -1.0); }
+    for (let k = 0; k < 4; k++) { s.boxR(0.6, 3 + k * 0.9, -2.83, 0.15, 2.4, 0.1, 0xf2ede0, 0, 0, 1.0); s.boxR(0.6, 3 + k * 0.9, -2.87, 0.15, 2.4, 0.1, 0xf2ede0, 0, 0, -1.0); }
   } },
   // r48
   { name: "THE GIANT DRAGONFLY", draw(s) {
@@ -778,7 +778,7 @@ export const ATTRACTION_SET: Attraction[] = [
     s.cyl(0, 7, 0, 0.45, 14, 0x4a8a2a, 8);
     for (const [y, k] of [[4, 1], [7, -1], [10, 1]]) s.boxR(k * 1.6, y, 0, 3, 0.15, 1.6, 0x5a9a3a, 0, 0, k * 0.4);
     s.cyl(0, 15, -0.3, 2.4, 0.8, 0x5a3a1a, 18, Math.PI / 2 - 0.2);
-    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; s.boxR(Math.cos(a) * 3.7, 15 + Math.sin(a) * 3.6, -0.2 + Math.sin(a) * 0.4, 2.8, 1.2, 0.2, k % 2 ? 0xf2c21c : 0xf2b20c, 0.2, 0, a); }
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; s.boxR(Math.cos(a) * 3.7, 15 + Math.sin(a) * 3.6, -0.2 + Math.sin(a) * 0.4 - k % 2 * 0.03, 2.8, 1.2, 0.2, k % 2 ? 0xf2c21c : 0xf2b20c, 0.2, 0, a); }
     for (let k = 0; k < 12; k++) { const a = k * 2.4, r = 0.4 + (k % 4) * 0.45; attBall(s, Math.cos(a) * r, 15 + Math.sin(a) * r, -0.8 + Math.sin(a) * r * 0.2, 0.25, 0x3a2410, 0.6); }
   } },
   // r66
@@ -882,9 +882,9 @@ export const ATTRACTION_SET: Attraction[] = [
     const w = 0xc8ccd0;
     for (const [x, z] of [[-2.4, -2.4], [2.4, -2.4], [2.4, 2.4], [-2.4, 2.4]]) attBeam(s, x, 0, z, x * 0.2, 16, z * 0.2, 0.3, w);
     for (let y = 3; y < 16; y += 3.2) { const r = 2.4 * (1 - y / 16 * 0.8); s.box(0, y, -r, 2 * r, 0.15, 0.15, w); s.box(0, y, r, 2 * r, 0.15, 0.15, w); s.box(-r, y, 0, 0.15, 0.15, 2 * r, w); s.box(r, y, 0, 0.15, 0.15, 2 * r, w); }
-    s.box(0, 16.4, 0.4, 1.2, 1.2, 2, 0x8d9296); s.box(0, 16.4, 4.4, 0.2, 2.6, 4.4, 0xd8342a); s.box(0, 16.4, 2.6, 0.2, 0.2, 2.4, 0x8d9296);
+    s.box(0, 16.4, 0.4, 1.2, 1.2, 2, 0x8d9296); s.box(0, 16.4, 4.4, 0.2, 2.6, 4.4, 0xd8342a); s.box(0, 16.4, 2.6, 0.16, 0.2, 2.4, 0x8d9296);
     s.cyl(0, 16.4, -1, 0.5, 0.6, 0x8d9296, 8, Math.PI / 2);
-    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; s.boxR(Math.cos(a) * 3, 16.4 + Math.sin(a) * 3, -1.2, 4, 0.9, 0.06, k % 2 ? w : 0xe8e8e8, 0.35, 0, a); }
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; s.boxR(Math.cos(a) * 3, 16.4 + Math.sin(a) * 3, -1.2 - k % 2 * 0.03, 4, 0.9, 0.06, k % 2 ? w : 0xe8e8e8, 0.35, 0, a); }
     attArc(s, 0, 16.4, -1.25, 4.9, 0, Math.PI * 2, 18, 0.15, 0.15, 0x8d9296);
     s.cyl(4, 1.2, 1, 1.6, 2.4, 0x8d9296, 14);
   } },
@@ -917,7 +917,7 @@ export const ATTRACTION_SET: Attraction[] = [
   // r78
   { name: "THE BIG COVERED WAGON", draw(s) {
     s.box(0, 3, 0, 10, 2, 4, ATT_WOOD); s.box(0, 2, 0, 10.4, 0.3, 4.4, ATT_DARKWOOD);
-    s.cyl(0, 4, 0, 2.3, 10, 0xf2eadc, 14, 0, Math.PI / 2);
+    s.cyl(0, 4, 0, 2.3, 9.9, 0xf2eadc, 14, 0, Math.PI / 2);
     for (let k = 0; k < 5; k++) s.cyl(-4 + k * 2, 4, 0, 2.36, 0.2, 0x8a6a4a, 14, 0, Math.PI / 2);
     for (const x of [-3.4, 3.4]) for (const z of [-2.4, 2.4]) { s.cyl(x, 1.9, z, x < 0 ? 1.9 : 1.5, 0.3, 0x5a3a22, 14, Math.PI / 2); s.cyl(x, 1.9, z * 1.03, 0.4, 0.4, 0x2a2a2a, 8, Math.PI / 2); }
     s.boxR(6.8, 1.4, 0, 3.6, 0.3, 0.3, ATT_DARKWOOD, 0, 0, 0.25);
@@ -1008,7 +1008,7 @@ export const ATTRACTION_SET: Attraction[] = [
     s.lathe("attSph", ATT_SPH, 0, 3.4, 0, 3.6, 7.6, ATT_BRASS, 18);
     s.cyl(0, 7.4, -3.4, 1.7, 0.6, 0x8a6a2a, 14, Math.PI / 2); s.cyl(0, 7.4, -3.62, 1.4, 0.1, 0x2a3a4a, 14, Math.PI / 2);
     for (const k of [-1, 1]) { s.box(0, 7.4 + k * 0.5, -3.72, 2.4, 0.15, 0.1, 0x8a6a2a); s.box(k * 0.5, 7.4, -3.72, 0.15, 2.4, 0.1, 0x8a6a2a); }
-    for (const k of [-1, 1]) { s.cyl(k * 3.3, 7.4, -0.6, 1.0, 0.6, 0x8a6a2a, 12, 0, Math.PI / 2 * k); s.cyl(k * 3.55, 7.4, -0.6, 0.8, 0.1, 0x2a3a4a, 12, 0, Math.PI / 2); }
+    for (const k of [-1, 1]) { s.cyl(k * 3.3, 7.4, -0.6, 1.0, 0.6, 0x8a6a2a, 12, 0, Math.PI / 2 * k); s.cyl(k * 3.57, 7.4, -0.6, 0.8, 0.1, 0x2a3a4a, 12, 0, Math.PI / 2); }
     s.cyl(0, 10.9, 0.8, 0.6, 1.2, ATT_BRASS, 10, 0.5);
   } },
   // r87

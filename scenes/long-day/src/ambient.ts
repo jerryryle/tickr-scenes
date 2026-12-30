@@ -1,7 +1,7 @@
 // Ambient motion overhead: the elevated train in a metro city, and a blimp drifting over every
 // city with an ad on its side (it is always Frog Week next week). Over a whimsy city a patchwork
 // hot-air balloon drifts in the blimp's place (whimsy-street.ts whimsyBalloon), and over a flown town a parcel
-// balloon (city-post/post-balloon.ts). Street life steps
+// balloon (city-scifi/scifi-balloon.ts). Street life steps
 // the blimp's drift (blimp.ts); this draws it.
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "./geom.ts";
@@ -15,7 +15,7 @@ import { signAtlas } from "./signs.ts";
 import type { Blimp } from "./blimp.ts";
 import { GLASS } from "./cars.ts";
 import { whimsyBalloon } from "./city-whimsy/whimsy-street.ts";
-import { ParcelBalloon } from "./city-post/post-balloon.ts";
+import { ParcelBalloon } from "./city-scifi/scifi-balloon.ts";
 
 type LineWay = { pts: [number, number][]; cum: number[]; w: number; e: number; mid: number };
 const TRAINS = 4, EL_CARS = 4, EL_CAR_PITCH = 14.4, EL_TURN = 7;   // EL_TURN: half the chord a car's heading follows through a bend

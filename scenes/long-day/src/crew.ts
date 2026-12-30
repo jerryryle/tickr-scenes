@@ -17,10 +17,10 @@ import { CRANE, craneAt } from "./crewcrane.ts";
 import { HOVER } from "./flight.ts";
 import type { CraneNow } from "./crewcrane.ts";
 import { FLY_HIDE, LOCK, flyAhead, flyAt, flyLean, lockAt, lockLoad, lockRoot } from "./crewfly.ts";
-import { GATE_LEN, LEAF_OPEN, shipLayout, truckLayout } from "./truckspec.ts";
+import { GATE_LEN, LEAF_OPEN, SPECS, irisOut, petalTurn, shipLayout, tailLong, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import { doorSill, type KerbDoor } from "./doors.ts";
-import { wayHeight, wayMouth } from "./doorway.ts";
+import { doorOut, wayHeight, wayMouth } from "./doorway.ts";
 import type { DoorWay } from "./doorway.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
@@ -117,7 +117,7 @@ export class Crew {
   private tail: (Tail & { hover: number }) | null = null;   // (a spaceship's tail at a kerb stop: chores.ts tailAt)
   private disc: THREE.Mesh; private stage: { mesh: THREE.Mesh; plan: Chore[]; wide: number } | null = null;   // (what it lets down and stands by: shipProps)
   // (`out` is how far the door's wall stands behind the edge, KerbDoor.kerb. `way` is the way in to the door, `plank`
-  // whether the ramp lies over its steps, and `mouth` how far out from the door it starts: doorway.ts DoorWay.)
+  // whether the ramp lies over its steps, and `mouth` how far out from the door the crew turn: doorway.ts doorOut.)
   private kerb: { x: number; z: number; nx: number; nz: number; out: number; way?: DoorWay; plank: boolean; mouth: number } | null = null;
   // The kerb's edge the crew step up over: the front door's kerb, or with no door, the one along
   // the truck's right where its lane leaves it (Journey.kerbSide).
@@ -484,7 +484,7 @@ export class Crew {
     const tx = -d.nz, tz = d.nx, ox = g.position.x - d.x, oz = g.position.z - d.z;
     // (Or from the mouth of the way in to it, which may be as narrow.)
     const half = d.way ? Math.min(d.half, d.way.half) : d.half;
-    const ahead = Math.max(0, ox * d.nx + oz * d.nz - (this.kerb?.mouth ?? 0) - deep - 0.15), aside = Math.max(0, Math.abs(ox * tx + oz * tz) - half);
+    const ahead = Math.max(0, ox * d.nx + oz * d.nz - (this.kerb ? wayMouth(this.kerb.way, this.kerb.plank) : 0) - deep - 0.15), aside = Math.max(0, Math.abs(ox * tx + oz * tz) - half);
     const out = Math.hypot(ahead, aside) / 1.2, leaving = j.st.stops[0]?.kind === "pickup";
     if (out >= (leaving ? 2.5 : 1)) return;   // clear of it: full size (the spring settled)
     // How it must shrink: under the head of the doorway (from its sill: a garage roof's is up
@@ -723,7 +723,7 @@ export class Crew {
         const u = t / fq.len;
         if (u <= 1 - FLIP_HIDE || r === runs[runs.length - 1]) { hp.root.visible = false; return; }
         const [x, z] = inward(fq, MATE_TRAIL, this.drv), q = this.spotFor(fq);
-        place(x, z, (fq.face ?? 0) + Math.PI, walkPose(Math.hypot(this.drv[0] - q[0], this.drv[2] - q[2]) / STRIDE + 0.5, idlePose(this.time, this.tmpPose)), false);
+        place(x, z, (fq.face ?? 0) + Math.PI, walkPose(-Math.hypot(this.drv[0] - q[0], this.drv[2] - q[2]) / STRIDE + 0.5, idlePose(this.time, this.tmpPose)), false);
         return;
       }
       if (fp && idx === r.pre) {
@@ -1876,7 +1876,7 @@ export class Crew {
     const h = truck.heading, p = truck.root.position, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     const cargo = j.st.stops[0]?.cargo, plank = !!cargo && needsPlank(cargo);
     const kx = d.x + d.nx * d.kerb - p.x, kz = d.z + d.nz * d.kerb - p.z;
-    this.kerb = { x: kx * fx + kz * fz, z: kx * rx + kz * rz, nx: d.nx * fx + d.nz * fz, nz: d.nx * rx + d.nz * rz, out: d.kerb, way: d.way, plank, mouth: wayMouth(d.way, plank) };
+    this.kerb = { x: kx * fx + kz * fz, z: kx * rx + kz * rz, nx: d.nx * fx + d.nz * fz, nz: d.nx * rx + d.nz * rz, out: d.kerb, way: d.way, plank, mouth: doorOut(d, plank) };
     this.kerbEdge = this.kerb;
   }
   // Both hands on the ramp's end while it slides out and is set down (or lifted and pushed in),
@@ -1954,7 +1954,8 @@ export class Crew {
       p3.set(B[0], 0, B[2]).applyMatrix4(truck.root.matrixWorld);
       p2.set(p3.x + Math.sin(truck.heading) * 2.5, 0, p3.z + Math.cos(truck.heading) * 2.5);
       p0.set(kd.x - kd.nx * out, 0, kd.z - kd.nz * out);
-      p1.set(kd.x + kd.nx * 1.5, 0, kd.z + kd.nz * 1.5);
+      const clear = 1.5 + (this.kerb?.mouth ?? 0);   // (out past the buildings beside a door set back)
+      p1.set(kd.x + kd.nx * clear, 0, kd.z + kd.nz * clear);
       const ld = this.load?.size, r = ld ? Math.hypot(ld[0], ld[2]) / 2 : 0.6, inv = this.toTruck.copy(truck.root.matrixWorld).invert();
       // (Up to the deck's height before any of the load is over the deck, and down only once it is
       // clear of it again: by how far the load's middle, reach out along the forks, is beyond the
@@ -2721,7 +2722,7 @@ export class Crew {
   // Lift-gate platform height for a lowered amount (0 at bed level, 1 on the ground), matching Truck.
   // The height of a ship's disc in its tube.
   private discY(L: TruckLayout) { const T = this.tail!; return L.floor + (CURB_H - T.hover + TUBE.thick - L.floor) * T.disc; }
-  // What a ship's tail stands by: a tube's disc, lying in the tail's end until that is level (ship.ts
+  // What a ship's tail stands by: a tube's disc, which grows with the opening in the level tail, in its place there (ship.ts
   // draws the tail and the glass), or the landing stage under the ramp's foot. The stage slides out
   // from under the deck, and is as long and as wide as the stop's walks in the street need.
   private shipProps(truck: Truck, stop: Stop) {
@@ -2729,8 +2730,8 @@ export class Crew {
     truck.root.updateMatrixWorld();
     if (this.plan[0].level) return;
     if (T.hover) {
-      const D = this.disc, th = Math.max(0, 1 - 2 * T.petal) * Math.PI / 2, d = L.bedRear - TUBE.x;
-      D.visible = T.petal > 0;
+      const D = this.disc, th = Math.PI / 2 - petalTurn(T.petal), d = irisOut(tailLong(SPECS[truck.model].cargo!), L.bedRear - TUBE.x, T.iris);
+      D.visible = T.iris > 0.01; D.scale.set(T.iris, 1, T.iris);
       D.position.set(L.bedRear - d * Math.cos(th), T.petal < 0.5 ? L.floor + d * Math.sin(th) : this.discY(L), 0).applyMatrix4(M);
       D.rotation.set(0, truck.heading, -th, "YXZ");
       return;

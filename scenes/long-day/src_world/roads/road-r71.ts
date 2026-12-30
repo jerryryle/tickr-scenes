@@ -1,4 +1,4 @@
-// World road r71: post-overpost (gate g6) to port-rainier-bay (gate g2). Drafted by
+// World road r71: scifi-overpost (gate g6) to port-rainier-bay (gate g2). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 

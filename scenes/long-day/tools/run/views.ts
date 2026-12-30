@@ -51,7 +51,7 @@ export class TestViews implements TestCamera {
     this.eyes = v.startsWith("eye:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
     this.looks = v.startsWith("look:") ? v.slice(5).split(";").map((e) => e.split(",").map(Number)) : null;
     this.fly = v.startsWith("fly:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
-    this.touring = v !== "" && !["countryTop", "vignette", "rear", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top", "chase", "exhaust"].includes(v) && !v.startsWith("crew");
+    this.touring = v !== "" && !["countryTop", "vignette", "rear", "tail", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top", "chase", "exhaust"].includes(v) && !v.startsWith("crew");
   }
   frame(dt: number) {
     const took = this.fixed(dt) || this.tour(dt);
@@ -191,6 +191,13 @@ export class TestViews implements TestCamera {
       engine.camera.fov = stack ? 40 : 26; engine.camera.updateProjectionMatrix();
       if (stack) { engine.camera.position.copy(at(m.x - 8, m.y + 1.6, -7)); engine.camera.lookAt(at(m.x, m.y + 0.6, 0)); }
       else { engine.camera.position.copy(at(m.x - 11, 2.4, m.z + 2)); engine.camera.lookAt(at(m.x, 1, m.z + 1)); }
+      focus.copy(p); updateDriverSpot(engine.camera, null); return true;
+    }
+    if (this.view === "tail") {   // test renders: a flown truck's tail and the top of the tube under it, from behind on the street side
+      const L = truckLayout(truck.model), h = truck.heading, p = truck.root.position;
+      const at = (x: number, y: number, z: number) => new THREE.Vector3(p.x + Math.cos(h) * x + Math.sin(h) * z, p.y + y, p.z - Math.sin(h) * x + Math.cos(h) * z);
+      engine.camera.fov = 38; engine.camera.updateProjectionMatrix();
+      engine.camera.position.copy(at(L.bedRear - 9, 4.2, -9)); engine.camera.lookAt(at(L.bedRear - 1, 1.2, 0));
       focus.copy(p); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view === "rear" || this.view === "door" || this.view === "yard") {   // test renders: close on the back of the truck (street side), towards the building, or down on the yard beside it

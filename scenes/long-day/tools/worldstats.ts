@@ -70,7 +70,7 @@ export function worldStats(cities: StatsCity[], roads: RoadMap[]): string {
         // (Its rows' and corners' letters: "_" is a lot left as lawn and "g" a park's trees, src_world/designs/themes/popup-town.ts.)
         const [row = "", corner = ""] = ((r[7] as string | null | undefined) ?? "").split("|");
         wsAdd(mine, sort, (row + corner).replace(/[^a-z]|g/gi, "").length);
-      } else if (k !== "dock" || F.style !== "post") wsAdd(mine, sort);   // (Overpost's dock is part of its sorting hall, which is a bldg.)
+      } else if (k !== "dock" || F.style !== "scifi") wsAdd(mine, sort);   // (Overpost's dock is part of its sorting hall, which is a bldg.)
     }
     for (const [k, n] of mine) wsAdd(sorts, k, n);
     if (floors > tallest.floors) tallest = { floors, name: F.name };

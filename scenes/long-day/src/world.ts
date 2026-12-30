@@ -16,7 +16,7 @@ export interface WorldRoad { id: string; a: { city: string; gate: string }; b: {
 // tools/pack.ts packs it into the world asset, its layout and contents left packed until the city
 // is planned. It is read on first use, after main.ts gives the asset, so no module reads it as it loads.
 const CATALOGUE_IDS = [
-  "post-overpost",
+  "scifi-overpost",
   "coastal-fogcrest",
   "coastal-golden-hollow",
   "coastal-seacliff",

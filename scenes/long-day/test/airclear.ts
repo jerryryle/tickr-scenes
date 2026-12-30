@@ -19,7 +19,7 @@ import type { AirPart } from "../tools/cranestops.ts";
 
 const [acTruck = "tractor", acShare = "0/1"] = (globalThis as any).process.argv.slice(2), [acI, acN] = acShare.split("/").map(Number);
 const acCargo = { tractor: "flatBillboards", flatbed: "noodleReels", box26: "boxInBox" }[acTruck as "tractor"]!, acC = CARGO_BY_ID.get(acCargo)!;
-const acTown = fileOf(catalogue().find((c) => c.id === "post-overpost")!) as any, acG = new CityPlan(acTown.key, cityStyleOf(acTown), acTown.key, acTown).graph;
+const acTown = fileOf(catalogue().find((c) => c.id === "scifi-overpost")!) as any, acG = new CityPlan(acTown.key, cityStyleOf(acTown), acTown.key, acTown).graph;
 const acBlocks: any[] = acTown.blocks.filter((b: any, _: number, all: any[]) => b.doors?.length && (acTruck !== "flatbed" || !acTown.flown.cranes || acG.blocks[all.indexOf(b)].sides.some((d) => acTown.flown.cranes.includes(d)))), acOf = (l: readonly string[]) => acBlocks.filter((b) => l.includes(b.facility));
 const acFrom = acOf(acC.from), acTo = acOf(acC.to), acTrips = Array.from({ length: Math.max(acFrom.length, acTo.length) }, (_, i) => [acFrom[i % acFrom.length], acTo[i % acTo.length]]).filter((_, i) => i % acN === acI);
 const acBad = new Map<string, string>(), acSeen = new Set<string>();
@@ -27,7 +27,7 @@ let acStops = 0, acLost = 0;
 for (const [a, b] of acTrips) {
   if (a === b) continue;
   const by = acTruck === "tractor" ? {} : { by: "tube" }, stop = (kind: string, q: any) => ({ kind, at: q.k.join(","), cargo: acCargo, units: Math.min(acC.units[1], acTruck === "tractor" ? 6 : 2), job: 1, ...by });
-  const spec = { city: "post-overpost", truck: acTruck, season: "autumn", weather: "clear", hour: 13, freight: "none", stops: [{ stops: [stop("pickup", a), stop("drop", b), { kind: "depart" }] }] };
+  const spec = { city: "scifi-overpost", truck: acTruck, season: "autumn", weather: "clear", hour: 13, freight: "none", stops: [{ stops: [stop("pickup", a), stop("drop", b), { kind: "depart" }] }] };
   try {
     const { journey: j } = newJourney({ cfg: readConfig({ seed: 71 } as any), season: "autumn" as const, scenario: { visits: { 0: spec } }, probes: { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles } } as any, 0);
     let was = "", made = 0;

@@ -11,7 +11,7 @@ import { CURB_H } from "./grid.ts";
 import { DOCK_DEPTH } from "./facilities.ts";
 import { craneOn, craneWay } from "./crewcrane.ts";
 import type { CraneWay } from "./crewcrane.ts";
-import { SHIP_HULLS, shipBelly } from "./city-post/ship-hulls.ts";
+import { SHIP_HULLS, shipBelly } from "./city-scifi/ship-hulls.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import type { Chore } from "./chores.ts";
 

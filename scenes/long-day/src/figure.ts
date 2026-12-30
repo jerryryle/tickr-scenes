@@ -9,7 +9,7 @@ import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ptgPerson } from "./city-putty/putty-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
-import { plfPerson } from "./city-post/folk.ts";
+import { plfPerson } from "./city-scifi/folk.ts";
 import { FIG_STYLE, SKIRT_LAP } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
@@ -222,7 +222,7 @@ export class Figures {
     if (FIG_STYLE.theme === "popup" && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
     if (FIG_STYLE.theme === "fair" && this.costumes && b.dress !== "own") { ffgPerson(this, b); return; }   // (early-1960s dress: city-fair/fair-figures.ts)
     if (FIG_STYLE.theme === "putty" && this.costumes && b.dress !== "own") { ptgPerson(this, b); return; }   // (clay figures: city-putty/putty-figures.ts)
-    if (FIG_STYLE.theme === "post" && this.costumes && b.dress !== "own") { plfPerson(this, b); return; }   // (the postal town's people and robots: city-post/folk.ts)
+    if (FIG_STYLE.theme === "scifi" && this.costumes && b.dress !== "own") { plfPerson(this, b); return; }   // (the postal town's people and robots: city-scifi/folk.ts)
     this.personBody(b);
   }
   // The sketch city's people (FIG_STYLE.theme === "sketch"), drawn as a pen draws passers-by: a paper torso with

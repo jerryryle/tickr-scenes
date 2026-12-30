@@ -47,7 +47,7 @@ const cities = fs.readdirSync(src).filter((d) => d.startsWith("city-")).flatMap(
   .filter((c) => fs.existsSync(c.file)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const roads = fs.readdirSync(path.join(src, "roads")).filter((f) => /^road-.*\.ts$/.test(f)).sort().map((f) => ({ id: f.slice("road-".length, -".ts".length), file: path.join(src, "roads", f) }));
 // (The 2D art's paintings are inputs, and so is what they import.)
-const art = ["attsigns", "logos", "facade", "ads", "post-adverts"].map((a) => path.join(src, "art", `${a}.ts`));
+const art = ["attsigns", "logos", "facade", "ads", "scifi-adverts"].map((a) => path.join(src, "art", `${a}.ts`));
 const murals = fs.readdirSync(path.join(src, "art")).filter((f) => /^(murals?|panels?|panelkit)[-.]/.test(f)).sort().map((f) => path.join(src, "art", f));   // (what facade.ts paints the murals and the cities' panels from)
 const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), ...art, ...murals,
   ...["pack.ts", "rng.ts", "facadetiles.ts"].map((f) => path.join(sceneDir, "src", f)), path.join(sceneDir, "tools", "artrec.ts"), import.meta.filename];
@@ -102,10 +102,10 @@ if (stale) {
   const { ADS } = await import(pathToFileURL(art[3]).href);
   items.push(["art", "ads", art[3], JSON.stringify(ADS.map((ad: (g: CanvasRenderingContext2D) => void) => recordArt(ad, ["atlasText", "ryderLogo", "batonMark"])))]);
   // (Overpost's adverts, by name, and its street and shop signs, in atlas order.)
-  const { POST_ADVERTS, POST_SIGNS } = await import(pathToFileURL(art[4]).href);
-  items.push(["art", "post", art[4], JSON.stringify({
-    adverts: Object.fromEntries(POST_ADVERTS.map((a: { name: string; paint(g: CanvasRenderingContext2D): void }) => [a.name, recordArt((g) => a.paint(g))])),
-    signs: POST_SIGNS.map((s: { name: string; paint(g: CanvasRenderingContext2D): void }) => ({ name: s.name, ops: recordArt((g) => s.paint(g)) })),
+  const { SCIFI_ADVERTS, SCIFI_SIGNS } = await import(pathToFileURL(art[4]).href);
+  items.push(["art", "scifi", art[4], JSON.stringify({
+    adverts: Object.fromEntries(SCIFI_ADVERTS.map((a: { name: string; paint(g: CanvasRenderingContext2D): void }) => [a.name, recordArt((g) => a.paint(g))])),
+    signs: SCIFI_SIGNS.map((s: { name: string; paint(g: CanvasRenderingContext2D): void }) => ({ name: s.name, ops: recordArt((g) => s.paint(g)) })),
   })]);
   // (The heads first, which the scene reads as it starts: worlddata.ts worldHeads.)
   put("heads", "cities", "the cities' heads", JSON.stringify(heads));
