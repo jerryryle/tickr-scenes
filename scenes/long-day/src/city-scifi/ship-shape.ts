@@ -5,8 +5,11 @@ import { Batch } from "../geom.ts";
 import type { BatchModel } from "../geom.ts";
 import { SHIP_RIDGE, hullAt, shipBelly } from "./ship-hulls.ts";
 import type { SHIP_P3, ShipForm } from "./ship-hulls.ts";
+import { PO_LOOK } from "./scifi-palette.ts";
 
-export const SHIP_WHITE = 0xf4f4f0, SHIP_PLY = 0xa9845a, SHIP_DECK = 0x5e4f3e, SHIP_RED = 0xce1126, SHIP_DARK = 0x2a3350, SHIP_BRASS = 0xc8963c, SHIP_CREAM = 0xf0dfb8, SHIP_STEEL = 0x8a8f98, SHIP_COLD = 0x6fc4ee, SHIP_AMBER = 0xffb84a, SHIP_WELL = 0x1a1c24;
+// A ship is Ryder's white and red, and the rest of it is the town's metal: SHIP_TRIM its bright fittings, SHIP_PALE the pale ones, SHIP_LINING the hold's
+// walls and SHIP_DECK its floor.
+export const SHIP_WHITE = 0xf4f4f0, SHIP_RED = 0xce1126, SHIP_LINING = PO_LOOK.metal, SHIP_DECK = PO_LOOK.c.iron, SHIP_DARK = PO_LOOK.hullDark, SHIP_TRIM = PO_LOOK.c.steel, SHIP_PALE = PO_LOOK.c.white, SHIP_STEEL = PO_LOOK.metal, SHIP_COLD = 0x6fc4ee, SHIP_AMBER = 0xffb84a, SHIP_WELL = 0x1a1c24;
 export const shipSteps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 
 // A smooth sheet over a grid of points, facing the side from which its rows run up and its columns run

@@ -1,9 +1,9 @@
-// Lays out Overpost's people tubes and letter pipes (docs/long-day-cities.md; src/city-scifi/tubes.ts) round its blocks and
+// Lays out Overpost's people tubes and freight pipes (docs/long-day-cities.md; src/city-scifi/tubes.ts) round its blocks and
 // buildings, for tools/overposttown.ts. It gives the same tubes for the same town.
 //
 // A line comes out of a building, or over the street from the one across, goes along one side of a street over the
 // walkway for two to four blocks and into another building. It goes up and down as it passes from block to block.
-// Some lines have a branch over the street, and some a letter pipe under them. A bridge is a short tube straight over a
+// Some lines have a branch over the street, and some a freight pipe under them. A bridge is a short tube straight over a
 // street. Every tube keeps these rules:
 // 1. Over a street's lanes it is in one of the gaps between the heights ships fly at (OT_GAPS).
 // 2. Along a walkway it is higher over the deck than a ship at a tube stop, and further in than a ship in the kerb lane.
@@ -34,10 +34,10 @@ const OT_FLAT = 0.12, OT_SHORT = 1.2;   // m: how much nearer than its middle a 
 const OT_SLANT = 8;                  // m: how much further along its street one end of a bridge is than the other, at most
 const OT_CLIMB = 9.5;                // m: the most it rises or falls between a block and the street by it
 const OT_RAMP = 16, OT_CORNER = 10;  // m: the length of a rise or fall, and how far from the middle of a crossing street it ends
-const OT_PIPE = 2.5, OT_APART = 4.2; // m: how far under a line its letter pipe is, or over it where there is no room under it, and tubes' middles from each other
+const OT_PIPE = 2.5, OT_APART = 4.2; // m: how far under a line its freight pipe is, or over it where there is no room under it, and tubes' middles from each other
 const OT_DOOR = 20, OT_HOVERS = 9;   // m (a ship at a tube stop hovers with its middle this high over the deck)
 const OT_LINES = 0.27, OT_BRIDGES = 0.3;  // how many lines and bridges there are to a block
-const OT_BRANCH = 0.6, OT_POST = 0.85;     // the share of lines with a branch, where there is room for one, and with a letter pipe
+const OT_BRANCH = 0.6, OT_POST = 0.85;     // the share of lines with a branch, where there is room for one, and with a freight pipe
 
 // A town as its tubes are laid in it. The blocks with a dock have no tube by them.
 export function tubeTown(solid: TownWalls, lanes: number, seed: number, blocks: readonly { k: [number, number]; doors?: readonly { side: number; a: number; n: number }[] }[], levels: readonly number[], rows: Record<number, readonly unknown[]>): TubeTown {

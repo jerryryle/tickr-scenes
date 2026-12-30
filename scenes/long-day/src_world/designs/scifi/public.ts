@@ -2,7 +2,7 @@
 // and the reason for it is in the town's history. The kit they are drawn with is scifi.ts and src/kit/scifi.ts.
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBeam, poBlock, poCollar, poDark, poDisc, poFine, poGlassDome, poGon, poGrow, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRoundAt, poSaucer, poScale, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBeam, poBlock, poDark, poDisc, poFine, poGlassDome, poGon, poGrow, poLid, poLit, poMix, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poPipe, poPod, poRect, poRoundAt, poSaucer, poScale, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing } from "../../../src/kit/scifi.ts";
 import { plPuff, plSlide, plSwing, plTurn } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
@@ -54,7 +54,7 @@ const popHall = (b: Building, _g: Batch, s: Batch) => popLot(b, s, (L) => {
     poWalls(s, R, G, yh, yh + 1.2, poDark(L.c, 0.5), PO.BLANK); poLid(s, G, yh + 1.19, poDark(L.c, 0.45), true);
     poBlock(s, G, P, yh + 1.2, y, L.c, popWin(PO.RIBBON), L.roof); poNeonEdge(s, G, yh + 1.2, 0.7, L.neon);
   });
-  // The pneumatic pipes that take a form from store to store.
+  // The air pipes that take a form from store to store.
   const p = m * 14.8, ya = y1 + U * 0.46, yb = y1 + U * 0.66; poPipe(s, [[p, y1, 13.6], [p, ya, 13.6], [p, ya + 3, 9], [p, ya + 3, -8]], 0.9, PO_C.steel, PO_C.hullDark, 5); poFine(s, () => poPipe(s, [[m * 7, yb, -14.6], [0, yb + 2.4, -14.6], [-m * 7, yb, -14.6]], 0.9, PO_C.steel, 0, 5));
   poAntennas(s, m * 12, H, -11, 9, PO_C.steel, m);
   poAt(s, -m * 11.6, y1 + U * 0.13, 15.8, 0, () => poNameBoard(s, "FORMS", 0, 0, 1.9, L.neon));
@@ -302,7 +302,7 @@ const popSchool = (b: Building, _g: Batch, s: Batch) => popLot(b, s, (L) => {
     if (i) { poTurn(s, x, 0, y, [[1.4, -1.6, PO_C.hullDark, PO.HULL], [r * 0.6, 0, poDark(c, 0.6)], [r, 1.8, poDark(c, 0.6)], [r, 5, c, popWin(PO.PORT)]], 9, 3.2, 2.2); poNeonRing(s, x, y + 1.7, 0, r, 0.7, L.neon, 9); poLid(s, poGon(9, r, x), y + 5.02, POP_LAWN); poGlassDome(s, x, 0, y + 5, r - 0.2, 5.2, PO_C.glass, PO_C.steel, () => { poFine(s, () => s.ico(m * 2, 1.3, -1.6, 1.6, PO_C.leaf)); poFine(s, () => s.ico(-m * 2.4, 1, 1, 1.2, PO_C.accentB)); }, 5, 9); }
     else { poSaucer(s, x, 0, y, r + 0.2, 7.4, 1.6, c, popWin(PO.PORT), L.neon, 10, c2); const u = x - m * 1.5; poTurn(s, u, 0, y + 6, [[4.4, 0, c2], [4.8, 3.6, c2, popWin(PO.CURTAIN)], [5.4, 3.8, poDark(c, 0.6), PO.BLANK], [0, h - 6, c, PO.RIBS]], 8); }
     poTurn(s, x, 0, y1, [[1.5, 0, PO_C.hullDark, poTile(PO.CONDUIT, L.neonT)], [1.4, y - 1.6 - y1]], 6);
-    // (Three legs, each a sleeve longer for every time that they were raised.)
+    // (Three legs, on which it was raised all at once.)
     const n = i ? 2 : 4, f = r * 0.92, e = r * 0.56;
     for (let k = 0; k < 3; k++) {
       const g = k * Math.PI * 2 / 3 + (i ? 0.5 : 0) * m, at = (v: number): PoP3 => { const q = f + (e - f) * v; return [x + Math.sin(g) * q, y1 + (y + 1.6 - y1) * v, Math.cos(g) * q]; };

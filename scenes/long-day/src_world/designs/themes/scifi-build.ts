@@ -15,7 +15,7 @@ export const SCIFI_BUILD: ThemeBuild = {
   street: POB_STREET,
   chunkMaterials(lamp) { const m = scifiMaterials(); return { ground: m.ground, solid: m.solid, lamp }; },
   // (Every building draws its own delivery entrance, designs/scifi/scifi.ts poEntrance, and its door's leaf is kept as drawn, for when it opens.)
-  kerbDoor(s, d) { keepPaintedLeaf(s, d, DC.cx * BLOCK, DC.cz * BLOCK, (t) => t >= 0 && t % 64 === PO.FLAP, scifiMaterials().ground); return true; },
+  kerbDoor(s, d) { keepPaintedLeaf(s, d, DC.cx * BLOCK, DC.cz * BLOCK, (t) => t >= 0 && t % 64 === PO.DOOR, scifiMaterials().ground); return true; },
   nameBoard: SCIFI_NAME_BOARD,
   furniture: "bare",
   draws: SCIFI_DRAWS,

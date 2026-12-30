@@ -1,7 +1,7 @@
 // Overpost's freight exchange: where its goods are sorted, stored, listened for, disputed, refused and lost.
 import type { Batch } from "../../../src/geom.ts";
 import { PO, PO_TRIM, poTile } from "../../../src/city-scifi/scifi-tiles.ts";
-import { PO_BAY, PO_FLOOR, poAt, poBeam, poCollar, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLid, poLit, poMix, poMove, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poRect, poRoundAt, poSaucer, poTurn, poWalls } from "../../../src/kit/scifi.ts";
+import { PO_BAY, PO_FLOOR, poAt, poBeam, poCollar, poDark, poDisc, poFine, poFrame, poGon, poGrow, poIcon, poLid, poLit, poMix, poMove, poNeonBar, poNeonEdge, poNeonFrame, poNeonRing, poOn, poPanel, poRect, poRoundAt, poTurn, poWalls } from "../../../src/kit/scifi.ts";
 import type { PoP3, PoRing, PoTurnStep } from "../../../src/kit/scifi.ts";
 import { plSlide, plTurn } from "../../../src/city-scifi/moving.ts";
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
@@ -159,7 +159,7 @@ const pooWrong = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   poTurn(s, 0, 0, y1, [[3.4, 0, PO_C.hullDark, PO.HULL], [3, H * 0.9, PO_C.hullDark, PO.HULL]], 6);
   // The tube.
   const N = 13, turns = 1.35, pt = (i: number): PoP3 => { const q = i / N, g = a + m * (0.8 + q * turns * Math.PI * 2), r = 14.6, [x, z] = at(g, r); return [x, y1 + 4 + q * H * 0.78, z]; }, T = Array.from({ length: N + 1 }, (_, i) => pt(i));
-  poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? 0x3aa6b4 : 0x2f8794), 4));
+  poLit(s, "own", () => s.skin([[T[0][0], y1, T[0][2]], ...T], () => 1.25, (i) => (i % 2 ? PO_C.glass : poDark(PO_C.glass, 0.8)), 4));
   T.forEach((p, i) => { if (i % 4 === 1 && i < N) poFine(s, () => { const u = T[i - 1], v = T[i + 1]; s.skin([-0.12, 0.12].map((k) => [p[0] + (v[0] - u[0]) * k, p[1] + (v[1] - u[1]) * k, p[2] + (v[2] - u[2]) * k]), () => 1.75, () => PO_C.hull, 6); poBeam(s, p, [p[0] * 0.5, p[1] - 1.5, p[2] * 0.5], 0.5, PO_C.hullMid); }); });
   poLit(s, "always", () => s.box(T[N][0], T[N][1], T[N][2], 1.2, 1.2, 1.2, PO_C.warn));
   const [ax, az] = at(P[2][6], P[2][3]); poAntennas(s, ax, L.h + H * 0.03, az, H * 0.14 + 4, PO_C.steel, m);
@@ -243,7 +243,8 @@ const pooHelter = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const g = m * (1.5 * Math.PI * 2 + 0.5) + m * 0.7, hx = Math.sin(g) * 4.2, hz = Math.cos(g) * 4.2; poWalls(s, poRect(2.4, 2.4, 0, hx, hz), poRect(6.2, 6.2, 0, hx, hz), yt + 5, yt + 10, L.c, PO.HULL); poWalls(s, poRect(6.2, 6.2, 0, hx, hz), poRect(6.2, 6.2, 0, hx, hz), yt + 10, yt + 11.4, PO_C.neonC, PO.HAZARD, 1.4, 1.4); poLit(s, "own", () => poLid(s, poRect(6.2, 6.2, 0, hx, hz), yt + 11.1, L.neon)); poFlag(s, -hx * 0.4, yt + 6.8, -hz * 0.4, 7);
 });
 
-// The Public Intake, small: it takes in the public's parcels. It gained a hatch each time the street moved up, and nobody has shut the lower ones.
+// The Public Intake, small: it takes in the public's parcels. The notices buried its hatch each time the street moved up, so it put in four spare ones above the deck, and nobody has shut those
+// that were not needed.
 const pooPillar = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = 5.6, H = L.h, m = L.M(1) < 0.5 ? 1 : -1, { c2, spot } = pooHues(L), top = H - 4.6, h = (top - y1) / 4, R = [7, 6.3, 7.4, 5.9], O = [[0, 0], [-m * 1.2, -0.8], [m * 0.4, 0.4], [-m * 1.2, 1]], C = [L.c, c2, L.c, spot], F = poRect(15.6, 16, 2.4), W = [0, m * 1.35, Math.PI, m * 0.5];
   poWalls(s, F, F, 0, y1, c2, PO.HULL); poLid(s, F, y1, poDark(L.roof, 0.8), false, PO.PAVE); poNeonEdge(s, F, y1 - 0.7, 0.6, L.neon);
@@ -286,7 +287,7 @@ const pooHall = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   // The old ground floor, and the wing that holds the public door. (Nothing is hung on the wall behind the dock.)
   poWalls(s, main, main, 0, y1, mid, PO.RIBS, PO_BAY, PO_FLOOR, [0]); poWalls(s, main, main, 0, y1, mid, poTile(PO.DASH, POO_HULL), PO_BAY, PO_FLOOR, [1, 2, 3, 4, 5]); poWalls(s, wing, wing, 0, 12, mid, poTile(PO.DASH, POO_HULL), PO_BAY, PO_FLOOR, [0, 1, 3]); poLid(s, wing, 12, poDark(dark, 0.8), false, PO.PAVE); poLid(s, main, y1, poDark(dark, 0.8), false, PO.PAVE); poFine(s, () => { poNeonEdge(s, wing, 11, 0.8, neon, [0, 1, 3]); poNeonEdge(s, main, 13, 0.5, neon, [1, 2, 3, 4, 5]); poOn(s, wing, 1, 0, 0, () => poPanel(s, 0, 0.4, 5.6, 10.4, dark, poTile(PO.CONDUIT, L.neonT), 0.1, 2, 3)); });
   // The public door: a bay that forty people can walk through abreast.
-  poAt(s, -(A + 1.4) / 2, 0, A, 0, () => { poPanel(s, 0, 0.4, 9.6, 8.6, teal, poTile(PO.CURTAIN, POO_HULL), 0.1, 4, 3); poPanel(s, 0, 0.4, 9, 2.8, dark, poTile(PO.SHOP, L.neonT), 0.2, 4, 2); poFine(s, () => poFrame(s, 0, 0.4, 9.6, 8.6, 1, 1.1, dark, false)); poNeonFrame(s, 0, 0.4, 9.6, 8.6, 0.4, neon, 1.16); poFine(s, () => { s.box(0, 0.2, 1, 12, 0.4, 2, PO_C.steel); poIcon(s, "letter", 0, 4.4, 3.8, dark, L.neonT, 0.5); }); });
+  poAt(s, -(A + 1.4) / 2, 0, A, 0, () => { poPanel(s, 0, 0.4, 9.6, 8.6, teal, poTile(PO.CURTAIN, POO_HULL), 0.1, 4, 3); poPanel(s, 0, 0.4, 9, 2.8, dark, poTile(PO.SHOP, L.neonT), 0.2, 4, 2); poFine(s, () => poFrame(s, 0, 0.4, 9.6, 8.6, 1, 1.1, dark, false)); poNeonFrame(s, 0, 0.4, 9.6, 8.6, 0.4, neon, 1.16); poFine(s, () => { s.box(0, 0.2, 1, 12, 0.4, 2, PO_C.steel); poIcon(s, "crate", 0, 4.4, 3.8, dark, L.neonT, 0.5); }); });
   // An entrance and shops at the back, doors on landings a storey up at the sides, and the mouths that take in the city's tubes.
   poOn(s, main, 3, 0, 0, () => { poFine(s, () => { poEntrance(s, 0, 0, mid, L.trim, teal, 0, neon); for (const x of [-9, 9]) pooMouth(s, x, neon); }); for (const k of [-1, 1]) poPanel(s, k * 7.2, 0.6, 8, 2.6, mid, poTile(PO.SHOP, L.neonT), 0.06, 4, 2); });
   poAt(s, -A, 0, 0, -Math.PI / 2, () => { poFine(s, () => { poEntrance(s, 8, 7.2, mid, L.trim, teal, 2.6, neon); pooMouth(s, -7, neon); }); poPanel(s, 2.2, 0.6, 24, 2.6, mid, poTile(PO.SHOP, L.neonT), 0.06, 12, 2); });

@@ -3,13 +3,15 @@
 // billboard is a delivery in law, and is too thin to survive it. The gun comes up swelling to its full size as it leaves the
 // hatch, runs its barrel out in three lengths, and overshoots at each. ship.ts draws it as ShipPose's `laser`, `kick` and `aim` have it.
 import * as THREE from "three@0.187.0";
+import { PO_LOOK } from "./scifi-palette.ts";
 import { shipClamp01, shipEased } from "./ship-hulls.ts";
 import type { Batch } from "../geom.ts";
 import { shipTurned } from "./ship-shape.ts";
 import type { ShipPart, ShipRig } from "./ship-shape.ts";
 
-const GUN_DARK = 0x1a1c26, GUN_BODY = 0x4c5262, GUN_PALE = 0xb8bfcc, GUN_RED = 0xe0102c, GUN_WHITE = 0xf4f7ff;
-const GUN_LIT = 0xff3a5c, GUN_HOT = 0xffd0d8;   // its light: the coils, and what is hottest
+// (Its reds are its own. A refusal has to be told from the town's neon.)
+export const GUN_DARK = PO_LOOK.dark, GUN_BODY = PO_LOOK.c.wood, GUN_PALE = PO_LOOK.c.steel, GUN_RED = 0xe0102c, GUN_LIT = 0xff3a5c;
+const GUN_WHITE = 0xf4f7ff, GUN_HOT = 0xffd0d8;   // its light: the coils, and what is hottest
 const GUN_SIZE = 1.5, GUN_UP = 1.5;           // its size to the drawing below, and m from the roof up to its pivot
 const GUN_MOUTH = 3.86;                      // its mouth ahead of the pivot, as drawn
 const GUN_HATCH = 0.26, GUN_RISE = [0.16, 0.68] as const, GUN_RUN = [0.5, 1] as const;   // the shares of `laser` over which its hatch opens, it rises and its barrel runs out

@@ -32,8 +32,8 @@ const posBoard = (s: Batch, word: string, y: number, h: number, c: number, rim: 
 };
 
 // ---- great lots ----
-// Going Up, the Department Store: each notice moved its front door up by a deck, so it added a step of shop for each and went on after the last. The
-// steps go round a glass lift shaft, and the sign on the shaft says where the next one will be.
+// Going Up, the Department Store: it opened in 2720, in time for the second notice, and added a step of shop for that one and for each of the four
+// that followed, up to 2736. The five steps go round a glass lift shaft, and the sign on the shaft says where the next one would go.
 const posStairStore = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = 1.5 * PO_FLOOR, m = posHand(L), n = 5, top = L.h - 3, each = (top - y1 - 3) / n, c2 = posSecond(L), part = Math.PI * 2 / n, turn = (i: number) => m * (i * part - 0.5), up = (i: number) => y1 + 3 + (i + 1) * each, t = Math.min(7.6, each + 1), low = m > 0 ? 0 : 4, SH = poTile(PO.SHOP, L.neonT);
   poFoot(s, L, poRect(L.w, L.d, 5), y1, c2, L.c);

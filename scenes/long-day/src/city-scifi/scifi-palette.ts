@@ -66,7 +66,7 @@ function scpLook(P: ScpCore) {
     hull: h1, hullDark: P.hullDark, accentA: P.accentA, accentB: P.accentB, neonA: P.neonA, neonB: P.neonB, neonC: P.neonC, neonD: scpMix(P.glow, 0xffffff, 0.2), glow: P.glow,
     hullMid: scpMix(h3, P.hullDark, 0.45), steel: scpMix(P.metal, 0xffffff, 0.35), glass: scpMix(P.neonB, P.hullDark, 0.5), core: scpMix(P.windows[0], 0xffffff, 0.55), warn: 0xff4a3a,
     red: P.accentA, saffron: P.accentB, ink: P.hullDark, teal: h1, brick: scpDark(h3, 0.72), plum: scpDark(h2, 0.72), apricot: h3, cream: P.pale, brass: P.metal, green: scpMix(P.leaf, P.grime, 0.4), mint: scpMix(P.pale, h1, 0.35),
-    kraft: cargo, stone, iron: scpMix(P.dark, P.metal, 0.25), dark: P.dark, lamp, leaf: P.leaf, wax: scpDark(P.accentA, 0.6), wood: scpMix(P.hullDark, P.metal, 0.4), lilac: scpMix(h2, 0xffffff, 0.35), white,
+    kraft: cargo, stone, iron: scpMix(P.dark, P.metal, 0.25), dark: P.dark, lamp, leaf: P.leaf, wood: scpMix(P.hullDark, P.metal, 0.4), lilac: scpMix(h2, 0xffffff, 0.35), white,
   };
   return {
     ...P, c, lamp,

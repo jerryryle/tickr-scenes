@@ -25,7 +25,7 @@ function powDock(g: Batch, s: Batch, L: DockLayout, at: (a: number, n: number) =
         poPanel(s, 0, 0, W * 2, H, [PO_C.hull, PO_C.apricot, PO_C.hullMid][i % 3], poTile(PO.HATCH, PO_TRIM.neonB), 0.05, 1, 1);
         if (!on) { poFrame(s, 0, 0, W * 2, H, 0.2, 0.2, PO_C.hullDark, false); return; }
         // (The collar's frame, clear of the opening by 0.25 m, its face 0.42 m wide.)
-        poFrame(s, 0, 0, W * 2 + 0.5, H + 0.25, 0.42, 0.9, PO_C.accentA, false); poFine(s, () => poNeonFrame(s, 0, 0.14, W * 2 + 0.76, H + 0.1, 0.14, PO_C.neonC, 0.92));
+        poFrame(s, 0, 0, W * 2 + 0.5, H + 0.25, 0.42, 0.9, PO_C.steel, false); poFine(s, () => poNeonFrame(s, 0, 0.14, W * 2 + 0.76, H + 0.1, 0.14, PO_C.neonC, 0.92));
         for (const k of [-1, 1]) poLit(s, "lamp", () => s.box(k * 1.5, H + 1.05, 0.5, 0.5, 0.4, 0.5, PO_C.lamp));
         poRoundel(s, 0, H + 2.4, 1.1, PO_C.hullDark);
       });

@@ -1,12 +1,11 @@
-// The moving parts of Overpost's buildings: clock hands, stamping hammers, puffs of steam, flags and the like. A design draws a
+// The moving parts of Overpost's buildings: turning signs, hammers, puffs of steam and the like. A design draws a
 // part where it stands inside one of the calls below, which name how it moves, and its chunk draws all of its parts as one mesh
 // (plMovingMesh) whose vertex shader moves them. How a part stands is a function of the scene's time alone.
 //
-//   plTurn(s, at, axis, secs, draw, phase?, ticks?)   goes round `axis` ("x", "y" or "z") through `at` once in `secs` seconds (less than 0: backwards),
-//                                                     in `ticks` jumps where given: a clock's hands turn about "z", and clockwise is less than 0
+//   plTurn(s, at, axis, secs, draw, phase?)           goes round `axis` ("x", "y" or "z") through `at` once in `secs` seconds (less than 0: backwards)
 //   plSwing(s, at, axis, angle, secs, draw, phase?)   swings `angle` radians to each side about it: a sign, a pendulum, a rocking boat
 //   plSlide(s, by, secs, draw, phase?)                goes `by` [x, y, z] and back, smoothly
-//   plHammer(s, by, secs, draw, phase?)                falls by `by` at once, stays a moment and is drawn slowly back up: a hammer, a rubber stamp
+//   plHammer(s, by, secs, draw, phase?)                falls by `by` at once, stays a moment and is drawn slowly back up: a hammer, a press
 //   plPuff(s, by, secs, draw, phase?, grow?)          a puff that swells out of nothing, drifts by `by` and is gone, over and over. Three with phases 0, 0.33
 //                                                     and 0.67 are a chimney's smoke. It swells about the middle of its own drawing
 //   plBreathe(s, at, axis, share, secs, draw, phase?) is drawn out along `axis` from `at` by `share` of its length and let back: a bellows. What stands on
@@ -42,7 +41,7 @@ function plPart(s: Batch, kind: number, at: PlAt | null, dir: PlAt, amount: numb
   else s.moving.push({ from, to: s.mark(), carrier: from, kind, amount, turns: 0, phase });
   s.moving[s.moving.length - 1].turns = Math.sign(secs) * Math.max(1, Math.round(PL_HOUR / Math.abs(secs)));
 }
-export const plTurn = (s: Batch, at: PlAt, axis: PlAxis, secs: number, draw: () => void, phase = 0, ticks = 0) => plPart(s, PL_KIND.turn, at, PL_AXES[axis], ticks, secs, phase, draw);
+export const plTurn = (s: Batch, at: PlAt, axis: PlAxis, secs: number, draw: () => void, phase = 0) => plPart(s, PL_KIND.turn, at, PL_AXES[axis], 0, secs, phase, draw);
 export const plSwing = (s: Batch, at: PlAt, axis: PlAxis, angle: number, secs: number, draw: () => void, phase = 0) => plPart(s, PL_KIND.swing, at, PL_AXES[axis], angle, secs, phase, draw);
 export const plSlide = (s: Batch, by: PlAt, secs: number, draw: () => void, phase = 0) => plPart(s, PL_KIND.slide, [0, 0, 0], by, 0, secs, phase, draw);
 export const plHammer = (s: Batch, by: PlAt, secs: number, draw: () => void, phase = 0) => plPart(s, PL_KIND.stamp, [0, 0, 0], by, 0, secs, phase, draw);
@@ -63,7 +62,7 @@ attribute vec3 aAux, aPmAt, aPmDir; attribute vec4 aPmHow; uniform highp float u
 vec3 pmTurned(vec3 v, vec3 k, float a) { float c = cos(a); return v * c + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - c); }`)
       .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
   float pmU = fract(uPmClock * aPmHow.z + aPmHow.w), pmK = aPmHow.x, pmA = 0.0;
-  if (pmK < 0.5) { if (aPmHow.y > 0.5) { float q = pmU * aPmHow.y; pmU = (floor(q) + smoothstep(0.0, 0.12, fract(q))) / aPmHow.y; } pmA = 6.2831853 * pmU; }
+  if (pmK < 0.5) pmA = 6.2831853 * pmU;
   else if (pmK < 1.5) pmA = aPmHow.y * sin(6.2831853 * pmU);
   if (pmA != 0.0) objectNormal = pmTurned(objectNormal, aPmDir, pmA);`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -81,7 +80,7 @@ vec3 pmTurned(vec3 v, vec3 k, float a) { float c = cos(a); return v * c + cross(
   else if (vPmTag < -4.5) totalEmissiveRadiance += 0.5 * uPmLamps * diffuseColor.rgb;
   else if (vPmTag < -1.5) totalEmissiveRadiance += uPmLamps * diffuseColor.rgb;`);
   };
-  m.customProgramCacheKey = () => "scifimoving-v1";
+  m.customProgramCacheKey = () => "scifimoving-v2";
   applyExactFog(m); applyScifiMist(m);
   return m;
 }

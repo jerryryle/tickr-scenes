@@ -1,5 +1,5 @@
-// The scifi style (styles.ts CityStyle): what Overpost is built from. The town is a post office that kept growing upward, so
-// its walls are glazed tile in the colours of old stamps and parcels, and its blocks stand on decks (flight.ts).
+// The scifi style (styles.ts CityStyle): what Overpost is built from. The town is a freight port that sold its
+// ground by mistake, so its walls are pressed hull, and its blocks stand on decks laid over parked freighters (flight.ts).
 import type { CityStyle } from "../styles.ts";
 import { SCIFI_CITY } from "./scifi-city.ts";
 import { FACADE } from "../facadetiles.ts";
