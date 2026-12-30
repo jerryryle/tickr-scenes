@@ -3,6 +3,7 @@
 // in its keyframes. So any moment looks the same however it was reached, scrubbing included.
 // The truck is a road user in it: it books junctions as the cars do, and the journey's driving asks
 // street life where to stop (truckStop, reverseBlocked), so the two replay together.
+import { AMB_AFTER, AMB_LEAD } from "./city-scifi/ambush-plan.ts";
 import { hash2 } from "./rng.ts";
 import { SPECS, TRAILER, shipLayout, truckExtents, truckLayout } from "./truckspec.ts";
 import { KINGPIN_TO_AXLES } from "./truckspec.ts";
@@ -285,7 +286,8 @@ export class StreetLife implements LifeHook {
     this.glowOf = j;
     const cast = j.visit.spec?.cast, due = cast ? this.placeCast(j, cast, cf, stopK) : null;
     this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { truckY: j.plan.flown && j.path ? j.pathY(st.s) : undefined, eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt, vigCast: due?.vigs, ticketCast: due?.ticket, pedCast: due?.peds });
-    const g = st.mode === "inbound" && j.arrivalRoad.arriveDur - st.cityTime < 8 ? j.plan.graph.gates[j.entryGate] : null;
+    // (And until the ship is through its ambush on the way in, which a stop at that junction would hold in mid-air.)
+    const g = st.mode === "inbound" && j.arrivalRoad.arriveDur - st.cityTime < 8 || st.mode === "drive" && st.ambush?.drop && st.s < st.ambush.s0 + AMB_LEAD + AMB_AFTER ? j.plan.graph.gates[j.entryGate] : null;
     const gate = g && !away ? this.truckGate : null;
     if (gate) { gate.node = g!.node; gate.street = g!.street; }
     // (Coming down a freeway exit ramp, which joins the streets off any junction: traffic gives way

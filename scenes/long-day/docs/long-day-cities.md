@@ -2448,9 +2448,13 @@ draws the laser.
 2. **Where.** It needs a straight stretch through one junction, whose side street the billboard comes out of. The ship
    has to be well over or under the traffic, and no tube may hang there. Where the ship climbs or dives, the billboard
    keeps to its way (`ambRise`).
-3. **What happens.** An ambush lasts from five seconds to a little over six. About one in three is a variation: a
+3. **On the way in.** Every visit begins with one, a plain shot a few metres inside the gate, so that whoever watches
+   knows what the later explosions are (`gateAmbush`). There is no side street there, so the billboard drops from above, and
+   the ship may be at the height of the lanes. To leave it room, the ship goes straight on over the first junction
+   (`routeTo` in `src/journey.ts`), and the traffic there waits until the ambush is over (`src/life.ts`).
+4. **What happens.** An ambush lasts from five seconds to a little over six. About one in three is a variation: a
    billboard says sorry, hides a smaller one behind it, sees the laser and leaves, or is shot by another ship first.
-4. **When it is settled.** It is chosen with the route from the visit's seed, and its clock is the ship's distance along
+5. **When it is settled.** It is chosen with the route from the visit's seed, and its clock is the ship's distance along
    the way, so scrubbing back shows the same one.
 
 Other vehicles are ambushed too, in the background, and shoot their billboards from a gun that comes up through the roof
