@@ -47,7 +47,7 @@ const phSlab = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   poOn(s, lo, 4, y1 + 3 + F * 2, 0, () => poBalcony(s, 0, 0, 9, 2.4, PO_C.hull, PO_C.steel, false, L.neon));
 });
 // The Unclaimed Pods, on a small lot: saucers bolted to one mast by somebody who meant to come back for them, and let since. All of them share the dish on top.
-const phSmall = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
+export const phSmall = (b: Building, _g: Batch, s: Batch) => poLot(b, s, (L) => {
   const y1 = 8, H = L.h, n = L.floors > 12 ? 4 : 3, each = (H - y1 - 4) / n, m = L.M(1) < 0.5 ? 1 : -1, C = [L.c, L.c2, PO_C.hull, L.c];
   poFootLegs(s, L, y1);
   poTurn(s, 0, 0, y1, [[4.6, 0, L.c2, PO.HULL], [2.5, H - y1, L.c2, poTile(PO.CONDUIT, L.neonT)]], 8);
