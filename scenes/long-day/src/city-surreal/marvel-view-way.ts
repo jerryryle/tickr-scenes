@@ -36,3 +36,27 @@ export function mvShorter(at: (t: number) => number, extra: number, t0: number, 
   const r = 0.12, top = 1 / (1 - r), part = (u: number) => u <= 0 ? 0 : u >= 1 ? 1 : u < r ? top * u * u / (2 * r) : u > 1 - r ? 1 - top * (1 - u) * (1 - u) / (2 * r) : top * (u - r / 2);
   return (t) => at(t) - extra * part((t - t0) / (t1 - t0));
 }
+// A road through points [x, z] on the ground, on a centripetal Catmull-Rom curve: its length, and the place and heading `a` metres along it. It runs straight on beyond both ends.
+export interface MvPath { len: number; at(a: number): { x: number; z: number; yaw: number }; bend(a: number): number }
+export function mvPath(P: readonly (readonly [number, number])[]): MvPath {
+  const n = P.length - 1, get = (i: number) => i < 0 ? [2 * P[0][0] - P[1][0], 2 * P[0][1] - P[1][1]] : i > n ? [2 * P[n][0] - P[n - 1][0], 2 * P[n][1] - P[n - 1][1]] : P[i], STEPS = 40;
+  // Each stretch as two cubics, x and z, by their four coefficients.
+  const parts = Array.from({ length: n }, (_, i) => {
+    const Q = [get(i - 1), get(i), get(i + 1), get(i + 2)], d = [0, 1, 2].map((j) => Math.sqrt(Math.hypot(Q[j + 1][0] - Q[j][0], Q[j + 1][1] - Q[j][1])));
+    return [0, 1].map((k) => { const [a, b, c, e] = Q.map((q) => q[k]), t1 = ((b - a) / d[0] - (c - a) / (d[0] + d[1]) + (c - b) / d[1]) * d[1], t2 = ((c - b) / d[1] - (e - b) / (d[1] + d[2]) + (e - c) / d[2]) * d[1]; return [b, t1, -3 * b + 3 * c - 2 * t1 - t2, 2 * b - 2 * c + t1 + t2]; });
+  });
+  const place = (w: number) => { const i = Math.max(0, Math.min(n - 1, Math.floor(w))), u = w - i, [X, Z] = parts[i], v = (c: number[]) => c[0] + u * (c[1] + u * (c[2] + u * c[3])), s = (c: number[]) => c[1] + u * (2 * c[2] + 3 * u * c[3]); return { x: v(X), z: v(Z), yaw: Math.atan2(-s(Z), s(X)) }; };
+  const far = [0]; for (let i = 1, p = place(0); i <= n * STEPS; i++) { const q = place(i / STEPS); far.push(far[i - 1] + Math.hypot(q.x - p.x, q.z - p.z)); p = q; }
+  const len = far[n * STEPS], at = (a: number) => {
+    if (a <= 0 || a >= len) { const e = place(a <= 0 ? 0 : n - 1e-9), d = a <= 0 ? a : a - len; return { x: e.x + Math.cos(e.yaw) * d, z: e.z - Math.sin(e.yaw) * d, yaw: e.yaw }; }
+    let lo = 0, hi = n * STEPS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (far[m] <= a) lo = m; else hi = m; } return place((lo + (a - far[lo]) / (far[hi] - far[lo])) / STEPS);
+  };
+  // (`bend` is how sharply it turns to the left, in 1/m.)
+  return { len, at, bend(a) { let q = at(a + 0.6).yaw - at(a - 0.6).yaw; q -= Math.round(q / Math.PI / 2) * Math.PI * 2; return q / 1.2; } };
+}
+// A value through keys [t, v] on a smooth curve that does not overshoot them. `j` chooses another of the keys' values.
+export function mvKeys(K: readonly (readonly number[])[], t: number, j = 1): number {
+  let i = 0; while (i + 2 < K.length && t >= K[i + 1][0]) i++;
+  const rate = (n: number) => (K[n + 1][j] - K[n][j]) / (K[n + 1][0] - K[n][0]), slope = (n: number) => { if (n <= 0 || n >= K.length - 1) return 0; const a = rate(n - 1), b = rate(n); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+  const h = K[i + 1][0] - K[i][0], u = Math.max(0, Math.min(1, (t - K[i][0]) / h)), a = K[i][j], b = K[i + 1][j]; return a + (b - a) * u * u * (3 - 2 * u) + h * u * (1 - u) * ((1 - u) * slope(i) - u * slope(i + 1));
+}

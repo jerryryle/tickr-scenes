@@ -5,6 +5,7 @@ import * as THREE from "three@0.187.0";
 import type { MarvelMats, MarvelSky } from "./marvel-show.ts";
 import type { Building } from "../streetbuild.ts";
 import type { MarvelPose } from "./marvels.ts";
+import type { MvPath } from "./marvel-view-way.ts";
 import type { Flank } from "../streetbuild.ts";
 import { applyLampLight, LAMP_SITES, PoolBuilder } from "../atmosphere.ts";
 import { SNOW } from "../climate.ts";
@@ -18,19 +19,14 @@ import { drawDesign } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
 import { STYLES } from "../styles.ts";
 import { drawBackRows, drawLots, drawPavement, drawPlanting, drawRoad, drawTerrace } from "./marvel-street.ts";
+import { mvKeys } from "./marvel-view-way.ts";
 import { surrealGround } from "./surreal-walls.ts";
 
 // ---- Movement ----
 export const mvClamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const mvMix = (a: number, b: number, u: number) => a + (b - a) * u;
 // A value through keys in the order of their times, on a smooth curve that does not overshoot them (a monotone cubic).
-export function mvThrough<K extends { t: number }>(keys: readonly K[], t: number, get: (k: K) => number): number {
-  let i = 0; while (i + 2 < keys.length && t >= keys[i + 1].t) i++;
-  const rate = (j: number) => (get(keys[j + 1]) - get(keys[j])) / (keys[j + 1].t - keys[j].t);
-  const slope = (j: number) => { if (j <= 0 || j >= keys.length - 1) return 0; const a = rate(j - 1), b = rate(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
-  const h = keys[i + 1].t - keys[i].t, u = mvClamp((t - keys[i].t) / h), a = get(keys[i]), b = get(keys[i + 1]);
-  return a + (b - a) * u * u * (3 - 2 * u) + h * u * (1 - u) * ((1 - u) * slope(i) - u * slope(i + 1));
-}
+export const mvThrough = <K extends { t: number }>(keys: readonly K[], t: number, get: (k: K) => number): number => mvKeys(keys.map((k) => [k.t, get(k)]), t);
 // A camera's place in a move: its eye, the point it looks at, and its field of view.
 export interface MvKey { t: number; off: readonly [number, number, number]; at: readonly [number, number, number]; fov: number }
 export const mvKeyed = (keys: readonly MvKey[], t: number, what: "off" | "at", out: THREE.Vector3) =>
@@ -175,6 +171,13 @@ export function mvPaved(rects: readonly (readonly number[])[], kind: "setts" | "
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(ink, 3));
   return g;
+}
+// A paved strip along a road from `a0` to `a1` metres of it, `half` m to each side.
+export function mvStrip(road: MvPath, a0: number, a1: number, half: number, y: number, kind: "setts" | "flags"): THREE.BufferGeometry {
+  const n = Math.ceil((a1 - a0) / 1.5), pos: number[] = [], nrm: number[] = [], uv: number[] = [], ink: number[] = [], bare = new THREE.Color(MV_INK.flag), white = new THREE.Color(kind === "flags" ? mvLevel(MV_INK.flag) : MV_INK.flag);
+  const row = Array.from({ length: n + 1 }, (_, i) => { const a = mvMix(a0, a1, i / n), q = road.at(a); return { a, x: q.x, z: q.z, rx: Math.sin(q.yaw) * half, rz: Math.cos(q.yaw) * half }; });
+  for (let i = 0; i < n; i++) for (const [j, k] of [[i, -1], [i, 1], [i + 1, 1], [i, -1], [i + 1, 1], [i + 1, -1]]) { const q = row[j]; pos.push(q.x + q.rx * k, y, q.z + q.rz * k); nrm.push(0, 1, 0); uv.push(k * half / MV_PAVED[kind], q.a / MV_PAVED[kind]); ink.push(white.r / bare.r, white.g / bare.g, white.b / bare.b); }
+  const g = new THREE.BufferGeometry(); for (const [name, A, m] of [["position", pos, 3], ["normal", nrm, 3], ["uv", uv, 2], ["color", ink, 3]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(A, m)); return g;
 }
 
 // ---- What stands on the pavements ----
