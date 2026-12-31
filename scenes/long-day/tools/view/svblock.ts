@@ -18,8 +18,8 @@ const SVBL_LANE = 3, SVBL_V = 9;   // m, the truck's lane from the road's middle
 const SVBL_HALL = [27, 18];        // the hall's middle, x and z
 // The street and all that is on it: its pose at time t, and its light at `night` (0 to 1). The continuous drive holds it too (svdrive.ts), with `far` false
 // since its road goes on past the last crossing. `light` takes the x that the lit lamps are nearest to.
-export function svblStreet(ctx: ViewCtx, look: { far?: boolean } = {}) {
-  const root = new THREE.Group(), street = svgrStreet(ctx), houses = svhoBlock(ctx, look), people = svpePeople(ctx), hall = svstHall(ctx), more = svmoMore(ctx, houses.hat);
+export function svblStreet(ctx: ViewCtx, look: { far?: boolean; from?: number } = {}) {
+  const root = new THREE.Group(), street = svgrStreet(ctx, { from: look.from }), houses = svhoBlock(ctx, look), people = svpePeople(ctx), hall = svstHall(ctx), more = svmoMore(ctx, houses.hat);
   root.add(street.root, houses.root, people.root, hall.root, more.root);
   hall.root.position.set(SVBL_HALL[0], 0.13, SVBL_HALL[1]); hall.root.rotation.y = Math.PI;   // (its front to the road)
   // (The hall's plot, whose ground the street leaves open.)

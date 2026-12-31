@@ -77,10 +77,11 @@ const SVGR_FLOOR: number[][] = [[SVGR_X0, -6, SVGR_X1, 6, 0], ...[-1, 1].flatMap
 // What falls on the road between its kerbs is a mesh apart, `svgr-road-shade`, so that the drive's lens can leave it where the road is.
 export class SvgrShade {
   private pos: number[] = []; private road: number[] = [];
+  constructor(private floor: number[][] = SVGR_FLOOR) {}   // (level pieces as SVGR_FLOOR has them, for a street laid out otherwise)
   // Adds the shadow of a flat convex shape, its corners [x, y, z] with y over the ground.
   cast(P: number[][]) {
     const flat = P.map(([x, y, z]) => [x + SVGR_CAST[0] * y, z + SVGR_CAST[1] * y]);
-    for (const [x0, z0, x1, z1, y] of SVGR_FLOOR) {
+    for (const [x0, z0, x1, z1, y] of this.floor) {
       let Q = flat;
       for (const [axis, at, sign] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) {
         const out: number[][] = [], inside = (p: number[]) => (p[axis] - at) * sign;
@@ -109,7 +110,7 @@ export class SvgrShade {
 
 // ---- The ground ----
 // Paving as a small repeating picture: courses of stones `n` to a course, every other course shifted by half a stone, each stone a tone of its own.
-function svgrPaving(rows: number, n: number, joint: number, spread: number): THREE.DataTexture {
+export function svgrPaving(rows: number, n: number, joint: number, spread: number): THREE.DataTexture {
   const N = 256, D = new Uint8Array(N * N * 4), noise = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const row = Math.floor(j / N * rows), u = i / N * n + (row % 2) / 2, col = Math.floor(u) % n, fj = (j / N * rows - row) * N / rows, fi = (u - Math.floor(u)) * N / n;
@@ -120,7 +121,7 @@ function svgrPaving(rows: number, n: number, joint: number, spread: number): THR
   return t;
 }
 // Level pieces of paving in one mesh, [x0, z0, x1, z1, y, turn, shade] each, its picture `size` metres wide, its courses across x, or across z with `turn`. `shade` (1 if unset) darkens a piece.
-function svgrPaved(rects: number[][], size: number, tex: THREE.Texture, color: number): THREE.Mesh {
+export function svgrPaved(rects: number[][], size: number, tex: THREE.Texture, color: number): THREE.Mesh {
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], ink: number[] = [];
   for (const [x0, z0, x1, z1, y, turn, k = 1] of rects) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) { pos.push(x, y, z); nrm.push(0, 1, 0); ink.push(k, k, k); if (turn) uv.push(x / size, z / size); else uv.push(z / size, x / size); }
   const g = new THREE.BufferGeometry();
@@ -137,9 +138,9 @@ function svgrLengths(x0: number, x1: number): [number, number][] {
 }
 // The road along x is a mesh of its own, `svgr-road`, with its gutters in it, because the continuous drive's lens moves everything but the road. The side street is another, `svgr-side`,
 // and so are the lots, `svgr-lots`, since they are the only large pieces the lens has to cut up.
-function svgrGround(root: THREE.Group, b: Batch, solid: THREE.Material) {
+function svgrGround(root: THREE.Group, b: Batch, solid: THREE.Material, from: number) {
   const road: number[][] = [[3, -6, 15, 6, 0]], side: number[][] = [], walks: number[][] = [], K = 0.3, I = SVGR_INK, wet = 0.7, lots = new Batch();   // (`wet` is the gutters' shade)
-  const ends = [[SVGR_X0, 3], [15, SVGR_X1]].flatMap(([p, q]) => svgrLengths(p, q)); for (const [p, q] of ends) road.push([p, -5.55, q, 5.55, 0]);
+  const ends = [[from, 3], [15, SVGR_X1]].flatMap(([p, q]) => svgrLengths(p, q)); for (const [p, q] of ends) road.push([p, -5.55, q, 5.55, 0]);
   for (const s of [-1, 1]) {
     const add = (list: number[][], x0: number, a: number, x1: number, c: number, y: number, turn = 0, shade = 1) => list.push([x0, s < 0 ? -c : a, x1, s < 0 ? -a : c, y, turn, shade]);
     // Kerbs, and the darker gutter at their foot.
@@ -152,7 +153,7 @@ function svgrGround(root: THREE.Group, b: Batch, solid: THREE.Material) {
     bar(3 - K, 6 + K, 3, SVGR_SIDE, CURB_H + 0.005, I.kerb); bar(15, 6 + K, 15 + K, SVGR_SIDE, CURB_H + 0.005, I.kerb);
     // The lots, but for the hall's.
     const lot = (x0: number, a: number, x1: number) => lots.boxTop((x0 + x1) / 2, LOT_TOP - 0.05, s * (a + SVGR_SIDE) / 2, x1 - x0, 0.1, SVGR_SIDE - a, I.lot);
-    const [, , hx, hz] = SVGR_HALL; for (const [p, q] of [...svgrLengths(SVGR_X0, 0), ...svgrLengths(s < 0 ? 18 : hx, SVGR_X1)]) lot(p, 9, q);
+    const [, , hx, hz] = SVGR_HALL; for (const [p, q] of [...svgrLengths(from, 0), ...svgrLengths(s < 0 ? 18 : hx, SVGR_X1)]) lot(p, 9, q);
     if (s > 0) lot(18, hz, hx);
   }
   const setts = svgrPaving(12, 8, 3, 46); for (const [rects, name] of [[road, "svgr-road"], [side, "svgr-side"]] as const) { const m = svgrPaved(rects, 6, setts, I.road); m.name = name; root.add(m); }
@@ -216,14 +217,14 @@ function svgrBaluster(b: Batch, sh: SvgrShade, x: number, z: number, h: number) 
   b.lathe("svgrTurned", SVGR_TURNED, x, CURB_H, z, h * 0.17, h, SVGR_INK.wood, 14);
   sh.post(x, z, SVGR_TURNED.map(([r, y]) => [y * h, r * h * 0.34]));
 }
-function svgrBench(b: Batch, sh: SvgrShade, x: number, z: number) {
+export function svgrBench(b: Batch, sh: SvgrShade, x: number, z: number) {
   const I = SVGR_INK, s = Math.sign(z), y = CURB_H;   // (it faces the road)
   for (const dx of [-0.8, 0.8]) { b.box(x + dx, y + 0.22, z, 0.08, 0.44, 0.5, I.iron); b.box(x + dx, y + 0.66, z + s * 0.24, 0.08, 0.5, 0.08, I.iron); }
   for (const dz of [-0.16, 0.08]) b.box(x, y + 0.47, z + dz * s, 2, 0.07, 0.2, I.woodDark);
   for (const h of [0.66, 0.86]) b.box(x, y + h, z + s * 0.2, 2, 0.14, 0.06, I.woodDark);
   sh.cast([[x - 1, 0, z - 0.25], [x + 1, 0, z - 0.25], [x + 1, 0, z + 0.25], [x - 1, 0, z + 0.25]]); sh.cast([[x - 1, 0.1, z + 0.22 * s], [x + 1, 0.1, z + 0.22 * s], [x + 1, 0.92, z + 0.22 * s], [x - 1, 0.92, z + 0.22 * s]]);
 }
-function svgrLetterBox(b: Batch, sh: SvgrShade, x: number, z: number) {
+export function svgrLetterBox(b: Batch, sh: SvgrShade, x: number, z: number) {
   const I = SVGR_INK, y = CURB_H;
   b.cyl(x, y + 0.1, z, 0.34, 0.2, I.iron, 14); b.cyl(x, y + 0.85, z, 0.3, 1.3, I.post, 14); b.cyl(x, y + 1.54, z, 0.37, 0.09, I.post, 14); b.lathe("svgrDome", [[1, 0], [0.7, 0.6], [0, 1]], x, y + 1.58, z, 0.34, 0.14, I.post, 14);
   b.box(x - 0.27, y + 1.3, z, 0.1, 0.07, 0.32, I.iron); b.box(x - 0.27, y + 0.95, z, 0.09, 0.24, 0.24, I.chalk);
@@ -251,7 +252,7 @@ function svgrDoor(root: THREE.Group, b: Batch, sh: SvgrShade, x: number, z: numb
 
 // ---- The sky ----
 const SVGR_TOP = { value: new THREE.Color() }, SVGR_LOW = { value: new THREE.Color() };
-function svgrSkyDome(): THREE.Mesh {
+export function svgrSkyDome(): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { uTop: SVGR_TOP, uLow: SVGR_LOW },
     vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 10.0, 1.0); }",
@@ -266,12 +267,14 @@ export const SVGR_SHADE = new THREE.MeshBasicMaterial({ color: 0x1c2430, transpa
 // The blocks' masses that shade the streets, [x0, x1, side, height] (m): the rows of houses and the low hall, whose shadow ends where the houses' begins.
 const SVGR_MASS = [[-60, 0, -1, 9], [-60, 0, 1, 9], [18, 78, -1, 9], [36, 78, 1, 9], [18, 30.8, 1, 4]];
 let SVGR_LIT: ViewCtx | null = null;   // the viewer whose shared materials take the lamps' light
-export function svgrStreet(ctx: ViewCtx, look: { size?: number; wide?: number } = {}): { root: THREE.Group } {
-  // The lamps light whatever is drawn in the viewer's shared materials, as they do in the scene (atmosphere.ts applyLampLight).
-  if (SVGR_LIT !== ctx) { SVGR_LIT = ctx; svgrLampLight(ctx.mats.solid); svgrLampLight(ctx.mats.facade()); }
+// The lamps light whatever is drawn in the viewer's shared materials, as they do in the scene (atmosphere.ts applyLampLight).
+export function svgrMaterials(ctx: ViewCtx) { if (SVGR_LIT !== ctx) { SVGR_LIT = ctx; svgrLampLight(ctx.mats.solid); svgrLampLight(ctx.mats.facade()); } }
+export function svgrStreet(ctx: ViewCtx, look: { size?: number; wide?: number; from?: number } = {}): { root: THREE.Group } {   // (`from`: the x where the street begins)
+  svgrMaterials(ctx); const from = look.from ?? SVGR_X0;
   const root = new THREE.Group(), b = new Batch(), sh = new SvgrShade(), lamps: number[] = [];
-  svgrGround(root, b, ctx.mats.solid);
+  svgrGround(root, b, ctx.mats.solid, from);
   for (const p of svgrTrees) {
+    if (p.x < from) continue;
     if (p.kind === "tree") svgrTree(b, sh, p.x, p.z, look.size ?? 7, look.wide ?? 0.66, 0.35);
     else if (p.kind === "lamp") { svgrLamp(b, sh, p.x, p.z); lamps.push(p.x, CURB_H + SVGR_LAMP_Y, p.z); }
     else if (p.kind === "baluster") svgrBaluster(b, sh, p.x, p.z, 2.5);

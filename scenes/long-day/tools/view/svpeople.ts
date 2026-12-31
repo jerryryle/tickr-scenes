@@ -31,7 +31,7 @@ const svpeMod = (a: number, n: number) => ((a % n) + n) % n;
 // ---- the shapes ---------------------------------------------------------------------------------
 // A tapering block between two levels, each [height, depth along x, width along z, x of its middle].
 type SvpeLevel = readonly [number, number, number, number?];
-function svpeTaper(b: Batch, lo: SvpeLevel, hi: SvpeLevel, color: number, foot = false, top = false) {
+export function svpeTaper(b: Batch, lo: SvpeLevel, hi: SvpeLevel, color: number, foot = false, top = false) {
   const at = ([y, d, w, x = 0]: SvpeLevel, sx: number, sz: number): [number, number, number] => [x + sx * d / 2, y, sz * w / 2];
   const face = (p: number[], q: number[], r: number[], s: number[], n: [number, number, number]) => {
     b.tri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], color, n); b.tri(p[0], p[1], p[2], r[0], r[1], r[2], s[0], s[1], s[2], color, n);
@@ -69,7 +69,7 @@ function svpeTorso(b: Batch, L: SvpeLook) {
   }
 }
 // The head and its hat, the origin at the neck (1.48 m up). `lift` raises the hat.
-function svpeBowler(b: Batch, y: number, hat: number, band: number) {
+export function svpeBowler(b: Batch, y: number, hat: number, band: number) {
   b.cyl(0, y, 0, 0.27, 0.04, hat, 12);
   b.lathe("svpeBowler", [[1, 0], [1.02, 0.42], [0.86, 0.76], [0.5, 0.96], [0, 1]], 0, y + 0.01, 0, 0.19, 0.24, hat, 12); b.cyl(0, y + 0.05, 0, 0.198, 0.05, band, 12);
 }
@@ -141,13 +141,13 @@ const SVPE_THINGS: Record<string, (b: Batch) => void> = {
 
 // ---- the bodies ---------------------------------------------------------------------------------
 type SvpeV = THREE.Vector3;
-interface SvpeFoot { at: SvpeV; yaw: number; pitch: number }   // the ankle, and the shoe's turn and tilt (its toe up is positive)
+export interface SvpeFoot { at: SvpeV; yaw: number; pitch: number }   // the ankle, and the shoe's turn and tilt (its toe up is positive)
 // A person's pose: the hips, the turn, and where the feet and hands are. A hand is in the person's own frame, for one
 // of size 1: forward, up from the ground the hips stand over, and to the right.
-interface SvpePose { hip: SvpeV; base: number; yaw: number; lean: number; twist: number; turn: number; nod: number; feet: [SvpeFoot, SvpeFoot]; hands: [SvpeV, SvpeV] }
-const svpePose = (): SvpePose => ({ hip: new THREE.Vector3(), base: 0, yaw: 0, lean: 0, twist: 0, turn: 0, nod: 0, feet: [{ at: new THREE.Vector3(), yaw: 0, pitch: 0 }, { at: new THREE.Vector3(), yaw: 0, pitch: 0 }], hands: [new THREE.Vector3(), new THREE.Vector3()] });
-type SvpePart = "torso" | "head" | "thighL" | "thighR" | "shinL" | "shinR" | "shoeL" | "shoeR" | "upperL" | "upperR" | "foreL" | "foreR";
-type SvpePut = (part: SvpePart, m: THREE.Matrix4) => void;
+export interface SvpePose { hip: SvpeV; base: number; yaw: number; lean: number; twist: number; turn: number; nod: number; feet: [SvpeFoot, SvpeFoot]; hands: [SvpeV, SvpeV] }
+export const svpePose = (): SvpePose => ({ hip: new THREE.Vector3(), base: 0, yaw: 0, lean: 0, twist: 0, turn: 0, nod: 0, feet: [{ at: new THREE.Vector3(), yaw: 0, pitch: 0 }, { at: new THREE.Vector3(), yaw: 0, pitch: 0 }], hands: [new THREE.Vector3(), new THREE.Vector3()] });
+export type SvpePart = "torso" | "head" | "thighL" | "thighR" | "shinL" | "shinR" | "shoeL" | "shoeR" | "upperL" | "upperR" | "foreL" | "foreR";
+export type SvpePut = (part: SvpePart, m: THREE.Matrix4) => void;
 
 const svpeA = new THREE.Vector3(), svpeB = new THREE.Vector3(), svpeC = new THREE.Vector3(), svpeD = new THREE.Vector3(), svpeE = new THREE.Vector3(), svpeF = new THREE.Vector3(), svpeS = new THREE.Vector3();
 const svpeM = new THREE.Matrix4(), svpeN = new THREE.Matrix4(), svpeQ = new THREE.Quaternion(), svpeEu = new THREE.Euler();
@@ -165,7 +165,7 @@ function svpeJoint(a: SvpeV, b: SvpeV, l1: number, l2: number, pole: SvpeV, out:
   return out.copy(a).addScaledVector(u, along).addScaledVector(svpeD, off);
 }
 // Every part of a person of size s in pose p.
-function svpeDraw(p: SvpePose, s: number, put: SvpePut) {
+export function svpeDraw(p: SvpePose, s: number, put: SvpePut) {
   const fwd = svpeA.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), rx = Math.sin(p.yaw), rz = Math.cos(p.yaw);
   const T = svpeN.makeRotationFromEuler(svpeEu.set(0, p.yaw + p.twist, -p.lean, "YXZ")).scale(svpeS.setScalar(s)).setPosition(p.hip);
   put("torso", T);
@@ -184,18 +184,18 @@ function svpeDraw(p: SvpePose, s: number, put: SvpePut) {
   }
 }
 // A point in a person's own frame, in the town.
-function svpeHand(p: SvpePose, h: SvpeV, s: number, out: SvpeV): SvpeV {
+export function svpeHand(p: SvpePose, h: SvpeV, s: number, out: SvpeV): SvpeV {
   const c = Math.cos(p.yaw), n = Math.sin(p.yaw);
   return out.set(p.hip.x + (c * h.x + n * h.z) * s, p.base + h.y * s, p.hip.z + (-n * h.x + c * h.z) * s);
 }
 
 // ---- the walk -----------------------------------------------------------------------------------
 // A line to walk along: the place and direction `d` metres on, and the ground's height there.
-interface SvpeLine { at(d: number, out: { x: number; z: number; yaw: number }): void; ground(x: number, z: number): number }
+export interface SvpeLine { at(d: number, out: { x: number; z: number; yaw: number }): void; ground(x: number, z: number): number }
 const svpeSpot = { x: 0, z: 0, yaw: 0 };
 // The pose of someone d metres along a line, `off` to the right of it. A walk of `total` metres starts and ends with
 // the feet together. Foot n is planted n steps along, and moves while the body is over the other one.
-function svpeWalk(p: SvpePose, line: SvpeLine, d: number, s: number, off = 0, total = Infinity, swing = 0.42) {
+export function svpeWalk(p: SvpePose, line: SvpeLine, d: number, s: number, off = 0, total = Infinity, swing = 0.42) {
   const S = SVPE_STEP * s, h = SVPE_HOLD * S, ends = total < Infinity, hold = (v: number) => ends ? svpeClamp(v, 0, total) : v;
   const go = ends ? svpeEase(Math.min(d, total - d) / (0.5 * S)) : 1;
   const put = (f: SvpeFoot, at: number, side: number, pitch: number, lift: number): number => {
@@ -231,7 +231,7 @@ function svpeSwing(h: SvpeV, i: number, a: number) {
   h.set(SVPE_UPPER * Math.sin(a) + SVPE_FORE * Math.sin(b), 1.4 - SVPE_UPPER * Math.cos(a) - SVPE_FORE * Math.cos(b), k * 0.31);
 }
 // A pavement route: straight runs between corners, each corner rounded. Past its ends it goes on straight.
-function svpeRoute(pts: [number, number][], round = 1.1): SvpeLine & { length: number; where(x: number): number } {
+export function svpeRoute(pts: [number, number][], round = 1.1): SvpeLine & { length: number; where(x: number): number } {
   const P: number[][] = [], add = (x: number, z: number) => { const q = P[P.length - 1]; if (!q || Math.hypot(x - q[0], z - q[1]) > 1e-3) P.push([x, z, q ? q[2] + Math.hypot(x - q[0], z - q[1]) : 0]); };
   pts.forEach(([x, z], i) => {
     if (!i || i === pts.length - 1) { add(x, z); return; }
@@ -251,8 +251,8 @@ function svpeRoute(pts: [number, number][], round = 1.1): SvpeLine & { length: n
 const svpeGround = (x: number, _z: number) => x > 3 && x < 15 ? 0 : CURB_H;
 
 // ---- the cast -----------------------------------------------------------------------------------
-const svpeMan = (coat: number, o: Partial<SvpeLook> = {}): SvpeLook => ({ coat, legs: 0x2b2c31, hat: 0x131417, band: 0x3c3e46, skin: 0xe0ac86, hair: 0x3a2c22, head: "man", ...o });
-const svpeWoman = (coat: number, hat: number, o: Partial<SvpeLook> = {}): SvpeLook => ({ coat, legs: 0x3a3330, hat, band: 0x2b2624, skin: 0xe3b795, hair: 0x4a3322, woman: true, head: "woman", ...o });
+export const svpeMan = (coat: number, o: Partial<SvpeLook> = {}): SvpeLook => ({ coat, legs: 0x2b2c31, hat: 0x131417, band: 0x3c3e46, skin: 0xe0ac86, hair: 0x3a2c22, head: "man", ...o });
+export const svpeWoman = (coat: number, hat: number, o: Partial<SvpeLook> = {}): SvpeLook => ({ coat, legs: 0x3a3330, hat, band: 0x2b2624, skin: 0xe3b795, hair: 0x4a3322, woman: true, head: "woman", ...o });
 interface SvpeWalker { look: SvpeLook; route: number; x: number; size: number; off?: number; carry?: "cane" | "case"; arm?: -1 | 1; sky?: boolean }
 // The routes: along the near pavement (z > 0) with the traffic, back along block B's half of it, and along the far
 // pavement against the traffic. Each comes out of a crossing street and goes away down another, so nobody appears
@@ -345,7 +345,7 @@ function svpeDoorman(p: SvpePose, t: number, s: number, door: SvpeDoor) {
 // ---- the shadows ---------------------------------------------------------------------------------
 // The shadows of n people in one mesh. The sun's direction is fixed, so a shadow is one flat shape: a figure's outline laid along
 // the ground, and under the feet three discs, one on another, that darken towards the middle.
-function svpeShade(n: number): { mesh: THREE.BatchedMesh; put(i: number, x: number, y: number, z: number, s: number): void } {
+export function svpeShade(n: number): { mesh: THREE.BatchedMesh; put(i: number, x: number, y: number, z: number, s: number): void } {
   const flat = (tris: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(tris, 3)); return g; };
   const l = Math.hypot(SVGR_CAST[0], SVGR_CAST[1]), ax = -SVGR_CAST[1] / l / 2, az = SVGR_CAST[0] / l / 2, prof = [[0, 0.3], [0.4, 0.44], [0.45, 0.62], [1.35, 0.6], [1.5, 0.26], [1.72, 0.24], [1.74, 0.54], [1.8, 0.54], [1.82, 0.36], [2.0, 0.26]];
   const cast: number[] = [], foot: number[] = [], at = ([y, w]: number[], k: number) => [SVGR_CAST[0] * y + k * ax * w, 0, SVGR_CAST[1] * y + k * az * w];
@@ -359,13 +359,13 @@ function svpeShade(n: number): { mesh: THREE.BatchedMesh; put(i: number, x: numb
 }
 
 // ---- the block's people ---------------------------------------------------------------------------
-function svpeShape(draw: (b: Batch) => void, mat: THREE.Material): THREE.BufferGeometry {
+export function svpeShape(draw: (b: Batch) => void, mat: THREE.Material): THREE.BufferGeometry {
   const b = new Batch(); draw(b); const g = b.build(mat)!.geometry;
   if (!g.getAttribute("aAux")) { const a = new Float32Array(g.getAttribute("position").count * 3); for (let i = 2; i < a.length; i += 3) a[i] = -1; g.setAttribute("aAux", new THREE.BufferAttribute(a, 3)); }
   return g;
 }
 // A person's shapes, by the part's name.
-function svpeShapes(L: SvpeLook, mat: THREE.Material): Record<SvpePart, THREE.BufferGeometry> {
+export function svpeShapes(L: SvpeLook, mat: THREE.Material): Record<SvpePart, THREE.BufferGeometry> {
   const g = (f: (b: Batch) => void) => svpeShape(f, mat), sleeve = L.apron !== undefined ? 0xe0d9c8 : L.coat, hand = L.apron !== undefined ? L.skin : L.head === "none" ? 0xded6c4 : L.woman ? 0x2b2624 : L.skin;
   const thigh = g((b) => svpeThigh(b, L.legs)), shin = g((b) => svpeShin(b, L.legs)), shoe = g((b) => svpeShoe(b, 0x141416)), upper = g((b) => svpeUpper(b, sleeve)), fore = g((b) => svpeFore(b, sleeve, hand));
   return { torso: g((b) => svpeTorso(b, L)), head: g((b) => svpeHead(b, L)), thighL: thigh, thighR: thigh, shinL: shin, shinR: shin, shoeL: shoe, shoeR: shoe, upperL: upper, upperR: upper, foreL: fore, foreR: fore };

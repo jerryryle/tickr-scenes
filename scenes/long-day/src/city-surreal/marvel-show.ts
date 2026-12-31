@@ -1,0 +1,30 @@
+// How a marvel of Otherwise (marvels.ts) is drawn, lit and filmed. The runner in marvel-runner.ts builds the show of the marvel ahead of
+// the truck, a part at a time, calls it each frame while the truck is on its street, and drops it behind.
+import type * as THREE from "three@0.187.0";
+import type { MarvelId, MarvelPose, MarvelWay } from "./marvels.ts";
+
+// The hour and the weather that a show is lit by: `night` from 0 (day) to 1 (its lamps lit), and `wet` and `snow` from 0 to 1.
+export interface MarvelSky { night: number; wet: number; snow: number }
+export interface MarvelLook { eye: THREE.Vector3; aim: THREE.Vector3; fov: number; near: number }   // in the marvel's frame
+
+// What the town round a marvel does while it plays. `shown` is false where none of the town's own streets can be seen. `past` is true once the town
+// that is seen is the quarter the street leads to, and it then stands where the street's end puts it.
+export interface MarvelTown { shown: boolean; past: boolean }
+
+export interface MarvelShow {
+  readonly way: MarvelWay;
+  readonly root: THREE.Group;   // in the marvel's frame. The runner places it on its street
+  // Poses everything at `t` seconds, which may be before 0 or after way.secs while the show is still in sight, and may jump either way.
+  // It is a pure function of t, so that scrubbing shows the same picture. `eye` is the camera, in the marvel's frame.
+  frame(t: number, truck: MarvelPose, eye: THREE.Vector3, sky: MarvelSky): void;
+  town(t: number): MarvelTown;
+  // The marvel's own camera at `t`, and how much of the picture it has: 0 leaves the ordinary follow camera, 1 is all its own. It goes from one to the
+  // other smoothly, so no marvel begins or ends with a cut.
+  camera(t: number, look: MarvelLook): number;
+  dispose(): void;
+}
+// How a show is made. It yields between parts, so that the runner can spread the work over many frames of the road up to it.
+export type MarvelMaker = (mats: MarvelMats, seed: number) => Generator<void, MarvelShow, void>;
+// The materials that every show draws with. A show makes a material of its own only for an effect these cannot give.
+export interface MarvelMats { solid: THREE.Material; glow: THREE.Material; facade: THREE.Material }
+export type MarvelMakers = Partial<Record<MarvelId, MarvelMaker>>;
