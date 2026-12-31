@@ -24,21 +24,28 @@ export function placeMarvelTruck(rig: THREE.Object3D, p: MarvelPose) { rig.posit
 
 const mrMix = (a: number, b: number, u: number) => a + (b - a) * u;
 export class MarvelCamera {
-  readonly look: MarvelLook = { eye: new THREE.Vector3(), aim: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), fov: 50, near: 0.3, fog: 1 };
+  readonly look: MarvelLook = { eye: new THREE.Vector3(), aim: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), fov: 50, near: 0.3, fog: 1, sun: new THREE.Vector3() };
   weight = 0;   // how much of the picture the marvel's camera has
   fog = 1;      // how many times as far off the fog is as in the town
+  readonly sun = new THREE.Vector3();   // the way to the sun, as long as the marvel has of it (MarvelLook.sun)
   private d = new THREE.Vector3(); private a = new THREE.Vector3(); private e = new THREE.Vector3(); private u = new THREE.Vector3();
   // Moves `cam`, which stands where the scene has it, to where it is `t` seconds into the show. It turns about the point that the marvel's camera looks at.
   blend(cam: THREE.PerspectiveCamera, show: MarvelShow, t: number, frame?: THREE.Matrix4) {
-    const L = this.look; L.up.set(0, 1, 0); L.fov = cam.fov; L.near = cam.near; L.fog = 1;
+    const L = this.look; L.up.set(0, 1, 0); L.fov = cam.fov; L.near = cam.near; L.fog = 1; L.sun.set(0, 0, 0);
     const w = this.weight = Math.min(1, Math.max(0, show.camera(t, L)));
     this.fog = Math.exp(mrMix(0, Math.log(L.fog), w));
+    this.sun.copy(L.sun); if (frame) { const k = L.sun.length(); if (k > 0) this.sun.transformDirection(frame).multiplyScalar(k); }
     if (w <= 0) return;
     this.e.copy(L.eye); this.a.copy(L.aim); this.u.copy(L.up);
     if (frame) { this.e.applyMatrix4(frame); this.a.applyMatrix4(frame); this.u.transformDirection(frame); }
     this.d.set(0, 0, -1).applyQuaternion(cam.quaternion).multiplyScalar(cam.position.distanceTo(this.a)).add(cam.position);
     cam.position.lerp(this.e, w); this.d.lerp(this.a, w); cam.up.set(0, 1, 0).lerp(this.u, w).normalize(); cam.lookAt(this.d);
     cam.fov = mrMix(cam.fov, L.fov, w); cam.near = mrMix(cam.near, L.near, w);
+  }
+  // Turns `dir`, the way from what is lit to the sun, as far as the marvel has it, and leaves its length.
+  light(dir: THREE.Vector3) {
+    const k = this.sun.length(), far = dir.length();
+    if (k > 0) dir.multiplyScalar((1 - k) / far).add(this.sun).setLength(far);
   }
 }
 
@@ -140,7 +147,7 @@ export class MarvelRunner {
     this.place.scale = d.length(); this.place.h = this.moved ? Math.atan2(-d.z, d.x) : truck.heading;
     [this.place.x, this.place.y, this.place.z] = [M.elements[12], M.elements[13], M.elements[14]];
     // The show that has the frame is the one whose time it is, or the nearest to it.
-    let best = Infinity; this.playing = null; this.town = { shown: true, past: false }; this.view.weight = 0; this.view.fog = 1;
+    let best = Infinity; this.playing = null; this.town = { shown: true, past: false }; this.view.weight = 0; this.view.fog = 1; this.view.sun.set(0, 0, 0);
     for (const p of this.shows) {
       const n = now.find((q) => q.street === p.street);
       if (!p.made || !n) continue;
@@ -148,7 +155,8 @@ export class MarvelRunner {
       if (off < best) { best = off; this.playing = p; this.t = n.t; }
     }
     if (!this.playing) return;
-    this.town = this.playing.made!.town(this.t);
+    // (The show has the town only for as long as the marvel lasts. Before and after it the truck is on the town's own streets.)
+    if (this.t >= 0 && this.t <= this.playing.way.secs) this.town = this.playing.made!.town(this.t);
     if (film) { this.view.blend(cam, this.playing.made!, this.t, this.playing.frame); if (this.view.weight > 0) { cam.updateProjectionMatrix(); cam.updateMatrixWorld(); } }
   }
   get filming() { return this.view.weight > 0; }
@@ -156,6 +164,7 @@ export class MarvelRunner {
   // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known.
   dress(j: Journey, sky: MarvelSky, streamer: ChunkStreamer, keep: readonly THREE.Object3D[]) {
     const { scene, camera: cam, fog } = this.engine, now = j.renderMarvels();
+    this.view.light(this.engine.sunDir);
     if (this.view.fog !== 1) { fog.near *= this.view.fog; fog.far *= this.view.fog; }
     if (cam.far < fog.far * 1.05) { cam.far = fog.far * 1.05; cam.updateProjectionMatrix(); }
     for (const mesh of this.roads.values()) mesh.visible = true;

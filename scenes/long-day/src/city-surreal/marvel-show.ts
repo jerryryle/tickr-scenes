@@ -6,8 +6,9 @@ import type { MarvelId, MarvelPose, MarvelWay } from "./marvels.ts";
 // The hour and the weather that a show is lit by: `night` from 0 (day) to 1 (its lamps lit), and `wet` and `snow` from 0 to 1.
 export interface MarvelSky { night: number; wet: number; snow: number }
 // The camera, in the marvel's frame. `up` is (0, 1, 0) unless the show changes it. `fog` is how many times as far off the fog is as in the town, for a set
-// that is drawn at another scale, and is 1 unless the show changes it.
-export interface MarvelLook { eye: THREE.Vector3; aim: THREE.Vector3; up: THREE.Vector3; fov: number; near: number; fog: number }
+// that is drawn at another scale, and is 1 unless the show changes it. `sun` is the way to the sun, for a set whose painted shadows need it in one place. Its length says how much
+// of the light the show has turned so: 0, unless the show changes it, leaves the sun (by night the moon) where the town has it, and 1 puts it there.
+export interface MarvelLook { eye: THREE.Vector3; aim: THREE.Vector3; up: THREE.Vector3; fov: number; near: number; fog: number; sun: THREE.Vector3 }
 
 // What the town round a marvel does while it plays. `shown` is false where none of the town's own streets can be seen. `past` is true once the town
 // that is seen is the quarter the street leads to, and it then stands where the street's end puts it.

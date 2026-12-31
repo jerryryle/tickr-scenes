@@ -205,6 +205,7 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 // comes on quicker, as a driver's foot does. (Without it, a limit that comes and goes from one step
 // to the next, a car ahead seen and then not, had it surge and shudder.)
 const LEAD_M = 160, LEAD_STEP = 2;   // m: how far ahead of a marvel its clock is worked out from the speed the truck will have, and how finely (marvelLead)
+const MARVEL_SEEN = 230;     // m: how near the truck is to a marvel's street for as long as the marvel behind it may still be seen (marvelNear)
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
 // HOLD_KEEP (s): how long, moving, it keeps a hold street life stops seeing (one passing close).
@@ -1948,14 +1949,19 @@ export class Journey {
     const u = (this.st.s - from) / LEAD_STEP, i = Math.min(n - 1, Math.floor(u));
     return u <= 0 ? T[0] - u * LEAD_STEP / VMAX : T[i] + (T[i + 1] - T[i]) * (u - i);
   }
-  // The marvels in sight or on the way: the one it is in or was last in, and the next one on its path.
   // Whether a marvel has the truck, or will within `m` metres of its way (director.ts: the camera follows from behind there).
   marvelWithin(m: number): boolean {
     const st = this.st;
     return st.mode === "drive" && ((!!st.marvel && st.marvel.t <= MARVEL_WAYS[st.marvel.id]!.secs + 1) || !!this.path?.marvels.some((x) => x.s0 > st.s && x.s0 - st.s < m));
   }
+  // Whether a marvel's street is near enough to the truck to be seen.
+  private marvelNear(street: number): boolean {
+    const G = this.plan.graph, [a, o] = G.toStreet(street, this.pose.x, this.pose.z), len = G.streets[street].len;
+    return Math.hypot(a - Math.min(len, Math.max(0, a)), o) < MARVEL_SEEN;
+  }
+  // The marvels in sight or on the way: the one it is in or was last in, and the next one on its path.
   private marvelsNow(): MarvelNow[] {
-    const st = this.st, M = st.marvel, out: MarvelNow[] = M ? [{ id: M.id, street: M.street, t: M.t }] : [];
+    const st = this.st, M = st.marvel, out: MarvelNow[] = M && this.marvelNear(M.street) ? [{ id: M.id, street: M.street, t: M.t }] : [];
     const next = st.mode === "drive" ? this.path?.marvels.find((m) => m.s0 > st.s) : undefined;
     if (next) out.push({ id: next.id, street: next.street, t: -this.marvelLead(this.path!, next) });
     return out;

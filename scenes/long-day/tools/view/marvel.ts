@@ -60,7 +60,7 @@ const vwmSubject: Subject = {
     if (p.streets !== "0") { before.add(vwmStreet(-VWM_LONG, 0, 11, 0)); after.add(vwmStreet(W.length, W.length + VWM_LONG, 12, W.length)); }
     truck.setPose(0, 0, 0); rig.add(truck.root); root.add(before, after, show.root, rig);
     const pose = marvelPose(), camera = new MarvelCamera(), eye = new THREE.PerspectiveCamera(50, 3, 0.3, 2000), from = num(p, "from", -4);
-    let t = from, peak = [0, 0], most = 0, said = -1, town: MarvelTown = { shown: true, past: false };
+    let home: THREE.Vector3 | null = null, t = from, peak = [0, 0], most = 0, said = -1, town: MarvelTown = { shown: true, past: false };
     // The follow camera behind the truck, as it is on a street. The truck is at `along` while the marvel lasts, so this is where it would be with no marvel.
     const follow = (cam: THREE.PerspectiveCamera) => {
       const c = Math.min(W.secs, Math.max(0, t)), x = t === c ? W.along(t) : pose.x;
@@ -86,6 +86,8 @@ const vwmSubject: Subject = {
         show.frame(t, pose, eye.position, { night, wet: num(q, "wet", 0), snow: num(q, "snow", 0) });
         town = show.town(t); before.visible = town.shown && !town.past; after.visible = town.shown;
         const fog = (q.cam ?? "show") === "show" ? camera.fog : 1; ctx.scene.fog = new THREE.Fog(night > 0 ? VWM_NIGHT : VWM_SKY, 60 * fog, 170 * fog);
+        // (The viewer's sun shines from where it stands towards the middle of the picture.)
+        const sun = ctx.scene.children.find((o) => o instanceof THREE.DirectionalLight); if (sun) { home ??= sun.position.clone(); sun.position.copy(home); if ((q.cam ?? "show") === "show") camera.light(sun.position); }
         const i = ctx.renderer.info.render; if (i.triangles > peak[0]) peak = [i.triangles, t]; most = Math.max(most, i.calls);
         if (Math.floor(t) !== said) { said = Math.floor(t); if (peak[0]) ctx.sys.log(`marvel ${id}: ${t.toFixed(1)} s: most so far ${peak[0]} triangles (at ${peak[1].toFixed(2)} s) and ${most} draws`); }
       },
