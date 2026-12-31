@@ -201,8 +201,10 @@ float lampPools() {   // the pools at this pixel: fading out round the highest l
   return m.r * ${LM_LIT_MAX.toFixed(2)} * (1.0 - smoothstep(m.g - ${LM_FADE_BELOW.toFixed(1)} / uLampMapY.y, m.g + ${LM_FADE_ABOVE.toFixed(1)} / uLampMapY.y, y)) * step(m.b, y);
 }
 // Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what is under
-// it: the street under a freeway). A face standing up in it is lit only where it faces back
-// towards the vehicle, so a train across a level crossing is lit on the side the truck sees.
+// it: the street under a freeway). The light comes from the oval's near end, about where the
+// vehicle is, and a face standing up in it is lit only where that point is in front of it: a
+// freeway's walls on the side towards the road, a train across a level crossing on the side the
+// truck sees.
 // dir holds the heading's cosine and sine, and the vehicle's forward direction is cos along x and
 // minus sin along z.
 float headPatch(vec4 V, vec2 dir, float y) {
@@ -211,9 +213,9 @@ float headPatch(vec4 V, vec2 dir, float y) {
   float sz = 0.55 + 0.45 * V.w;
   if (dot(hd, hd) >= 72.25 * sz * sz) return 0.0;   // (past 8.5 sz, the oval's long radius)
   vec2 hl = vec2(hd.x * dir.x - hd.y * dir.y, hd.x * dir.y + hd.y * dir.x) / (vec2(8.5, 3.6) * sz);
-  float dy = vLampWP.y - y;
+  float dy = vLampWP.y - y, front = -dot(vLampWN.xz, hd + 8.5 * sz * vec2(dir.x, -dir.y));   // (front: how far in front of the face the light stands, m)
   return V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, ${HEAD_RISE.toFixed(1)}, dy)) * smoothstep(-2.5, -1.5, dy)
-    * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy) * (1.0 - smoothstep(-0.05, 0.25, dot(vLampWN.xz, vec2(dir.x, -dir.y)))));
+    * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy) * smoothstep(0.0, 0.5, front));
 }
 // Dome lights: anything inside the cargo box or the cab (Truck.cargoLight, Truck.cabLight).
 float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
@@ -295,7 +297,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v21`;
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v22`;
   mat.needsUpdate = true;
 }
 
