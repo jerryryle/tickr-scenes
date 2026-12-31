@@ -2138,7 +2138,8 @@ export class Truck {
     out[i + 5].set(Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
     // (A cartoon's body squashes and stretches as it pulls away and stops: update.)
     const e = parent.matrixWorld.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]);
-    out[i + 6].set(sx, sy, off, 0);
+    // (Its roll, as a hovering ship sways: the sine of its turn about its own length, from how far its z axis points down.)
+    out[i + 6].set(sx, sy, off, THREE.MathUtils.clamp(-e[9] / (Math.hypot(e[8], e[9], e[10]) * Math.cos(pitch)), -1, 1));
     this.domeShape(out, i + 2, (x0 + x1) / 2, (y0 + y1) / 2, R, stretch);
     // (The square of a radius holding all the box can light, so the shader passes over the rest
     // of the frame at once: the cartoon stretches the box up by X.y and puffs it out by up to

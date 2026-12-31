@@ -143,7 +143,7 @@ export function updateHeadDirs() {
 // square of a radius round the box's centre that holds everything the box can light, the sixth
 // is the cosine and sine of its yaw and its pitch, and the seventh's x and y are how far the body
 // is scaled along and up (a cartoon's squash and stretch). The seventh's z is how much nearer the
-// box's middle a face is tested (truck.ts CAB_DOME_OFF).
+// box's middle a face is tested (truck.ts CAB_DOME_OFF), and its w is the sine of the body's roll.
 export const INTERIOR_LIGHT = { value: Array.from({ length: 14 }, () => new THREE.Vector4()) };
 // Whether a dome light this frame could light anything inside world-space sphere S. A material drawn only
 // where none does can leave them out (defines DOME_FREE).
@@ -220,9 +220,11 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   vec3 q = vLampWP - C.xyz;
   if (H.w < 0.5 || dot(q, q) >= X.w) return 0.0;
   vec3 l = vec3(q.x * T.x - q.z * T.y, q.y, q.x * T.y + q.z * T.x);
-  // (Tilted with the body: T.zw is its pitch's cosine and sine. Its squash and stretch, W.xy, are
+  // (Tilted with the body: T.zw is its pitch's cosine and sine, and roll its roll's. Its squash and stretch, W.xy, are
   // then undone, so the closed rear door, a few centimetres behind the box, stays out of it.)
-  vec3 m = vec3(l.x * T.z + l.y * T.w, -l.x * T.w + l.y * T.z, l.z) / vec3(W.xy, 1.0);
+  vec2 roll = vec2(sqrt(1.0 - W.w * W.w), W.w);
+  vec3 m = vec3(l.x * T.z + l.y * T.w, -l.x * T.w + l.y * T.z, l.z);
+  m = vec3(m.x, m.y * roll.x + m.z * roll.y, m.z * roll.x - m.y * roll.y) / vec3(W.xy, 1.0);
   // The whimsy's cartoon (Truck.domeShape) undone, so the box is tested as it was built: its
   // stretch and puffing, then its rounding (toontruck.ts toonRound scales a point's place in the
   // rounded bands, d, by its largest part over its length, so d's direction keeps).
@@ -239,7 +241,8 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   }
   // A face is tested W.z further in, along the axes it faces, either way (truck.ts CAB_DOME_OFF).
   vec3 n = vec3(vLampWN.x * T.x - vLampWN.z * T.y, vLampWN.y, vLampWN.x * T.y + vLampWN.z * T.x);
-  n = abs(vec3(n.x * T.z + n.y * T.w, -n.x * T.w + n.y * T.z, n.z));
+  n = vec3(n.x * T.z + n.y * T.w, -n.x * T.w + n.y * T.z, n.z);
+  n = abs(vec3(n.x, n.y * roll.x + n.z * roll.y, n.z * roll.x - n.y * roll.y));
   return all(lessThan(abs(m) - W.z * n, H.xyz)) ? 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y) : 0.0;   // brightest up by the lamp
 }`;
 const LAMP_BODY = `
@@ -292,7 +295,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v20`;
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v21`;
   mat.needsUpdate = true;
 }
 
