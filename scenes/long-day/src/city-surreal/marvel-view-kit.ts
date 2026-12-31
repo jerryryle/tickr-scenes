@@ -172,11 +172,11 @@ export function mvPaved(rects: readonly (readonly number[])[], kind: "setts" | "
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(ink, 3));
   return g;
 }
-// A paved strip along a road from `a0` to `a1` metres of it, `half` m to each side.
-export function mvStrip(road: MvPath, a0: number, a1: number, half: number, y: number, kind: "setts" | "flags"): THREE.BufferGeometry {
+// A paved strip along a road from `a0` to `a1` metres of it, `half` m to each side, which may change along it.
+export function mvStrip(road: MvPath, a0: number, a1: number, half: number | ((a: number) => number), y: number, kind: "setts" | "flags"): THREE.BufferGeometry {
   const n = Math.ceil((a1 - a0) / 1.5), pos: number[] = [], nrm: number[] = [], uv: number[] = [], ink: number[] = [], bare = new THREE.Color(MV_INK.flag), white = new THREE.Color(kind === "flags" ? mvLevel(MV_INK.flag) : MV_INK.flag);
-  const row = Array.from({ length: n + 1 }, (_, i) => { const a = mvMix(a0, a1, i / n), q = road.at(a); return { a, x: q.x, z: q.z, rx: Math.sin(q.yaw) * half, rz: Math.cos(q.yaw) * half }; });
-  for (let i = 0; i < n; i++) for (const [j, k] of [[i, -1], [i, 1], [i + 1, 1], [i, -1], [i + 1, 1], [i + 1, -1]]) { const q = row[j]; pos.push(q.x + q.rx * k, y, q.z + q.rz * k); nrm.push(0, 1, 0); uv.push(k * half / MV_PAVED[kind], q.a / MV_PAVED[kind]); ink.push(white.r / bare.r, white.g / bare.g, white.b / bare.b); }
+  const row = Array.from({ length: n + 1 }, (_, i) => { const a = mvMix(a0, a1, i / n), q = road.at(a), w = typeof half === "number" ? half : half(a); return { a, w, x: q.x, z: q.z, rx: Math.sin(q.yaw) * w, rz: Math.cos(q.yaw) * w }; });
+  for (let i = 0; i < n; i++) for (const [j, k] of [[i, -1], [i, 1], [i + 1, 1], [i, -1], [i + 1, 1], [i + 1, -1]]) { const q = row[j]; pos.push(q.x + q.rx * k, y, q.z + q.rz * k); nrm.push(0, 1, 0); uv.push(k * q.w / MV_PAVED[kind], q.a / MV_PAVED[kind]); ink.push(white.r / bare.r, white.g / bare.g, white.b / bare.b); }
   const g = new THREE.BufferGeometry(); for (const [name, A, m] of [["position", pos, 3], ["normal", nrm, 3], ["uv", uv, 2], ["color", ink, 3]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(A, m)); return g;
 }
 
