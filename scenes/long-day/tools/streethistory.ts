@@ -351,7 +351,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     for (let slack = 0; !list.length && slack < 60; slack += 6) for (const [type, weight] of Object.entries(only ? { [only]: 1 } : mix)) {
       const K = BUILDING_TYPES[type];
       if (!K || (corner && K.corner === "never") || (!corner && K.corner === "only")) continue;
-      if (L.year < K.years[0] - slack || L.year > K.years[1] + slack || w < K.width[0] - 0.3 - slack / 20 || w > K.width[1] + 0.6 + slack / 6 || K.depth[0] > setbackMax - 0.4 + slack / 10 + (type === "cinema" || type === "market" || type === "gardencourt" ? 4 : (type === "church" || type === "hall") && F.ends[0] === "street" ? 8 : 0) || K.floors[0] > limit + slack / 20) continue;
+      if (L.year < K.years[0] - slack || L.year > K.years[1] + slack || w < K.width[0] - 0.3 - slack / 20 || w > K.width[1] + 0.6 + slack / 6 || K.depth[0] > setbackMax - 0.4 + slack / 10 + (type === "cinema" || type === "market" ? 4 : (type === "church" || type === "hall") && F.ends[0] === "street" ? 8 : 0) || K.floors[0] > limit + slack / 20) continue;
       // (A picture house or a bank stands once in a while on a street, not twice on a block, and no builder repeats one along it.)
       if (HY_ONCE.includes(type) && (stood.has(T.often?.includes(type) ? type + F.side : type) || run)) continue;
       if (type === "church" && hash2(B.kx, B.kz, plan.seed, 842) > 0.35) continue;   // (a parish has several blocks)

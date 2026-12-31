@@ -19,7 +19,6 @@ import { contentsFileText, contentsPath } from "./cityfiles.ts";
 import { historyOf, hyClears, streetBlock } from "./streethistory.ts";
 import { streetShows } from "./streetshows.ts";
 import { streetSigns } from "./streetsigns.ts";
-import { streetClocks } from "./streetclocks.ts";
 import { streetRays } from "./streetrays.ts";
 import { streetLeaves } from "./streetleaves.ts";
 import { streetPalms } from "./streetpalms.ts";
@@ -71,7 +70,6 @@ srFile.blocks.forEach((L, i) => {
 const srBuilt: CityFileContents = { blocks: srBlocks, streets: srTown.treeless ? Object.fromEntries(Object.entries(srListed.streets).map(([i, l]) => [i, srTown.treeless!(srPlan, Number(i)) ? l.filter((r) => r[0] !== "tree") : l])) : srListed.streets, outskirts: srListed.outskirts };
 if (srTown.shows) streetShows(srFile, srBuilt);
 if (srTown.signs) streetSigns(srFile, srBuilt);
-if (srTown.clocks) streetClocks(srFile, srBuilt);
 if (srTown.rays) streetRays(srFile, srBuilt);
 if (srTown.leaves) streetLeaves(srFile, srBuilt);
 if (srTown.palms) streetPalms(srFile, srBuilt);

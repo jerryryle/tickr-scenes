@@ -1,5 +1,5 @@
 // Test: a person a visit casts (visits.ts PersonCast, crowd.ts Crowd.place). A dog walker cast on a
-// block the truck passes in Grand Central must be placed once the crowd's focus comes near, turn
+// block the truck passes in Midtown must be placed once the crowd's focus comes near, turn
 // with the block at the first corner they reach and wait to cross at the second, as their script
 // says, cross on their green, and still be about once the truck has gone on far past them (a cast
 // person is exempt from the despawn distance). A jogger cast in the whimsy town, an unknown kind
@@ -23,7 +23,7 @@ import type { PersonCast } from "../src/visits.ts";
 const proc = (globalThis as any).process;
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const errs: string[] = [];
-const CAST: PersonCast = { person: "dog", at: "-3,-11", side: 0, dir: -1, a: 10, script: ["turn", "cross"], when: { near: 120 } };
+const CAST: PersonCast = { person: "dog", at: "6,-2", side: 0, dir: -1, a: 10, script: ["turn", "cross"], when: { near: 120 } };
 
 {
   const crowd = new Crowd(probes), j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { ...SCENARIOS["mattress-dock-pickup"].visits![0], cast: [CAST] } }, probes });

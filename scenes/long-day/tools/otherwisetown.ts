@@ -191,6 +191,8 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
   const used = new Map<string, number>(), CLEARED = ["bldg", "rowHouse", "stoops", "shop", "podiumTower", "warehouse", "doorSpot", "tree", "conifer", "shed", "bladeSigns", "garage", "stand", "billboard", "antenna", "lotBuilding", "planter"];
   F.blocks.forEach((b, i) => {
     const l = quarterOf(b.k[0] - CITY_LO, b.k[1] - CITY_LO), f = b.facility;
+    // (A park has the courts' notice boards on its grass, one by its northern street and one by its southern.)
+    if (b.park) (contents.blocks[i] ??= []).push(...[[17, 13, 0], [43, 47, Math.PI]].map(([nx, nz, rot], n) => rowOf({ k: "otwNotice", at: [cm(b.k[0] * BLOCK + nx), cm(b.k[1] * BLOCK + nz), rot], v: (i + n * 4) % 8 } as Recipe)));
     if (!l || b.park || !f || f === "owAfternoons") return;
     const Q = OT_QUARTERS[l], x = b.k[0] - CITY_LO, z = b.k[1] - CITY_LO, w = Q.x1 - Q.x0, h = Q.z1 - Q.z0;
     // (The street along each side: a block's sides are the north, the south, the west and the east one.)

@@ -75,7 +75,6 @@ import { FIZZHOUSE_TYPES } from "./fizz/houses.ts";
 import { FIZZPLAIN_TYPES } from "./fizz/plain.ts";
 import { FIZZTOWER_TYPES } from "./fizz/towers.ts";
 import { FIZZWORK_TYPES } from "./fizz/works.ts";
-import { FREIGHT_TYPES } from "./rail/shops.ts";
 import { GARDENHOUSE_TYPES } from "./garden/houses.ts";
 import { GARDENSHOP_TYPES } from "./garden/shops.ts";
 import { GARDENTOWER_TYPES } from "./garden/towers.ts";
@@ -109,7 +108,6 @@ import { SCIFIPUBLIC_TYPES } from "./scifi/public.ts";
 import { SCIFISHOP_TYPES } from "./scifi/shops.ts";
 import { SCIFI_DOCK_SET } from "./scifi/scifi-dock.ts";
 import { SCIFIWORKS_TYPES } from "./scifi/works.ts";
-import { RAILROW_TYPES } from "./rail/houses.ts";
 import { RAVENGRAND_TYPES } from "./raven/grand.ts";
 import { RAVENHOME_TYPES } from "./raven/homes.ts";
 import { RAVENOLD_TYPES } from "./raven/old.ts";
@@ -139,7 +137,6 @@ import { SPINDLEHILL_TYPES } from "./spindle/hill.ts";
 import { SPINDLEHOUSE_TYPES } from "./spindle/houses.ts";
 import { SPINDLESHOP_TYPES } from "./spindle/shops.ts";
 import { SPINDLETOWER_TYPES } from "./spindle/towers.ts";
-import { TERMINAL_TYPES } from "./rail/towers.ts";
 import { METROTOWER_TYPES } from "./metro/towers.ts";
 import { UPTOWN_TYPES } from "./metro/uptown.ts";
 import { WHITEHILL_TYPES } from "./white/hill.ts";
@@ -174,7 +171,6 @@ import { MPF_DRESS } from "./dress/mainstreet-maple-falls.ts";
 import { PLE_DRESS } from "./dress/mainstreet-pleasantville.ts";
 import { WIL_DRESS } from "./dress/mainstreet-willow-creek.ts";
 import { EMP_DRESS } from "./dress/metro-empire-point.ts";
-import { GCT_DRESS } from "./dress/metro-grand-central.ts";
 import { MHE_DRESS } from "./dress/metro-metropolis-heights.ts";
 import { MID_DRESS } from "./dress/metro-midtown.ts";
 import { NHC_DRESS } from "./dress/metro-new-harbor-city.ts";
@@ -184,6 +180,7 @@ import { NOR_DRESS } from "./dress/port-north-harbor.ts";
 import { PUG_DRESS } from "./dress/port-puget-point.ts";
 import { RAI_DRESS } from "./dress/port-rainier-bay.ts";
 import { RVN_DRESS } from "./dress/victorian-ravensgate.ts";
+import { OTW_DRESS } from "./dress/surreal-otherwise.ts";
 
 // (Every city's types share these names, so a name used twice would draw one city's buildings as another's.)
 function together<T>(tables: Record<string, T>[], taken: Set<string>) {
@@ -198,13 +195,13 @@ export const BUILDING_TYPES = together<BuildingType>([
   CLAYTOWER_TYPES, COLLEGEHOUSE_TYPES, COLLEGESHOP_TYPES, COLLEGETOWER_TYPES, DECOHOUSE_TYPES, DECOSHOP_TYPES, DECOTOWER_TYPES, EARTHHOUSE_TYPES,
   EARTHSHOP_TYPES, EARTHTOWER_TYPES, FAIRHOUSE_TYPES, FAIRSHOP_TYPES, FAIRTOWER_TYPES, HARBORHOUSE_TYPES, HARBORSHOP_TYPES, HARBORTOWER_TYPES,
   FIZZDREAM_TYPES, FIZZHOUSE_TYPES, FIZZPLAIN_TYPES, FIZZTOWER_TYPES, FIZZWORK_TYPES,
-  FREIGHT_TYPES, GARDENHOUSE_TYPES, GARDENSHOP_TYPES, GARDENTOWER_TYPES, GIRDERHOUSE_TYPES, GIRDERSHOP_TYPES, GIRDERTOWER_TYPES, GREYBOARDHOUSE_TYPES,
+  GARDENHOUSE_TYPES, GARDENSHOP_TYPES, GARDENTOWER_TYPES, GIRDERHOUSE_TYPES, GIRDERSHOP_TYPES, GIRDERTOWER_TYPES, GREYBOARDHOUSE_TYPES,
   GREYBOARDSHOP_TYPES, GREYBOARDTOWER_TYPES, HARVESTHOUSE_TYPES, HARVESTSHOP_TYPES, HARVESTTOWER_TYPES, HOUSE_TYPES, LANTERN_TYPES, LOGHOUSE_TYPES,
   LOGSHOP_TYPES, LOGTOWER_TYPES, MILLHOUSE_TYPES, MILLTOWN_TYPES, MOSSHOUSE_TYPES, MOSSSHOP_TYPES, MOSSTOWER_TYPES, OASISHOUSE_TYPES, OASISSHOP_TYPES,
-  OASISTOWER_TYPES, RAILROW_TYPES, RAVENGRAND_TYPES, RAVENHOME_TYPES, RAVENOLD_TYPES, RAVENWORKS_TYPES, RAVENWYND_TYPES, ROADHOUSE_TYPES,
+  OASISTOWER_TYPES, RAVENGRAND_TYPES, RAVENHOME_TYPES, RAVENOLD_TYPES, RAVENWORKS_TYPES, RAVENWYND_TYPES, ROADHOUSE_TYPES,
   ROADSHOP_TYPES, ROADTOWER_TYPES, ROCKHOUSE_TYPES, ROCKSHOP_TYPES, ROCKTOWER_TYPES, METROHOUSE_TYPES, SHINGLEHOUSE_TYPES, SHINGLESHOP_TYPES,
   SHINGLETOWER_TYPES, SHOP_TYPES, SILVERHOUSE_TYPES, SILVERSHOP_TYPES, SILVERTOWER_TYPES, SPACEAGEHOUSE_TYPES, SPACEAGESHOP_TYPES, SPACEAGETOWER_TYPES,
-  SPINDLEHOUSE_TYPES, SPINDLESHOP_TYPES, SPINDLETOWER_TYPES, TERMINAL_TYPES, METROTOWER_TYPES, UPTOWN_TYPES, WHITEHOUSE_TYPES, WHITESHOP_TYPES,
+  SPINDLEHOUSE_TYPES, SPINDLESHOP_TYPES, SPINDLETOWER_TYPES, METROTOWER_TYPES, UPTOWN_TYPES, WHITEHOUSE_TYPES, WHITESHOP_TYPES,
   WHITETOWER_TYPES, WILLOWHOUSE_TYPES, WILLOWSHOP_TYPES, WILLOWTOWER_TYPES, CLEAR_TYPES, COMIC_TYPES, GUIDE_TYPES, PEN_TYPES, YARD_TYPES, SCIFIHERO_TYPES, SCIFIWORKS_TYPES, SCIFIHOME_TYPES, SCIFIOFFICE_TYPES, SCIFIPUBLIC_TYPES, SCIFISHOP_TYPES, SVHO_TYPES,
 ], NAMES_TAKEN);
 export const HILL_TYPES = together<HillType>([
@@ -231,8 +228,8 @@ export const CITY_DRESSES: Record<string, CityDress> = {
   "mainstreet-maple-falls": MPF_DRESS,
   "mainstreet-pleasantville": PLE_DRESS,
   "mainstreet-willow-creek": WIL_DRESS,
+  "surreal-otherwise": OTW_DRESS,
   "metro-empire-point": EMP_DRESS,
-  "metro-grand-central": GCT_DRESS,
   "metro-metropolis-heights": MHE_DRESS,
   "metro-midtown": MID_DRESS,
   "metro-new-harbor-city": NHC_DRESS,

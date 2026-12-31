@@ -6,7 +6,7 @@
 // (Plain Node: pack.ts imports this as it is.)
 import type { PANEL_CITIES } from "../../src/facadetiles.ts";
 import { paintMidPanel } from "./panel-metro-midtown.ts";
-import { paintGctPanel } from "./panel-metro-grand-central.ts";
+import { paintOtwPanel } from "./panel-surreal-otherwise.ts";
 import { paintEmpPanel } from "./panel-metro-empire-point.ts";
 import { paintMhePanel } from "./panel-metro-metropolis-heights.ts";
 import { paintNhcPanel } from "./panel-metro-new-harbor-city.ts";
@@ -28,7 +28,7 @@ import { paintRaiPanel } from "./panel-port-rainier-bay.ts";
 
 export const PANEL_PAINTINGS: Record<(typeof PANEL_CITIES)[number], (g: CanvasRenderingContext2D) => void> = {
   "metro-midtown": paintMidPanel,
-  "metro-grand-central": paintGctPanel,
+  "surreal-otherwise": paintOtwPanel,
   "metro-empire-point": paintEmpPanel,
   "metro-metropolis-heights": paintMhePanel,
   "metro-new-harbor-city": paintNhcPanel,

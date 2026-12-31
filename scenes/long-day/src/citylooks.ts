@@ -4,7 +4,7 @@
 import { STYLES } from "./styles.ts";
 import type { CityLook, CityStyle, StyleId } from "./styles.ts";
 import { MID_FIELDS, MID_LOOK } from "./city-metro/midtown-look.ts";
-import { GCT_FIELDS, GCT_LOOK } from "./city-metro/grand-central-look.ts";
+import { OTW_FIELDS, OTW_LOOK } from "./city-surreal/otherwise-look.ts";
 import { EMP_FIELDS, EMP_LOOK } from "./city-metro/empire-point-look.ts";
 import { MHE_FIELDS, MHE_LOOK } from "./city-metro/metropolis-heights-look.ts";
 import { NHC_FIELDS, NHC_LOOK } from "./city-metro/new-harbor-city-look.ts";
@@ -37,7 +37,7 @@ import { RVN_FIELDS, RVN_LOOK } from "./city-victorian/ravensgate-look.ts";
 export interface OwnCity { prefix: string; look: CityLook; fields: Record<string, string[]> }
 export const OWN_CITIES: Record<string, OwnCity> = {
   "metro-midtown": { prefix: "mid", look: MID_LOOK, fields: MID_FIELDS },
-  "metro-grand-central": { prefix: "gct", look: GCT_LOOK, fields: GCT_FIELDS },
+  "surreal-otherwise": { prefix: "otw", look: OTW_LOOK, fields: OTW_FIELDS },
   "metro-empire-point": { prefix: "emp", look: EMP_LOOK, fields: EMP_FIELDS },
   "metro-metropolis-heights": { prefix: "mhe", look: MHE_LOOK, fields: MHE_FIELDS },
   "metro-new-harbor-city": { prefix: "nhc", look: NHC_LOOK, fields: NHC_FIELDS },

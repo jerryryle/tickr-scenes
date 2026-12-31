@@ -17,7 +17,7 @@ const WS_SORTS: [string, string[]][] = [
   ["Works, pavilions and lot buildings", ["lotBuilding", "whimsyLot", "vicLot", "skLot", "frLot", "frWorks", "frTower"]],
   ["Dock halls and warehouses", ["dock", "warehouse"]],
   ["Parking garages", ["garage"]],
-  ["Landmarks", ["empGrand", "mheHall", "gctStation", "raiHall", "sagMission", "sclChapel", "pleDiner", "wilMill", "vicKeep", "flummox", "blastFurnace"]],
+  ["Landmarks", ["empGrand", "mheHall", "raiHall", "sagMission", "sclChapel", "pleDiner", "wilMill", "vicKeep", "flummox", "blastFurnace"]],
 ];
 const WS_SORT = new Map(WS_SORTS.flatMap(([sort, kinds]) => kinds.map((k) => [k, sort] as const)));
 const WS_TREES = new Set(["tree", "landTree", "conifer", "wilTree", "wilWillow", "elmTree", "rrkTree", "pugFir", "golCypress", "golFruit"]);

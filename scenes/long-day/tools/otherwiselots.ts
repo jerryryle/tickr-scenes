@@ -35,8 +35,8 @@ export const OTHERWISE_TYPES: OlType[] = [
   olWorks("clothstore", [21, 23], [11, 14], [2, 2]), olWorks("limpworks", [20, 22], [12, 15], [2, 2]), olWorks("meltinghouse", [11, 12.2], [10, 13], [2, 2], { mute: true }), olWorks("timekeeper", [11.5, 13], [9.5, 13], [2, 2]),
   olWorks("loafbakery", [26, 28], [12, 15], [2, 2]), olWorks("cheststore", [9.8, 11], [10, 13], [3, 3], { mute: true }), olWorks("wornhouse", [11, 12.2], [11, 13], [3, 3]), olWorks("proppedfront", [14, 15.5], [11, 14], [2, 2], { mute: true }),
   olWorks("brickhouse", [13, 14.5], [11, 14], [2, 2]),
-  olOffice("lineoffice", 2, { w: [10, 15], d: [13, 15], standIn: true }), olOffice("clubhouse", 1, { w: [10, 15], d: [13, 15], floors: [5, 8], standIn: true }),
-  { type: "freighthouse", in: "works", share: 2, w: [12, 26], d: [12, 15], floors: [1, 2], at: "any", standIn: true }, { type: "networks", in: "works", share: 1, w: [12, 26], d: [12, 15], floors: [1, 2], at: "any", standIn: true },
+  olOffice("loftworks", 2, { w: [10, 15], d: [13, 15], standIn: true }), olOffice("clubhouse", 1, { w: [10, 15], d: [13, 15], floors: [5, 8], standIn: true }),
+  { type: "weldworks", in: "works", share: 2, w: [12, 26], d: [12, 15], floors: [1, 2], at: "any", standIn: true }, { type: "networks", in: "works", share: 1, w: [12, 26], d: [12, 15], floors: [1, 2], at: "any", standIn: true },
 ];
 // The walls, trims, doors and roofs of each district (docs/surreal-buildings.md, SURREAL_INK).
 const OL_PAINT = {
