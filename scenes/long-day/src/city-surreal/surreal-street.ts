@@ -1,5 +1,5 @@
 // The surreal town's planting and street furniture: the trees that are each one enormous leaf, the black lamps, the benches, the
-// oxblood letter boxes and the smaller iron things. Each piece fits a builder hook (themebuild.ts ThemeBuild), and SURREAL_STREET
+// oxblood letter boxes and the smaller iron things. Each piece fits a builder hook (themebuild.ts ThemeBuild), and SURREAL_PIECES
 // holds them all under the hooks' names, for the theme's builder set to spread into its own. Everything here is sober, because it is
 // ordinary. What is strange about a lamp or a door comes and goes with the vignettes (surreal-life.ts).
 import { PK } from "../cityprobes.ts";
@@ -100,7 +100,7 @@ const SUS_TURNED = [[1, 0], [1, 0.05], [0.8, 0.08], [0.86, 0.13], [0.6, 0.19], [
 function surrealPlazaPiece(s: Batch, cx: number, y: number, cz: number, R: number) { s.cyl(cx, y + 0.12, cz, R, 0.24, SUS.kerb, 20); s.cyl(cx, y + 0.33, cz, R * 0.8, 0.18, SUS.chalk, 20); s.lathe("susTurned", SUS_TURNED, cx, y + 0.42, cz, Math.min(R * 0.6, 1.4), 8, SUS.wood, 14); }
 
 // The hooks. A lamp's light is over its own post, and `lampReach` is a centimetre only so that the lamp knows which way the road is.
-export const SURREAL_STREET: Pick<ThemeBuild, "tree" | "pit" | "lamp" | "lampReach" | "furniture" | "plazaPiece" | "plazaBench" | "plazaLamp" | "medianShrub" | "medianLamp" | "parapetLamp" | "quayBench"> = {
+export const SURREAL_PIECES: Pick<ThemeBuild, "tree" | "pit" | "lamp" | "lampReach" | "furniture" | "plazaPiece" | "plazaBench" | "plazaLamp" | "medianShrub" | "medianLamp" | "parapetLamp" | "quayBench"> = {
   tree: surrealTree, pit: surrealPit, lamp: surrealLamp, lampReach: 0.01, furniture: surrealFurniture, plazaPiece: surrealPlazaPiece,
   plazaBench(s, bx, bz, ux, uz, y) { susBench(s, bx, y, bz, ux, uz); },
   plazaLamp(s, x, z, _cx, _cz, _r, y) { susLamp(s, x, y, z, true); },

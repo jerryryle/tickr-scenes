@@ -102,7 +102,7 @@ function sulStroller(v: Vig, F: Figures, D: DrawCtx, p: SurrealPose, off = 0, sw
 const sulFoot = (W: SulStroll) => (v: Vig): [number, number, number, number] => [v.st[1] - W.half, v.st[1] + W.half, W.n0, W.n1];
 const sulLikely = (w: number) => (d: string, c: Ctx) => (surrealTown(c) ? (d === "industrial" ? 0.3 : 1) * w : 0);
 
-const SUL_ONE: SulStroll = { half: 0.65, n0: -1.35, n1: -0.4, pace: 1.05 }, SUL_RAIN: SulStroll = { half: 1.05, n0: -1.9, n1: -0.1, pace: 0.95 }, SUL_PAIR: SulStroll = { half: 0.8, n0: -1.6, n1: -0.1, pace: 0.95 };
+const SUL_ONE: SulStroll = { half: 0.65, n0: -1.35, n1: -0.4, pace: 1.05 }, SUL_RAIN: SulStroll = { half: 1.05, n0: -2, n1: -0.1, pace: 0.95 }, SUL_PAIR: SulStroll = { half: 0.8, n0: -1.6, n1: -0.1, pace: 0.95 };
 const sulOne = (look: SurrealLook, w: number): Kind => ({
   w: sulLikely(w), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_ONE), step: (v, _c, V) => sulStep(v, V, SUL_ONE), foot: sulFoot(SUL_ONE),
   draw(v, F, _t, D) { const p = sulPose; sulStroller(v, F, D, p); if (look.carry) { const h = p.hands[1]; h[0] = h[0] * 0.45 + 0.03; h[1] = 0.84; } surrealFigure(F, p, look); },
@@ -153,10 +153,10 @@ export const SURREAL_WALKERS: Record<SurrealWalkVK, Kind> = {
   skyMan: sulOne(surrealMan(0, { sky: true }), 2.6),
   // It rains under his umbrella and nowhere else, whatever the weather. Now and then he puts out a hand to feel whether it has stopped outside.
   rainInside: {
-    w: sulLikely(2.6), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_RAIN, -1), step: (v, _c, V) => sulStep(v, V, SUL_RAIN), foot: sulFoot(SUL_RAIN),
+    w: sulLikely(2.6), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_RAIN, -1.08), step: (v, _c, V) => sulStep(v, V, SUL_RAIN), foot: sulFoot(SUL_RAIN),
     draw(v, F, t, D) {
       const p = sulPose; sulStroller(v, F, D, p, 0, 0.3); const u = t % 12, out = surrealEase((u - 6) / 0.7) * surrealEase((9.4 - u) / 0.8), h = p.hands[1], R = 0.8, rim = 2.3;
-      p.hands[0][0] = 0.2; p.hands[0][1] = 1.16; p.hands[0][2] = -0.12; for (const [j, w] of [[0, 0.3], [1, 1.2], [2, 0.62]] as const) h[j] += (w - h[j]) * out;
+      p.hands[0][0] = 0.2; p.hands[0][1] = 1.16; p.hands[0][2] = -0.12; for (const [j, w] of [[0, 0.3], [1, 1.2], [2, 0.5]] as const) h[j] += (w - h[j]) * out;
       surrealFigure(F, p, SUL_RAINED); const g = F.handL, at = surrealPoint(p, 0.06, 0, -0.02);
       F.seg(g[0], g[1] - 0.1, g[2], at[0], at[1] + rim + 0.28, at[2], 0.035, 0x17181b); surrealShape(F, "canopy", at[0], at[1] + rim, at[2], R, 1.25, R, p.yaw, 0, 0x2c2f36);
       for (let i = 0; i < 26; i++) { const k = i * 2.39996, q = R * 0.86 * Math.sqrt((i + 0.5) / 26), f = (t * 2.6 + i * 0.618) % 1; F.box(at[0] + Math.cos(k) * q, at[1] + rim * (1 - f), at[2] + Math.sin(k) * q, 0.022, 0.2, 0.022, 0, 0, 0xaab4ba); }
