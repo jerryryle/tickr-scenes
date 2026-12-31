@@ -29,6 +29,7 @@ import type { FwCurve } from "./freewaygeom.ts";
 import type { ExitKind } from "./route.ts";
 import type { FlownTown } from "./flight.ts";
 import type { MarvelId } from "./city-surreal/marvels.ts";
+import { MARVEL_WAYS } from "./city-surreal/marvel-ways.ts";
 
 export interface CityFile {
   format: 1 | 2;
@@ -141,6 +142,10 @@ export function arcOf(ax: number, az: number, bx: number, bz: number, bend: numb
 export function* graphOfFile(F: CityFile): Steps<CityGraph> {
   if (F.format === 2 && (F.freeway || F.streets.some((s) => s.tags?.some((t) => t !== "cable" && t !== "scenic")))) throw new Error(`${F.id}: a hill town (format 2) has no freeway, and no tagged street but a cable car's or a scenic one`);
   for (const s of F.streets) if (s.marvel && (!s.oneway || s.bend || s.outside || s.tags)) throw new Error(`${F.id}: street ${s.id}, of the marvel ${s.marvel}, is not a plain straight one-way street`);
+  for (const s of F.streets) if (s.marvel) {
+    const W = MARVEL_WAYS[s.marvel], [A, B] = [s.a, s.b].map((id) => F.nodes.find((n) => n.id === id)!), len = Math.hypot(B.x - A.x, B.z - A.z);
+    if (W && Math.abs(W.length - len) > 0.05) throw new Error(`${F.id}: street ${s.id} is ${len.toFixed(2)} m long, and the way of its marvel ${s.marvel} is ${W.length} m`);
+  }
   const G = new CityGraph(), node = new Map<number, number>(), street = new Map<number, number>();
   for (const n of F.nodes) node.set(n.id, G.addNode(n.x, n.z, n.k[0], n.k[1], F.format === 2 ? n.y ?? 0 : 0));
   for (const s of F.streets) {

@@ -189,6 +189,7 @@ const ROAD_MOVING = 2;          // m/s: below this (standing, crawling) the road
 // side tracking in town TRACK_LAT m across (a negative distance is to the truck's left). Neither is started where something hanging
 // over the street would spoil it (hungAhead) within HUNG_S s of driving, taken at HUNG_V m/s at
 // least, since the truck may be pulling away.
+const MARVEL_NEAR = 110;   // m: how far ahead of a marvel the camera is behind the truck and over it (time enough for a glide there)
 const HIGH_BACK = 11, HIGH_LAT = -3.5, HIGH_UP = 13, TRACK_LAT = -11.5, HUNG_S = 12, HUNG_V = 8;
 const DEPART_HOLD = 3;          // seconds the stop's camera watches the truck pull away before moving off with it
 // A jam (journey.ts jamT): the shot of it is cut to once the truck has stood held JAM_SHOT s
@@ -1263,6 +1264,7 @@ export class Director {
     const s = j.countryS;
     return !!r.tunnelAt(s + Math.max(j.st.v, 8) * 8, CUT_RUN + 20) || !!r.tunnelAt(s, 25);
   }
+  private marvelAhead(j: Journey) { return j.marvelWithin(MARVEL_NEAR); }
   // The setups that can be used from here, with the truck where it is and the road ahead as it is.
   private roadOptions(inp: DirectorInput): RoadShot[] {
     const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model);
@@ -1276,6 +1278,8 @@ export class Director {
       // Side tracking wants a straight run.
       if (!this.turnWithin(j, -8, v * 10 + 20) && st.v > 3 && !this.hungAhead(j, "track", HUNG_S)) out.push("track");
     } else if (j.country) out.push("lead", "track", "aerial");
+    // Up to a marvel and through it: the follow from above, which its own camera takes over from and gives back to (marvel-show.ts).
+    if (this.marvelAhead(j)) return ["high"];
     // Into a tunnel: only the rigs that ride low on the road go in with the truck.
     if (this.tunnelAhead(j)) return out.filter((o) => o === "chase" || o === "lead");
     // On and off a freeway: from above, so the ramps and the merge read; but from behind, low,
@@ -1518,6 +1522,7 @@ export class Director {
       const e = this.time - this.roadStart;
       let done = e >= this.roadLen && Math.abs(st.v) > ROAD_MOVING;
       if (this.road === "track" && this.turnWithin(j, -4, Math.max(st.v, 3) * 3 + 10)) done = true;
+      if (this.marvelAhead(j)) done = this.road !== "high";
       if (this.road !== "chase" && this.road !== "lead" && this.tunnelAhead(j)) done = true;
       const fw = this.freewayPhase(j);
       if ((fw === "up" && this.road !== "high" && this.road !== "aerial") || (fw === "under" && this.road !== "chase")) done = true;

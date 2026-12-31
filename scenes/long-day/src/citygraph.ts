@@ -101,7 +101,7 @@ export class CityGraph {
   // what stands there. A city file lists them (cityfile.ts CityFileNode noTractor).
   readonly noTractor = new Set<number>();
   tractorMove(d: number, e: number) { return !this.noTractor.has(d * 65536 + e) && !this.streets[e >> 1].marvel; }   // (nor onto a marvel's street, which is made for a truck in one piece)
-  // The quarter each block is in, in a town whose quarters only marvels' streets join: the blocks whose streets are joined by the town's own, carriers' roads left out. It is null in any other town.
+  // The quarter each block is in, in a town whose quarters only marvels' streets and carriers' roads join: the blocks whose streets are joined by the town's own. It is null in any other town.
   private quarterOf: Int32Array | null | undefined;
   quarters(): Int32Array | null {
     if (this.quarterOf !== undefined) return this.quarterOf;
@@ -110,7 +110,7 @@ export class CityGraph {
     for (const s of this.streets) if (s.inCity && !s.tags.service) of[root(s.n0)] = root(s.n1);
     return (this.quarterOf = Int32Array.from(this.blocks, (b) => root(this.dedgeFrom(b.faces[0]))));
   }
-  // Whether the truck may drive dedge d on its way through the town: a city street or a marvel's. Of the trucks, only a tractor-trailer takes a carriers' road.
+  // Whether the truck may drive dedge d on its way through the town: a city street or a marvel's. A carriers' road (its tag `service`) is for a tractor-trailer alone.
   truckDrives(d: number, tractor: boolean) { const st = this.streets[d >> 1]; return (st.inCity && (tractor || !st.tags.service)) || !!st.marvel; }
   // The dedges a tractor-trailer can drive, keeping to its moves. It must reach each in by every
   // gate it can drive in by, since a visit may come in by any, and leave town from it by a gate's

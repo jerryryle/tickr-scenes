@@ -1,8 +1,23 @@
-// How a marvel's show (marvel-show.ts) is played in a scene: the truck put where the marvel's pose has it, and the marvel's own camera blended with
-// the scene's. Both are given in the marvel's frame, whose own place in the world is `frame`.
+// How the marvels are played in the town. The journey (journey.ts) says which marvel the truck is in or comes to and what its clock reads, and the
+// runner builds that marvel's show (marvel-show.ts), puts it on its street, and draws the truck, the camera and the town as the show has them.
+//
+// The journey, the streaming, the director and the crew all go by the truck's place on the street, which never jumps. Only a drawn frame has the truck
+// where the marvel's pose puts it: `take` moves the truck and the camera there, and `leave` puts them back once the frame is drawn. So the runner
+// keeps nothing from one frame to the next but the shows it has built, and a scrubbed frame shows what the played one does.
 import * as THREE from "three@0.187.0";
-import type { MarvelLook, MarvelShow } from "./marvel-show.ts";
+import type { ChunkStreamer } from "../chunks.ts";
+import type { CityPlan } from "../cityplan.ts";
+import type { CStreet } from "../citygraph.ts";
+import type { Engine } from "../engine.ts";
+import type { Journey, MarvelNow } from "../journey.ts";
+import type { Truck } from "../truck.ts";
+import type { MarvelLook, MarvelMats, MarvelShow, MarvelSky, MarvelTown } from "./marvel-show.ts";
 import type { MarvelPose } from "./marvels.ts";
+import { Batch } from "../geom.ts";
+import { BLOCK, CURB_H } from "../grid.ts";
+import { MARVEL_MAKERS } from "./marvel-makers.ts";
+import { MARVEL_WAYS, marvelAt, marvelPose } from "./marvel-ways.ts";
+import { MARVEL_MOUTH } from "./marvels.ts";
 
 // Puts a truck, whose rear axle is at the origin of `rig` and which faces its x, where `p` has it.
 export function placeMarvelTruck(rig: THREE.Object3D, p: MarvelPose) { rig.position.set(p.x, p.y, p.z); rig.rotation.set(p.roll, p.yaw, p.pitch, "YZX"); rig.scale.setScalar(p.scale); }
@@ -25,4 +40,154 @@ export class MarvelCamera {
     cam.position.lerp(this.e, w); this.d.lerp(this.a, w); cam.up.set(0, 1, 0).lerp(this.u, w).normalize(); cam.lookAt(this.d);
     cam.fov = mrMix(cam.fov, L.fov, w); cam.near = mrMix(cam.near, L.near, w);
   }
+}
+
+// A marvel's show on its street. `made` is null until its maker is done.
+interface Playing { street: number; way: MarvelShow["way"]; frame: THREE.Matrix4; making: Generator<void, MarvelShow, void> | null; made: MarvelShow | null }
+
+const MR_EASE = 0.05;   // s: the step over which the change of a pose's speed is taken
+const MR_ROAD = { road: 0x6b6b69, walk: 0xb0ab9b, kerb: 0xc0baa9 };   // (marvel-street.ts STREET_INK's road, flag and kerb)
+export class MarvelRunner {
+  readonly rig = new THREE.Group();   // the trucks and their crew, moved as one to where a marvel draws the truck
+  readonly place = { x: 0, y: 0, z: 0, h: 0, scale: 1 };   // where the truck is drawn in this frame (its rear axle), its heading and its size
+  private shows: Playing[] = [];
+  private roads = new Map<number, THREE.Mesh>();
+  private ground = new THREE.Group();
+  private view = new MarvelCamera();
+  private playing: Playing | null = null; private t = 0;   // the marvel that has this frame, and its clock
+  private town: MarvelTown = { shown: true, past: false };
+  private pose = marvelPose(); private pose2 = marvelPose();
+  private hidden: THREE.Object3D[] = [];
+  private kept: { pos: THREE.Vector3; turn: THREE.Quaternion; fov: number; near: number; far: number; fogNear: number; fogFar: number } | null = null;
+  private moved = false;
+  private m = new THREE.Matrix4(); private put = new THREE.Object3D(); private eye = new THREE.Vector3(); private e = new THREE.Vector3();
+  constructor(private engine: Engine, private mats: MarvelMats, private roadMat: THREE.Material) {
+    this.rig.matrixAutoUpdate = false; this.ground.matrixAutoUpdate = false;
+    engine.scene.add(this.rig, this.ground);
+  }
+
+  // A new town: its marvels' streets each get a bare road, which is drawn while no show is on it.
+  city(plan: CityPlan) {
+    for (const p of this.shows) this.drop(p);
+    this.shows.length = 0; this.playing = null;
+    for (const m of this.roads.values()) { this.ground.remove(m); m.geometry.dispose(); }
+    this.roads.clear();
+    for (const st of plan.graph.streets) if (st.marvel) {
+      const b = new Batch(), x0 = MARVEL_MOUTH, x1 = st.len - MARVEL_MOUTH;
+      b.poly([[x0, 0, 6], [x1, 0, 6], [x1, 0, -6], [x0, 0, -6]], null, MR_ROAD.road);
+      for (const s of [-1, 1]) { b.span(x0, -0.2, Math.min(s * 6, s * 6.3), x1, CURB_H + 0.005, Math.max(s * 6, s * 6.3), MR_ROAD.kerb); b.span(x0, -0.2, Math.min(s * 6.3, s * 9), x1, CURB_H, Math.max(s * 6.3, s * 9), MR_ROAD.walk); }
+      const mesh = b.build(this.roadMat)!; mesh.matrixAutoUpdate = false; mesh.matrix.copy(marvelFrame(plan, st, new THREE.Matrix4()));
+      this.roads.set(st.id, mesh); this.ground.add(mesh);
+    }
+  }
+  private drop(p: Playing) { if (p.made) { this.engine.scene.remove(p.made.root); p.made.dispose(); } p.making = p.made = null; }
+
+  // Has the shows of the marvels of `now` built or in the making, a part a call, or whole with `all`, and drops every other one.
+  prepare(j: Journey, all: boolean) {
+    const now = j.renderMarvels();
+    this.shows = this.shows.filter((p) => { if (now.some((n) => n.street === p.street)) return true; this.drop(p); return false; });
+    for (const n of now) {
+      let p = this.shows.find((q) => q.street === n.street);
+      if (!p) {
+        const maker = MARVEL_MAKERS[n.id];
+        if (!maker) continue;   // (its way is known and its show is not built yet: its street stays bare)
+        this.shows.push(p = { street: n.street, way: MARVEL_WAYS[n.id]!, frame: marvelFrame(j.plan, j.plan.graph.streets[n.street], new THREE.Matrix4()), making: maker(this.mats, j.st.citySeed), made: null });
+      }
+      while (p.making) {
+        const r = p.making.next();
+        if (r.done) {
+          p.making = null; p.made = r.value;
+          p.made.root.applyMatrix4(p.frame); this.engine.scene.add(p.made.root); p.made.root.updateMatrixWorld(true);
+          // (Its programs are compiled a frame each before the truck comes to it.)
+          if (!all) { const of = new Set<string>(), kinds: THREE.Object3D[] = []; p.made.root.traverse((o: any) => { if (!o.material || !o.geometry) return; const k = `${o.material.uuid}|${o.type}|${!!o.instanceColor}`; if (!of.has(k)) { of.add(k); kinds.push(o); } }); this.engine.sampleAhead(kinds); }
+        }
+        if (!all) return;
+      }
+    }
+  }
+
+  // The marvel that the truck is in, with its clock: null on every other street.
+  private inside(j: Journey): MarvelNow | null { return j.st.mode === "drive" ? j.renderMarvels().find((n) => n.t >= 0 && n.t <= MARVEL_WAYS[n.id]!.secs) ?? null : null; }
+  // Where the truck, which stands at its place on the street, is drawn: `out` takes it from there to the marvel's pose. False on every other street.
+  private moveOf(j: Journey, truck: Truck, out: THREE.Matrix4): boolean {
+    const n = this.inside(j);
+    if (!n) return false;
+    placeMarvelTruck(this.put, marvelAt(MARVEL_WAYS[n.id]!, n.t, this.pose)); this.put.updateMatrix();
+    truck.root.updateMatrix();
+    marvelFrame(j.plan, j.plan.graph.streets[n.street], out).multiply(this.put.matrix).multiply(this.m.copy(truck.root.matrix).invert());
+    return true;
+  }
+  // How fast the truck's wheels turn in a marvel (m/s, at its own size) and how that changes, in place of the journey's speed along the street: null outside one.
+  wheels(j: Journey): { v: number; a: number } | null {
+    const n = this.inside(j);
+    if (!n) return null;
+    const W = MARVEL_WAYS[n.id]!, v = marvelAt(W, n.t, this.pose).speed;
+    return { v, a: Math.min(3, Math.max(-3, (marvelAt(W, n.t + MR_EASE, this.pose2).speed - v) / MR_EASE)) };
+  }
+  // What the exhaust's puffs are moved by as they leave (puffs.ts): null outside a marvel.
+  private puffM = new THREE.Matrix4();
+  puffsFrom(j: Journey, truck: Truck): THREE.Matrix4 | null { return this.moveOf(j, truck, this.puffM) ? this.puffM : null; }
+
+  // ---- a drawn frame ------------------------------------------------------------------------------
+  // The truck where its marvel has it, and with `film` the camera too. `leave` undoes both after the frame.
+  take(j: Journey, truck: Truck, film: boolean) {
+    const cam = this.engine.camera, fog = this.engine.fog, now = j.renderMarvels();
+    this.kept = { pos: cam.position.clone(), turn: cam.quaternion.clone(), fov: cam.fov, near: cam.near, far: cam.far, fogNear: fog.near, fogFar: fog.far };
+    this.moved = this.moveOf(j, truck, this.rig.matrix);
+    if (this.moved) { this.rig.matrixWorldNeedsUpdate = true; this.rig.updateMatrixWorld(true); }
+    else truck.root.updateMatrixWorld();
+    const M = truck.root.matrixWorld, d = this.e.setFromMatrixColumn(M, 0);
+    this.place.scale = d.length(); this.place.h = this.moved ? Math.atan2(-d.z, d.x) : truck.heading;
+    [this.place.x, this.place.y, this.place.z] = [M.elements[12], M.elements[13], M.elements[14]];
+    // The show that has the frame is the one whose time it is, or the nearest to it.
+    let best = Infinity; this.playing = null; this.town = { shown: true, past: false }; this.view.weight = 0; this.view.fog = 1;
+    for (const p of this.shows) {
+      const n = now.find((q) => q.street === p.street);
+      if (!p.made || !n) continue;
+      const off = Math.max(0, -n.t, n.t - p.way.secs);
+      if (off < best) { best = off; this.playing = p; this.t = n.t; }
+    }
+    if (!this.playing) return;
+    this.town = this.playing.made!.town(this.t);
+    if (film) { this.view.blend(cam, this.playing.made!, this.t, this.playing.frame); if (this.view.weight > 0) { cam.updateProjectionMatrix(); cam.updateMatrixWorld(); } }
+  }
+  get filming() { return this.view.weight > 0; }
+  get townShown() { return this.town.shown; }
+  // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known.
+  dress(j: Journey, sky: MarvelSky, streamer: ChunkStreamer, keep: readonly THREE.Object3D[]) {
+    const { scene, camera: cam, fog } = this.engine, now = j.renderMarvels();
+    if (this.view.fog !== 1) { fog.near *= this.view.fog; fog.far *= this.view.fog; }
+    if (cam.far < fog.far * 1.05) { cam.far = fog.far * 1.05; cam.updateProjectionMatrix(); }
+    for (const mesh of this.roads.values()) mesh.visible = true;
+    for (const p of this.shows) {
+      const S = p.made, n = now.find((q) => q.street === p.street);
+      if (!S || !n) continue;
+      this.roads.get(p.street)!.visible = false;
+      this.eye.copy(cam.position).applyMatrix4(this.m.copy(p.frame).invert());
+      const L = p.way.length, off = Math.hypot(this.eye.x - Math.min(L, Math.max(0, this.eye.x)), this.eye.y, this.eye.z);
+      S.root.visible = p === this.playing ? off < fog.far + 30 || !this.town.shown : this.town.shown && off < fog.far + 30;
+      if (S.root.visible) S.frame(n.t, marvelAt(p.way, n.t, this.pose), this.eye, sky);
+    }
+    if (!this.town.shown) {
+      for (const o of scene.children) if (o.visible && o !== this.rig && o !== this.playing!.made!.root && !(o as THREE.Light).isLight && !keep.includes(o)) this.hide(o);
+    } else if (this.town.past) {
+      const F = this.m.copy(this.playing!.frame).invert(), half = this.playing!.way.length / 2;
+      for (const { obj } of streamer.chunks.values()) if (obj.visible && this.eye.set(obj.position.x + BLOCK / 2, 0, obj.position.z + BLOCK / 2).applyMatrix4(F).x < half) this.hide(obj);
+    }
+  }
+  private hide(o: THREE.Object3D) { o.visible = false; this.hidden.push(o); }
+  leave() {
+    const k = this.kept, cam = this.engine.camera, fog = this.engine.fog;
+    for (const o of this.hidden) o.visible = true;
+    this.hidden.length = 0;
+    if (this.moved) { this.rig.matrix.identity(); this.rig.matrixWorldNeedsUpdate = true; this.rig.updateMatrixWorld(true); this.moved = false; }
+    if (!k) return;
+    cam.position.copy(k.pos); cam.quaternion.copy(k.turn); cam.up.set(0, 1, 0); cam.fov = k.fov; cam.near = k.near; cam.far = k.far; fog.near = k.fogNear; fog.far = k.fogFar;
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.kept = null;
+  }
+}
+// A marvel's frame in the world: its street's first junction, with x along the street.
+function marvelFrame(plan: CityPlan, st: CStreet, out: THREE.Matrix4): THREE.Matrix4 {
+  const A = plan.graph.nodes[st.n0];
+  return out.makeRotationY(st.h0).setPosition(A.x, plan.ground.flat ? 0 : plan.ground.at(A.x, A.z), A.z);
 }

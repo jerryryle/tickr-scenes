@@ -1949,6 +1949,11 @@ export class Journey {
     return u <= 0 ? T[0] - u * LEAD_STEP / VMAX : T[i] + (T[i + 1] - T[i]) * (u - i);
   }
   // The marvels in sight or on the way: the one it is in or was last in, and the next one on its path.
+  // Whether a marvel has the truck, or will within `m` metres of its way (director.ts: the camera follows from behind there).
+  marvelWithin(m: number): boolean {
+    const st = this.st;
+    return st.mode === "drive" && ((!!st.marvel && st.marvel.t <= MARVEL_WAYS[st.marvel.id]!.secs + 1) || !!this.path?.marvels.some((x) => x.s0 > st.s && x.s0 - st.s < m));
+  }
   private marvelsNow(): MarvelNow[] {
     const st = this.st, M = st.marvel, out: MarvelNow[] = M ? [{ id: M.id, street: M.street, t: M.t }] : [];
     const next = st.mode === "drive" ? this.path?.marvels.find((m) => m.s0 > st.s) : undefined;
@@ -2387,7 +2392,7 @@ export class Journey {
   // Where the next route starts from: the current edge.
   private pathEnd() { return this.st.at; }
   // The streets the truck may drive through (city streets and marvels': gate streets only as a goal).
-  private readonly drivable = (d: number) => this.plan.graph.truckDrives(d);
+  private readonly drivable = (d: number) => this.plan.graph.truckDrives(d, this.st.truck === "tractor");
   // A swap's Ryder lot is driven to in one truck and away from in the other. Where either is a
   // tractor-trailer, the lot has to be one the tractor reaches (deliverable).
   private lotTruck(want: TruckModel): TruckModel { return want === "tractor" || this.st.truck === "tractor" ? "tractor" : this.st.truck; }

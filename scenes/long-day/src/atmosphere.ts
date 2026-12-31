@@ -601,6 +601,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   // Rain and snow in a box ahead of the camera.
   // The world moved by (dx, dz) under the camera: the rain and snow move with it.
   private ox = 0; private oz = 0;
+  get falling(): THREE.Object3D[] { return [this.rain, this.snow]; }   // what draws the rain and the snow
   get offset(): [number, number] { return [this.ox, this.oz]; }
   offsetInto(o: [number, number]) { o[0] = this.ox; o[1] = this.oz; return o; }   // (the same, without a new array)
   set offset(o: [number, number]) { [this.ox, this.oz] = o; }

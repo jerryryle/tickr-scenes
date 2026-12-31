@@ -76,7 +76,7 @@ export class Crew {
   private duckGeo: THREE.BufferGeometry;
   private ducks: THREE.Mesh[] = [];           // spilled rubber ducks, until the stop ends
   private duckMarks = new Set<string>();
-  private scene: THREE.Scene; private material: THREE.MeshLambertMaterial;
+  private scene: THREE.Object3D; private material: THREE.MeshLambertMaterial;
   // The loads on the move this frame, whoever or whatever carries them (for the camera's close-ups).
   cargo: CargoNow[] = [];
   // Adds a load to them: its group, how big it is, and how far up it its middle is. (No taller than LOAD_TALL: a sailboat's size has its mast up.)
@@ -136,7 +136,7 @@ export class Crew {
   private kerbM = new THREE.Matrix4(); private kerbV = new THREE.Vector3();   // (feetOnKerb)
   private v3 = new THREE.Vector3(); private v4 = new THREE.Vector3(); private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, material: THREE.MeshLambertMaterial) {
+  constructor(scene: THREE.Object3D, material: THREE.MeshLambertMaterial) {
     this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, WHIMSY_DRIVER, SK_DRIVER, PFG_DRIVER);
     this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, WHIMSY_MATE, SK_MATE, PFG_MATE);
     this.helper.root.visible = false;
