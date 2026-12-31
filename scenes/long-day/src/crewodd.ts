@@ -13,7 +13,7 @@ import { HT_LEAD } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import type { CarriedLoad } from "./loads.ts";
 import type { Truck } from "./truck.ts";
-import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_START, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, STOP_WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
+import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_START, roundIn, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, STOP_WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
 import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, WallPlan } from "./city-surreal/surreal-stops.ts";
 
 type Side = "L" | "R";
@@ -52,12 +52,11 @@ export class OddStops {
   private house: { root: THREE.Group; leaf: THREE.Group } | null = null;
   private shutter: { root: THREE.Group; geo: THREE.BufferGeometry; strap: THREE.Mesh } | null = null;
   private leaves: { root: THREE.Group; hinge: THREE.Group[]; panel: number } | null = null;
-  private band: { mesh: THREE.Mesh; size: string } | null = null;
   constructor(private scene: THREE.Object3D, private material: THREE.MeshLambertMaterial) {}
 
   // At the start of every frame: nothing of any stop shows, and the driver has their own boots on.
   begin() {
-    for (const o of [this.piers, this.house?.root, this.shutter?.root, this.leaves?.root, this.band?.mesh]) if (o) o.visible = false;
+    for (const o of [this.piers, this.house?.root, this.shutter?.root, this.leaves?.root]) if (o) o.visible = false;
     for (const o of this.bare) o.visible = true;
     this.bare.length = 0;
     if (this.boots) { for (const m of this.boots.shins) m.visible = false; this.boots.ankle.L.visible = this.boots.ankle.R.visible = false; }
@@ -192,8 +191,8 @@ export class OddStops {
 
   // ---- the delivery that goes round ------------------------------------------------------------------------
   private round(C: OddCast, P: RoundPlan, t: number): OddResult {
-    const D = C.driver, B = C.pose, trip = roundTrip(P, t), T = P.T, W = P.door.wall, X = P.door.x, front = oddV(1, 0, 0);
-    this.trade(C, P, t - P.ends[2]);
+    const D = C.driver, B = C.pose, trip = roundTrip(P, t), w = t - roundIn(P), T = P.T, W = P.door.wall, X = P.door.x, front = oddV(1, 0, 0);
+    this.trade(C, P, w);
     if (trip) {
       let at: OddPt;
       if (trip.first && t < ROUND_START) { const k = t / ROUND_START; at = this.stroll(C, trip.way, trip.a, 1 - oddEase(k, 0.6, 1), oddTurn(front, trip.way.dir(trip.a), oddEase(k, 0, 0.85))); }
@@ -202,7 +201,7 @@ export class OddStops {
       return { at, yaw: this.yawOf(D), indoors: false, carried: true };
     }
     // They step back out of the front door with nothing in their hands, pull the truck's shutter down over it, and go to the ramp.
-    const w = t - P.ends[2], shut = oddEase(w, T.pull, T.shut), stop = P.out.len;
+    const shut = oddEase(w, T.pull, T.shut), stop = P.out.len;
     let at: OddPt;
     if (w < T.stand) at = this.stroll(C, P.out, oddWalked(w, stop, T.stand, 0, 0.4), oddEase(w, T.stand - 0.35, T.stand));
     else if (w < T.turn) {
@@ -215,23 +214,15 @@ export class OddStops {
       this.reach(C, "R", oddV(X + STRAP_SIDE, THREE.MathUtils.clamp(edge - 0.12, 0.62, 1.8), W + 0.06), oddEase(w, T.pull - 0.3, T.pull) * (1 - oddEase(w, T.shut, T.turn)));
     } else if (w < T.go) { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(0); this.turnAt(C, at, P.face, P.toRamp.dir(0), (w - T.turn) / (T.go - T.turn)); }
     else if (w < T.ramp) at = this.stroll(C, P.toRamp, oddWalked(w - T.go, P.toRamp.len, T.ramp - T.go, 0.3, 0.3), Math.max(1 - oddEase(w, T.go, T.go + 0.25), oddEase(w, T.ramp - 0.3, T.ramp)));
-    else { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(P.toRamp.len); this.turnAt(C, at, P.toRamp.dir(P.toRamp.len), front, Math.min(1, (w - T.ramp) / (P.long - P.ends[2] - T.ramp))); }
+    else { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(P.toRamp.len); this.turnAt(C, at, P.toRamp.dir(P.toRamp.len), front, Math.min(1, (w - T.ramp) / (P.long - roundIn(P) - T.ramp))); }
     D.root.visible = w > 0.15;   // (still behind the wall till then)
     return { at, yaw: this.yawOf(D), indoors: w < 0.6, carried: false };
   }
   private yawOf(D: Character) { const F = this.facing(D); return Math.atan2(-F.z, F.x); }
-  // A load in front of the chest, as crew.ts carryLoad holds one between the hands, with a red band round a box, so that it is plainly the same one each time.
-  // (What came off the skyline is too tall for a box, and is plainly itself.)
+  // A load in front of the chest, as crew.ts carryLoad holds one between the hands.
   private carry(C: OddCast, load: CarriedLoad) {
     const [l, h, w] = load.size, D = C.driver, bottom = Math.max(0.15, Math.min(1.1 - h / 2, CARRY_TOP - h)) - C.pose.drop;
     D.root.updateMatrixWorld(true); load.group.position.copy(D.root.localToWorld(oddV(0.22 + l / 2, bottom, 0))); load.group.quaternion.copy(D.root.quaternion); load.group.scale.setScalar(1); load.group.visible = true;
-    const key = load.size.join(), boxed = h < 0.7;
-    if (boxed && this.band?.size !== key) {
-      const b = new Batch(); b.box(0, h / 2, 0, 0.23 * l, h + 0.015, w + 0.015, 0xc8281e); b.box(0, h / 2, 0, l + 0.015, h + 0.015, 0.22 * w, 0xc8281e);
-      this.band?.mesh.geometry.dispose(); this.band?.mesh.removeFromParent();
-      this.band = { mesh: b.build(this.material)!, size: key }; this.scene.add(this.band.mesh);
-    }
-    if (boxed) { const m = this.band!.mesh; m.visible = true; m.position.copy(load.group.position); m.quaternion.copy(load.group.quaternion); }
     const up = Math.max(bottom + Math.min(h / 2, 0.3), Math.min(CARRY_HANDS, bottom + h - 0.12));
     for (const [side, s] of ODD_SIDES) C.driver.reach(side, D.root.localToWorld(oddV(0.22 + Math.min(0.15, l / 2), up, s * (w / 2 + GLOVE))), C.pose);
     D.apply(C.pose);
@@ -262,19 +253,20 @@ export class OddStops {
     pos.needsUpdate = true; S.geo.computeVertexNormals(); S.geo.computeBoundingSphere();
     const edge = f * open, hang = Math.min(edge, 1.1); S.strap.visible = hang > 0.02; S.strap.position.set(-0.04, edge, STRAP_SIDE); S.strap.scale.set(1, Math.max(0.001, hang), 1);
   }
-  // Two leaves, folded back on the bed's walls until they close.
+  // Two leaves, folded back on the bed's walls until they close. They hang on the truck's body, so they ride its springs with it.
   private hangDoor(truck: Truck, panel: number, shut: number) {
     const V = slatsOf(truck); if (!V) return;
     const w = V.halfW + 0.04, h = V.track - V.floor + 0.02;
-    if (this.leaves?.panel !== panel || this.leaves.root.parent !== truck.root) {
+    if (this.leaves?.panel !== panel || this.leaves.root.parent !== truck.body) {
       if (this.leaves) { this.leaves.root.removeFromParent(); this.leaves.root.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); }
       const root = new THREE.Group(), hinge = [-1, 1].map((s) => {
         const leaf = new THREE.Group(), b = new Batch(); b.span(0, 0, -0.03, w - 0.005, h, 0.03, panel);
         for (const [y, t] of [[0.18, 0.62], [1.12, h - 1.3]]) for (const o of [-1, 1]) { b.span(0.14, y, o * 0.034 - 0.006, w - 0.14, y + t, o * 0.034 + 0.006, shade(panel, 0.7)); b.span(0.2, y + 0.06, o * 0.046 - 0.008, w - 0.2, y + t - 0.06, o * 0.046 + 0.008, shade(panel, 1.35)); }
         b.span(w - 0.13, 0.92, -0.12, w - 0.03, 1.02, 0.12, 0xd8ab48); if (s > 0) b.span(w * 0.3, 0.93, -0.05, w * 0.7, 1.01, 0.05, 0xd8ab48);
-        leaf.add(b.build(this.material)!); leaf.position.set(V.x - 0.03, V.floor, s * w); root.add(leaf); return leaf;
+        // (`shared`: not the truck's own, so its other looks leave it as it is.)
+        const mesh = b.build(this.material)!; mesh.geometry.userData.shared = true; leaf.add(mesh); leaf.position.set(V.x - 0.03, V.floor, s * w); root.add(leaf); return leaf;
       });
-      truck.root.add(root); this.leaves = { root, hinge, panel };
+      truck.body.add(root); this.leaves = { root, hinge, panel };
     }
     this.leaves.root.visible = shut > 0.001; V.strap.visible = false;
     // (They are clear of the walls when open. A leaf looks shut well before it is, so they hang back to land with the shutter.)

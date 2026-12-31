@@ -50,21 +50,21 @@ export const STAGE_WAYS: Record<string, DoorWay> = {
   porch: { run: 1.98, rise: 0.34, land: 1.7, tread: 0.28, steps: 2, half: 0.8 },
 };
 // A stage from its words: model cargo kind, then any of "nodoor", "door=x" (the door's middle
-// along the truck), "half=x" (half the doorway's width) "wider=x" (that much more pavement),
+// along the truck), "half=x" (half the doorway's width) "wider=x" (that much more pavement), "units=n" (how many are moved),
 // "look=n", "ship=ramp", "ship=tube" or "ship=dock", "by=far", "by=round" or "by=wall" (one of Otherwise's impossible stops), and a way in to the door (STAGE_WAYS).
 export function stageSpec(words: string[]): StageSpec {
   const [model, cargo, kind, ...rest] = words as [TruckModel, string, "pickup" | "drop", ...string[]];
-  const bad = (why: string) => { throw new Error(`stage "${words.join(" ")}": ${why} (model cargo pickup|drop [nodoor | door=x] [half=x] [wider=x])`); };
+  const bad = (why: string) => { throw new Error(`stage "${words.join(" ")}": ${why} (model cargo pickup|drop [nodoor | door=x] [half=x] [wider=x] [units=n])`); };
   if (!model || !cargo || (kind !== "pickup" && kind !== "drop")) bad("needs a model, a cargo and pickup or drop");
   if (!(model in TRUCK_SLOTS)) bad(`no truck model "${model}"`);
   if (!CARGO_BY_ID.has(cargo)) bad(`no cargo "${cargo}"`);
   for (const w of rest) {
-    const nums = w.startsWith("door=") || w.startsWith("half=") ? [w.slice(5)] : w.startsWith("wider=") ? [w.slice(6)] : w.startsWith("look=") ? [w.slice(5)] : w === "nodoor" || w === "ship=ramp" || w === "ship=tube" || w === "ship=dock" || (w.startsWith("by=") && oddStop(w.slice(3))) || w in STAGE_WAYS ? [] : null;
+    const nums = w.startsWith("door=") || w.startsWith("half=") ? [w.slice(5)] : w.startsWith("units=") || w.startsWith("wider=") ? [w.slice(6)] : w.startsWith("look=") ? [w.slice(5)] : w === "nodoor" || w === "ship=ramp" || w === "ship=tube" || w === "ship=dock" || (w.startsWith("by=") && oddStop(w.slice(3))) || w in STAGE_WAYS ? [] : null;
     if (!nums || nums.some((n) => n === "" || !Number.isFinite(Number(n)))) bad(`can't read "${w}"`);
   }
-  const at = rest.find((w) => w.startsWith("door=")), half = rest.find((w) => w.startsWith("half=")), wider = rest.find((w) => w.startsWith("wider="));
+  const at = rest.find((w) => w.startsWith("door=")), half = rest.find((w) => w.startsWith("half=")), wider = rest.find((w) => w.startsWith("wider=")), units = rest.find((w) => w.startsWith("units="));
   const look = rest.find((w) => w.startsWith("look=")), way = rest.find((w) => w in STAGE_WAYS);
-  return { model, cargo, kind, by: rest.find((w) => w.startsWith("by="))?.slice(3) as OddStop | undefined, ship: rest.includes("ship=dock") ? "dock" : rest.includes("ship=tube") ? "tube" : rest.includes("ship=ramp") ? "ramp" : undefined, way: way ? STAGE_WAYS[way] : undefined, look: look ? Number(look.slice(5)) : undefined, door: !rest.includes("nodoor"), doorAt: at ? Number(at.slice(5)) : undefined, doorHalf: half ? Number(half.slice(5)) : undefined, wider: wider ? Number(wider.slice(6)) : undefined };
+  return { model, cargo, kind, units: units ? Number(units.slice(6)) : undefined, by: rest.find((w) => w.startsWith("by="))?.slice(3) as OddStop | undefined, ship: rest.includes("ship=dock") ? "dock" : rest.includes("ship=tube") ? "tube" : rest.includes("ship=ramp") ? "ramp" : undefined, way: way ? STAGE_WAYS[way] : undefined, look: look ? Number(look.slice(5)) : undefined, door: !rest.includes("nodoor"), doorAt: at ? Number(at.slice(5)) : undefined, doorHalf: half ? Number(half.slice(5)) : undefined, wider: wider ? Number(wider.slice(6)) : undefined };
 }
 export function makeStage(spec: StageSpec): Stage {
   const L = truckLayout(spec.model), c = CARGO_BY_ID.get(spec.cargo)!;

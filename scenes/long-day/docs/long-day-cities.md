@@ -2579,8 +2579,8 @@ ordinary crew has no part for.
 
 1. **`far`** is a pickup of something on the skyline: a water tower, a lighthouse, a belfry or a windmill (`FAR_GOODS`). The driver reaches out, takes it between two
    hands at the size it looks, and puts it in the truck.
-2. **`round`** is a drop whose last load goes round. The driver carries it in at the front door and walks out of the back of the truck with
-   it, until the truck and the house have each other's doors.
+2. **`round`** is a drop of two loads or more. The driver carries a load in at the front door and walks out of the back of the truck with
+   the next, until every load is in and the truck and the house have each other's doors.
 3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
 
 About one kerb stop in three is an odd one, and no two running are of one kind. `chooseOdd` in `src/journey.ts` settles it as the truck sets
@@ -2592,7 +2592,7 @@ ordinary way, because no job draws one where its pickup would follow another `fa
 `oddChores` in `src/chores.ts` says whether a stop has room for a kind:
 
 1. All three need a truck without a trailer or a flat bed. `round` and `wall` also need a truck with a ramp.
-2. `round` needs a load that is carried by hand and is at most 0.65 m long and wide. The front door is near the foot of the ramp, up two steps
+2. `round` needs at least two trips' worth of a load that is carried by hand and is at most 0.65 m long and wide. The front door is near the foot of the ramp, up two steps
    at most. The driver shuts it from the pavement beside it, or from its landing where it is further back.
 3. `wall` needs a load that goes on the hand truck, and a wall that the driver can walk up. `climbWall` in
    `src/city-surreal/surreal-climb.ts` finds one by building the houses there and feeling their fronts. The wall has to be one building's, tall enough
