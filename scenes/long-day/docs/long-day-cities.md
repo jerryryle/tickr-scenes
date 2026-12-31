@@ -2502,7 +2502,7 @@ make view VIEW=scifihover                                  # its traffic (tools/
 ## Otherwise, the surreal town
 
 Otherwise (`surreal-otherwise`) is a town of five quarters with bare sand between them, joined by streets on each of which
-something impossible happens. Its streets, trucks, crew and deliveries are otherwise ordinary. Its history is in
+something impossible happens. Its other streets, its trucks and its crew are ordinary, and so are most of its deliveries. Its history is in
 `docs/histories/otherwise.md`. It took Grand Central's place in the catalogue, with that town's five roads (r2, r24, r43, r53
 and r68). It has 304 blocks, no freeway, no elevated line and no sea.
 
@@ -2548,6 +2548,47 @@ After the generator, run `make clearstops ARGS=surreal-otherwise`, the same with
 3. `src/city-surreal/surreal-theme.ts` and `src_world/designs/themes/surreal-build.ts` are its theme's hooks.
 4. The courts' notice boards stand in its parks (`otwNotice`, `src_world/designs/dress/surreal-otherwise.ts`), and show the notices of its
    panel (`src_world/art/panel-surreal-otherwise.ts`).
+
+### Its marvels
+
+A **marvel** is the impossible thing that the truck drives through on the way from one quarter to another, and a **marvel street** is
+the one-way street that belongs to it. The city file gives such a street its `marvel`, an id from `MARVEL_IDS`. The code is in
+`src/city-surreal/`, in two parts.
+
+1. **The way** (`MarvelWay` in `marvels.ts`) says where the truck is at each second of the marvel. `along` is its place on the street,
+   which the journey and the map go by, and `pose` is where it is drawn, with its turn, its tilt and its size. The two agree at both
+   ends of the marvel. A way draws nothing, because the journey is planned without any drawing code (`make headless`).
+2. **The show** (`MarvelShow` in `marvel-show.ts`) is what is seen. It poses its models, moves the camera and says whether the town round
+   it is shown. All of it is a pure function of the marvel's clock, so scrubbing shows the same picture.
+
+To add a marvel, add its id to `MARVEL_IDS`, write its way and its show, and give it a street in the `OT_MARVELS` table of
+`tools/otherwisetown.ts`. The street is straight and as long as the way's `length`. The show comes from a `MarvelMaker`, which yields
+between parts so that the work can be spread over many frames, and draws with the materials it is given (`MarvelMats`).
+
+### Its odd stops
+
+An **odd stop** is a kerb stop with one impossible stretch in the middle of its chores. The truck, the driver and the goods are the
+ordinary ones. `src/city-surreal/surreal-stops.ts` plans the three kinds and holds their camera (`oddShot`), and `src/crewodd.ts` draws what the
+ordinary crew has no part for.
+
+1. **`far`** is a pickup of a water tower on the skyline (`waterTower` in `src/cargo.ts`). The driver reaches out, takes it between two
+   hands at the size it looks, and puts it in the truck.
+2. **`round`** is a drop whose last load goes round. The driver carries it in at the front door and walks out of the back of the truck with
+   it, until the truck and the house have each other's doors.
+3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
+
+A stop is an odd one when its `by` says so (`StopBy` in `src/visits.ts`), and only a visit's spec sets that today. A stop that the journey
+draws for itself is made the ordinary way. `oddChores` in `src/chores.ts` then checks that the stop has room, and has it made the ordinary
+way when it does not.
+
+1. All three need a truck without a trailer or a flat bed. `round` and `wall` also need a truck with a ramp.
+2. `round` needs a load that is carried by hand and is at most 0.65 m long and wide. The front door stands near the foot of the ramp, flush or up one step.
+3. `wall` needs a load that goes on the hand truck, and a door that is flush or up a stoop. Nothing checks how high the wall is, so the
+   spec has to name a tall building.
+
+`make stage` plays one with `by=far`, `by=round` or `by=wall` among its words, and `VIEW=odd` gives it the stop's own camera
+(the Makefile has a command for each). `test/surrealstops.ts` checks that feet, hands and loads line up and that nothing passes through
+anything.
 
 ## Tractor-trailers' turns
 
