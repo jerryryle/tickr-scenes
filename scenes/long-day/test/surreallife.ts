@@ -8,6 +8,7 @@
 //    one stand in a tree, a lamp or a bench.
 // 5. A scene drawn from its saved state, as after a seek, is the same scene.
 // 6. Every kind finds a place somewhere.
+// 7. No piece of the street is made of more triangles than it may have, near or from afar.
 // Args (optional): how many streets for each city (10).
 import * as THREE from "three@0.187.0";
 import { CityPlan } from "../src/cityplan.ts";
@@ -19,6 +20,9 @@ import { cityPavement, PK } from "../src/cityprobes.ts";
 import { Figures } from "../src/figure.ts";
 import { CURB_H } from "../src/grid.ts";
 import { mulberry32 } from "../src/rng.ts";
+import type { FurniturePiece } from "../src/decor.ts";
+import { Batch } from "../src/geom.ts";
+import { SURREAL_PIECES } from "../src/city-surreal/surreal-street.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { faceSpan, kerbOf, nk, setVigGraph } from "../src/vignettekit.ts";
 import type { Ctx, DrawCtx, Vig, Vignettes } from "../src/vignettes.ts";
@@ -47,6 +51,15 @@ for (const s of [0.7, 1, 1.17, 1.35]) for (const legs of [Infinity, 6]) {
   }
 }
 if (sltSlid > 0.004) sltFault("a planted foot slides", `${sltSlid.toFixed(4)} m in 4 mm of walking`);
+
+// 7. The street's pieces, whole and from afar: at most so many triangles each.
+const sltPiece = (name: string, near: number, far: number, draw: (b: Batch) => void) => {
+  const b = new Batch(); draw(b); const all = b.vertexCount / 3, F = (b as unknown as { fine: number[] }).fine; let some = all; for (let i = 0; i < F.length; i += 2) some -= (F[i + 1] - F[i]) / 3;
+  console.log(`  ${name.padEnd(14)} ${all} triangles, ${some} from afar`); if (all > near || some > far) sltFault(`${name}: has more than ${near} triangles, or ${far} from afar`, `${all}, ${some}`);
+};
+sltPiece("tree", 180, 45, (b) => SURREAL_PIECES.tree!(b, 0, 0, 0, 7, 3, "round", 0x5d6a50, mulberry32(1)));
+sltPiece("lamp", 260, 24, (b) => SURREAL_PIECES.lamp!(b, 0, 0, 0.01, 0));
+for (const [name, k] of [["bench", PK.bench], ["letter box", PK.mailbox], ["bin", PK.trash], ["bollard", PK.hydrant], ["shelter", PK.shelter], ["rack", PK.rack]] as const) sltPiece(name, 220, 36, (b) => (SURREAL_PIECES.furniture as Record<number, FurniturePiece>)[k](b, 0, 0, 0, 1, 0));
 
 // 2 to 6. The scenes on the streets.
 const sltPlaced = new Map<string, number>(), sltCost = new Map<string, [number, number, number]>();
