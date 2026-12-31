@@ -31,7 +31,8 @@ const SIDES_WHITE = 0xe0d9c8, SIDES_GLASS = 0x39434a, SIDES_IRON = 0x2b3034, SID
 // Each is drawn as the side of the house that faces -z: x along it, y up from the pavement and `out` from the wall.
 class SidesFront {
   b = new Batch(); wall: number; private lit = 0;
-  constructor(wall: number, bare = false) { this.wall = wall; if (bare) return; this.box(-SIDES_HALF, SIDES_HALF, 0, SIDES_EAVE, -0.3, 0, wall); this.box(-SIDES_HALF, SIDES_HALF, 0, 0.5, 0, 0.07, shade(wall, 0.7)); }
+  // (The wall stops 2 cm short of the corners, clear of the next side's front. The corner stones cover that.)
+  constructor(wall: number, bare = false) { this.wall = wall; if (bare) return; const h = SIDES_HALF - 0.02; this.box(-h, h, 0, SIDES_EAVE, -0.3, 0, wall); this.box(-h, h, 0, 0.5, 0, 0.07, shade(wall, 0.7)); }
   box(x0: number, x1: number, y0: number, y1: number, o0: number, o1: number, c: number) { this.b.span(x0, CURB_H + y0, -SIDES_HALF - o1, x1, CURB_H + y1, -SIDES_HALF - o0, c); }
   // A sash window with its foot at y, in a pale case with a sill and a lintel.
   win(x: number, y: number, w: number, h: number, o = 0, frame = SIDES_WHITE) {

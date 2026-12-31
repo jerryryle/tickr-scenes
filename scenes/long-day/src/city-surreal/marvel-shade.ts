@@ -123,7 +123,7 @@ function* shadeTown(wall: Batch, S: MvSet, out: Batch, past: (x: number, z: numb
   for (let z = -420; z < 300; z += 40) wall.boxFaces(2, X + 0.5, -H / 2, z + 20, 1, H, 40, I.stone);
   for (let z = -418; z < 300; z += 13) wall.boxFaces(2 | 16 | 32, X - 0.3, -H / 2 - 0.6, z, 0.7, H - 1.2, 1.4, I.stone);
   // (The parapet is open where the viaduct comes in.)
-  const mouth = shadeRoad(59.5).z; for (const [z0, z1] of [[-420, mouth - 5.2], [mouth + 5.2, 300]]) for (let z = z0; z < z1; z += 10) { const e = Math.min(z1, z + 10); (past(X, z) || past(X, e) ? out : g).span(X, -0.1, z, X + 0.6, 1, e, cap); }
+  const mouth = shadeRoad(59.5).z; for (const [z0, z1] of [[-420, mouth - 5.2], [mouth + 5.2, 300]]) for (let z = z0; z < z1; z += 10) { const e = Math.min(z1, z + 10); (past(X, z) || past(X, e) ? out : g).span(X - 0.04, -0.1, z, X + 0.6, 1, e, cap); }
   S.flags.push([X, -420, X + 26, 300, -0.05]); mvFlat(g, X + 26, -420, 460, 300, -0.07, mvLevel(MV_INK.lot), 60);
   const q0 = shadeRoad(120), ux = Math.cos(q0.h), uz = Math.sin(q0.h); let n = 0;
   const corners = (p: number[]) => [-1, 1].flatMap((i) => [-1, 1].map((j) => [p[0] + i * p[2] * p[4] + j * -p[3] * 5.1, p[1] + i * p[3] * p[4] + j * p[2] * 5.1]));
@@ -147,7 +147,7 @@ function* shadeTown(wall: Batch, S: MvSet, out: Batch, past: (x: number, z: numb
 // The near bank, in the first street's own frame: u along the street from the viaduct's end, and v to its right.
 function shadeNear(S: MvSet) {
   const g = S.solid, H = SHADE_H, W = 170, back = SHADE_ENDS[0] - 20 - SHADE_NEAR; for (let v = -W; v < W; v += 40) g.boxFaces(1, -0.5, -H / 2, v + 20, 1, H, 40, SHADE_INK.stone);
-  for (const [a, b] of [[-W, -4.2], [4.2, W]]) g.span(-0.6, -0.1, a, 0, 1, b, mvLevel(SHADE_INK.cap)); S.flags.push([SHADE_STREETS[0] - SHADE_NEAR, -W, 0, W, -0.04]); mvFlat(g, back, -W, SHADE_STREETS[0] - SHADE_NEAR, W, -0.07, mvLevel(MV_INK.lot), 40);
+  for (const [a, b] of [[-W, -4.2], [4.2, W]]) g.span(-0.6, -0.1, a, 0.04, 1, b, mvLevel(SHADE_INK.cap)); S.flags.push([SHADE_STREETS[0] - SHADE_NEAR, -W, 0, W, -0.04]); mvFlat(g, back, -W, SHADE_STREETS[0] - SHADE_NEAR, W, -0.07, mvLevel(MV_INK.lot), 40);
 }
 // The near town as the light sees it: its rows as plain blocks, for the map.
 function shadeRows(b: Batch) { for (const v of [-14.2, 14.2, -37, 37, -50, 50, -64, 64]) for (const [y0, y1, d] of [[-SHADE_H, 6.8, 9.6], [6.8, 9.4, 4.5]]) { const q = shadeRoad((SHADE_ENDS[0] + SHADE_STREETS[0]) / 2, v); b.box(q.x, (y0 + y1) / 2, q.z, SHADE_STREETS[0] - SHADE_ENDS[0] - 9, y1 - y0, d, 0, -q.h); } }

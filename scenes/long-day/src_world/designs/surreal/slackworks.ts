@@ -254,7 +254,7 @@ export const slackChest: SbDraw = (b, _g, s) => {
     // Three drawers slide out over the pavement in turn: a bed with a sleeper, an apple that fills its drawer, and cloud. Each is out for a good half of its 15 s.
     for (const k of [0, 1, 2]) owMove(s, "chest" + k, 15, 75, (u) => { const c = u * 15; return owShift(0, 0, SLACK_OUT[k] * owEase(c / 3) * (1 - owEase((c - 8) / 3))); }, () => {
       const [i, x0, x1] = SLACK_DRAWERS[k], y = SLACK_ROWS[i][0], long = SLACK_OUT[k], bx = (p: number, q: number, h0: number, h1: number, d0: number, d1: number, c: number) => s.span(p, y + h0, -d1, q, y + h1, -d0, c);
-      slackDrawer(s, k, k === 0); bx(x0 + 0.08, x1 - 0.08, 0.05, 0.15, 0, long + 0.38, 0xcaa878); for (const u of [x0 + 0.06, x1 - 0.18]) bx(u, u + 0.12, 0.1, 0.34, 0, long + 0.4, 0xb98f5e);
+      slackDrawer(s, k, k === 0); bx(x0 + 0.08, x1 - 0.08, 0.05, 0.15, 0.02, long + 0.38, 0xcaa878); for (const u of [x0 + 0.06, x1 - 0.18]) bx(u, u + 0.12, 0.1, 0.34, 0.02, long + 0.4, 0xb98f5e);
       if (k === 1) {
         const P = [[0, 0.1], [0.6, 0.06], [0.88, 0.32], [1, 0.62], [0.88, 0.9], [0.56, 1], [0, 0.84]], n = P.length - 1, m = (x0 + x1) / 2;
         owTag(s, OW_ROOM, () => { owSheet(s, 14, n, (u, v) => { const [q, h] = P[Math.round(v * n)], a = u * Math.PI * 2; return [m + Math.cos(a) * q * 1.48, y + 0.16 + h * 1.78, -1.35 + Math.sin(a) * q * 1.28]; }, (_u, v) => (v < 0.3 ? 0x6b9030 : I.apple), [-1, 0, 0]); slackBar(s, [m, y + 1.6, -1.35], [m + 0.12, y + 2, -1.35], 0.07, 0.09, 0x4a3826, 4); });

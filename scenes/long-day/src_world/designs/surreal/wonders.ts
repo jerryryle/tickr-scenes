@@ -155,7 +155,7 @@ export const wonderSmoke: SbDraw = (b, g, s, rnd) => {
 // The locomotive faces +z, its buffers at z = 0.
 function wonderEngine(s: Batch) {
   const I = SURREAL_INK, c = 0x23282a, soot = 0x15171a, red = 0x8a2f28, r = 0.78, cy = 1.72, tube = (z0: number, z1: number, rr: number, col: number) => s.cyl(0, cy, -(z0 + z1) / 2, rr, z1 - z0, col, 16, Math.PI / 2);
-  tube(0.35, 0.95, r + 0.04, soot); tube(0.95, 4.6, r, c); tube(0.29, 0.36, r - 0.12, 0x33383b); s.box(0, cy, -0.27, 1, 0.07, 0.04, I.brass); s.ico(0, cy, -0.24, 0.1, I.brass); for (const z of [0.95, 2, 3.1]) tube(z, z + 0.07, r + 0.03, I.brass);
+  tube(0.35, 0.95, r + 0.04, soot); tube(0.95, 4.6, r, c); tube(0.29, 0.36, r - 0.12, 0x33383b); s.box(0, cy, -0.27, 1, 0.07, 0.04, I.brass); s.ico(0, cy, -0.24, 0.1, I.brass); for (const z of [0.97, 2, 3.1]) tube(z, z + 0.07, r + 0.03, I.brass);
   s.lathe("wonderFunnel", [[0.8, 0], [0.62, 0.15], [0.6, 0.72], [0.95, 0.8], [1, 0.92], [0.86, 1]], 0, cy + r - 0.1, -0.66, 0.36, 0.95, soot, 12); s.lathe("wonderDome", [[1, 0], [0.92, 0.5], [0.6, 0.86], [0, 1]], 0, cy + r - 0.08, -2.1, 0.34, 0.55, I.brass, 12);
   s.box(0, 0.86, -2.5, 1.7, 0.16, 4.7, soot); s.box(0, 0.74, -0.12, 2.1, 0.46, 0.18, red);
   for (const k of [-1, 1]) {
@@ -252,7 +252,7 @@ export const wonderStair: SbDraw = (b, _g, s) => {
         for (let i = -3; i <= 3; i++) { const u = i * 2.1; if (q || i) { owTag(s, OW_WINDOW, () => owQuad(s, [u - 0.6, 0.6, 0.03], [u + 0.6, 0.6, 0.03], [u + 0.6, 0.6 + tall, 0.03], [u - 0.6, 0.6 + tall, 0.03], 0x3a3630, [0, 0, 1])); s.box(u, 0.56, 0, 1.5, 0.12, 0.4, trim); } s.box(u - 1.05, 0.5 + (H - 0.8) / 2, 0, 0.34, H - 0.8, 0.34, wall); }
         s.box(7.35, 0.5 + (H - 0.8) / 2, 0, 0.34, H - 0.8, 0.34, wall);
       });
-      s.box(0, H / 2, h + 0.1, 2.3, H - 0.02, 0.5, trim); s.box(0, 1.6, h + 0.36, 1.2, 2.4, 0.04, 0x3f2a22); s.box(0, 0.2, h + 0.7, 2.6, 0.38, 0.8, trim); s.box(0, 0.1, h + 1.2, 3, 0.18, 0.6, trim); for (const x of [-1, 1]) for (const z of [-1, 1]) s.box(x * (h - 0.3), H + 0.6, z * (h - 0.3), 0.9, 0.7, 0.9, trim);
+      s.box(0, H / 2, h + 0.11, 2.3, H - 0.02, 0.48, trim); s.box(0, 1.6, h + 0.36, 1.2, 2.4, 0.04, 0x3f2a22); s.box(0, 0.2, h + 0.7, 2.6, 0.38, 0.8, trim); s.box(0, 0.1, h + 1.2, 3, 0.18, 0.6, trim); for (const x of [-1, 1]) for (const z of [-1, 1]) s.box(x * (h - 0.3), H + 0.6, z * (h - 0.3), 0.9, 0.7, 0.9, trim);
       stairSteps(s, top, H, 0.06);
       // Ten walkers climb it at even spacing, and each comes round again after 25 s.
       const T = owTrack("endless", 5, STAIR_ALL * STAIR_PACES * 5, (u) => stairPose(u * STAIR_ALL * STAIR_PACES).map((M) => owMul(owShift(0, top, 0), M)));

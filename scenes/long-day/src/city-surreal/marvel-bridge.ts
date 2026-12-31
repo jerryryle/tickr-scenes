@@ -91,7 +91,7 @@ function bridgeNeck(S: MvSet, x: number, e: number) {
     const four = (P: number[][], stones: boolean) => { const Q = e * k > 0 ? [...P].reverse() : P; S.ground.poly(Q, stones ? Q.map(([px, , pz]) => [px, pz]) : null, stones ? flag : kerb, stones ? SURREAL_FLAGS_LAID : -1); };
     four([[a, y, za], [c, y, zc], [c, y, k * 6.32], [a, y, k * 6.32]], true); four([[a, y + 0.004, za], [c, y + 0.004, zc], [c, y + 0.004, zc + k * 0.3], [a, y + 0.004, za + k * 0.3]], false); four([[a, 0, za], [c, 0, zc], [c, y + 0.004, zc], [a, y + 0.004, za]], false);
   }
-  for (const k of [-1, 1]) S.solid.span(x - GATE.deep, -0.3, Math.min(k * 3.2, k * 4.6), x + GATE.deep, 0.14, Math.max(k * 3.2, k * 4.6), flag);
+  for (const k of [-1, 1]) S.solid.span(x - GATE.deep - 0.02, -0.3, Math.min(k * 3.2, k * 4.6), x + GATE.deep + 0.02, 0.14, Math.max(k * 3.2, k * 4.6), flag);
   S.solid.boxTop(x, -0.05, 0, GATE.deep * 2, 0.1, 6.4, MV_INK.road);
 }
 
@@ -131,9 +131,9 @@ function* bridgeLowerTown(chunks: Map<string, Batch>, g: Batch, seed: number, fr
 function bridgeFarBank(S: MvSet, seed: number) {
   const { gate1: X, end } = BRIDGE_AT, I = BRIDGE_INK, W = 480, NEAR = 100, b = S.solid;
   mvStreet(S, X + GATE.deep, end - MARVEL_MOUTH, seed, { ends: ["gap", "street"], back: true, lots: NEAR, plant: [X + 20, end - MARVEL_MOUTH] });
-  // The retaining wall, with a buttress every 12 m and a parapet, and a walk along its top in front of the houses that look over the valley. (It is in short pieces, because its haze is reckoned at its corners.)
+  // The retaining wall, with a buttress every 12 m and a parapet, and a walk along its top in front of the houses that look over the valley. (It is in short pieces, because its haze is reckoned at its corners. They have no ends, which would show as dots along the joints.)
   for (let z = -W; z < W; z += 12) {
-    b.span(X, -24, z, X + 2, Math.abs(z + 6) > 10 ? 0 : -0.4, z + 12, I.stone); b.span(X, -60, z, X + 2, -24, z + 12, I.stone); b.span(X - 0.4, -0.6, z, X, -0.2, z + 12, I.cap);
+    const top = Math.abs(z + 6) > 10 ? 0 : -0.4; b.boxFaces(6, X + 1, (top - 24) / 2, z + 6, 2, top + 24, 12, I.stone); b.boxFaces(2, X + 1, -42, z + 6, 2, 36, 12, I.stone); b.span(X - 0.4, -0.6, z, X, -0.2, z + 12, I.cap);
     if (Math.abs(z + 6) < 10) b.span(X, -0.4, z < 0 ? z : 4.6, X + 2, 0, z < 0 ? -4.6 : z + 12, I.stone); else { b.span(X - 0.2, 0, z, X + 0.5, 1.1, z + 12, I.stone); b.span(X - 0.9, -24, z + 5.2, X, -1.2, z + 6.8, I.band); b.span(X - 0.9, -60, z + 5.2, X, -24, z + 6.8, I.band); }
   }
   for (const s of [-1, 1]) {
