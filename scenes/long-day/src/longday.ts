@@ -38,7 +38,9 @@ import { Skirmishes } from "./city-scifi/skirmish.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
-import { applyClay, clayCream } from "./clay.ts";
+import { applyClay, clayCream, CLAY_REACH } from "./clay.ts";
+import { truckLayout } from "./truckspec.ts";
+import { ClayShade } from "./clayshade.ts";
 import { BLOCK, RING } from "./grid.ts";
 import type { CityMaterials } from "./city.ts";
 import { siteLayout } from "./facilities.ts";
@@ -159,7 +161,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const cfg = o.cfg, T = o.test;
   let engine: Engine, streamer: ChunkStreamer, hud: Hud;
   const chunkCull = new ChunkCull();
-  let puffs: PuffSystem, kit: TruckKit, fleet: FleetBaker, truck: Truck, journey: Journey, mats: CityMaterials, director: Director, crew: Crew, dockFx: DockFx, frontDoor: FrontDoorFx;
+  let clayShade: ClayShade, puffs: PuffSystem, kit: TruckKit, fleet: FleetBaker, truck: Truck, journey: Journey, mats: CityMaterials, director: Director, crew: Crew, dockFx: DockFx, frontDoor: FrontDoorFx;
   let other: Truck | null = null;
   const backdrop = new Backdrop();
   let seekMs = 0;   // the last seek's cost (debug HUD)
@@ -892,6 +894,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         }
         return null;
       };
+      clayShade = new ClayShade(engine.renderer, engine.scene);
       const crewMat = engine.mats.ground.clone(); applyLampLight(crewMat);   // streetlight falls on the driver and the load
       // The crew material (driver, worker, loads and tools) never thins out in the driver spotlight.
       crew = new Crew(engine.scene, crewMat);
@@ -1166,6 +1169,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.compileStep();
       chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN, journey.plan.ground.flat ? engine.fog.far : Infinity);
       pickBuildings();
+      {   // (Kneadham's shadows: the vehicles', and the trucks' by what of each stands off its rear axle.)
+        const M: number[] = [], D = trafficView.drawn;
+        if (CLAY_REACH.value > 0) {
+          for (let i = 0; i < D.length; i += 4) M.push(D[i], D[i + 1], D[i + 2], D[i + 3], D[i + 3] > 3.4 ? 1.3 : 0.95, D[i + 3] > 3.4 ? 3 : 1.4);
+          for (const T of [truck, other]) if (T?.root.visible) { const L = truckLayout(T.model), x = (L.rear + L.front) / 2, p = T.root.position; M.push(p.x + Math.cos(T.heading) * x, p.z - Math.sin(T.heading) * x, T.heading, (L.front - L.rear) / 2, L.hw, 3.6); }
+        }
+        clayShade.update(engine.camera, streamer.chunks.values(), engine.sunDir, engine.fog, CLAY_REACH.value, THREE.MathUtils.smoothstep(atmosphere.elevation, 0.04, 0.2) * (1 - weather.cloud), M);
+      }
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
