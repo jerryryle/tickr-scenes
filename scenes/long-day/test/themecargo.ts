@@ -18,9 +18,10 @@ import { FAIR_CARGO, FAIR_FREIGHT, FAIR_FREIGHT_IN, FAIR_TOWN } from "../src/car
 import { INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN } from "../src/cargo.ts";
 import { POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN } from "../src/cargo.ts";
 import { PUTTY_CARGO, PUTTY_FREIGHT, PUTTY_FREIGHT_IN, PUTTY_TOWN } from "../src/cargo.ts";
+import { SURREAL_CARGO, SURREAL_FREIGHT, SURREAL_FREIGHT_IN, SURREAL_TOWN } from "../src/cargo.ts";
 import { VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN } from "../src/cargo.ts";
 import { WHIMSY_CARGO, WHIMSY_FREIGHT, WHIMSY_FREIGHT_IN, WHIMSY_TOWN } from "../src/cargo.ts";
-import { facilityAt, isClayFacility, isFairFacility, isInkFacility, isPopFacility, isWhimsyFacility } from "../src/facilities.ts";
+import { facilityAt, isClayFacility, isFairFacility, isInkFacility, isPopFacility, isSurrealFacility, isWhimsyFacility } from "../src/facilities.ts";
 import type { FacilityId } from "../src/facilities.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
@@ -36,6 +37,7 @@ const THEMES: Theme[] = [
   { style: "popup", goods: POP_CARGO, town: POP_TOWN, out: POP_FREIGHT, in: POP_FREIGHT_IN, works: "boxWorks", own: isPopFacility },
   { style: "fair", goods: FAIR_CARGO, town: FAIR_TOWN, out: FAIR_FREIGHT, in: FAIR_FREIGHT_IN, works: "fairground", own: isFairFacility },
   { style: "putty", goods: PUTTY_CARGO, town: PUTTY_TOWN, out: PUTTY_FREIGHT, in: PUTTY_FREIGHT_IN, works: "kdKiln", own: isClayFacility },
+  { style: "surreal", goods: SURREAL_CARGO, town: SURREAL_TOWN, out: SURREAL_FREIGHT, in: SURREAL_FREIGHT_IN, works: "owAfternoons", own: isSurrealFacility },
   { style: "victorian", goods: VIC_CARGO, town: VIC_CARGO, out: VIC_FREIGHT, in: VIC_FREIGHT_IN },
 ];
 const SEEDS: number[] = argv[1] ? argv[1].split(",").map(Number) : [1, 2, 3];

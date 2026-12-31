@@ -26,48 +26,55 @@ import { hash2 } from "../src/rng.ts";
 import { BLOCK, STREET } from "../src/grid.ts";
 import { MARVEL_IDS } from "../src/city-surreal/marvels.ts";
 import type { MarvelId } from "../src/city-surreal/marvels.ts";
-import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf } from "./cityfiles.ts";
+import { FIELDS, rowOf } from "../src/contents.ts";
+import type { Recipe } from "../src/contents.ts";
+import { otherwiseLots } from "./otherwiselots.ts";
+import { fileDoorsOf, cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf } from "./cityfiles.ts";
 
 const OT_ID = "surreal-otherwise", OT_NAME = "Otherwise", OT_KEY = 1839, OT_CELLS = 24, OT_GATE_RUN = 60;   // (a gate street runs OT_GATE_RUN metres out of the town)
 type OtLetter = "A" | "B" | "C" | "D" | "S";
 // A quarter: the lines round it, its trades with the weight of each, and its streets' names, the ones that run north and south first, from the west,
-// and then the ones that run east and west, from the north.
+// and then the ones that run east and west, from the north. The three quarters of the Rows share most of their names, since each has a judgment that it is the original.
 interface OtQuarter { name: string; x0: number; x1: number; z0: number; z1: number; trades: Partial<Record<District, [FacilityId, number][]>>; streets: string[] }
 const OT_QUARTERS: Record<OtLetter, OtQuarter> = {
   A: { name: "the Near Rows", x0: 0, x1: 12, z0: 0, z1: 6,
     trades: { residential: [["owNearHouse", 4], ["owNearFlats", 1]], commercial: [["owBaker", 2], ["owHatter", 2], ["owGlazier", 2], ["owTeaRoom", 1]], park: [["owCrease", 1]] },
-    streets: ["Comb Street", "Doorstep Row", "Slate Street", "Curtain Street", "Oriel Street", "Gable Row", "Washstand Row", "Brush Street", "Tumbler Street", "Drawer Street", "Parlour Street", "Hearth Street", "Mantel Row",
-      "Pattern Street", "Ordinary Street", "Cornice Street", "First Survey Street", "Lamplight Row", "Bedside Street", "Tent Flap Lane"] },
+    streets: ["Party Wall Street", "Quiet Enjoyment Street", "Tiddy Street", "Settled Street", "Mutch Street", "Good Morning Street",
+      "Reasonable Street", "Washstand Street", "Thumb Street", "Next Friend Street", "Alleged Street", "Pattern Street", "Without Prejudice Street",
+      "Gale Street", "Ordinary Street", "Plaintiff Street", "Witness Street", "Doorstep Street", "Cake Street", "Next Door Street"] },
   B: { name: "the Far Rows", x0: 18, x1: 24, z0: 0, z1: 12,
     trades: { residential: [["owFarHouse", 4], ["owFarFlats", 1]], commercial: [["owIronmonger", 2], ["owGrocer", 2], ["owFramer", 2], ["owTeaRoom", 1]], park: [["owCrease", 1]] },
-    streets: ["Easel Street", "Canvas Row", "Gale Street", "Mended Street", "Sash Street", "Pantry Row", "Neighbour Street",
-      "Far End Street", "Farther Street", "Higher Up Street", "Thumb Street", "Second Thumb Street", "Candle Row", "Elbow Street", "Blanket Street", "Teacup Row", "Remark Street", "No Remark Street", "Apple Street", "Tenant Street"] },
+    streets: ["Easel Street", "Reasonable Street", "Washstand Street", "Thumb Street", "Next Friend Street", "Alleged Street", "Pattern Street",
+      "Without Prejudice Street", "Gale Street", "Plaintiff Street", "Witness Street", "Doorstep Street", "Cake Street", "Next Door Street",
+      "Party Wall Street", "Quiet Enjoyment Street", "Tiddy Street", "Settled Street", "Mutch Street", "Good Morning Street"] },
   C: { name: "the Returns", x0: 9, x1: 15, z0: 9, z1: 15,
     trades: { downtown: [["owInsurer", 2.5], ["owStairOffice", 1.5], ["owRates", 1.5], ["owSurvey", 1.5], ["owAwards", 1], ["owHotel", 2]], park: [["owCrease", 1]] },
-    streets: ["Return Street", "Landing Street", "Policy Street", "Premium Row", "Ground Floor Street", "Arbiter Street", "Bannister Street",
-      "First Flight Street", "Second Flight Street", "Third Flight Street", "Fourth Flight Street", "Again Street", "Clause Street", "Umbrella Stand Lane"] },
+    streets: ["Return Street", "Appeal Street", "Contempt Street", "Counsel Street", "Court Above Street", "Dissent Street", "Precedent Street",
+      "Ground Floor Street", "Counterclaim Street", "Award Street", "Aforesaid Street", "Plumb Street", "Overruled Street", "Small Claims Street"] },
   D: { name: "the Low Rows", x0: 12, x1: 24, z0: 18, z1: 24,
     trades: { residential: [["owLowHouse", 4], ["owLowFlats", 1]], commercial: [["owClockmender", 2], ["owUmbrellas", 2], ["owKeyCutter", 2], ["owTeaRoom", 1]], park: [["owCrease", 1]] },
-    streets: ["Pell Street", "Eiderdown Row", "Sneeze Street", "Kerchief Street", "Shaving Street", "Mirror Street", "Hinge Street", "Latch Row", "Doormat Street", "Coal Hole Lane", "Lintel Street", "Chimney Row", "Eaves Street",
-      "Upper Low Street", "Middle Low Street", "Low Street", "Lower Low Street", "Lowest Street", "Skirting Row", "Cellar Street"] },
+    streets: ["Without Prejudice Street", "Gale Street", "Plaintiff Street", "Witness Street", "Doorstep Street", "Cake Street", "Next Door Street",
+      "Party Wall Street", "Quiet Enjoyment Street", "Tiddy Street", "Settled Street", "Mutch Street", "Good Morning Street", "Reasonable Street",
+      "Washstand Street", "Far End Street", "Thumb Street", "Next Friend Street", "Alleged Street", "Pattern Street"] },
   S: { name: "the Slackworks", x0: 0, x1: 6, z0: 12, z1: 24,
     trades: { industrial: [["owGasworks", 2], ["owClothHall", 2], ["owLoafWorks", 2], ["owPropMaker", 2], ["owClockYard", 2]], park: [["owCrease", 1]] },
-    streets: ["Noon Street", "Crutch Street", "Slack Street", "Mortar Street", "Unset Street", "Loaf Street", "Half Day Street",
-      "Before Evening Street", "Egg Street", "Limp Chimney Lane", "Third Clause Street", "Bobbin Street", "Whistle Street", "Overtime Row", "Damp Plaster Street", "Prop Street", "Leaning Street", "Soft Street", "Thinning Street", "Hardly Street"] },
+    streets: ["Noon Street", "Crutch Street", "Adjourned Street", "Pending Street", "Support Street", "Struck Out Street", "Instalment Street",
+      "Unset Street", "Residue Street", "Sine Die Street", "Leave to Appeal Street", "Interim Street", "Overtime Street", "Egg Street",
+      "Bobbin Street", "Third Clause Street", "Arrears Street", "Half Past Noon Street", "Loaf Street", "Leaning Street"] },
 };
 // The marvel streets, each driven from its first end to its second, [line from the west, line from the north]. Each carries on a line of the
 // quarters at both its ends, so that the truck comes to it and leaves it straight. The plain is crossed twice.
 interface OtMarvel { id: MarvelId; from: [number, number]; to: [number, number]; name: string }
 const OT_MARVELS: OtMarvel[] = [
-  { id: "arch", from: [12, 3], to: [18, 3], name: "Archway Road" }, { id: "short", from: [18, 5], to: [12, 5], name: "Short Cut" },
-  { id: "rolling", from: [21, 12], to: [21, 18], name: "Carpet Road" }, { id: "sides", from: [19, 18], to: [19, 12], name: "Several Sides" },
-  { id: "sun", from: [12, 21], to: [6, 21], name: "Evening Road" }, { id: "shade", from: [6, 19], to: [12, 19], name: "Railing Road" },
-  { id: "plain", from: [0, 12], to: [0, 6], name: "Long Walk" }, { id: "hands", from: [2, 6], to: [2, 12], name: "Handover Road" },
-  { id: "upright", from: [4, 12], to: [4, 6], name: "Level Road" }, { id: "plain", from: [6, 6], to: [6, 12], name: "Distance Road" },
-  { id: "pieces", from: [11, 6], to: [11, 9], name: "Scattered Lane" }, { id: "longer", from: [9, 9], to: [9, 6], name: "Longer Lane" },
-  { id: "turning", from: [18, 9], to: [15, 9], name: "Turning Lane" }, { id: "bridge", from: [15, 11], to: [18, 11], name: "Bridge Lane" },
-  { id: "sizes", from: [12, 15], to: [12, 18], name: "Assorted Lane" }, { id: "lying", from: [14, 18], to: [14, 15], name: "Resting Lane" },
-  { id: "hidden", from: [6, 13], to: [9, 13], name: "Behind Lane" }, { id: "wall", from: [9, 15], to: [6, 15], name: "Painted Lane" },
+  { id: "arch", from: [12, 3], to: [18, 3], name: "Stook Street" }, { id: "short", from: [18, 5], to: [12, 5], name: "Tranter Street" },
+  { id: "rolling", from: [21, 12], to: [21, 18], name: "Exhibit Street" }, { id: "sides", from: [19, 18], to: [19, 12], name: "Marchbanks Circus" },
+  { id: "sun", from: [12, 21], to: [6, 21], name: "Six O'Clock Road" }, { id: "shade", from: [6, 19], to: [12, 19], name: "Shadow Street" },
+  { id: "plain", from: [0, 12], to: [0, 6], name: "Distance Road" }, { id: "bridge", from: [2, 6], to: [2, 12], name: "Viaduct Road" },
+  { id: "upright", from: [4, 12], to: [4, 6], name: "Level Street" }, { id: "plain", from: [6, 6], to: [6, 12], name: "Further Distance Road" },
+  { id: "pieces", from: [11, 6], to: [11, 9], name: "Dray Street" }, { id: "longer", from: [9, 9], to: [9, 6], name: "Hobday Street" },
+  { id: "turning", from: [18, 9], to: [15, 9], name: "Pargeter Gardens" }, { id: "hands", from: [15, 11], to: [18, 11], name: "Ormerod Street" },
+  { id: "sizes", from: [12, 15], to: [12, 18], name: "Penhallow Square" }, { id: "lying", from: [14, 18], to: [14, 15], name: "Crane Street" },
+  { id: "hidden", from: [6, 13], to: [9, 13], name: "Balance Street" }, { id: "wall", from: [9, 15], to: [6, 15], name: "Loveday Street" },
 ];
 // The carriers' roads: plain two-way roads round the outside, which only a tractor-trailer and the traffic take (cityfile.ts StreetTag "service").
 const OT_SERVICE: { pts: [number, number][]; name: string }[] = [
@@ -88,6 +95,7 @@ const OT_PLACED: [FacilityId, District, [number, number][]][] = [
 const OT_CREASES: [number, number][] = [[2, 4], [19, 2], [22, 10], [20, 6], [12, 12], [14, 20], [18, 22], [21, 19], [1, 19]];
 const OT_SHOP_NEAR = 0.62, OT_SHOP_ELSEWHERE = 0.1, OT_STOP_SIGNS = 0.6;   // (the share of blocks in the Rows with shops, beside a marvel street's or a gate's line and elsewhere, and of their quiet junctions with stop signs)
 
+const cm = (v: number) => Math.round(v * 100) / 100;
 const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: number, z: number) => `${x},${z}`;
 
 (function otherwiseTown() {
@@ -176,6 +184,23 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
   }
   const planOf = (F: CityFile) => new CityPlan(F.key, cityStyleOf(F), F.key, F);
   const plan = planOf({ ...raw, contents: () => null }), F = cityFileOfPlan(plan, OT_ID, OT_NAME), contents = contentsRowsOf(plan, cityContentsOf(plan))!;
+  // (Nothing of the town stands along a marvel street: the marvel draws its own.)
+  F.streets.forEach((s, i) => { if (s.marvel) { delete s.furniture; delete contents.streets[i]; } });
+  // The rules' buildings give way to the history's on every block but the parks, the open land and the depot (otherwiselots.ts).
+  const used = new Map<string, number>(), CLEARED = ["bldg", "rowHouse", "stoops", "shop", "podiumTower", "warehouse", "doorSpot", "tree", "conifer", "shed", "bladeSigns", "garage", "stand", "billboard", "antenna", "lotBuilding", "planter"];
+  F.blocks.forEach((b, i) => {
+    const l = quarterOf(b.k[0] - CITY_LO, b.k[1] - CITY_LO), f = b.facility;
+    if (!l || b.park || !f || f === "owAfternoons") return;
+    const Q = OT_QUARTERS[l], x = b.k[0] - CITY_LO, z = b.k[1] - CITY_LO, w = Q.x1 - Q.x0, h = Q.z1 - Q.z0;
+    // (The street along each side: a block's sides are the north, the south, the west and the east one.)
+    const names = [Q.streets[w + 1 + z - Q.z0], Q.streets[w + 2 + z - Q.z0], Q.streets[x - Q.x0], Q.streets[x - Q.x0 + 1]];
+    const quarter = l === "C" ? "returns" as const : l === "S" ? "works" as const : "rows" as const, middle = Math.min(1, (Math.min(x - Q.x0, Q.x1 - 1 - x, z - Q.z0, Q.z1 - 1 - z) + u(x, z, 5) * 0.7) / (Math.min(w, h) / 2 - 0.5));
+    const kept = (contents.blocks[i] ?? []).filter((r) => !CLEARED.includes(r[0] as string)), at: [number, number, number] = [b.k[0] * BLOCK, b.k[1] * BLOCK, 0];
+    const yard = quarter !== "rows" ? [] : Array.from({ length: 2 + Math.floor(u(x, z, 6) * 3) }, (_, q): Recipe => ({ k: "tree", at, x: cm(33 + u(x + 100 * q, z, 7) * 12), z: cm(33 + u(x, z + 100 * q, 8) * 12), h: cm(5.4 + u(x + 100 * q, z, 9) * 2), r: cm(1.5 + u(x + 100 * q, z, 10) * 0.4), kind: 1, g: q % 3 }));
+    contents.blocks[i] = [...kept, ...[...otherwiseLots({ k: b.k, key: OT_KEY, quarter, district: b.district, facility: f, plainOnly: names.map((n) => n === "Ordinary Street"), middle }, used), ...yard, { k: "bladeSigns", at } as Recipe].map((r) => rowOf(r))];
+  });
+  const stood = planOf({ ...F, blocks: F.blocks.map(({ doors: _d, ...b }) => b), contents: () => contents });
+  for (const b of F.blocks) if (b.facility) { const ds = fileDoorsOf(stood, b.k[0], b.k[1]); if (ds) b.doors = ds; else delete b.doors; }
   fs.mkdirSync(cityPath(F).replace(/\/[^/]*$/, ""), { recursive: true });
   fs.writeFileSync(cityPath(F), cityFileText(F, ["// Otherwise, a town of quarters with bare plain between them (docs/long-day-cities.md). Written by tools/otherwisetown.ts."]));
   fs.writeFileSync(contentsPath(F), contentsFileText(F, contents));
@@ -194,6 +219,9 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
     for (const b of mine) n[b.district] = (n[b.district] ?? 0) + 1;
     console.log(`${OT_QUARTERS[l].name}: ${mine.length} blocks (${Object.entries(n).map(([k, v]) => `${v} ${k}`).join(", ")})`);
   }
+  const tally: Record<string, number> = {};
+  for (const l of Object.values(contents.blocks)) for (const r of l) if (r[0] === "bldg") { const t = r[3 + FIELDS.bldg.indexOf("type")] as string; tally[t] = (tally[t] ?? 0) + 1; }
+  console.log(`buildings: ${Object.entries(tally).sort((p, q) => q[1] - p[1]).map(([t, n]) => `${t} ${n}`).join(", ")}`);
   for (const p of problems) console.log(`PROBLEM ${p}`);
   if (problems.length) (globalThis as any).process.exit(1);
 })();

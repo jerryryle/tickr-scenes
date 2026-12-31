@@ -405,10 +405,6 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     if (!got) { b.door = was; return; }
     b.door = got.c.door; b.entry = got.c.entry; b.d = hyCm(b.d - (got.c.n0 - n0)); b.n0 = got.c.n0;
   }
-  function spotOf(b: Building): Recipe {
-    const E = entryOf(b)!, w = E.way;
-    return { k: "doorSpot", side: b.side, a: b.door, n: hyCm(E.n), h: E.h, half: E.half, look: E.look, panel: b.accent, frame: b.trim, ...(w ? { way: [w.run, w.rise, w.land, w.tread, w.steps, w.half].map(hyCm) } : {}) };
-  }
   function matOf(admits: Material[], year: number, zone: HyZone): Material {
     const mats = admits.includes("shingle") ? [...admits.filter((m) => m !== "shingle"), ...admits.filter((m) => m !== "shingle"), ...admits] : admits;   // (painted board is commoner than shingles)
     if (zone === "houses" || zone === "flats") if (mats.includes("brick") && mats.includes("stone") && rnd() < (T.masonry ?? 0.8)) return "brick";   // (and brick than stone, on a house)
@@ -459,4 +455,10 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
 // The type a facility's trade would have taken, by the lot its deliveries come to.
 function hyFacType(f: string): string {
   return ({ theater: "cinema", concertHall: "cinema", autoShop: "garageshop", dealership: "garageshop", grocery: "market", bigBox: "market", electronicsStore: "decoshop", hotel: "officeblock", gym: "loft", hardware: "brickshop", bar: "brickshop", cornerStore: "falsefront", arcade: "taxpayer", laundromat: "taxpayer" } as Record<string, string>)[f] ?? "";
+}
+
+// The front door of a building with an entrance (streetdoors.ts entryOf), as its block's recipe.
+export function spotOf(b: Building): Recipe {
+  const E = entryOf(b)!, w = E.way;
+  return { k: "doorSpot", side: b.side, a: b.door, n: hyCm(E.n), h: E.h, half: E.half, look: E.look, panel: b.accent, frame: b.trim, ...(w ? { way: [w.run, w.rise, w.land, w.tread, w.steps, w.half].map(hyCm) } : {}) };
 }

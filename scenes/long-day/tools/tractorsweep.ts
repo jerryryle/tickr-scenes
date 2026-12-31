@@ -44,8 +44,6 @@ export function tractorClashes(plan: CityPlan): TractorClash[] {
       if (G.dedgeTo(din) !== N.id || !sweepDrives(G, din)) continue;
       for (const m of G.movesFrom(din)) {
         if (!sweepDrives(G, m.to)) continue;
-        // (A tractor-trailer is kept off Otherwise's marvel streets, and has the carriers' roads: cityfile.ts StreetTag "service".)
-        if (G.streets[m.to >> 1].marvel) { out.push({ din, dout: m.to, into: 0, hits: ["a marvel street"] }); continue; }
         const c = sweepMove(G, N, near, [din, m.to]);
         if (c) out.push(c);
       }
