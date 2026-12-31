@@ -13,7 +13,7 @@ import { spotOf } from "./streethistory.ts";
 type OlPlace = "corner" | "row" | "any";
 // A type: its district ("rows", "returns" or "works"), how often it is chosen beside the others, its lot's widths and depths and its storeys (each least and most),
 // and where it stands. `odd` marks the impossible ones, which stand between ordinary ones. The crew deliver to those of them whose design has an entrance.
-// `heavy` marks those with the most triangles, which are kept apart. The boulder that floats over a crossing (hangingboulder) is not here, since it hangs lower than the trucks are tall and they drive down every street.
+// `heavy` marks those with the most triangles, which are kept apart.
 interface OlType { type: string; in: "rows" | "returns" | "works"; share: number; w: [number, number]; d: [number, number]; floors: [number, number]; at: OlPlace; shop?: true; odd?: true; heavy?: true }
 const olHouse = (type: string, share: number, w: [number, number], floors: [number, number], more: Partial<OlType> = {}): OlType => ({ type, in: "rows", share, w, d: [9, 10], floors, at: "row", ...more });
 const olOddHouse = (type: string, w: [number, number], floors: [number, number], more: Partial<OlType> = {}): OlType => olHouse(type, 1, w, floors, { odd: true, ...more });

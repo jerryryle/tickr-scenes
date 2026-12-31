@@ -45,7 +45,6 @@ Lots are given in metres, as the width along the street and then the depth. A ty
 | `raisedroof` | A house's roof lifts to whoever passes. | 5.4 to 7.4 by 9 to 10 | 2 | row | It has a door in a recess or up a step. |
 | `curtainhouse` | A house has a front of stage curtains, which open and close. | 6.4 to 7.4 by 9 to 10 | 3 | row | It takes none, since its door is behind the curtain. |
 | `cubesmoke` | The chimney of a house smokes in cubes. | 5.4 to 7.6 by 9 to 10 | 2 to 3 | row | It has a door in a recess or up a step. |
-| `hangingboulder` | A boulder with a house on it hangs over the crossing by a corner house. | 8.4 to 10.6 by 9 to 11 | 2 | corner | It is the corner house's own door. |
 | `enginehouse` | A locomotive comes out of a fireplace on the first floor, behind a wide window. | 6.4 to 7.6 by 9 to 10 | 2 | row | It has a door in a recess or up a step. |
 | `stairhall` | A low hall has the endless stair round its roof, with ten walkers. | 16.6 to 18 by 16.6 to 18 | 1 | corner or row | It takes none, since its doors are for the walkers. |
 
@@ -113,7 +112,6 @@ These are the triangles of one building of a middling size, near and from over 1
 | `raisedroof` | 367 | 281 | 220 |
 | `curtainhouse` | 962 | 736 | 72 |
 | `cubesmoke` | 592 | 244 | 96 |
-| `hangingboulder` | 1219 | 899 | 698 |
 | `enginehouse` | 4585 | 4235 | 3572 |
 | `stairhall` | 3242 | 3242 | 1710 |
 | `limeoffice` | 872 to 2492 | 338 to 786 | 0 |
@@ -148,10 +146,9 @@ Few of the types with thousands of moving triangles should stand in one view.
 
 ## What a lot needs round it
 
-1. `hangingboulder` hangs over the crossing street, with about 3.5 m under it at its lowest. The truck should not turn into that street.
-2. `enginehouse` reaches 4.5 m out from its front, about 3.9 m up.
-3. `meltinghouse` runs out over the back of its pavement, and stops short of where people walk.
-4. `wornhouse` and `brickhouse` show what they are on the wall by the crossing, so they stand only on corners.
+1. `enginehouse` reaches 4.5 m out from its front, about 3.9 m up.
+2. `meltinghouse` runs out over the back of its pavement, and stops short of where people walk.
+3. `wornhouse` and `brickhouse` show what they are on the wall by the crossing, so they stand only on corners.
 
 ## What is not built as a type
 

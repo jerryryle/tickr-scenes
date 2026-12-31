@@ -9,7 +9,7 @@ import { returnsCorner, returnsCubes, returnsGap, returnsLift, returnsNest, retu
 import { rowsBack, rowsCorner, rowsFlats, rowsMansard, rowsOriel, rowsPlain, rowsShop, rowsSmall, rowsStep, rowsTall } from "./rows.ts";
 import { shedPlain, shedStore } from "./sheds.ts";
 import { slackBricks, slackChest, slackCloth, slackEgg, slackFront, slackLimp, slackLoaf, slackMelt, slackTimekeeper, slackWorn } from "./slackworks.ts";
-import { wonderApple, wonderBoulder, wonderBrush, wonderComb, wonderCurtains, wonderDoor, wonderDrawers, wonderGap, wonderGlass, wonderHat, wonderHearth, wonderSmoke, wonderStair, wonderWindows } from "./wonders.ts";
+import { wonderApple, wonderBrush, wonderComb, wonderCurtains, wonderDoor, wonderDrawers, wonderGap, wonderGlass, wonderHat, wonderHearth, wonderSmoke, wonderStair, wonderWindows } from "./wonders.ts";
 
 const HOUSE_ENTRIES: BuildingType["entries"] = [{ e: [ENTRY.recess, 3, 2, 0.7], w: 3 }, { e: [ENTRY.stoop, 2, 1, 0.35], w: 2 }];
 const OFFICE_ENTRIES: BuildingType["entries"] = [{ e: [ENTRY.recess, 4, 1, 0.7], w: 2 }, { e: [ENTRY.recess, 5, 1, 0.7], w: 1 }];
@@ -55,7 +55,6 @@ export const SURREAL_TYPES: Record<string, BuildingType> = {
   raisedroof: { draw: sbDusted(wonderHat), years: [1900, 1930], width: [5.4, 7.4], depth: [9, 10], floors: [2, 2], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
   curtainhouse: { draw: sbDusted(wonderCurtains), years: [1900, 1930], width: [6.4, 7.4], depth: [9, 10], floors: [3, 3], mats: ["brick", "stucco"], corner: "never" },
   cubesmoke: { draw: sbDusted(wonderSmoke), years: [1900, 1930], width: [5.4, 7.6], depth: [9, 10], floors: [2, 3], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
-  hangingboulder: { draw: sbDusted(wonderBoulder), years: [1903, 1930], width: [8.4, 10.6], depth: [9, 11], floors: [2, 2], mats: ["stucco", "brick"], corner: "only", entries: HOUSE_ENTRIES },
   enginehouse: { draw: sbDusted(wonderHearth), years: [1900, 1930], width: [6.4, 7.6], depth: [9, 10], floors: [2, 2], mats: ["stucco", "brick"], corner: "never", entries: HOUSE_ENTRIES },
   stairhall: { draw: sbDusted(wonderStair), years: [1900, 1930], width: [16.6, 18], depth: [16.6, 18], floors: [1, 1], mats: ["stucco"], corner: "may", mid: true },
   // The impossible works of the Slackworks.
