@@ -9,7 +9,7 @@ import type { TreeKind, StyleId } from "./styles.ts";
 import type { BiomeId } from "./country.ts";
 import { whimsyTree } from "./city-whimsy/whimsy-buildings-town.ts";
 
-export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", whimsy: "whimsy", victorian: "farmland", sketch: "prairie", popup: "farmland", fair: "farmland", scifi: "farmland", putty: "farmland" };
+export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", whimsy: "whimsy", victorian: "farmland", sketch: "prairie", popup: "farmland", fair: "farmland", scifi: "farmland", putty: "farmland", surreal: "plain" };
 
 export interface BiomeLook {
   ground: number; ground2: number; trees: (TreeKind | "cactus" | "shrub" | "cypress")[]; greens: number[];
@@ -28,6 +28,8 @@ export const BIOMES: Record<BiomeId, BiomeLook> = {
   // with tuft trees, pancake trees and topiary (whimsy-buildings-town.ts).
   whimsy: { ground: 0x98dc62, ground2: 0x6fd38a, trees: ["tuft", "tuft", "pancake", "spiral"], greens: [0xff7fb5, 0xff9a2e, 0xf2c230, 0x9a6cf0, 0x6fe0e8], density: 0.6, rocks: 0,
     fields: [0xa6e05a, 0x5fcf8a, 0xf3e07a, 0x5fcf8a, 0xff9fc0] },
+  // Otherwise's plain is pale sand with hardly a thing on it (docs/histories/otherwise.md, "On the plain").
+  plain: { ground: 0xe6d6b0, ground2: 0xdfcda4, trees: ["shrub"], greens: [0x6b6a44, 0x5a6342], density: 0.03, rocks: 0.04 },
 };
 export const CW = { asphalt: 0x34353a, shoulder: 0x7a776c, white: 0xe8e8e0, yellow: 0xf2c200, pole: 0x6b5a44, metal: 0x8d9296, dark: 0x1e2124,
   water: 0x2f78b8, sand: 0xd9c89a, rock: 0x8a8070, concrete: 0xa8a49a, green: 0x1e6b3a, red: 0xc0392b, ryder: 0xce1126, orange: 0xe8701a, wood: 0x8a5a34, trunk: 0x5a4030,

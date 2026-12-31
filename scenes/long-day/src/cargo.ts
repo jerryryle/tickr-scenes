@@ -23,9 +23,10 @@ const cargoType = (id: string, name: string, tier: Tier, handling: Handling, fro
 // Who takes another city's exports in the themed towns that have facilities of their own: shops, homes, and places to
 // eat or stay. Every city can take every other's, whether or not a road joins them now (test/themecargo.ts).
 const SHOPS: FacilityId[] = ["whEmporium", "whCornerNook", "whDoodads", "skStationer", "skNewsagent", "skGrocer", "ppCardShop", "ppOrigamiShop", "ppGrocer",
-  "frSouvenirShop", "frSupermarket", "poBoxShop", "poGrocer", "poReturned", "kdGrocer", "kdPotShop", "kdToolShop"];
-const HOMES: FacilityId[] = ["whPodHouse", "whTeeterFlats", "skHouse", "skFlats", "ppHouse", "ppFlats", "frHouse", "frApartments", "poHouse", "poFlats", "kdHouse", "kdFlats"];
-const TABLES: FacilityId[] = ["whTeaHouse", "whNoodlery", "whUpsideInn", "skCafe", "skDiner", "skHotel", "ppBakery", "ppConfectioner", "frSaucerDiner", "frAutomat", "poCafe", "poHotel", "kdCafe", "kdBakery", "kdHotel"];
+  "frSouvenirShop", "frSupermarket", "poBoxShop", "poGrocer", "poReturned", "kdGrocer", "kdPotShop", "kdToolShop",
+  "owGrocer", "owHatter", "owUmbrellas", "owFramer"];
+const HOMES: FacilityId[] = ["whPodHouse", "whTeeterFlats", "skHouse", "skFlats", "ppHouse", "ppFlats", "frHouse", "frApartments", "poHouse", "poFlats", "kdHouse", "kdFlats", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"];
+const TABLES: FacilityId[] = ["whTeaHouse", "whNoodlery", "whUpsideInn", "skCafe", "skDiner", "skHotel", "ppBakery", "ppConfectioner", "frSaucerDiner", "frAutomat", "poCafe", "poHotel", "kdCafe", "kdBakery", "kdHotel", "owTeaRoom", "owHotel"];
 // Those of `lists` outside the town whose facilities' ids start with `own`, which lists its own.
 const away = (own: string, ...lists: FacilityId[][]) => lists.flat().filter((f) => !f.startsWith(own));
 
@@ -229,6 +230,34 @@ export const CARGO: CargoType[] = [
   cargoType("realGround", "Squares of real ground", "common", "carry", ["dc", "ryderWarehouse", "parcelHub"], ["poAllotments", "poRoofGarden", "poFirstDoorstep", "poNursery", "poTownHall"], "box26", [3, 6], 0.5),
   cargoType("tubeGlass", "Lengths of tube glass", "common", "roll", ["factory", "dc", "ryderWarehouse"], ["poTubeFitters", "poSortingHall", "poNursery", "poHoverRepair"], "box26", [2, 5], 1),
   cargoType("stringBalls", "Drums of tether cable", "common", "roll", ["dc", "parcelHub", "factory"], ["poSortingHall", "poBoxShop", "poHaberdasher", "poReturned"], "box26", [3, 6], 0.5),
+  // Otherwise's goods (SURREAL_CARGO) are drawn only there. Every one is packed in an ordinary carton or crate, which says on its label what is in it.
+  // Each goes from its own quarter to others (facilities.ts), and the depot's two go on as freight, so they also go to the next city's homes, shops and offices.
+  cargoType("afternoons", "Crated afternoons", "common", "handTruck", ["owAfternoons"], ["owHotel", "owInsurer", "owAwards", "owKeyCutter", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats", ...away("ow", SHOPS, HOMES), "retail", "office", "residence", "apartment"], "box26", [2, 6], 0.5),
+  cargoType("noons", "Noon, by the dozen", "common", "carry", ["owAfternoons"], ["owHotel", "owRates", "owBaker", "owUmbrellas", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats", ...away("ow", SHOPS, HOMES), "retail", "office", "residence", "apartment"], "box16", [2, 6], 0.5),
+  cargoType("flatClocks", "Clocks, to be kept flat", "uncommon", "carry", ["owClockYard"], ["owClockmender", "owRates", "owInsurer", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats"], "box26", [2, 5], 0.5),
+  cargoType("skyLoaves", "Sliced sky, for toast", "uncommon", "carry", ["owLoafWorks"], ["owBaker", "owHotel", "owLowHouse", "owLowFlats", "owNearHouse", "owNearFlats"], "box16", [2, 6], 0.5),
+  cargoType("jarredDark", "Darkness, in jars", "uncommon", "carry", ["owGasworks"], ["owInsurer", "owAwards", "owGlazier", "owHotel", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats"], "box26", [2, 6], 0.5),
+  cargoType("satCloth", "Cloth that has sat down", "uncommon", "handTruck", ["owClothHall"], ["owHatter", "owUmbrellas", "owHotel", "owSurvey", "owNearHouse", "owNearFlats"], "box26", [2, 5], 0.5),
+  cargoType("crutches", "Crutches, assorted heights", "uncommon", "handTruck", ["owPropMaker"], ["owStairOffice", "owAwards", "owKeyCutter", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats"], "box26", [2, 4], 1),
+  cargoType("umbrellaLoaves", "Bread marked umbrellas", "uncommon", "carry", ["owBaker"], ["owHotel", "owIronmonger", "owStairOffice", "owFarHouse", "owFarFlats"], "box16", [2, 6], 0.5),
+  cargoType("emptyHats", "Hats, unoccupied", "uncommon", "carry", ["owHatter"], ["owInsurer", "owRates", "owGrocer", "owClothHall", "owFarHouse", "owFarFlats"], "box16", [2, 6], 0.5),
+  cargoType("viewWindows", "Windows with the view left in", "uncommon", "handTruck", ["owGlazier"], ["owSurvey", "owHotel", "owFramer", "owFarHouse", "owFarFlats"], "box26", [1, 4], 1),
+  cargoType("oneApple", "One apple", "uncommon", "teamLift", ["owGrocer"], ["owSurvey", "owHotel", "owBaker", "owKeyCutter", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats"], "box26", [1, 2], 2),
+  cargoType("thursdays", "Thursday, in pieces", "uncommon", "handTruck", ["owIronmonger"], ["owStairOffice", "owRates", "owClockmender", "owGlazier", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats"], "box26", [2, 5], 0.5),
+  cargoType("hiddenViews", "Paintings of what is behind them", "uncommon", "carry", ["owFramer"], ["owAwards", "owSurvey", "owHotel", "owNearHouse", "owNearFlats", "owLowHouse", "owLowFlats"], "box16", [1, 4], 0.5),
+  cargoType("goodClocks", "Two clocks that agree", "uncommon", "handTruck", ["owClockmender"], ["owRates", "owAwards", "owClockYard", "owGrocer", "owFarHouse", "owFarFlats"], "box26", [1, 3], 1),
+  cargoType("indoorRain", "Umbrellas, already raining", "uncommon", "carry", ["owUmbrellas"], ["owInsurer", "owHotel", "owFramer", "owPropMaker", "owFarHouse", "owFarFlats"], "box16", [2, 5], 0.5),
+  cargoType("plainKeys", "Keys to the plain", "uncommon", "handTruck", ["owKeyCutter"], ["owAwards", "owHotel", "owIronmonger", "owLoafWorks", "owFarHouse", "owFarFlats"], "box26", [1, 3], 1),
+  cargoType("tuesdayPolicies", "Policies against Tuesday", "uncommon", "carry", ["owInsurer"], ["owClothHall", "owBaker", "owGrocer", "owKeyCutter", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"], "box16", [2, 6], 0.25),
+  cargoType("stairFlights", "Stairs, four flights to the box", "uncommon", "handTruck", ["owStairOffice"], ["owHatter", "owPropMaker", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"], "box26", [1, 4], 1),
+  cargoType("smallHills", "A hill, one thumb high", "uncommon", "handTruck", ["owSurvey"], ["owClockGarden", "owCrease", "owGasworks", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"], "box26", [2, 4], 0.5),
+  cargoType("letShadows", "A shadow, previously let", "uncommon", "carry", ["owRates"], ["owTeaRoom", "owClothHall", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"], "box16", [1, 4], 0.5),
+  cargoType("spareFloors", "Three floors, folded", "rare", "teamLift", ["owAwards"], ["owClockYard", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"], "box26", [1, 1], 2),
+  cargoType("sameRooms", "A box with this room in it", "rare", "carry", ["owHotel"], ["owGasworks", "owNearHouse", "owNearFlats", "owFarHouse", "owFarFlats", "owLowHouse", "owLowFlats"], "box16", [1, 2], 0.5),
+  // (Its freight in, SURREAL_FREIGHT_IN: picked up in the city before, from what every city has.)
+  cargoType("squaredPaper", "Squared paper, for towns", "common", "carry", ["dc", "parcelHub", "ryderWarehouse"], ["owSurvey", "owRates", "owInsurer", "owAwards", "owFramer"], "box26", [4, 8], 0.25),
+  cargoType("plainNails", "Nails that go in", "common", "handTruck", ["factory", "dc", "ryderWarehouse"], ["owPropMaker", "owIronmonger", "owStairOffice", "owGlazier", "owKeyCutter"], "box26", [4, 8], 0.25),
+  cargoType("wholeDays", "Days, complete", "common", "handTruck", ["dc", "parcelHub", "factory"], ["owAfternoons", "owClockYard", "owClockmender", "owHotel", "owTeaRoom"], "box26", [3, 6], 0.5),
   // Kneadham's goods (PUTTY_CARGO) are drawn only there, and carried by hand, on the hand truck, rolled or lifted between two. Each
   // is a clay model (city-putty/putty-build.ts PTY_GOODS_MODEL). The Kiln's teapots and doorsteps go on as freight to the next city.
   cargoType("teapots", "Crates of teapots", "common", "handTruck", ["kdKiln"], ["kdPotShop", "kdCafe", "kdGrocer", "kdHotel", ...away("kd", SHOPS, TABLES), "retail", "cafe", "hotel", "grocery"], "box26", [4, 12], 0.5),
@@ -386,6 +415,15 @@ export const SCIFI_TOWN = new Set(["letterCrates", "boxInBox", "triplicate", "ho
   "moonCheese", "planetLamps", "balloonAnvils", "knockDoors", "rubberStamps", "foldedStairs", "floatSofas", "sleepers", "pointLadders", "frankLasers",
   "frozenComets", "walkParcel", "noodleReels", "flatBillboards"]);
 export const SCIFI_CARGO = new Set([...SCIFI_TOWN, ...SCIFI_FREIGHT_IN]);
+// Otherwise's goods are likewise drawn only there, and there every job draws from SURREAL_TOWN alone (journey.ts makeJob). The afternoon
+// depot's are what it sends on as freight, and the city before it brings in one of SURREAL_FREIGHT_IN, which come from facilities
+// every city has (journey.ts freightFor).
+export const SURREAL_FREIGHT = ["afternoons", "noons"];
+export const SURREAL_FREIGHT_IN = ["squaredPaper", "plainNails", "wholeDays"];
+export const SURREAL_TOWN = new Set(["afternoons", "noons", "flatClocks", "skyLoaves", "jarredDark", "satCloth", "crutches", "umbrellaLoaves", "emptyHats",
+  "viewWindows", "oneApple", "thursdays", "hiddenViews", "goodClocks", "indoorRain", "plainKeys", "tuesdayPolicies",
+  "stairFlights", "smallHills", "letShadows", "spareFloors", "sameRooms"]);
+export const SURREAL_CARGO = new Set([...SURREAL_TOWN, ...SURREAL_FREIGHT_IN]);
 // Kneadham's goods are likewise drawn only there, and there every job draws from PUTTY_TOWN alone (journey.ts makeJob).
 export const PUTTY_FREIGHT = ["teapots", "doorsteps"];
 export const PUTTY_FREIGHT_IN = ["plasterSacks", "glazeDrums", "eyeCrates"];
@@ -396,10 +434,10 @@ export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, SCIFI_CARGO, PUTTY_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (WHIMSY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO, SCIFI_CARGO, PUTTY_CARGO, SURREAL_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !SCIFI_CARGO.has(c.id) && !PUTTY_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!WHIMSY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id) && !SCIFI_CARGO.has(c.id) && !PUTTY_CARGO.has(c.id) && !SURREAL_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);
@@ -554,6 +592,32 @@ export const CARGO_SHAPES: Record<string, CargoShape> = {
   realGround: { size: [0.82, 0.85, 0.58] },
   tubeGlass: { size: [0.85, 0.85, 0.87], round: true },
   stringBalls: { size: [0.85, 0.85, 0.85], round: true },
+  // ---- Otherwise's goods (cargo.ts SURREAL_CARGO): cartons and crates ----
+  afternoons: { size: [0.7, 0.62, 0.5] },
+  noons: { size: [0.5, 0.38, 0.4] },
+  flatClocks: { size: [0.66, 0.24, 0.5] },
+  skyLoaves: { size: [0.56, 0.32, 0.4] },
+  jarredDark: { size: [0.46, 0.4, 0.36] },
+  satCloth: { size: [0.7, 0.4, 0.52] },
+  crutches: { size: [0.42, 1.3, 0.42] },
+  umbrellaLoaves: { size: [0.56, 0.34, 0.38] },
+  emptyHats: { size: [0.46, 0.36, 0.46] },
+  viewWindows: { size: [0.3, 1.2, 0.86] },
+  oneApple: { size: [1.1, 1, 1] },
+  thursdays: { size: [0.6, 0.42, 0.44] },
+  hiddenViews: { size: [0.9, 0.72, 0.16] },
+  goodClocks: { size: [0.6, 1.1, 0.44] },
+  indoorRain: { size: [1, 0.28, 0.3] },
+  plainKeys: { size: [0.5, 1.25, 0.34] },
+  tuesdayPolicies: { size: [0.46, 0.34, 0.34] },
+  stairFlights: { size: [0.62, 1.1, 0.56] },
+  smallHills: { size: [0.62, 0.44, 0.5] },
+  letShadows: { size: [1.1, 0.14, 0.6] },
+  spareFloors: { size: [1.5, 0.5, 0.8] },
+  sameRooms: { size: [0.5, 0.42, 0.42] },
+  squaredPaper: { size: [0.46, 0.32, 0.36] },
+  plainNails: { size: [0.42, 0.3, 0.34] },
+  wholeDays: { size: [0.7, 0.5, 0.5] },
   // ---- the Victorian city's goods (cargo.ts VIC_CARGO) ----
   teaChests: { size: [0.5, 0.5, 0.5] },
   aleBarrels: { size: [0.5, 0.64, 0.5] },

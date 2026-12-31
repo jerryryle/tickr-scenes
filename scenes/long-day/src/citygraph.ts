@@ -62,7 +62,7 @@ export interface CStreet {
   // The marvel it is the street of (marvels.ts). The truck alone drives it, so it is no city street (inCity), and it is on no tile: the town draws
   // nothing along it, and the marvel's runner draws it (marvel-runner.ts).
   marvel?: MarvelId;
-  tags: { elevated?: boolean; cable?: boolean; freeway?: boolean; monorail?: boolean; scenic?: boolean; lane?: boolean };
+  tags: { elevated?: boolean; cable?: boolean; freeway?: boolean; monorail?: boolean; scenic?: boolean; lane?: boolean; service?: boolean };
 }
 export interface CBlock {
   id: number; faces: number[];  // in order round the block (each to the right of its dedge)
@@ -101,17 +101,17 @@ export class CityGraph {
   // what stands there. A city file lists them (cityfile.ts CityFileNode noTractor).
   readonly noTractor = new Set<number>();
   tractorMove(d: number, e: number) { return !this.noTractor.has(d * 65536 + e) && !this.streets[e >> 1].marvel; }   // (nor onto a marvel's street, which is made for a truck in one piece)
-  // The quarter each block is in, in a town whose quarters only marvels' streets join: the blocks whose streets are joined by the town's own. It is null in any other town.
+  // The quarter each block is in, in a town whose quarters only marvels' streets join: the blocks whose streets are joined by the town's own, carriers' roads left out. It is null in any other town.
   private quarterOf: Int32Array | null | undefined;
   quarters(): Int32Array | null {
     if (this.quarterOf !== undefined) return this.quarterOf;
     if (!this.streets.some((s) => s.marvel)) return (this.quarterOf = null);
     const of = this.nodes.map((n) => n.id), root = (n: number): number => (of[n] === n ? n : (of[n] = root(of[n])));
-    for (const s of this.streets) if (s.inCity) of[root(s.n0)] = root(s.n1);
+    for (const s of this.streets) if (s.inCity && !s.tags.service) of[root(s.n0)] = root(s.n1);
     return (this.quarterOf = Int32Array.from(this.blocks, (b) => root(this.dedgeFrom(b.faces[0]))));
   }
-  // Whether the truck may drive dedge d on its way through the town: a city street or a marvel's.
-  truckDrives(d: number) { const st = this.streets[d >> 1]; return st.inCity || !!st.marvel; }
+  // Whether the truck may drive dedge d on its way through the town: a city street or a marvel's. Of the trucks, only a tractor-trailer takes a carriers' road.
+  truckDrives(d: number, tractor: boolean) { const st = this.streets[d >> 1]; return (st.inCity && (tractor || !st.tags.service)) || !!st.marvel; }
   // The dedges a tractor-trailer can drive, keeping to its moves. It must reach each in by every
   // gate it can drive in by, since a visit may come in by any, and leave town from it by a gate's
   // way out. Job planning asks it of every block, so it is worked out once.

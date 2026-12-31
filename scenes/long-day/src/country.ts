@@ -30,7 +30,7 @@ import type { WorldRoad } from "./world.ts";
 import type { Steps } from "./slices.ts";
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
-export type BiomeId = "coastal" | "forest" | "desert" | "farmland" | "prairie" | "wetlands" | "whimsy";
+export type BiomeId = "coastal" | "forest" | "desert" | "farmland" | "prairie" | "wetlands" | "whimsy" | "plain";
 export type PieceKind = "leave" | "distance" | "welcome" | "truckstop" | "rail" | "construction" | "billboards" | "attraction"
   | "weigh" | "fruit" | "watertower" | "bridge" | "gas" | "tunnel" | "overpass" | "fwsign" | "ferry" | "cattle" | "tractor";
 export const PIECE_KINDS: PieceKind[] = ["leave", "distance", "welcome", "truckstop", "rail", "construction", "billboards", "attraction", "weigh", "fruit", "watertower", "bridge", "gas", "tunnel", "overpass", "fwsign", "ferry", "cattle", "tractor"];
@@ -316,7 +316,7 @@ function arriveV(u: number) { return V_GATE + (V_JOIN - V_GATE) * (1 - smooth(TH
 // Hills: HILLS gives how hilly each land is (0 flat to 1), and MAX_GRADE is the steepest grade the
 // drafter gives a road. Levelling the attraction sites placed by hand took the roads in
 // LEVELLED_ROADS to LEVELLED_GRADE, which test/roads.ts and test/journey.ts allow on those roads alone.
-export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, whimsy: 1 };
+export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, whimsy: 1, plain: 0.12 };
 export const MAX_GRADE = 0.055;
 export const LEVELLED_ROADS = ["r25", "r44", "r51"], LEVELLED_GRADE = 0.065;
 export const HILL_FLAT = 35, HILL_EASE = 90;   // set pieces sit on the level: this far either side, then eased over this

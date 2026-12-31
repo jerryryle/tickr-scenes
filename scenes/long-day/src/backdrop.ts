@@ -131,6 +131,20 @@ export class Backdrop {
         }
         break;
       }
+      case "plain": {
+        // Otherwise's is the plain itself, which runs out to a low rim of sand and rock, with a few thin things very far off on it.
+        ridge(5, 16, col, BACKDROP_R + 320); ridge(3, 9, shade(col, 0.94), BACKDROP_R + 170, 70);
+        for (let i = 0; i < 9; i++) {
+          const a = (i + 0.2 + 0.6 * r()) / 9 * Math.PI * 2, d = BACKDROP_R + r() * 120, [x, z] = at(a, d), dark = haze(0x6b5a4c, 0.45), h = 34 + r() * 26;
+          if (i % 3 === 0) {   // a water tower on its legs
+            for (const [dx, dz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) b.box(x + dx, h / 2, z + dz, 1.2, h, 1.2, dark);
+            b.cyl(x, h + 7, z, 9, 14, haze(0x93553a, 0.42), 12); b.cone(x, h + 17, z, 10, 6, dark, 12);
+          } else if (i % 3 === 1) {   // a crag
+            for (let k = 0; k < 4; k++) b.box(x + (r() - 0.5) * 50, h * (0.15 + 0.1 * k), z + (r() - 0.5) * 50, 40 - 7 * k, h * (0.3 + 0.2 * k), 36 - 7 * k, haze(shade(col, 0.7 + 0.08 * k), 0.4), r() * 3);
+          } else b.cone(x, h * 0.6, z, 2.2, h * 1.2, dark, 6);   // a spire
+        }
+        break;
+      }
       case "mesas": {
         ridge(25, 60, shade(col, 0.85), BACKDROP_R + 300);
         for (let i = 0; i < 26; i++) {

@@ -161,7 +161,9 @@ function* tileParts(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot |
   if (plan.shore.length) buildShore(ground, solid, plan, ox, oz);
   // (Outside the town's land, or where its edge crosses the tile: its land is inside the town's
   // outer edge, citygraph.ts outer, and off the sea.)
-  const O = plan.outline, outer = plan.graph.outer, inLand = (x: number, z: number) => !!outer && inPoly(outer, x, z) && !O.inSea(x, z);
+  const O = plan.outline, outer = plan.graph.outer, inLand = (x: number, z: number) => !!outer && inPoly(outer, x, z) && !O.inSea(x, z) && !openLand(x, z);
+  // (Open land shut in by streets, as Otherwise's plain is, is the countryside's too: a block that is neither the town's nor water.)
+  function openLand(x: number, z: number) { const b = G.blockAt(x, z); return !!b && !b.inCity && !b.water; }
   if (!insideCity(cx, cz) || ![[1, 1], [BLOCK - 1, 1], [1, BLOCK - 1], [BLOCK - 1, BLOCK - 1], [BLOCK / 2, BLOCK / 2]].every(([x, z]) => inLand(ox + x, oz + z))) buildOutskirts(ground, solid, plan, cx, cz, rnd);
   waterTanks(solid);
   return { ground, solid, lamps, stalls, district, site };

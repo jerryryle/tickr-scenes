@@ -22,7 +22,7 @@ const CATALOGUE_IDS = [
   "coastal-seacliff",
   "coastal-twin-peaks-bay",
   "metro-empire-point",
-  "metro-grand-central",
+  "surreal-otherwise",
   "metro-metropolis-heights",
   "metro-midtown",
   "metro-new-harbor-city",

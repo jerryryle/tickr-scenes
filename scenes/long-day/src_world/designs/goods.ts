@@ -13,6 +13,7 @@ import { KG } from "../../src/city-popup/popup-palette.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { DUNNAGE } from "../../src/cargo.ts";
 import { SCIFI_GOODS } from "./scifi/goods.ts";
+import { SURREAL_GOODS } from "./themes/surreal-goods.ts";
 
 const CK = {
   card: 0xb07a45, tape: 0xd8c08a, white: 0xeeeee8, black: 0x1c1c1e, steel: 0x9aa0a6, wood: 0xa47a4a, darkWood: 0x6b4a2c,
@@ -192,6 +193,7 @@ function pcUmbrella(b: Batch, x: number, y: number, z: number, col: number) {
 
 export const GOODS_SET: Record<string, CargoBuild> = {
   ...SCIFI_GOODS,
+  ...SURREAL_GOODS,
   // ---- common ----
   boxes: { build: (b, x, y, z, i) => carton(b, x, y, z, 0.55, 0.42 - (i % 2) * 0.08, 0.45) },
   parcels: { build: (b, x, y, z, i) => carton(b, x, y, z, 0.42, 0.3, 0.36, vpick([CK.red, CK.blue, CK.yellow], i)) },

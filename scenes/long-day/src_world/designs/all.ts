@@ -23,6 +23,7 @@ import { SKETCH_BUILD } from "./themes/sketch-build.ts";
 import { POPUP_BUILD } from "./themes/popup-build.ts";
 import { FAIR_BUILD } from "./themes/fair-build.ts";
 import { SCIFI_BUILD } from "./themes/scifi-build.ts";
+import { SURREAL_BUILD } from "./themes/surreal-build.ts";
 import { FLUMMOX_SET } from "./themes/whimsy-landmark-flummox.ts";
 import { KNITTING_WORKS_SET } from "./themes/whimsy-landmark-knitting-works.ts";
 import { STEAM_BREWERY_SET } from "./themes/victorian-landmark-steam-brewery.ts";
@@ -244,7 +245,7 @@ export const CITY_DRESSES: Record<string, CityDress> = {
 };
 const SETS: Record<string, unknown> = { 
   ...CITY_DRESSES,
-  "whimsy-build": WHIMSY_BUILD, "victorian-build": VICTORIAN_BUILD, "sketch-build": SKETCH_BUILD, "popup-build": POPUP_BUILD, "fair-build": FAIR_BUILD, "scifi-build": SCIFI_BUILD,
+  "whimsy-build": WHIMSY_BUILD, "victorian-build": VICTORIAN_BUILD, "sketch-build": SKETCH_BUILD, "popup-build": POPUP_BUILD, "fair-build": FAIR_BUILD, "scifi-build": SCIFI_BUILD, "surreal-build": SURREAL_BUILD,
   "whimsy-landmark-flummox": FLUMMOX_SET, "whimsy-landmark-knitting-works": KNITTING_WORKS_SET, "victorian-landmark-steam-brewery": STEAM_BREWERY_SET, "sketch-landmark-printing-works": PRINTING_WORKS_SET, "popup-landmark-box-works": BOX_WORKS_SET, "fair-landmark-fairground": FAIRGROUND_SET,
   goods: GOODS_SET, attractions: ATTRACTION_SET, roadside: ROADSIDE_SET, warehouse: WAREHOUSE_SET,
   "whimsy-vehicles": WHIMSY_VEHICLES_SET, "victorian-vehicles": VICTORIAN_VEHICLES_SET, "fair-vehicles": FAIR_VEHICLES_SET, "popup-vehicles": POPUP_VEHICLES_SET, "sketch-vehicles": SKETCH_VEHICLES_SET, "scifi-movers": SCIFI_MOVERS_SET, "scifi-dock": SCIFI_DOCK_SET,

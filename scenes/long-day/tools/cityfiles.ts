@@ -186,8 +186,9 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (st.kerb !== STREET_KERB) out.kerb = toCm(st.kerb);
     if (!st.inCity) out.outside = true;
     if (st.oneway) out.oneway = true;
+    if (st.marvel) out.marvel = st.marvel;
     if (st.ring) out.ring = true;
-    const tags = (["elevated", "cable", "freeway", "monorail", "scenic", "lane"] as StreetTag[]).filter((t) => st.tags[t]);
+    const tags = (["elevated", "cable", "freeway", "monorail", "scenic", "lane", "service"] as StreetTag[]).filter((t) => st.tags[t]);
     if (tags.length) out.tags = tags;
     const f = furniture.get(st.id);
     if (f?.length) out.furniture = f.sort((p, q) => p[2] - q[2] || (p[1] < q[1] ? -1 : 1));

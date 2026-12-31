@@ -1,0 +1,199 @@
+// Lays out Otherwise from its history (docs/histories/otherwise.md): its quarters and their streets, the marvel streets and the carriers'
+// roads between them, its gates, and each block's district, trade and buildings. It writes the town's city file and its contents file. Run
+//   make otherwisetown
+// and then clearstops, with and without DOORS=1, and tractorturns (docs/long-day-cities.md, "Otherwise, the town of quarters").
+//
+// The town is laid out on the grid of citylimits.ts, 24 blocks by 24, whose lines are numbered here from 0 to 24 from the west and from the
+// north. A cell is numbered as the lines to its west and north are. There are five quarters, each a rectangle of whole blocks:
+//
+//          0        6   9  12  15  18      24
+//      0   +-----------------+......+------+
+//          |  Near Rows      |  A>B | Far  |        A, B and D are the Rows, C is the Returns and S is the Slackworks.
+//      6   +-----------------+  B>A | Rows |        Between them lies the plain. A line of dots is a carriers' road, and the
+//      9    | | | |    +------+-----+      |        other ways over the plain are the marvel streets, each one way.
+//     12   +--------+--|      |-----+------+
+//     15   | Slack- |--+------+..      | | :
+//     18   | works  |-----  +--:-----------+
+//     24   +--------+.......+--------------+  Low Rows
+import "../src/city.ts";
+import type { CityFile, CityFileBlock, CityFileGate, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
+import { CITY_LO } from "../src/citylimits.ts";
+import { CityPlan } from "../src/cityplan.ts";
+import type { District } from "../src/cityplan.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
+import type { FacilityId } from "../src/facilities.ts";
+import { hash2 } from "../src/rng.ts";
+import { BLOCK, STREET } from "../src/grid.ts";
+import { MARVEL_IDS } from "../src/city-surreal/marvels.ts";
+import type { MarvelId } from "../src/city-surreal/marvels.ts";
+import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf } from "./cityfiles.ts";
+
+const OT_ID = "surreal-otherwise", OT_NAME = "Otherwise", OT_KEY = 1839, OT_CELLS = 24, OT_GATE_RUN = 60;   // (a gate street runs OT_GATE_RUN metres out of the town)
+type OtLetter = "A" | "B" | "C" | "D" | "S";
+// A quarter: the lines round it, its trades with the weight of each, and its streets' names, the ones that run north and south first, from the west,
+// and then the ones that run east and west, from the north.
+interface OtQuarter { name: string; x0: number; x1: number; z0: number; z1: number; trades: Partial<Record<District, [FacilityId, number][]>>; streets: string[] }
+const OT_QUARTERS: Record<OtLetter, OtQuarter> = {
+  A: { name: "the Near Rows", x0: 0, x1: 12, z0: 0, z1: 6,
+    trades: { residential: [["owNearHouse", 4], ["owNearFlats", 1]], commercial: [["owBaker", 2], ["owHatter", 2], ["owGlazier", 2], ["owTeaRoom", 1]], park: [["owCrease", 1]] },
+    streets: ["Comb Street", "Doorstep Row", "Slate Street", "Curtain Street", "Oriel Street", "Gable Row", "Washstand Row", "Brush Street", "Tumbler Street", "Drawer Street", "Parlour Street", "Hearth Street", "Mantel Row",
+      "Pattern Street", "Ordinary Street", "Cornice Street", "First Survey Street", "Lamplight Row", "Bedside Street", "Tent Flap Lane"] },
+  B: { name: "the Far Rows", x0: 18, x1: 24, z0: 0, z1: 12,
+    trades: { residential: [["owFarHouse", 4], ["owFarFlats", 1]], commercial: [["owIronmonger", 2], ["owGrocer", 2], ["owFramer", 2], ["owTeaRoom", 1]], park: [["owCrease", 1]] },
+    streets: ["Easel Street", "Canvas Row", "Gale Street", "Mended Street", "Sash Street", "Pantry Row", "Neighbour Street",
+      "Far End Street", "Farther Street", "Higher Up Street", "Thumb Street", "Second Thumb Street", "Candle Row", "Elbow Street", "Blanket Street", "Teacup Row", "Remark Street", "No Remark Street", "Apple Street", "Tenant Street"] },
+  C: { name: "the Returns", x0: 9, x1: 15, z0: 9, z1: 15,
+    trades: { downtown: [["owInsurer", 2.5], ["owStairOffice", 1.5], ["owRates", 1.5], ["owSurvey", 1.5], ["owAwards", 1], ["owHotel", 2]], park: [["owCrease", 1]] },
+    streets: ["Return Street", "Landing Street", "Policy Street", "Premium Row", "Ground Floor Street", "Arbiter Street", "Bannister Street",
+      "First Flight Street", "Second Flight Street", "Third Flight Street", "Fourth Flight Street", "Again Street", "Clause Street", "Umbrella Stand Lane"] },
+  D: { name: "the Low Rows", x0: 12, x1: 24, z0: 18, z1: 24,
+    trades: { residential: [["owLowHouse", 4], ["owLowFlats", 1]], commercial: [["owClockmender", 2], ["owUmbrellas", 2], ["owKeyCutter", 2], ["owTeaRoom", 1]], park: [["owCrease", 1]] },
+    streets: ["Pell Street", "Eiderdown Row", "Sneeze Street", "Kerchief Street", "Shaving Street", "Mirror Street", "Hinge Street", "Latch Row", "Doormat Street", "Coal Hole Lane", "Lintel Street", "Chimney Row", "Eaves Street",
+      "Upper Low Street", "Middle Low Street", "Low Street", "Lower Low Street", "Lowest Street", "Skirting Row", "Cellar Street"] },
+  S: { name: "the Slackworks", x0: 0, x1: 6, z0: 12, z1: 24,
+    trades: { industrial: [["owGasworks", 2], ["owClothHall", 2], ["owLoafWorks", 2], ["owPropMaker", 2], ["owClockYard", 2]], park: [["owCrease", 1]] },
+    streets: ["Noon Street", "Crutch Street", "Slack Street", "Mortar Street", "Unset Street", "Loaf Street", "Half Day Street",
+      "Before Evening Street", "Egg Street", "Limp Chimney Lane", "Third Clause Street", "Bobbin Street", "Whistle Street", "Overtime Row", "Damp Plaster Street", "Prop Street", "Leaning Street", "Soft Street", "Thinning Street", "Hardly Street"] },
+};
+// The marvel streets, each driven from its first end to its second, [line from the west, line from the north]. Each carries on a line of the
+// quarters at both its ends, so that the truck comes to it and leaves it straight. The plain is crossed twice.
+interface OtMarvel { id: MarvelId; from: [number, number]; to: [number, number]; name: string }
+const OT_MARVELS: OtMarvel[] = [
+  { id: "arch", from: [12, 3], to: [18, 3], name: "Archway Road" }, { id: "short", from: [18, 5], to: [12, 5], name: "Short Cut" },
+  { id: "rolling", from: [21, 12], to: [21, 18], name: "Carpet Road" }, { id: "sides", from: [19, 18], to: [19, 12], name: "Several Sides" },
+  { id: "sun", from: [12, 21], to: [6, 21], name: "Evening Road" }, { id: "shade", from: [6, 19], to: [12, 19], name: "Railing Road" },
+  { id: "plain", from: [0, 12], to: [0, 6], name: "Long Walk" }, { id: "hands", from: [2, 6], to: [2, 12], name: "Handover Road" },
+  { id: "upright", from: [4, 12], to: [4, 6], name: "Level Road" }, { id: "plain", from: [6, 6], to: [6, 12], name: "Distance Road" },
+  { id: "pieces", from: [11, 6], to: [11, 9], name: "Scattered Lane" }, { id: "longer", from: [9, 9], to: [9, 6], name: "Longer Lane" },
+  { id: "turning", from: [18, 9], to: [15, 9], name: "Turning Lane" }, { id: "bridge", from: [15, 11], to: [18, 11], name: "Bridge Lane" },
+  { id: "sizes", from: [12, 15], to: [12, 18], name: "Assorted Lane" }, { id: "lying", from: [14, 18], to: [14, 15], name: "Resting Lane" },
+  { id: "hidden", from: [6, 13], to: [9, 13], name: "Behind Lane" }, { id: "wall", from: [9, 15], to: [6, 15], name: "Painted Lane" },
+];
+// The carriers' roads: plain two-way roads round the outside, which only a tractor-trailer and the traffic take (cityfile.ts StreetTag "service").
+const OT_SERVICE: { pts: [number, number][]; name: string }[] = [
+  { pts: [[12, 0], [18, 0]], name: "North Carriers' Road" }, { pts: [[24, 12], [24, 18]], name: "East Carriers' Road" },
+  { pts: [[12, 24], [6, 24]], name: "South Carriers' Road" }, { pts: [[15, 15], [17, 15], [17, 18]], name: "Returns Carriers' Road" },
+];
+// The gates, the way in first: each at a junction on the town's edge, and the way out (cityfile.ts CityFileGate dir).
+const OT_GATES: { at: [number, number]; dir: 0 | 1 | 2 | 3; name: string }[] = [
+  { at: [24, 9], dir: 0, name: "Desert Road" }, { at: [24, 3], dir: 0, name: "Vista Road" }, { at: [24, 21], dir: 0, name: "Coast Road" }, { at: [5, 0], dir: 1, name: "Raven Road" }, { at: [0, 3], dir: 2, name: "Ferry Road" },
+];
+// Each trade there are only a few of, on the block at each cell given.
+const OT_PLACED: [FacilityId, District, [number, number][]][] = [
+  ["owAfternoons", "industrial", [[3, 17]]],
+  ["owRyderDepot", "industrial", [[1, 13], [4, 20], [1, 22]]], ["owRyderDepot", "commercial", [[10, 1], [22, 7], [16, 22]]],
+  ["owClockGarden", "park", [[7, 3]]],
+];
+// The parks are where the drawing was folded: the cells that its two creases cross, as many as there is room for.
+const OT_CREASES: [number, number][] = [[2, 4], [19, 2], [22, 10], [20, 6], [12, 12], [14, 20], [18, 22], [21, 19], [1, 19]];
+const OT_SHOP_NEAR = 0.62, OT_SHOP_ELSEWHERE = 0.1, OT_STOP_SIGNS = 0.6;   // (the share of blocks in the Rows with shops, beside a marvel street's or a gate's line and elsewhere, and of their quiet junctions with stop signs)
+
+const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: number, z: number) => `${x},${z}`;
+
+(function otherwiseTown() {
+  const fs = (globalThis as any).process.getBuiltinModule("node:fs"), letters = Object.keys(OT_QUARTERS) as OtLetter[];
+  const nodes: CityFileNode[] = [], nodeAt = new Map<string, number>(), streets: CityFileStreet[] = [];
+  const node = (x: number, z: number) => {
+    let id = nodeAt.get(otKey(x, z));
+    if (id === undefined) { id = nodes.length; nodeAt.set(otKey(x, z), id); nodes.push({ id, x: otLine(x), z: otLine(z), k: [x + CITY_LO, z + CITY_LO] }); }
+    return id;
+  };
+  const add = (a: number, b: number, name: string, more: Partial<CityFileStreet> = {}) => { streets.push({ id: streets.length, a, b, name, ...more }); return streets.length - 1; };
+  // (Which grid steps have a street along them, for finding the open land: "x,z,h" from (x, z) east, "x,z,v" from it south.)
+  const walls = new Set<string>();
+  const wall = (x0: number, z0: number, x1: number, z1: number) => {
+    for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x++) walls.add(`${x},${z0},h`);
+    for (let z = Math.min(z0, z1); z < Math.max(z0, z1); z++) walls.add(`${x0},${z},v`);
+  };
+  for (const l of letters) {
+    const Q = OT_QUARTERS[l], w = Q.x1 - Q.x0;
+    for (let x = Q.x0; x <= Q.x1; x++) for (let z = Q.z0; z < Q.z1; z++) { add(node(x, z), node(x, z + 1), Q.streets[x - Q.x0]); wall(x, z, x, z + 1); }
+    for (let z = Q.z0; z <= Q.z1; z++) for (let x = Q.x0; x < Q.x1; x++) { add(node(x, z), node(x + 1, z), Q.streets[w + 1 + z - Q.z0]); wall(x, z, x + 1, z); }
+  }
+  for (const m of OT_MARVELS) { add(node(...m.from), node(...m.to), m.name, { oneway: true, marvel: m.id }); wall(...m.from, ...m.to); }
+  for (const s of OT_SERVICE) for (let i = 0; i + 1 < s.pts.length; i++) { add(node(...s.pts[i]), node(...s.pts[i + 1]), s.name, { tags: ["service"] }); wall(...s.pts[i], ...s.pts[i + 1]); }
+  const gates: CityFileGate[] = OT_GATES.map((g, i) => {
+    const a = nodeAt.get(otKey(...g.at))!, N = nodes[a], dx = [1, 0, -1, 0][g.dir], dz = [0, -1, 0, 1][g.dir], id = nodes.length;
+    nodes.push({ id, x: N.x + dx * OT_GATE_RUN, z: N.z + dz * OT_GATE_RUN, k: [N.k[0] + dx, N.k[1] + dz] });
+    return { id: `g${i}`, street: add(a, id, g.name, { outside: true }), out: "b", dir: g.dir, x: nodes[id].x, z: nodes[id].z };
+  });
+
+  // The blocks: each quarter's cells, and the open land between the streets, one block to a piece however many cells it covers.
+  const quarterOf = (x: number, z: number) => letters.find((l) => { const Q = OT_QUARTERS[l]; return x >= Q.x0 && x < Q.x1 && z >= Q.z0 && z < Q.z1; });
+  const blocks: CityFileBlock[] = [], at = (x: number, z: number): [number, number] => [otLine(x) + BLOCK / 2, otLine(z) + BLOCK / 2], u = (x: number, z: number, salt: number) => hash2(x, z, OT_KEY, salt);
+  const placed = new Map(OT_PLACED.flatMap(([f, d, l]) => l.map((c): [string, [FacilityId, District]] => [otKey(...c), [f, d]]))), creases = new Set(OT_CREASES.map((c) => otKey(...c)));
+  const waysX = new Set<string>(), waysZ = new Set<string>();   // (the lines of the marvel streets and the gates, by quarter)
+  for (const [x, z, along] of [...OT_MARVELS.flatMap((m) => [m.from, m.to].map(([a, b]): [number, number, boolean] => [a, b, m.from[1] === m.to[1]])), ...OT_GATES.map((g): [number, number, boolean] => [g.at[0], g.at[1], g.dir % 2 === 0])]) {
+    const l = letters.find((k) => { const Q = OT_QUARTERS[k]; return x >= Q.x0 && x <= Q.x1 && z >= Q.z0 && z <= Q.z1; })!;
+    (along ? waysZ : waysX).add(`${l}${along ? z : x}`);
+  }
+  const districtOf = (l: OtLetter, x: number, z: number): District => {
+    const own = placed.get(otKey(x, z)); if (own) return own[1];
+    if (creases.has(otKey(x, z))) return "park";
+    if (l === "C") return "downtown"; if (l === "S") return "industrial";
+    const near = [z, z + 1].some((i) => waysZ.has(l + i)) || [x, x + 1].some((i) => waysX.has(l + i));
+    return u(x, z, 1) < (near ? OT_SHOP_NEAR * 0.6 : OT_SHOP_ELSEWHERE) ? "commercial" : "residential";
+  };
+  const beside = new Map<string, FacilityId>(), seen = new Set<string>();
+  const tradeOf = (l: OtLetter, d: District, x: number, z: number): FacilityId => {
+    const own = placed.get(otKey(x, z)); if (own) return own[0];
+    // (No two shops, offices or works alike stand side by side.)
+    const by = [beside.get(otKey(x - 1, z)), beside.get(otKey(x, z - 1))], all = OT_QUARTERS[l].trades[d]!, pool = d === "residential" || d === "park" ? all : all.filter(([f]) => !by.includes(f));
+    let r = u(x, z, 2) * pool.reduce((s, [, w]) => s + w, 0);
+    for (const [f, w] of pool) if ((r -= w) < 0) return f;
+    return pool[pool.length - 1][0];
+  };
+  let plains = 0;
+  for (let z = 0; z < OT_CELLS; z++) for (let x = 0; x < OT_CELLS; x++) {
+    const l = quarterOf(x, z), k: [number, number] = [x + CITY_LO, z + CITY_LO];
+    if (l) {
+      const district = districtOf(l, x, z), facility = tradeOf(l, district, x, z);
+      beside.set(otKey(x, z), facility);
+      blocks.push({ at: at(x, z), k, district, facility, ...(district === "park" ? { park: true as const } : {}) });
+      continue;
+    }
+    if (seen.has(otKey(x, z))) continue;
+    // (A piece of open land that runs out of the town is the countryside's, and no block.)
+    const todo: [number, number][] = [[x, z]]; let open = false; seen.add(otKey(x, z));
+    while (todo.length) {
+      const [cx, cz] = todo.pop()!;
+      for (const [nx, nz, w] of [[cx + 1, cz, `${cx + 1},${cz},v`], [cx - 1, cz, `${cx},${cz},v`], [cx, cz + 1, `${cx},${cz + 1},h`], [cx, cz - 1, `${cx},${cz},h`]] as [number, number, string][]) {
+        if (walls.has(w)) continue;
+        if (nx < 0 || nz < 0 || nx >= OT_CELLS || nz >= OT_CELLS) { open = true; continue; }
+        if (!seen.has(otKey(nx, nz))) { seen.add(otKey(nx, nz)); todo.push([nx, nz]); }
+      }
+    }
+    if (!open) { blocks.push({ at: at(x, z), k, district: "park", outside: true }); plains++; }
+  }
+
+  const raw: CityFile = { format: 1, id: OT_ID, name: OT_NAME, style: "surreal", key: OT_KEY, layout: "grid", outline: { scale: 1 }, sea: null, nodes, streets, gates, blocks };
+  // (Stop signs at some of the junctions with nothing but homes and parks round them, and signals at the rest.)
+  const homes = new Set(blocks.filter((b) => !b.outside && (b.district === "residential" || b.district === "park")).map((b) => otKey(...b.k)));
+  const ends = new Set(OT_MARVELS.flatMap((m) => [m.from, m.to]).map(([x, z]) => nodeAt.get(otKey(x, z))!));
+  for (const n of nodes) {
+    const [x, z] = n.k;
+    if (!ends.has(n.id) && [[x, z], [x - 1, z], [x, z - 1], [x - 1, z - 1]].every((c) => homes.has(otKey(c[0], c[1]))) && u(x, z, 3) < OT_STOP_SIGNS) n.control = "stop";
+  }
+  const planOf = (F: CityFile) => new CityPlan(F.key, cityStyleOf(F), F.key, F);
+  const plan = planOf({ ...raw, contents: () => null }), F = cityFileOfPlan(plan, OT_ID, OT_NAME), contents = contentsRowsOf(plan, cityContentsOf(plan))!;
+  fs.mkdirSync(cityPath(F).replace(/\/[^/]*$/, ""), { recursive: true });
+  fs.writeFileSync(cityPath(F), cityFileText(F, ["// Otherwise, a town of quarters with bare plain between them (docs/long-day-cities.md). Written by tools/otherwisetown.ts."]));
+  fs.writeFileSync(contentsPath(F), contentsFileText(F, contents));
+
+  // What the plan must be: every marvel has its street, long enough and with plain round it, and everywhere can be reached from everywhere.
+  const problems = cityProblems(plan), long = (m: OtMarvel) => BLOCK * (Math.abs(m.to[0] - m.from[0]) + Math.abs(m.to[1] - m.from[1]));
+  for (const id of MARVEL_IDS) { const n = OT_MARVELS.filter((m) => m.id === id).length; if (id === "plain" ? n < 2 || n > 3 : n !== 1) problems.push(`${id} has ${n} streets`); }
+  for (const m of OT_MARVELS) if (long(m) < 180 || long(m) > 420) problems.push(`${m.id}'s street is ${long(m)} m long`);
+  const letterOf = ([x, z]: [number, number]) => letters.find((k) => { const Q = OT_QUARTERS[k]; return x >= Q.x0 && x <= Q.x1 && z >= Q.z0 && z <= Q.z1; })!;
+  console.log("| Marvel | Street | From | To | Metres |\n|---|---|---|---|---|");
+  for (const m of OT_MARVELS) console.log(`| ${m.id} | ${F.streets.find((s) => s.name === m.name)!.id} | ${OT_QUARTERS[letterOf(m.from)].name} | ${OT_QUARTERS[letterOf(m.to)].name} | ${long(m)} |`);
+  const inTown = blocks.filter((b) => !b.outside);
+  console.log(`${F.nodes.length} junctions, ${F.streets.length} streets, ${inTown.length} blocks and ${plains} pieces of plain`);
+  for (const l of letters) {
+    const mine = inTown.filter((b) => quarterOf(b.k[0] - CITY_LO, b.k[1] - CITY_LO) === l), n: Record<string, number> = {};
+    for (const b of mine) n[b.district] = (n[b.district] ?? 0) + 1;
+    console.log(`${OT_QUARTERS[l].name}: ${mine.length} blocks (${Object.entries(n).map(([k, v]) => `${v} ${k}`).join(", ")})`);
+  }
+  for (const p of problems) console.log(`PROBLEM ${p}`);
+  if (problems.length) (globalThis as any).process.exit(1);
+})();

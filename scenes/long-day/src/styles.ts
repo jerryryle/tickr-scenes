@@ -15,16 +15,17 @@ import { STYLE_POPUP } from "./city-popup/popup-style.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
 import { STYLE_SCIFI } from "./city-scifi/scifi-style.ts";
 import { STYLE_PUTTY } from "./city-putty/putty-style.ts";
+import { STYLE_SURREAL } from "./city-surreal/surreal-style.ts";
 import type { CityTheme } from "./citytheme.ts";
 import type { Season, WeatherKind } from "./climate.ts";
 import type { C } from "./palette.ts";
 
-export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi" | "putty";
+export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi" | "putty" | "surreal";
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
-export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi" | "putty";
+export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair" | "scifi" | "putty" | "surreal";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral" | "ball" | "column";
-type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel" | "scifi" | "putty";
+type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel" | "scifi" | "putty" | "plain";
 
 export interface CityStyle {
   id: StyleId;
@@ -112,6 +113,7 @@ export const STYLES: Record<StyleId, CityStyle> = {
   fair: STYLE_FAIR,
   scifi: STYLE_SCIFI,
   putty: STYLE_PUTTY,
+  surreal: STYLE_SURREAL,
 };
 
 // The themes' records, and whether a cargo is one theme's alone (citytheme.ts CityTheme.own) or a
