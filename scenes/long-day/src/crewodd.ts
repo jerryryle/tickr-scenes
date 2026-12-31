@@ -18,7 +18,7 @@ import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, WallPlan } 
 
 type Side = "L" | "R";
 const ODD_UP = oddV(0, 1, 0), ODD_SIDES: readonly [Side, number][] = [["L", -1], ["R", 1]];
-const HEEL = -0.08, TOE = 0.17;   // m: the boot's ends from the ankle
+const BOOT_HEEL = -0.08, BOOT_TOE = 0.17;   // m: the boot's ends from the ankle
 
 // What stands in the street round an impossible stop, where the truck stood for it (world), and what has happened there:
 // `done` once the stop is over, and `swapped` while the truck still has the house's door.
@@ -97,7 +97,7 @@ export class OddStops {
       if (Math.abs(u) <= h) foot = print(k);
       else { const v = u > 0 ? (u - h) / (1 - 2 * h) : (u + 1 - h) / (1 - 2 * h), j = u > 0 ? k : k - 1; foot = print(j).lerp(print(j + 1), v * v * (3 - 2 * v)); lift = Math.sin(Math.PI * v);
         // (Clear of a kerb's edge as it goes over.)
-        const s = (j + o + v * v * (3 - 2 * v)) * STRIDE_ODD; foot.y = Math.max(foot.y, way.at(s + TOE, lat).y - 0.11 * lift, way.at(s + HEEL, lat).y - 0.11 * lift);
+        const s = (j + o + v * v * (3 - 2 * v)) * STRIDE_ODD; foot.y = Math.max(foot.y, way.at(s + BOOT_TOE, lat).y - 0.11 * lift, way.at(s + BOOT_HEEL, lat).y - 0.11 * lift);
       }
       if (still > 0) { foot.lerp(way.at(a, lat), still); lift *= 1 - still; }
       foot.y += 0.11 * lift; return foot;
@@ -317,8 +317,8 @@ export class OddStops {
     if (!this.boots) {
       const shins: THREE.Mesh[] = [], ankle = { L: new THREE.Group(), R: new THREE.Group() };
       for (const [s, kn] of [["L", j.knL], ["R", j.knR]] as const) {
-        const shin = new Batch(), boot = new Batch(); shin.box(0, -0.2, 0, 0.13, 0.4, 0.13, DRIVER_LOOK.trousers); boot.box((HEEL + TOE) / 2, -0.055, 0, TOE - HEEL, 0.08, 0.14, DRIVER_LOOK.boots);
-        const m = shin.build(this.material)!; shins.push(m); kn.add(m, ankle[s]); ankle[s].position.y = -SHIN; ankle[s].add(boot.build(this.material)!);
+        const shin = new Batch(), boot = new Batch(); shin.box(0, -0.2, 0, 0.13, 0.4, 0.13, DRIVER_LOOK.trousers); boot.box((BOOT_HEEL + BOOT_TOE) / 2, -0.055, 0, BOOT_TOE - BOOT_HEEL, 0.08, 0.14, DRIVER_LOOK.boots);
+        const m = shin.build(this.material)!; shins.push(m); kn.add(m, ankle[s]); ankle[s].position.y = -SHIN_LONG; ankle[s].add(boot.build(this.material)!);
       }
       this.boots = { shins, ankle };
     }
@@ -329,24 +329,24 @@ export class OddStops {
   }
   // The driver `a` m along the way round a corner, the hand truck drawn along on their `side` (-1 the left).
   private trudge(C: OddCast, K: Corner, a: number, still: number, side: 1 | -1, loaded: boolean) {
-    const D = C.driver, P = C.pose, B = cornerBody(K, a), deg = Math.PI / 180, ph = Math.sin((a - PRINT) / PACE * Math.PI * 2);
+    const D = C.driver, P = C.pose, B = cornerBody(K, a), deg = Math.PI / 180, ph = Math.sin((a - CLIMB_PRINT) / CLIMB_PACE * Math.PI * 2);
     this.barefoot(D, true);
     Object.assign(P, restPose()); P.bend = cornerCurve(a, K.turn.lean) * deg * (1 - still); P.headP = -0.55 * P.bend; P.elL = P.elR = 0.3; P.shLP = 0.4 * ph * (1 - still); P.shRP = -P.shLP;
     const F: Pt2 = [Math.cos(B.th), Math.sin(B.th)], U: Pt2 = [-F[1], F[0]], dip = 0.02 * ph * ph;
     // The root is under the hips along the body.
-    const hp = B.hp - U[0] * dip, hq = B.hq - U[1] * dip; P.drop = HIP_Y - HIP;
-    this.stand(D.root, K.world(hp - U[0] * HIP, hq - U[1] * HIP, 0), K.dir(a, F[0], F[1]), K.dir(a, U[0], U[1])); D.root.visible = true;
+    const hp = B.hp - U[0] * dip, hq = B.hq - U[1] * dip; P.drop = HIP_Y - CLIMB_HIP;
+    this.stand(D.root, K.world(hp - U[0] * CLIMB_HIP, hq - U[1] * CLIMB_HIP, 0), K.dir(a, F[0], F[1]), K.dir(a, U[0], U[1])); D.root.visible = true;
     for (const [s] of ODD_SIDES) {
-      const ft = cornerFoot(K, a, s), R = THIGH + SHIN - 0.002; let { p: fp, q: fq, f } = ft;
+      const ft = cornerFoot(K, a, s), R = THIGH_LONG + SHIN_LONG - 0.002; let { p: fp, q: fq, f } = ft;
       if (still > 0) { const h = cornerRest(K, a); fp = oddLerp(fp, h.p, still); fq = oddLerp(fq, h.q, still); f = oddLerp(f, h.f, still); }
       // (Out of the leg's reach, the heel comes up over the toe, or the toe over the heel.)
       if (Math.hypot(fp - hp, fq - hq) > R) {
-        const c = Math.cos(f), z = Math.sin(f), ahead = (hp - fp) * c + (hq - fq) * z > 0, x = ahead ? TOE : HEEL, tp = fp + x * c + SOLE * z, tq = fq + x * z - SOLE * c;
-        for (let k = 0; k < 60 && Math.hypot(fp - hp, fq - hq) > R; k++) { f += (ahead ? -1 : 1) * 0.015; fp = tp - x * Math.cos(f) - SOLE * Math.sin(f); fq = tq - x * Math.sin(f) + SOLE * Math.cos(f); }
+        const c = Math.cos(f), z = Math.sin(f), ahead = (hp - fp) * c + (hq - fq) * z > 0, x = ahead ? BOOT_TOE : BOOT_HEEL, tp = fp + x * c + BOOT_SOLE * z, tq = fq + x * z - BOOT_SOLE * c;
+        for (let k = 0; k < 60 && Math.hypot(fp - hp, fq - hq) > R; k++) { f += (ahead ? -1 : 1) * 0.015; fp = tp - x * Math.cos(f) - BOOT_SOLE * Math.sin(f); fq = tq - x * Math.sin(f) + BOOT_SOLE * Math.cos(f); }
       }
       // (The leg: the ankle in the body's frame, forward and down from the hip.)
-      const dp = fp - hp, dq = fq - hq, fw = dp * F[0] + dq * F[1], dn = -(dp * U[0] + dq * U[1]), d = Math.min(Math.hypot(fw, dn), THIGH + SHIN - 1e-3);
-      const bend = (x: number) => Math.acos(THREE.MathUtils.clamp(x, -1, 1)), kn = -(Math.PI - bend((THIGH ** 2 + SHIN ** 2 - d * d) / (2 * THIGH * SHIN))), hip = Math.atan2(fw, dn) + bend((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d));
+      const dp = fp - hp, dq = fq - hq, fw = dp * F[0] + dq * F[1], dn = -(dp * U[0] + dq * U[1]), d = Math.min(Math.hypot(fw, dn), THIGH_LONG + SHIN_LONG - 1e-3);
+      const bend = (x: number) => Math.acos(THREE.MathUtils.clamp(x, -1, 1)), kn = -(Math.PI - bend((THIGH_LONG ** 2 + SHIN_LONG ** 2 - d * d) / (2 * THIGH_LONG * SHIN_LONG))), hip = Math.atan2(fw, dn) + bend((THIGH_LONG ** 2 + d * d - SHIN_LONG ** 2) / (2 * THIGH_LONG * d));
       if (s === "L") { P.hipL = hip; P.knL = kn; } else { P.hipR = hip; P.knR = kn; }
       this.boots!.ankle[s].rotation.z = f - B.th - hip - kn;
     }
@@ -418,7 +418,7 @@ interface Slats { geo: THREE.BufferGeometry; strap: THREE.Mesh; x: number; floor
 const slatsOf = (t: Truck) => (t as unknown as { slats: Slats | null }).slats;
 // The print `s` m along a way: a little on or back from an edge, a kerb's or the ramp's, so the whole boot is on one side of it.
 function footing(way: OddWay, s: number, lat: number): OddPt {
-  const split = (q: number) => Math.abs(way.at(q + TOE, lat).y - way.at(q + HEEL, lat).y) > 0.1;
+  const split = (q: number) => Math.abs(way.at(q + BOOT_TOE, lat).y - way.at(q + BOOT_HEEL, lat).y) > 0.1;
   for (let d = 0; d <= 0.26; d += 0.02) for (const q of [s + d, s - d]) if (!split(q)) return way.at(q, lat);
   return way.at(s, lat);
 }
@@ -428,7 +428,7 @@ function footing(way: OddWay, s: number, lat: number): OddPt {
 // the right, the direction (dp, dq) at `a`, how far out the surface is at `s`, and how the body goes round.
 type Pt2 = [number, number];
 interface Corner { world(p: number, q: number, lat: number): OddPt; dir(a: number, dp: number, dq: number): OddPt; high(s: number): number; turn: Turn }
-const HIP = 0.85, TURN_A = -0.9, TURN_B = 1.5, SHIN = 0.4, SOLE = 0.095, THIGH = 0.43, PACE = 1.1, PRINT = 0.3, FOOT_STAND = 0.6, HOP: Pt2 = [1.3, 1.4];
+const CLIMB_HIP = 0.85, TURN_A = -0.9, TURN_B = 1.5, SHIN_LONG = 0.4, BOOT_SOLE = 0.095, THIGH_LONG = 0.43, CLIMB_PACE = 1.1, CLIMB_PRINT = 0.3, FOOT_STAND = 0.6, WHEEL_HOP: Pt2 = [1.3, 1.4];
 const STEP_EDGE = WALL_DOOR - 0.42;
 const wallHigh = (s: number) => (s > STEP_EDGE ? WALL_STEP : WALL_FLAG);
 function climb(P: WallPlan): Corner {
@@ -489,7 +489,7 @@ function cornerBody(K: Corner, a: number) {
   return { hp, hq, th: THREE.MathUtils.degToRad(cornerCurve(a, Q.th)), gp, gq };
 }
 // The hand truck behind the hand at (gp, gq): its axle, and its bar's angle from the first surface. It rolls on the
-// one surface, hops the corner as the hand rises from HOP[0] to HOP[1], and rolls on the other.
+// one surface, hops the corner as the hand rises from WHEEL_HOP[0] to WHEEL_HOP[1], and rolls on the other.
 function cornerTrail(K: Corner, gp: number, gq: number): { p: number; q: number; al: number } {
   const on = (first: boolean) => {
     // (The axle is as far behind the hand as the bar is long.)
@@ -497,31 +497,31 @@ function cornerTrail(K: Corner, gp: number, gq: number): { p: number; q: number;
     for (let i = 0; i < 18; i++) { const s = (lo + hi) / 2; if (Math.hypot(hand - s, out(s)) > HT_GRIP[1]) lo = s; else hi = s; }
     return first ? Math.atan2(gq - cornerAxle(K, lo), gp - lo) : Math.atan2(gq - lo, gp + cornerAxle(K, lo));
   };
-  const k = oddEase(gq, HOP[0], HOP[1]), al = k <= 0 || (K.turn.up && gp < -1) ? on(true) : k >= 1 ? on(false) : oddLerp(on(true), on(false), k);
+  const k = oddEase(gq, WHEEL_HOP[0], WHEEL_HOP[1]), al = k <= 0 || (K.turn.up && gp < -1) ? on(true) : k >= 1 ? on(false) : oddLerp(on(true), on(false), k);
   return { p: gp - Math.cos(al) * HT_GRIP[1], q: gq - Math.sin(al) * HT_GRIP[1], al };
 }
 interface CornerStep { p: number; q: number; f: number; wall: boolean }
 // A boot flat on the surface at `s`: on the ground it lies along the ramp's slope, and it keeps clear of an edge.
 function cornerPrint(K: Corner, s0: number): CornerStep {
-  const lies = (s: number) => { const d = K.high(Math.min(s + TOE, s < 0 ? -0.001 : 99)) - K.high(s + HEEL); return Math.abs(d) < 0.1; }; let s = s0;
+  const lies = (s: number) => { const d = K.high(Math.min(s + BOOT_TOE, s < 0 ? -0.001 : 99)) - K.high(s + BOOT_HEEL); return Math.abs(d) < 0.1; }; let s = s0;
   if (s0 < -0.4) for (let d = 0; d <= 0.26; d += 0.02) { if (lies(s0 + d)) { s = s0 + d; break; } if (lies(s0 - d)) { s = s0 - d; break; } }
-  const f = s < -0.4 ? Math.atan2(K.high(s + TOE) - K.high(s + HEEL), TOE - HEEL) : 0;
-  if (s < 0) { const y = K.high(s + HEEL) + (K.high(s + TOE) - K.high(s + HEEL)) * -HEEL / (TOE - HEEL); return { p: s - Math.sin(f) * SOLE, q: y + Math.cos(f) * SOLE, f, wall: false }; }
-  return { p: -K.high(s) - SOLE, q: s, f: Math.PI / 2, wall: true };
+  const f = s < -0.4 ? Math.atan2(K.high(s + BOOT_TOE) - K.high(s + BOOT_HEEL), BOOT_TOE - BOOT_HEEL) : 0;
+  if (s < 0) { const y = K.high(s + BOOT_HEEL) + (K.high(s + BOOT_TOE) - K.high(s + BOOT_HEEL)) * -BOOT_HEEL / (BOOT_TOE - BOOT_HEEL); return { p: s - Math.sin(f) * BOOT_SOLE, q: y + Math.cos(f) * BOOT_SOLE, f, wall: false }; }
+  return { p: -K.high(s) - BOOT_SOLE, q: s, f: Math.PI / 2, wall: true };
 }
 const cornerRest = cornerPrint;
-// A foot at `a`: its ankle and its boot's turn. Every print has the whole boot on one surface: PRINT m past the
+// A foot at `a`: its ankle and its boot's turn. Every print has the whole boot on one surface: CLIMB_PRINT m past the
 // corner, and every half pace either way from there.
 function cornerFoot(K: Corner, a: number, side: Side): CornerStep {
-  const o = PRINT / PACE + (side === "L" ? 0 : 0.5), n = a / PACE - o, k = Math.round(n), u = n - k, h = FOOT_STAND / 2, at = (j: number) => cornerPrint(K, (j + o) * PACE);
+  const o = CLIMB_PRINT / CLIMB_PACE + (side === "L" ? 0 : 0.5), n = a / CLIMB_PACE - o, k = Math.round(n), u = n - k, h = FOOT_STAND / 2, at = (j: number) => cornerPrint(K, (j + o) * CLIMB_PACE);
   if (Math.abs(u) <= h) return at(k);
   const v = u > 0 ? (u - h) / (1 - 2 * h) : (u + 1 - h) / (1 - 2 * h), j = u > 0 ? k : k - 1, A = at(j), B = at(j + 1), e = v * v * (3 - 2 * v), s = Math.sin(Math.PI * v), turn = A.wall !== B.wall, m = (A.f + B.f) / 2, up = turn ? 0.2 : 0.1;
   const f = oddLerp(A.f, B.f, turn ? oddEase(v, 0.1, 0.8) : e) - 0.35 * Math.sin(2 * Math.PI * v) * (1 - v) * (turn ? 0 : 1);
   let p = oddLerp(A.p, B.p, e) - Math.sin(m) * up * s, q = oddLerp(A.q, B.q, e) + Math.cos(m) * up * s;
   // (In the air it is held clear of both surfaces by its lowest corner.)
   let lp = 0, lq = 0; const c = Math.cos(f), z = Math.sin(f), on = Math.min(1, 6 * s) * 0.012;
-  for (const x of [HEEL, TOE]) {
-    const cp = p + x * c + SOLE * z, cq = q + x * z - SOLE * c;
+  for (const x of [BOOT_HEEL, BOOT_TOE]) {
+    const cp = p + x * c + BOOT_SOLE * z, cq = q + x * z - BOOT_SOLE * c;
     lq = Math.max(lq, (cp < 0 ? K.high(Math.min(cp, -0.01)) : WALL_FLAG) + on - cq); lp = Math.max(lp, cp + (cq > 0 ? K.high(Math.max(cq, 0.01)) : WALL_FLAG) + on);
   }
   if (B.wall || turn) p -= lp; if (!A.wall || turn) q += lq;

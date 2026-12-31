@@ -48,17 +48,27 @@ function oddGround({ L, kerb, ramp }: OddSite, down: boolean): OddGround {
 // it, on past either end in a straight line, and `dir` the way it goes there.
 export interface OddWay { len: number; at(a: number, lat?: number): OddPt; dir(a: number): OddPt }
 export function oddWay(pts: [number, number][], ground: OddGround): OddWay {
-  const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => oddV(x, 0, z)), false, "centripetal"); c.arcLengthDivisions = 400;
-  const len = c.getLength(), P = oddV(), T = oddV();
-  return {
-    len,
-    at(a, lat = 0) {
-      const u = THREE.MathUtils.clamp(a / len, 0, 1); c.getPointAt(u, P); c.getTangentAt(u, T); P.addScaledVector(T, a - u * len);
-      const r = oddV(P.x - T.z * lat, 0, P.z + T.x * lat); r.y = ground(r.x, r.z); return r;
-    },
-    dir(a) { c.getTangentAt(THREE.MathUtils.clamp(a / len, 0, 1), T); return T.clone(); },
+  // (A centripetal Catmull-Rom curve, sampled evenly in its parameter and walked by its length.)
+  const n = pts.length - 1, mirror = (a: number[], b: number[]) => [2 * a[0] - b[0], 2 * a[1] - b[1]], P = [mirror(pts[0], pts[1]), ...pts, mirror(pts[n], pts[n - 1])];
+  const line: [number, number, number][] = [];   // x, z, and how far along
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = P.slice(i, i + 4), knot = (a: number[], b: number[]) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])), d0 = knot(p0, p1), d1 = knot(p1, p2), d2 = knot(p2, p3);
+    const spline = (k: number, u: number) => {
+      const t1 = ((p1[k] - p0[k]) / d0 - (p2[k] - p0[k]) / (d0 + d1) + (p2[k] - p1[k]) / d1) * d1, t2 = ((p2[k] - p1[k]) / d1 - (p3[k] - p1[k]) / (d1 + d2) + (p3[k] - p2[k]) / d2) * d1, c = p2[k] - p1[k];
+      return p1[k] + u * (t1 + u * (3 * c - 2 * t1 - t2 + u * (t1 + t2 - 2 * c)));
+    };
+    for (let k = i ? 1 : 0; k <= WAY_CUTS; k++) { const x = spline(0, k / WAY_CUTS), z = spline(1, k / WAY_CUTS), q = line[line.length - 1]; line.push([x, z, q ? q[2] + Math.hypot(x - q[0], z - q[1]) : 0]); }
+  }
+  const len = line[line.length - 1][2];
+  // (Where it is `a` m along, straight on past its ends.)
+  const point = (a: number): [number, number] => {
+    let lo = 0, hi = line.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (line[m][2] <= a) lo = m; else hi = m; }
+    const A = line[lo], B = line[hi], k = (a - A[2]) / (B[2] - A[2]); return [oddLerp(A[0], B[0], k), oddLerp(A[1], B[1], k)];
   };
+  const dir = (a: number) => { const q = THREE.MathUtils.clamp(a, 0, len), [x0, z0] = point(q - 0.03), [x1, z1] = point(q + 0.03); return oddV(x1 - x0, 0, z1 - z0).normalize(); };
+  return { len, dir, at(a, lat = 0) { const [x, z] = point(a), T = dir(a), r = oddV(x - T.z * lat, 0, z + T.x * lat); r.y = ground(r.x, r.z); return r; } };
 }
+const WAY_CUTS = 60;
 
 // ---- the load that was only far away ------------------------------------------------------------------
 // The tower on the skyline and the one in the driver's hands are one model. It stands `far` times as far from the

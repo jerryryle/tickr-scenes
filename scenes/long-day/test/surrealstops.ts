@@ -37,7 +37,7 @@ for (const [by, model, cargo, past, units] of CASES) {
   const L = truckLayout(model), F = L.bedRear - L.rampRun, kind = by === "far" ? "pickup" as const : "drop" as const, S = makeStage({ model, cargo, kind, units, doorAt: by === "far" ? undefined : F + past });
   // (The stage's own stop, asked for this way.)
   const d = S.kerbDoor!, own = [{ slot: S.stop.slot!, slotsPerUnit: CARGO_BY_ID.get(cargo)!.slots, units: S.stop.units }], full = bedRearX(L, model, own), empty = bedRearX(L, model, []);
-  const chores = planChores(model, { ...S.stop, by } as typeof S.stop, null, S.stop.slot, kind === "pickup" ? empty : full, kind === "pickup" ? full : empty, { x: d.x, z: d.z - 0.5, yaw: -Math.PI / 2, half: d.half, kerb: d.kerb, deep: 0 });
+  const chores = planChores(model, { ...S.stop, by: by as typeof S.stop.by }, null, S.stop.slot, kind === "pickup" ? empty : full, kind === "pickup" ? full : empty, { x: d.x, z: d.z - 0.5, yaw: -Math.PI / 2, half: d.half, kerb: d.kerb, deep: 0 });
   const J = S.journey as any, odd = chores.filter((c) => c.fly?.odd); let s = 0;
   J.chores.splice(0, J.chores.length, ...chores); J.choreStart.length = 0; for (const c of chores) { J.choreStart.push(s); s += c.len; }
   const tally = new Map<string, { n: number; worst: number; at: string }>(), bad = (what: string, v: number, at: string) => { const q = tally.get(what) ?? { n: 0, worst: 0, at: "" }; q.n++; if (v > q.worst) { q.worst = v; q.at = at; } tally.set(what, q); };
