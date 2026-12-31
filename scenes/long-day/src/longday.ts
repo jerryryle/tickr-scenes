@@ -1146,7 +1146,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       ambushes.draw(engine.camera, truck, LAMPS_ON.value, shown, truckOutside() ? null : journey.plan, (x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
       skirmishes.draw(engine.camera, LAMPS_ON.value, shown, truckOutside() ? null : journey.plan, trafficView.flyers, trafficView.flying, truck.root.position, ambushes.busy, (x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
       routeScenes.lamps(journey);
-      updateLampLights(drawnAt.set(marvels.place.x, marvels.place.y, marvels.place.z), marvels.townShown ? null : marvels.showing);
+      updateLampLights(marvels.litRound(drawnAt), marvels.townShown ? null : marvels.showing);
       // (Overpost's people are coloured by the windows and lamps about them, so they are drawn once this frame's are lit.)
       if (journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = NIGHT_GLOW.value; drawPeople(); }
       // The headlights' light on the road ahead (applyLampLight).

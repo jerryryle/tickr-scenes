@@ -30,6 +30,9 @@ export interface MarvelShow {
   // the doors back after the frame.
   truck?(t: number, truck: Truck): boolean;
   town(t: number): MarvelTown;
+  // How far ahead of the truck (m) the middle of the stretch lies whose lamps light the street at `t`, for a set that shows more of the street ahead than a town does. They reach 110 m from
+  // there (atmosphere.ts updateLampLights). It is 0 where a show does not say.
+  lampsAhead?(t: number): number;
   // The marvel's own camera at `t`, and how much of the picture it has: 0 leaves the ordinary follow camera, 1 is all its own. It goes from one to the
   // other smoothly, so no marvel begins or ends with a cut.
   camera(t: number, look: MarvelLook): number;

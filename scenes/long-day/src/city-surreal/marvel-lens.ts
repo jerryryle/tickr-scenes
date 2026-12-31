@@ -2,7 +2,7 @@
 // moves the vertices of a street as they are drawn, the street that it moves, and the light round them.
 //
 // The street belongs to the marvel, so nothing of the town needs the lens. All of it is in the marvel's frame (marvels.ts), and each mesh of it lies at the
-// marvel's root with no turn or place of its own. A lamp's pool of light stays where the lamp stood before the lens moved it.
+// marvel's root with no turn or place of its own, or in `rolling` in a group that turns as one piece.
 import * as THREE from "three@0.187.0";
 import type { MarvelMats, MarvelSky } from "./marvel-show.ts";
 import { LAMP_SITES } from "../atmosphere.ts";
@@ -57,6 +57,7 @@ void lensBend(inout vec3 p, inout vec3 n) {
     float s0 = uLensA.y, R = uLensA.z, a = clamp((p.x - s0) / R, 0.0, 3.14159265), past = max(p.x - s0 - R * 3.14159265, 0.0), c = cos(a), s = sin(a), h = sin(0.5 * a);
     float y = mix(p.y, lensLow(p.y, R * mix(1.1, 0.85, smoothstep(s0 - 30.0, s0, p.x))), uLensA.w);
     p.xy = vec2(min(p.x, s0) + R * s + past * c - s * y, 2.0 * R * h * h + past * s + c * y);
+    float ct = cos(uLensB.x), st = sin(uLensB.x); n.xy = vec2(ct * n.x - st * n.y, st * n.x + ct * n.y);
     return;   // (it keeps the light that it has on the ground, or what hangs overhead would be dark)
   }
   float side = p.z < 0.0 ? -1.0 : 1.0, z = abs(p.z), curve = uLensB.y, turnAt = uLensB.z, turn = 0.0;
@@ -69,10 +70,12 @@ void lensBend(inout vec3 p, inout vec3 n) {
   float c = cos(turn), s = sin(turn); n.xz = vec2(c * n.x - s * n.z, s * n.x + c * n.z);
 }`;
 // (Applied last, so that whatever else the material works out from a vertex's place is of the street as it stands.)
-const lensApply = (when: string) => `
+// (`lamps`: whether the material reads the lamps' and the headlights' light, atmosphere.ts applyLampLight. It falls where the street was before the lens moved it, so each lamp's light stays on its own piece of road. In a roll the street is also turned as a whole, and uLensB says where it would lie flat.)
+const lensApply = (when: string, lamps: boolean) => `
   if (uLensA.x > 0.5 && ${when}) {
     vec3 lensP = transformed, lensN = objectNormal; lensBend(lensP, lensN);
     mvPosition = modelViewMatrix * vec4(lensP, 1.0); gl_Position = projectionMatrix * mvPosition; vViewPosition = -mvPosition.xyz; vNormal = normalize(normalMatrix * lensN);
+    ${lamps ? "if (uLensA.x > 2.5) { vec2 q = transformed.xy + uLensB.yz; float ct = cos(uLensB.x), st = sin(uLensB.x); vLampWP = (modelMatrix * vec4(ct * q.x - st * q.y, st * q.x + ct * q.y, transformed.z, 1.0)).xyz; vLampWN = normalize(mat3(modelMatrix) * lensN); }" : ""}
     #ifdef USE_FOG
     vFogDepth = length(mvPosition.xyz);
     #endif
@@ -103,7 +106,7 @@ export class Lens {
   constructor(mats: MarvelMats) {
     const bend = (s: THREE.WebGLProgramParametersWithUniforms, when = "true") => {
       s.uniforms.uLensA = this.a; s.uniforms.uLensB = this.b;
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${LENS_GLSL}`).replace(/\}\s*$/, lensApply(when));
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${LENS_GLSL}`).replace(/\}\s*$/, lensApply(when, s.vertexShader.includes("vLampWP")));
     };
     this.houses = lensMaterial(mats.facade, "lens", (s) => bend(s));
     // (Of each vertex of the ground, aPave is its place in the paving's picture, and which of the two it is: 1 the setts, 2 the flagstones, 0 neither, and 4 more in a shadow.)
@@ -121,8 +124,8 @@ export class Lens {
   rest() { this.a.value.x = 0; }
   leave(L: LensPress, eye: number) { this.a.value.set(1, eye, L.near, L.far); this.b.value.set(L.thin, L.curve, L.turn, L.down); }
   come(L: LensPress, eye: number) { this.a.value.set(2, eye, L.near, L.far); this.b.value.set(L.thin, L.curve, L.turn, L.down); }
-  // The street curls up from `at` on, on radius `r`. `low` is how far its roofs are kept under the middle of the curl (0 to 1).
-  roll(at: number, r: number, low: number) { this.a.value.set(3, at, r, low); }
+  // The street curls up from `at` on, on radius `r`. `low` is how far its roofs are kept under the middle of the curl (0 to 1), and `turned` how far the whole street is turned nose down about z (rad), which its light then does not follow. Laid flat, with the truck where it is on it, the street would lie (`x`, `y`) from where its group stands (m).
+  roll(at: number, r: number, low: number, turned: number, x: number, y: number) { this.a.value.set(3, at, r, low); this.b.value.set(turned, x, y, 0); }
   dispose() { this.houses.dispose(); this.ground.dispose(); this.paving.value.dispose(); }
 }
 
@@ -190,24 +193,25 @@ export function lensLamp(b: Batch, g: LensGround, x: number, side: StreetSide) {
 
 export interface LensPlot { mesh: THREE.Mesh; x0: number; x1: number }
 export interface LensStreet { root: THREE.Group; road: THREE.Mesh; plots: LensPlot[]; lamps: number[] }
-// (`end`: where the street of the town ends, for one that goes on past it while the town is not seen; `far`: whether more rows stand behind the kit's; `lots`: how far from the road's middle the ground goes.)
-export interface LensStreetPlan { x0: number; x1: number; end?: number; far?: boolean; lots?: number }
-// The street from x0 to x1 with its houses, the rows behind them, trees and lamps, in meshes of LENS_LONGEST m at most, and none goes across `end`. The road is a mesh of its own.
+// (`starts` and `ends`: where the street of the town starts and ends, for a longer one that is a part of the town's before its show and another part after it. Its road is then in the plots.
+// `end`: where the street of the town ends, for one that goes on past it while the town is not seen; `far`: whether more rows stand behind the kit's; `lots`: how far from the road's middle the ground goes.)
+export interface LensStreetPlan { x0: number; x1: number; starts?: number[]; ends?: number[]; end?: number; far?: boolean; lots?: number }
+// The street from x0 to x1 with its houses, the rows behind them, trees and lamps, in meshes of LENS_LONGEST m at most, and none goes across `end`, or one of `starts` or `ends`. The road is a mesh of its own.
 export function* lensStreet(lens: Lens, seed: number, P: LensStreetPlan): Generator<void, LensStreet, void> {
-  const root = new THREE.Group(), plots: LensPlot[] = [], lamps: number[] = [], I = STREET_INK, lots = P.lots ?? 72, within = new LensGround(), end = P.end ?? P.x1, parts: [number, number][] = [];
+  const root = new THREE.Group(), plots: LensPlot[] = [], lamps: number[] = [], I = STREET_INK, lots = P.lots ?? 72, within = new LensGround(), end = P.end ?? P.x1, starts = P.starts ?? [P.x0], ends = P.ends ?? [end], cuts = [...new Set([P.x0, ...starts, ...ends, P.x1])].sort((a, c) => a - c), parts: [number, number][] = [];
   const put = (mesh: THREE.Mesh | null, x0: number, x1: number) => { if (mesh) { root.add(mesh); plots.push({ mesh, x0, x1 }); } };
-  for (const [a, c] of [[P.x0, end], [end, P.x1]]) { const n = Math.ceil((c - a) / LENS_LONGEST - 1e-6); for (let i = 0; i < n; i++) parts.push([a + (c - a) * i / n, a + (c - a) * (i + 1) / n]); }
+  for (let k = 0; k + 1 < cuts.length; k++) { const a = cuts[k], c = cuts[k + 1], n = Math.ceil((c - a) / LENS_LONGEST - 1e-6); for (let i = 0; i < n; i++) parts.push([a + (c - a) * i / n, a + (c - a) * (i + 1) / n]); }
   for (const [i, [a, c]] of parts.entries()) {
-    const b = new Batch(), far = new Batch(), g = new LensGround(), paved = a < end ? within : g, e = ROAD_HALF - STREET_GUTTER, k = ROAD_HALF + KERB_WIDE, top = CURB_H + 0.005;
-    const run = { x0: a === P.x0 ? a + LENS_SILL : a, x1: c === end ? c - LENS_SILL : c, seed: seed * 53 + i, ends: [a === P.x0 ? "street" : "party", c === end ? "street" : "party"] as const };
+    const b = new Batch(), far = new Batch(), g = new LensGround(), paved = !P.starts && a < end ? within : g, e = ROAD_HALF - STREET_GUTTER, k = ROAD_HALF + KERB_WIDE, top = CURB_H + 0.005;
+    const run = { x0: starts.includes(a) ? a + LENS_SILL : a, x1: ends.includes(c) ? c - LENS_SILL : c, seed: seed * 53 + i, ends: [starts.includes(a) ? "street" : "party", ends.includes(c) ? "street" : "party"] as const };
     paved.lay(a, -e, c, e, 0, I.road, 1);
     for (const s of [-1, 1] as const) {
       const strip = (G: LensGround, z0: number, z1: number, y: number, ink: number, kind: number) => G.lay(a, Math.min(s * z0, s * z1), c, Math.max(s * z0, s * z1), y, ink, kind);
       strip(paved, e, ROAD_HALF, 0, I.gutter, 1); strip(g, k, WALK_BACK, CURB_H, I.flag, 2); strip(g, ROAD_HALF, k, top, I.kerb, 0); g.curb(a, c, s * ROAD_HALF, -0.2, top, I.kerb); strip(g, WALK_BACK, lots, CURB_H - 0.03, I.lot, 0);
       let house = 0; for (const _ of terraceParts(b, s, run)) if (++house % 4 === 0) yield;   // (four houses to a part, so that the show is made in some forty frames)
     }
-    // (A tree and a lamp in turn, as the kit plants them, all the way from the street's start.)
-    for (let j = 0, x = P.x0 + PLANT_FROM; x < P.x1 - 2; x += PLANT_STEP / 2, j++) if (x >= a && x < c && Math.abs(x - end) > 2) for (const s of [-1, 1] as const) if (j % 2) { lensLamp(b, g, x, s); lamps.push(x, CURB_H + LAMP_TALL, s * PLANT_LINE); } else lensTree(b, g, x, s);
+    // (A tree and a lamp in turn, as the kit plants them, all the way from the street's start, and before it where the street goes farther back.)
+    for (let j = 0, x = starts[0] + PLANT_FROM - Math.ceil((starts[0] - P.x0) / PLANT_STEP) * PLANT_STEP; x < P.x1 - 2; x += PLANT_STEP / 2, j++) if (x >= a && x < c && ends.every((e) => Math.abs(x - e) > 2)) for (const s of [-1, 1] as const) if (j % 2) { lensLamp(b, g, x, s); lamps.push(x, CURB_H + LAMP_TALL, s * PLANT_LINE); } else lensTree(b, g, x, s);
     put(b.build(lens.houses, 0), a, c); yield;
     for (const s of [-1, 1] as const) { if (P.far) { const m = far.mark(); drawBackRows(far, s, { ...run, seed: run.seed + 7 }); far.transformFrom(m, { ox: 0, oz: s * LENS_FARTHER, rot: 0 }); } drawBackRows(far, s, run); }
     put(far.build(lens.houses, 0), a, c); put(g.build(lens.ground), a, c); yield;

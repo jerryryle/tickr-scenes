@@ -215,6 +215,11 @@ export class MarvelRunner {
   get filming() { return this.view.weight > 0; }
   get townShown() { return this.town.shown; }
   get showing(): THREE.Object3D | null { return this.playing?.made?.root ?? null; }   // (the show that has this frame)
+  // The place whose lamps light the frame (atmosphere.ts updateLampLights): the truck's, or as far ahead of it as the show wants.
+  litRound(out: THREE.Vector3): THREE.Vector3 {
+    const p = this.playing, ahead = p?.made?.lampsAhead?.(this.t) ?? 0; out.set(this.place.x, this.place.y, this.place.z);
+    return ahead ? out.addScaledVector(this.e.setFromMatrixColumn(p!.frame, 0), ahead) : out;
+  }
   // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known. `keep` is what stays with the town hidden, and `under` the
   // wide plane under the town.
   dress(j: Journey, sky: MarvelSky, streamer: ChunkStreamer, keep: readonly THREE.Object3D[], under: THREE.Object3D) {
