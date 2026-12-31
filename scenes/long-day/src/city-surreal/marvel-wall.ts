@@ -29,11 +29,12 @@ function wallSquare(S: MvSet, at: (x: number, z: number) => Batch) {
       mvHouse(at(x, z), [type, first || last ? "rub"[Math.floor(hash2(n, 7) * 3)] : walls[Math.floor(hash2(n, 7) * 10)], type === "orielhouse" ? 3 : hash2(n, 9) < 0.4 ? 3 : 2, w], x, z, nx, nz, n, [(a ? first : last) ? "gap" : "party", (a ? last : first) ? "gap" : "party"]);
     }
   };
-  row(-66, -9.4, WALL_STREET - 0.3, -9.4, 0, 1); row(-76, 14, -76, -20, 1, 0); row(-38, 40.6, 42, 40.6, 0, -1); row(53, 24, 53, 40, -1, 0);
+  // (The row at the square's corner stands aslant, so that the camera never sees its fronts end-on. Their window frames would be narrower than a pixel there, and would flicker.)
+  row(-66, -9.4, WALL_STREET - 0.3, -9.4, 0, 1); row(-86, 6, -68, -14, 0.743, 0.669); row(-38, 40.6, 42, 40.6, 0, -1); row(53, 24, 53, 40, -1, 0);
   row(-66, -40, WALL_STREET, -40, 0, 1, true); row(-20, 72, 150, 72, 0, -1, true); row(-150, -20, -150, 60, 1, 0, true);
   mvFlat(g, -400, -300, 420, 300, -0.09, mvLevel(MV_INK.lot), 60);
   // The square in flags, and the roads over it in setts.
-  S.flags.push([-76, -9.4, 53, 40.6, -0.03], [53, -9.4, WALL_STREET, 9.4, -0.03]); S.setts.push([-14, -5.6, WALL_STREET, 5.6, 0]);
+  S.flags.push([-76, -9.4, 53, 40.6, -0.03], [-86, 0, -76, 22, -0.03], [53, -9.4, WALL_STREET, 9.4, -0.03]); S.setts.push([-14, -5.6, WALL_STREET, 5.6, 0]);
   const come = mvPath(WALL_ROAD); S.ready.push([mvStrip(mvPath([wallSlant(52), wallSlant(4)]), 0, 48, 10, -0.036, "flags"), "flags"], [mvStrip(come, 160 - WALL_SHORT, come.len, 5.6, -0.006, "setts"), "setts"]);
   const round = mvPath(WALL_ROUND); S.ready.push([mvStrip(round, 0, round.len, 4.4, -0.014, "setts"), "setts"]);
   // Its planting: a stand of trees on the square, and trees and lamps along the road.
