@@ -18,7 +18,7 @@ function officeTop(s: Batch, W: number, d: number, y: number, kind: number, L: O
   const I = SURREAL_INK, roof = (z0: number, z1: number, x0: number, x1: number, h: number) => owQuad(s, [x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], shade(I.lead, 1.1), [0, 1, 0]);
   pieceCornice(s, W, y + 0.3, L.trim, d);
   if (kind === 1) {
-    const e = 1.3, h = 2.9; roof(-d, 0, 0, W, y + 0.32); s.span(e, y + 0.3, -d + 0.6, W - e, y + h, -e, L.wall); s.span(e - 0.2, y + h, -d + 0.4, W - e + 0.2, y + h + 0.3, -e + 0.2, L.trim); roof(-d + 0.5, -e, e, W - e, y + h + 0.31);
+    const e = 1.3, h = 2.9; s.span(e, y + 0.3, -d + 0.6, W - e, y + h, -e, L.wall); s.span(e - 0.2, y + h, -d + 0.4, W - e + 0.2, y + h + 0.3, -e + 0.2, L.trim); roof(-d + 0.5, -e, e, W - e, y + h + 0.31);
     pieceSashes(s, { x0: e + 0.2, x1: W - e - 0.2, y0: y + 0.05, floors: 1, high: 2.9, bays: Math.max(3, Math.round((W - 2 * e) / 2.2)), trim: L.trim, seed: seed + 3, z: -e, wide: 0.55 });
   } else if (kind === 2) {
     const e = 1.5, h = 3, a = y + 0.3, lo = [0, W, -d, 0], hi = [0.9, W - 0.9, -d + e, -e], f = shade(I.slate, 1.05);
@@ -26,7 +26,7 @@ function officeTop(s: Batch, W: number, d: number, y: number, kind: number, L: O
     for (const [i, k] of [[0, -1], [1, 1]]) owQuad(s, [lo[i], a, lo[2]], [lo[i], a, lo[3]], [hi[i], a + h, hi[3]], [hi[i], a + h, hi[2]], shade(f, 0.96), [k, 0.3, 0]); roof(hi[2], hi[3], hi[0], hi[1], a + h);
     const n = Math.max(2, Math.round(W / 3)); for (let i = 0; i < n; i++) { const x = (i + 0.5) * W / n; s.boxFaces(23, x, a + 1.35, -0.95, 1.5, 1.9, 1.5, L.trim); pieceFlat(s, x - 0.5, x + 0.5, a + 0.65, a + 2.05, -0.18, I.pane, hash2(i, seed, 3, 3) < 0.4); }
   } else {
-    s.span(0, y + 0.3, -0.35, W, y + 1.1, 0, L.wall); s.span(0, y + 0.3, -d, 0.35, y + 1.1, -0.35, L.wall); s.span(W - 0.35, y + 0.3, -d, W, y + 1.1, -0.35, L.wall); roof(-d, -0.35, 0.35, W - 0.35, y + 0.32); kitFineIn(s, () => s.span(-0.06, y + 1.1, -0.45, W + 0.06, y + 1.24, 0.08, L.trim));
+    s.span(0, y + 0.3, -0.35, W, y + 1.1, 0, L.wall); s.span(0, y + 0.3, -d, 0.35, y + 1.1, -0.35, L.wall); s.span(W - 0.35, y + 0.3, -d, W, y + 1.1, -0.35, L.wall); kitFineIn(s, () => s.span(-0.06, y + 1.1, -0.45, W + 0.06, y + 1.24, 0.08, L.trim));
     if (kind === 3) { const w = W * 0.26; s.span(W / 2 - w, y + 1.1, -0.5, W / 2 + w, y + 2.5, 0.02, L.wall); s.span(W / 2 - w - 0.2, y + 2.5, -0.65, W / 2 + w + 0.2, y + 2.75, 0.22, L.trim); s.cyl(W / 2, y + 1.8, 0.04, 0.55, 0.12, L.trim, 16, Math.PI / 2); s.cyl(W / 2, y + 1.8, 0.09, 0.42, 0.06, I.slate, 16, Math.PI / 2); }
   }
   const x = W * (seed % 2 ? 0.3 : 0.7), t = y + [0.32, 3.21, 3.3, 0.32][kind]; s.span(x - 1.3, t, -d * 0.72, x + 1.3, t + 2.1, -d * 0.45, shade(L.wall, 0.9)); s.span(x - 1.45, t + 2.1, -d * 0.72 - 0.15, x + 1.45, t + 2.28, -d * 0.45 + 0.15, L.trim);

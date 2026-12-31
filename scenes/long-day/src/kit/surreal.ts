@@ -64,14 +64,24 @@ export function owQuad(b: Batch, p: OwP, q: OwP, r: OwP, s: OwP, c: number, face
 // A moving part is drawn in a frame of its own, which runs through a loop that is worked out once and kept as a list of frames, a **track**. The board's GPU
 // reads it (surreal-moving.ts), so that every part of a block is drawn in one call and where each is depends on the scene's time alone. Two buildings that move alike share a
 // track, by its name.
-export interface OwTrack { id: number; parts: number; frames: number; loop: boolean; data: Float32Array }
+// `way` says that the shader does more with its parts than put them in their frames: see OW_WAYS.
+export interface OwTrack { id: number; parts: number; frames: number; loop: boolean; way: number; data: Float32Array }
+// The ways in which a part is drawn that is no rigid thing. A **ball** is a block that becomes a ball as its frame shrinks: aux.x is the ball's radius there. The **gateway** and the **mill** are pictures
+// that hold from wherever the eye is, whose points each move along their own line from it (surreal-moving.ts has them, and OW_GATE and OW_MILL their sizes).
+export const OW_WAYS = { frame: 0, ball: 1, gate: 2, mill: 3 };
+export const OW_SHRINK = 0.36;   // how much smaller a block of the tower that comes apart is when it is right out
+// m: the gateway's plane, its left post's own x, and how near the eye comes before that post stops moving; the lintel's foot; how far the triangle hangs under it, and the eye's distances over which it folds up.
+export const OW_GATE = { x: -2, far: 17, hold: 28, y: 17.1, tip: 12.4, fold: [29, 41] };
+// How much up a metre away counts as in the mill's picture, how deep it stands, how far it is set back, and how far its middle is from the pool's.
+export const OW_MILL = { K: 0.44, deep: 0.26, back: -6, u: -1.1 };
+export const OW_FLOOD = -7, OW_WATER = -12, OW_FALL = -13, OW_WHEEL = -14, OW_SPRAY = -15;   // more tags, for moving parts alone: stone that is lit from below after dark, the mill's running and falling water, its wheel and its spray
 const OW_TRACKS = new Map<string, OwTrack>();
 export const owTracks = (): OwTrack[] => [...OW_TRACKS.values()];
 export const OW_KIND = 10, OW_HOUR = 3600;   // the kind that Batch.moving holds for these, and the clock's length (s): every loop fits into it a whole number of times
 // The track of that name, whose `parts` parts stand at `pose(u)`, u from 0 to 1 through the loop. Unless `loop` is set, its end does not run on into its start.
-export function owTrack(name: string, parts: number, frames: number, pose: (u: number) => readonly OwM[], loop = true): OwTrack {
+export function owTrack(name: string, parts: number, frames: number, pose: (u: number) => readonly OwM[], loop = true, way = OW_WAYS.frame): OwTrack {
   const old = OW_TRACKS.get(name); if (old) return old;
-  const T: OwTrack = { id: OW_TRACKS.size, parts, frames, loop, data: new Float32Array(parts * frames * 12) };
+  const T: OwTrack = { id: OW_TRACKS.size, parts, frames, loop, way, data: new Float32Array(parts * frames * 12) };
   for (let f = 0; f < frames; f++) pose(f / frames).forEach((M, p) => T.data.set(M as number[], (p * frames + f) * 12));
   OW_TRACKS.set(name, T); return T;
 }
@@ -80,6 +90,11 @@ export function owPart(s: Batch, T: OwTrack, part: number, secs: number, phase: 
   // (The first triangle has no area. It carries the building's place and its x axis through every frame that it is drawn in.)
   const from = s.mark(); s.tri(0, 0, 0, 1, 0, 0, 0, 0, 0, 0); const held = s.moving.length; draw(); s.moving.length = held;
   s.moving.push({ from, to: s.mark(), carrier: from, kind: OW_KIND, amount: T.id * 16 + part, turns: Math.max(1, Math.round(OW_HOUR / secs)), phase: owMod(phase, 1) });
+}
+// Draws in a tone of its own from every side, as something lit by a lamp inside: every face takes the light that a level one does, times `tone` of its place and the way it looks.
+export function owEven(b: Batch, draw: () => void, tone: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number = () => 1) {
+  const n0 = b.mark(); draw(); const v = b.view(), P = v.pos, N = v.nrm, C = v.col;
+  for (let i = n0 * 3; i < v.count * 3; i += 3) { const k = tone(P[i], P[i + 1], P[i + 2], N[i], N[i + 1], N[i + 2]); C[i] *= k; C[i + 1] *= k; C[i + 2] *= k; N[i] = N[i + 2] = 0; N[i + 1] = 1; }
 }
 // One part with a track of its own.
 export function owMove(s: Batch, name: string, secs: number, frames: number, pose: (u: number) => OwM, draw: () => void, phase = 0, loop = true) { owPart(s, owTrack(name, 1, frames, (u) => [pose(u)], loop), 0, secs, phase, draw); }
@@ -112,8 +127,8 @@ function owBody(b: Batch, part: number, L: OwLook) {
     if (L.woman) { b.cyl(0, y(1.77), 0, 0.22, 0.03, L.hat, 9); b.cyl(0, y(1.85), 0, 0.15, 0.15, L.hat, 9); } else { b.cyl(0, y(1.78), 0, 0.22, 0.03, L.hat, 8); b.lathe("owBowler", [[1, 0], [1, 0.45], [0.8, 0.8], [0, 1]], 0, y(1.79), 0, 0.158, 0.2, L.hat, 8); }
   }
 }
-const owDot = (a: OwP, b: OwP) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], owOn = (a: OwP, b: OwP, k: number): OwP => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const owUnit = (a: OwP): OwP => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, owCross = (a: OwP, b: OwP): OwP => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const owDot = (a: OwP, b: OwP) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], owOn = (a: OwP, b: OwP, k: number): OwP => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const owUnit = (a: OwP): OwP => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, owCross = (a: OwP, b: OwP): OwP => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // The nine frames of a figure of size s: its hips' middle, its turn, its lean, its two feet and how far each arm is swung forward.
 export function owPose(hip: OwP, yaw: number, s: number, lean: number, feet: readonly OwFoot[], arms: readonly [number, number]): OwM[] {
   const fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = -fz, rz = fx, front: OwP = [fx, 0, fz], out: OwM[] = [];
@@ -162,9 +177,10 @@ export function owTrail(P: OwP[], size: number): OwWay {
     return { x: owMix(a[0], c[0], u), y: (u < 0.5 ? a : c)[1], z: owMix(a[2], c[2], u), yaw: way[i] + turn * u, size };
   } };
 }
+// (Five frames to a step fall on the moments at which a foot is lifted and put down.)
 // Draws a figure that goes along the way for ever, in the footing F, `on` steps ahead. `name` is the way's own.
 export function owWalker(s: Batch, name: string, look: number, F: OwM, way: OwWay, on: number, pace = OW_PACE) {
-  const T = owTrack(name, OW_PARTS, way.steps * 8, (u) => owWalk(way.line, u * way.steps).map((M) => owMul(F, M)), !way.open);
+  const T = owTrack(name, OW_PARTS, way.steps * 5, (u) => owWalk(way.line, u * way.steps).map((M) => owMul(F, M)), !way.open);
   for (let p = 0; p < OW_PARTS; p++) owPart(s, T, p, way.steps / pace, on / way.steps, () => owBody(s, p, OW_LOOKS[look % OW_LOOKS.length]));
 }
 // Draws a figure that goes where the frame `pose` goes, and stands still in it as `body` has it.
@@ -183,3 +199,5 @@ export function owClerk(s: Batch, look: number, name: string, F: OwM, x: number,
   owFigure(s, look, F, at(0), [0, 1, 2, 3, 4, 5, 6]); const T = owTrack(name, 2, 12, (u) => { const P = at(0.12 * Math.sin(u * 2 * Math.PI)); return [owMul(F, P[7]), owMul(F, P[8])]; });
   for (const p of [0, 1]) owPart(s, T, p, 0.9, phase, () => owBody(s, 7 + p, OW_LOOKS[look % OW_LOOKS.length]));
 }
+// The i-th digit, in base 36, of a row of numbers written as text.
+export const owDigit = (text: string, i: number) => parseInt(text[i], 36);

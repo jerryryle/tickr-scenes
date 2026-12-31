@@ -2,7 +2,9 @@
 // files here, and docs/surreal-buildings.md says what each is. The names that begin with SVHO are read by the prototypes in tools/view/, and go with them.
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
 import { ENTRY } from "../../../src/streetdoors.ts";
+import { landAiring, landGate, landHall, landMill } from "./landmarks.ts";
 import { officeBronze, officeLime } from "./offices.ts";
+import { returnsCorner, returnsCubes, returnsGap, returnsLift, returnsNest, returnsStairs, returnsTower, returnsTurned, returnsUpside } from "./returns.ts";
 import { ROWS_DOOR, ROWS_FH, ROWS_GH, ROWS_SHOP, rowsBack, rowsCorner, rowsFlats, rowsMansard, rowsOriel, rowsPlain, rowsPlainWins, rowsShop, rowsSmall, rowsStep, rowsTall } from "./rows.ts";
 import { shedPlain, shedStore } from "./sheds.ts";
 
@@ -26,4 +28,18 @@ export const SVHO_TYPES: Record<string, BuildingType> = {
   bronzeoffice: { draw: officeBronze, years: [1900, 1930], width: [9, 15], depth: [11, 15], floors: [5, 9], mats: ["stone"], corner: "may", mid: true, entries: OFFICE_ENTRIES },
   plainshed: { draw: shedPlain, years: [1890, 1930], width: [10, 26], depth: [10, 18], floors: [1, 2], mats: ["brick", "stucco"], corner: "may", entries: WORKS_ENTRIES },
   plainstore: { draw: shedStore, years: [1890, 1930], width: [10, 18], depth: [10, 15], floors: [2, 3], mats: ["brick"], corner: "may", entries: WORKS_ENTRIES },
+  // The impossible offices. Only those over an arcade have a door that the crew can reach.
+  upsideoffice: { draw: returnsUpside, years: [1908, 1930], width: [12.5, 14], depth: [11, 15], floors: [5, 5], mats: ["stone"], corner: "never", mid: true },
+  turnedoffice: { draw: returnsTurned, years: [1909, 1930], width: [15, 16.5], depth: [11, 15], floors: [5, 5], mats: ["stone"], corner: "never", mid: true, entries: OFFICE_ENTRIES },
+  stairoffice: { draw: returnsStairs, years: [1889, 1930], width: [15, 16.5], depth: [11, 15], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
+  gapoffice: { draw: returnsGap, years: [1894, 1930], width: [14, 15.5], depth: [11, 15], floors: [8, 8], mats: ["stone"], corner: "never", mid: true, entries: OFFICE_ENTRIES },
+  turningtower: { draw: returnsTower, years: [1896, 1930], width: [17, 18.5], depth: [15, 18], floors: [7, 7], mats: ["stone"], corner: "never", mid: true },
+  cubefront: { draw: returnsCubes, years: [1892, 1930], width: [8.2, 9.2], depth: [11, 15], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
+  cornerstander: { draw: returnsCorner, years: [1898, 1930], width: [14, 15.5], depth: [14, 16], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
+  nestedarch: { draw: returnsNest, years: [1893, 1930], width: [16, 17.5], depth: [11, 15], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
+  liftoffice: { draw: returnsLift, years: [1899, 1930], width: [13, 14.5], depth: [11, 15], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
+  gravityhall: { draw: landHall, years: [1907, 1930], width: [15.4, 17], depth: [11, 15], floors: [5, 5], mats: ["stone"], corner: "never", mid: true },
+  roadgateway: { draw: landGate, years: [1888, 1930], width: [6, 8], depth: [6, 10], floors: [3, 3], mats: ["stone"], corner: "only", entries: OFFICE_ENTRIES },
+  mirrormill: { draw: landMill, years: [1890, 1930], width: [15, 18], depth: [17.5, 18.5], floors: [4, 4], mats: ["stone"], corner: "never", mid: true },
+  airingtower: { draw: landAiring, years: [1905, 1930], width: [12, 14], depth: [12, 15], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
 };

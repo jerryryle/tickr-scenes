@@ -4,6 +4,8 @@
 // EACH is how many models of each type are shown, from the lowest to the tallest, and AT is the second that what moves is shown at. The looks are
 //   std     the whole building            close   its lower floors          high   its roof            back   its back and its far end
 //   far     without what is fine (geom.ts fineFrom)
+//   road    from over the lane beside it, 46 m and 22 m before it by day and 22 m before it by night
+//   time    its front by day at three moments, 1.5 s apart, for what moves
 //   row     the types wall to wall along one side of a street of the Rows, by day and by night from two places, with their share of the street
 //   street  a stretch of the Rows as a marvel draws it (marvel-street.ts); TYPES is not read
 import * as THREE from "three@0.187.0";
@@ -20,6 +22,7 @@ import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { Batch } from "../src/geom.ts";
 import { SURREAL_DOORS, SURREAL_INK, SURREAL_ROOFS } from "../src/kit/surreal.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "../src/nightlight.ts";
+import { frontPt } from "../src/shapes.ts";
 import { setCityStyle } from "../src/palette.ts";
 import { mulberry32 } from "../src/rng.ts";
 import { drawBuilding } from "../src/streetbuild.ts";
@@ -32,6 +35,7 @@ const OS_EACH: number = 2;
 const OS_LOOK: string = "std";
 const OS_AT: number = 0;
 const OS_WALLS = [SURREAL_INK.rose, SURREAL_INK.putty, SURREAL_INK.blue, SURREAL_INK.ochre, SURREAL_INK.grey, SURREAL_INK.umber], OS_STONE = [SURREAL_INK.lime, SURREAL_INK.grey, SURREAL_INK.putty], OS_WORKS = [SURREAL_INK.clay, SURREAL_INK.sand, SURREAL_INK.rust, SURREAL_INK.ochre], OS_FOV = OS_LOOK === "far" ? 3 : 24, OS_DAY = 0xc0cad1, OS_NIGHT = 0x0a1020;
+const OS_TALL = ["turningtower", "airingtower"];   // (types whose moving part is what is tall)
 const osStreet = OS_LOOK === "street" || OS_LOOK === "row";
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
@@ -82,14 +86,18 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         r.setViewport(0, 0, sys.width, sys.height); r.setScissor(0, 0, sys.width, sys.height); r.setClearColor(dark ? OS_NIGHT : OS_DAY); r.clear(); r.render(scene, cam); c2d.drawImage(r.domElement as any, 0, 0); return;
       }
       const b = list[Math.min(list.length - 1, i)];
-      if (i !== now && i < list.length) { now = i; root.clear(); const s = show(b); say(i, b, s); const moving = surrealMovingMesh(s), m = s.build(surrealWalls())!; root.add(m); if (moving) root.add(moving); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!.clone(); }
+      if (i !== now && i < list.length) { now = i; root.clear(); const s = show(b); say(i, b, s); const moving = surrealMovingMesh(s), m = s.build(surrealWalls())!; root.add(m); if (moving) root.add(moving); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!.clone(); if (moving && OS_TALL.includes(b.type)) box.max.y = Math.max(box.max.y, 28); }
       const mid = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2, back = R / Math.tan(OS_FOV / 2 * Math.PI / 180) * (OS_LOOK === "close" ? 0.42 : 0.94), w = sys.width / 3;
       if (OS_LOOK === "close") mid.y = Math.min(mid.y, 4.5);
       const high = OS_LOOK === "high" ? 1.4 : 0, rear = OS_LOOK === "back" ? -1 : 1, F = -1;   // (side 0 has its street at its low z)
-      ([[-0.75, high || 0.2, 1, 0], [0.7, high || 0.75, -1, 0], [0.6, high || 0.3, 1, 1]] as const).forEach(([u, up, v, dark], k) => {
+      const pane = (k: number, dark: boolean) => { r.setViewport(w * k, 0, w, sys.height); r.setScissor(w * k, 0, w, sys.height); r.setClearColor(dark ? OS_NIGHT : OS_DAY); r.clear(); r.render(scene, cam); };
+      if (OS_LOOK === "road") {
+        cam.fov = 44; ([[46, false], [22, false], [22, true]] as const).forEach(([far, dark], k) => { const [x, z] = frontPt(0, b.a0 - far, -5), [ax, az] = frontPt(0, b.a0 + 4, -7); cam.position.set(x, 13, z); cam.lookAt(ax, 6, az); cam.updateProjectionMatrix(); light(dark, -0.6, 0.7 * F); pane(k, dark); });
+      } else if (OS_LOOK === "time") {
+        for (const k of [0, 1, 2]) { plSetClock(OS_AT + k * 1.5); const dir = new THREE.Vector3(-0.45, 0.25, F).normalize(); cam.position.copy(mid).addScaledVector(dir, back * 0.8); cam.lookAt(mid); cam.updateProjectionMatrix(); light(false, -0.45, F * 0.6); pane(k, false); }
+      } else ([[-0.75, high || 0.2, 1, 0], [0.7, high || 0.75, -1, 0], [0.6, high || 0.3, 1, 1]] as const).forEach(([u, up, v, dark], k) => {
         const dir = new THREE.Vector3(u, up, v * F * rear).normalize();
-        cam.position.copy(mid).addScaledVector(dir, back); cam.position.y = Math.max(cam.position.y, 1.6); cam.lookAt(mid); cam.updateProjectionMatrix(); light(!!dark, u, v * F * rear * 0.6);
-        r.setViewport(w * k, 0, w, sys.height); r.setScissor(w * k, 0, w, sys.height); r.setClearColor(dark ? OS_NIGHT : OS_DAY); r.clear(); r.render(scene, cam);
+        cam.position.copy(mid).addScaledVector(dir, back); cam.position.y = Math.max(cam.position.y, 1.6); cam.lookAt(mid); cam.updateProjectionMatrix(); light(!!dark, u, v * F * rear * 0.6); pane(k, !!dark);
       });
       c2d.drawImage(r.domElement as any, 0, 0);
     },

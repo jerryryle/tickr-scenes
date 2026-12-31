@@ -5,6 +5,7 @@ import type { Batch } from "../../../src/geom.ts";
 import type { Building } from "../../../src/streetbuild.ts";
 import { CURB_H } from "../../../src/grid.ts";
 import { OW_LAMP, OW_WINDOW, owAxes, owIn, owQuad, owTag, SURREAL_INK } from "../../../src/kit/surreal.ts";
+import { shade } from "../../../src/colour.ts";
 import { kitFineIn } from "../../../src/kit/kit.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { entryCut } from "../../../src/streetdoors.ts";
@@ -82,8 +83,9 @@ export function pieceArcade(b: Batch, W: number, high: number, bays: number, wal
   }
   b.span(-0.12, y1 - 0.18, -d, W + 0.12, y1 + 0.18, 0.16, trim);
 }
+// A cornice round a flat lead roof.
 export function pieceCornice(b: Batch, W: number, y: number, trim: number, d = 11, out = 0.55) {
-  b.span(-out * 0.5, y - 0.75, -d, W + out * 0.5, y - 0.45, out * 0.5, trim); b.span(-out, y - 0.45, -d - 0.1, W + out, y, out, trim);
+  b.span(-out * 0.5, y - 0.75, -d, W + out * 0.5, y - 0.45, out * 0.5, trim); b.span(-out, y - 0.45, -d - 0.1, W + out, y, out, trim); owQuad(b, [0, y + 0.02, 0], [W, y + 0.02, 0], [W, y + 0.02, -d + 0.4], [0, y + 0.02, -d + 0.4], SURREAL_INK.lead, [0, 1, 0]);
   kitFineIn(b, () => { for (let x = 0.4; x < W - 0.2; x += 0.9) b.boxFaces(27, x, y - 0.62, out * 0.7, 0.36, 0.34, out * 0.5, trim); });
 }
 // A whole small building: a ground floor with a door and awnings, `floors` above it, a cornice, a hipped roof and chimneys. It returns its height.
@@ -92,6 +94,7 @@ export function pieceHouse(b: Batch, o: PieceHouse): number {
   const { W, d } = o, I = SURREAL_INK, y1 = o.ground, y2 = y1 + o.floors * o.high + 0.5, y3 = y2 + o.roof, m = W / 2, wins = (x0: number, x1: number, bays: number, seed: number) => pieceSashes(b, { x0, x1, y0: y1, floors: o.floors, high: o.high, bays, trim: o.trim, seed });
   b.span(0, 0, -d, W, y2 - 0.05, 0, o.wall); b.span(-0.08, -0.03, -d - 0.08, W + 0.08, 0.5, 0.08, I.lead); b.span(-0.1, y1 - 0.3, -d, W + 0.1, y1, 0.16, o.trim); pieceCornice(b, W, y2, o.trim, d);
   wins(0.3, W - 0.3, o.bays, o.seed); for (const w of [-1, 1] as const) pieceFlank(b, w, w < 0 ? 0 : W, d, () => { wins(0.6, d - 0.6, 3, o.seed + 2 + w); });
+  pieceBack(b, W, d, () => pieceBare(b, { x0: 0.6, x1: W - 0.6, y0: 0.4, floors: o.floors + 1, high: o.high, bays: o.bays, trim: shade(o.wall, 0.86), seed: o.seed + 9 }));
   // The door with its steps, fanlight and awning, and a shop window to each side.
   pieceProud(b, m - 1, m + 1, 0, 3.1, 0, 0.2, o.trim); pieceFlat(b, m - 0.7, m + 0.7, 0.2, 2.35, 0.21, o.door); pieceFlat(b, m - 0.7, m + 0.7, 2.45, 2.9, 0.21, I.pane, true); pieceFlat(b, m - 0.03, m + 0.03, 0.2, 2.35, 0.23, o.trim);
   b.span(m - 1.1, 0, 0, m + 1.1, 0.18, 0.7, o.trim);

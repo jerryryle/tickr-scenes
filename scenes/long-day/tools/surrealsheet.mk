@@ -1,5 +1,5 @@
 # The designers' sheet for Otherwise's buildings (tools/surrealsheet.ts), run from scenes/long-day:
-#   make -f tools/surrealsheet.mk surrealsheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far|back|row|street] [AT=<s>] [SURREALSHEET_OUT=build/<yours>]
+#   make -f tools/surrealsheet.mk surrealsheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far|back|road|time|row|street] [AT=<s>] [SURREALSHEET_OUT=build/<yours>]
 include Makefile
 SURREALSHEET_OUT ?= build/surrealsheet
 AT ?= 0
@@ -7,7 +7,7 @@ surrealsheet: EACH := $(if $(filter command line,$(origin EACH)),$(EACH),2)
 surrealsheet: STILLS = $(if $(filter row street,$(LOOK)),4,$(shell expr $(EACH) \* $(words $(subst $(comma), ,$(TYPES)))))
 .PHONY: surrealsheet
 surrealsheet: | prebuild $(DEPS)
-	@test -n "$(TYPES)" || { echo "usage: make -f tools/surrealsheet.mk surrealsheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far|back|row|street] [AT=<s>] [SURREALSHEET_OUT=build/<yours>]" >&2; exit 2; }
+	@test -n "$(TYPES)" || { echo "usage: make -f tools/surrealsheet.mk surrealsheet TYPES=<type>,... [EACH=2] [LOOK=std|close|high|far|back|road|time|row|street] [AT=<s>] [SURREALSHEET_OUT=build/<yours>]" >&2; exit 2; }
 	@$(need-toolkit)
 	@rm -rf $(SURREALSHEET_OUT) && mkdir -p $(SURREALSHEET_OUT)/tool
 	@$(call node-program,tools/buildingsheet.ts,$(SURREALSHEET_OUT)/tool)
