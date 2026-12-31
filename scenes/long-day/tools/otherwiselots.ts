@@ -49,32 +49,75 @@ const OL_YEARS: Record<OlType["in"], [number, number]> = { rows: [1900, 1930], r
 
 const OL_A0 = 9.4, OL_A1 = 50.6, OL_N0 = 0.6, OL_EDGE = 9;   // m: a block's sides run from OL_A0 to OL_A1, their fronts are OL_N0 in from the block's edge, which is OL_EDGE along the sides that meet them
 const olCm = (v: number) => Math.round(v * 100) / 100;
-export interface OtherwiseBlock { k: [number, number]; key: number; quarter: "rows" | "returns" | "works"; district: District; facility: FacilityId; plainOnly: boolean[]; middle: number; gateway: boolean }   // gateway: whether the lodge of a gateway over the street east of it stands at a corner of the block over the street; plainOnly: by side, whether nothing impossible may stand there; middle: from 0 at the edge of its quarter to 1 in the middle
+export interface OtherwiseBlock { k: [number, number]; key: number; quarter: "rows" | "returns" | "works"; district: District; facility: FacilityId; plainOnly: boolean[]; middle: number; gateway: boolean; full: number[]; wish: (string | null)[] }   // full: the two facing sides that are built along their whole length. wish: the impossible building meant for each side. gateway: whether the lodge of a gateway over the street east of it stands at a corner of the block over the street; plainOnly: by side, whether nothing impossible may stand there; middle: from 0 at the edge of its quarter to 1 in the middle
+
+// The impossible buildings that stand already, each at the middle of its side of a block. Of two of one kind, one in the same street is seen from the other
+// for OL_SIGHT, and one round a corner for a good deal less.
+export interface OtherwiseOdd { type: string; x: number; z: number; way: "x" | "z" }
+const OL_SIGHT = 260, OL_CORNER = 2.6;   // m, and how much sooner one round a corner is lost from sight
+export const otherwiseInStreet = (p: OtherwiseOdd, q: OtherwiseOdd) => p.way === q.way && Math.abs(p.way === "x" ? p.z - q.z : p.x - q.x) < 30;
+export const otherwiseApart = (p: OtherwiseOdd, q: OtherwiseOdd) => Math.hypot(p.x - q.x, p.z - q.z) * (otherwiseInStreet(p, q) ? 1 : OL_CORNER);
+const OL_BEST = new Set(["cloudglass", "combhouse", "shavingbrush", "enginehouse", "skygap", "curtainhouse", "loafbakery", "clothstore", "egggasholder", "wornhouse", "limpworks"]);   // (the ones for the ends of the marvel streets and the gates)
+const OL_SECOND = 0.4;   // (the share of long sides in the Rows that get a second one at a corner, where none like it is in sight)
+const OL_STAIRS = 420, OL_OFFICES = 0.7;   // m between two endless stairs, whose halls leave no room on the block's short sides, and the share of the Returns' sides with an impossible office
+const otherwiseSpot = (k: [number, number], type: string, side: number): OtherwiseOdd => ({ type, x: k[0] * 60 + [30, 30, 0, 60][side], z: k[1] * 60 + [0, 60, 30, 30][side], way: side < 2 ? "x" : "z" });
+
+// Which impossible building is meant for each side of every block, for the whole town at once, so that like stands far from like. `best` says which sides a gate or the
+// end of a marvel street opens on. It starts from a draw and lets each side in turn change to the kind whose likes are farthest off, until they settle.
+export function otherwiseKinds(blocks: (Pick<OtherwiseBlock, "k" | "quarter" | "plainOnly" | "gateway"> & { best: boolean[] })[], key: number): { full: number[]; wish: (string | null)[] }[] {
+  const out = blocks.map((b) => ({ full: b.gateway || hash2(b.k[0], b.k[1], key, 0x6c08) < 0.5 ? [0, 1] : [2, 3], wish: [null, null, null, null] as (string | null)[] }));
+  const has = OTHERWISE_TYPES.filter((t) => t.odd && t.at !== "corner" && BUILDING_TYPES[t.type]), slots: { i: number; side: number; can: OlType[]; best: boolean; o: OtherwiseOdd; near: [number, number][] }[] = [], stairs: OtherwiseOdd[] = [];
+  blocks.forEach((b, i) => {
+    const hall = out[i].full.find((side) => b.quarter === "rows" && b.best[side] && !b.plainOnly[side] && has.some((t) => t.type === "stairhall") && stairs.every((o) => { const p = otherwiseSpot(b.k, "", side); return Math.hypot(o.x - p.x, o.z - p.z) > OL_STAIRS; }));
+    if (hall !== undefined) { out[i].wish[hall] = "stairhall"; stairs.push(otherwiseSpot(b.k, "stairhall", hall)); }
+    for (let side = 0; side < 4; side++) {
+      const long = out[i].full.includes(side), room = b.quarter === "rows" ? 8.8 : long ? 31 : b.quarter === "returns" ? 14 : 13.5;
+      if (b.plainOnly[side] || side === hall || (hall !== undefined && !long) || (b.quarter === "returns" && hash2(b.k[0], b.k[1] + 100 * side, key, 0x6c09) > OL_OFFICES)) continue;
+      const can = has.filter((t) => t.in === b.quarter && t.type !== "stairhall" && t.w[0] <= room && (long || t.d[0] <= 13));
+      if (can.length) slots.push({ i, side, can, best: b.best[side], o: otherwiseSpot(b.k, "", side), near: [] });
+    }
+  });
+  slots.forEach((s, i) => slots.forEach((t, j) => { if (i !== j) { const d = otherwiseApart(s.o, t.o); if (d < OL_SIGHT) s.near.push([j, (1 - d / OL_SIGHT) ** 2]); } }));
+  const count = new Map<string, number>(), many = (t: string, n: number) => count.set(t, (count.get(t) ?? 0) + n), now = slots.map((s, i) => { const t = s.can[Math.floor(hash2(i, 1, key, 0x6c0a) * s.can.length)]; many(t.type, 1); return t; });
+  for (let round = 0; round < 80; round++) slots.forEach((s, i) => {
+    many(now[i].type, -1);
+    const heat = round < 60 ? 0.12 * (1 - round / 60) : 0, cost = (t: OlType) => s.near.reduce((c, [j, w]) => c + (now[j].type === t.type ? w : 0), 0) + 0.002 * (count.get(t.type) ?? 0) / t.share + (s.best && !OL_BEST.has(t.type) ? 0.15 : 0) + heat * hash2(i, round, key, 0x6c0b + s.can.indexOf(t));
+    now[i] = s.can.map((t): [number, OlType] => [cost(t), t]).reduce((p, q) => (q[0] < p[0] ? q : p))[1]; many(now[i].type, 1);
+  });
+  slots.forEach((s, i) => { out[s.i].wish[s.side] = now[i].type; });
+  return out;
+}
 
 // A block's buildings and front doors, as recipes. Two facing sides are built along their whole length, with the corners, and the other two between them.
-export function otherwiseLots(B: OtherwiseBlock, used: Map<string, number>): Recipe[] {
+export function otherwiseLots(B: OtherwiseBlock, stood: OtherwiseOdd[]): Recipe[] {
   const at: [number, number, number] = [B.k[0] * 60, B.k[1] * 60, 0], out: Recipe[] = [], shops = B.district === "commercial", D = B.quarter, paint = OL_PAINT[D];
   let draw = 0; const u = () => hash2(B.k[0] * 131 + draw++, B.k[1], B.key, 0x6c07);
   const has = OTHERWISE_TYPES.filter((t) => t.in === D && BUILDING_TYPES[t.type] && !(D === "rows" && t.at === "corner" && !!t.shop !== shops)), own = has.some((t) => !t.standIn && !t.odd);
   const plain = has.filter((t) => !t.odd && !!t.standIn === !own), odd = has.filter((t) => t.odd && t.type !== "roadgateway"), lodge = B.gateway && has.find((t) => t.type === "roadgateway");
   const pick = (l: OlType[]) => { let r = u() * l.reduce((s, t) => s + t.share, 0); for (const t of l) if ((r -= t.share) < 0) return t; return l[l.length - 1]; };
-  // (Of the impossible ones, one that the town has fewest of.)
-  const rarest = (l: OlType[]) => { const n = (t: OlType) => (used.get(t.type) ?? 0) / t.share, least = Math.min(...l.map(n)); return pick(l.filter((t) => n(t) <= least)); };
-  const full = lodge || u() < 0.5 ? [0, 1] : [2, 3], deep = D === "rows" ? 9.6 : D === "returns" ? 13.4 : 13;
+  // (The impossible one of a list whose like is farthest off, for a side whose own does not fit and for a corner. `only`: none, if one like it is in sight.)
+  const strangest = (l: OlType[], side: number, only = false): OlType | null => {
+    const far = l.map((t) => Math.min(OL_SIGHT, ...stood.filter((o) => o.type === t.type).map((o) => otherwiseApart(o, otherwiseSpot(B.k, t.type, side))))), most = Math.max(...far);
+    return only && most < OL_SIGHT ? null : pick(l.filter((_, i) => far[i] >= most));
+  };
+  const stand = (t: OlType, side: number) => { stood.push(otherwiseSpot(B.k, t.type, side)); };
+  const full = B.full, deep = D === "rows" ? 9.6 : D === "returns" ? 13.4 : 13;
   let most = deep;   // (how far in the long sides' buildings reach)
   for (const side of [...full, ...[0, 1, 2, 3].filter((s) => !full.includes(s))]) {
     const long = full.includes(side), gap = long ? 0 : D === "rows" ? 0.9 : D === "returns" ? 0 : 1.6, a0 = long ? OL_A0 : OL_EDGE + OL_N0 + most + gap, a1 = 60 - a0, room = a1 - a0, middle = (t: OlType) => t.at !== "corner";
-    if (D === "works" && !long && u() < 0.45) continue;   // (the works leave gaps)
+    if (D === "works" && !long && !odd.length && u() < 0.45) continue;   // (the works leave gaps)
     // The row, from one end to the other: a corner type at each end of a long side of the Rows, and an impossible one somewhere between two ordinary ones.
     const lots: { t: OlType; w: number }[] = [], fits = plain.filter((t) => middle(t) && t.w[0] <= room), ends = long && D === "rows" ? plain.filter((t) => t.at === "corner") : [], corners = B.plainOnly[side] ? [] : odd.filter((t) => t.at === "corner");
     if (!fits.length) continue;   // (the side is too short for anything)
-    const oddOnes = B.plainOnly[side] ? [] : odd.filter((t) => middle(t) && t.d[0] <= (long ? 18.5 : deep) && (long ? t.w[0] + 2 * Math.min(...fits.map((f) => f.w[0])) <= room : D !== "rows" ? t.w[0] <= room : t.w[0] + 5.4 * 2 <= room));
-    const want = oddOnes.length && u() < (D === "rows" ? (long ? 0.55 : 0.3) : D === "returns" ? 0.7 : 0.6) ? rarest(oddOnes) : null;
+    const oddOnes = B.plainOnly[side] ? [] : odd.filter((t) => middle(t) && t.d[0] <= (long ? 18.5 : deep) && (long ? t.w[0] + (D === "works" ? 1 : 2) * Math.min(...fits.map((f) => f.w[0])) <= room : D !== "rows" ? t.w[0] <= room : t.w[0] + 5.4 * 2 <= room));
+    const want = oddOnes.length && B.wish[side] ? oddOnes.find((t) => t.type === B.wish[side]) ?? strangest(oddOnes.filter((t) => t.type !== "stairhall"), side, true) : null;
+    if (want) stand(want, side);
     if (lodge && side === full[1]) lots.push({ t: lodge, w: lodge.w[1] });
-    if (ends.length) for (let e = 0; e < 2; e++) { const strange = !want && corners.length && u() < 0.12, t = strange ? rarest(corners) : pick(ends); if (strange) used.set(t.type, (used.get(t.type) ?? 0) + 1); lots.push({ t, w: t.w[0] + (t.w[1] - t.w[0]) * u() }); }
+    const second = corners.length && u() < OL_SECOND ? Math.floor(u() * 2) : -1;
+    if (ends.length) for (let e = 0; e < 2; e++) { const strange = e === second ? strangest(corners, side, true) : null, t = strange ?? pick(ends); if (strange) stand(strange, side); lots.push({ t, w: t.w[0] + (t.w[1] - t.w[0]) * u() }); }
     let left = room - lots.reduce((s, l) => s + l.w, 0);
     const mid: { t: OlType; w: number }[] = [];
-    if (want) { most = Math.max(most, want.d[0]); const w = Math.min(left, want.w[0] + (want.w[1] - want.w[0]) * u()); mid.push({ t: want, w }); left -= w; used.set(want.type, (used.get(want.type) ?? 0) + 1); }
+    if (want) { most = Math.max(most, want.d[0]); const w = Math.min(left, want.w[0] + (want.w[1] - want.w[0]) * u()); mid.push({ t: want, w }); left -= w; }
     // (The ordinary ones share what is left: as many as go in at their usual width, each of a type that takes its share.)
     const low = Math.min(...fits.map((t) => t.w[0])), high = Math.max(...fits.map((t) => t.w[1])), usual = D === "rows" ? 6.4 : D === "returns" ? 12.5 : 16;
     let n = Math.max(want ? 0 : 1, Math.round(left / usual)); while (n > 1 && left / n < low) n--; while (left / Math.max(1, n) > high + (lots.length ? 0.4 : 0)) n++;
