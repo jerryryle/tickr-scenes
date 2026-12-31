@@ -95,7 +95,7 @@ export const returnsTower: SbDraw = (b, _g, s) => {
       s.cyl(0, base + 0.3, 0, 3.4, 0.5, I.bronze, 20);
       const turning = (i: number, draw: () => void) => owMove(s, "towerTurn", 60, 120, (u) => owTurn("y", u * Math.PI * 2), () => owIn(s, owShift(0, base + 0.5 + i * high, 0), draw), on + (i * 0.3 - 0.5) / (Math.PI * 2));
       for (let i = 0; i < n; i++) turning(i, () => {
-        s.box(0, high / 2, 0, side, high - 0.02, side, i % 2 ? I.putty : b.wall); s.box(0, high - 0.17, 0, side + 0.5, 0.32, side + 0.5, I.chalk); s.box(0, 0.12, 0, side + 0.2, 0.24, side + 0.2, I.lead);
+        s.box(0, high / 2 - 0.02, 0, side, high - 0.06, side, i % 2 ? I.putty : b.wall); s.box(0, high - 0.17, 0, side + 0.5, 0.32, side + 0.5, I.chalk); s.box(0, 0.12, 0, side + 0.2, 0.24, side + 0.2, I.lead);
         for (let f = 0; f < 4; f++) owIn(s, owMul(owTurn("y", f * Math.PI / 2), owShift(-r, 0, r)), () => {
           const wins = (x0: number, x1: number, bays: number) => pieceSashes(s, { x0, x1, y0: -0.05, floors: 1, high, bays, trim: I.chalk, seed: b.model + f + i * 7, wide: 0.5 }); if (f) { wins(0.2, side - 0.2, 4); return; }
           wins(0.2, 3.3, 1); wins(side - 3.3, side - 0.2, 1); pieceProud(s, r - 1.05, r + 1.05, 0.2, 2.95, 0, 0.3, I.chalk); pieceFlat(s, r - 0.7, r + 0.7, 0.25, 2.3, 0.31, I.oxblood); pieceFlat(s, r - 0.7, r + 0.7, 2.38, 2.75, 0.31, I.pane, true); s.span(r - 1.3, 0.01, 0, r + 1.3, 0.25, 1.45, I.chalk);

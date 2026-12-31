@@ -4,8 +4,8 @@ import type { OwP } from "../../../src/kit/surreal.ts";
 import type { Batch } from "../../../src/geom.ts";
 import type { Building } from "../../../src/streetbuild.ts";
 import { CURB_H } from "../../../src/grid.ts";
-import { OW_LAMP, OW_WINDOW, owAxes, owIn, owQuad, owTag, SURREAL_INK } from "../../../src/kit/surreal.ts";
-import { shade } from "../../../src/colour.ts";
+import { OW_LAMP, OW_WINDOW, owAxes, owEnds, owIn, owQuad, owTag, SURREAL_INK } from "../../../src/kit/surreal.ts";
+import { lerpColor, shade } from "../../../src/colour.ts";
 import { kitFineIn } from "../../../src/kit/kit.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { entryCut } from "../../../src/streetdoors.ts";
@@ -19,8 +19,8 @@ export const pieceBack = (b: Batch, W: number, d: number, draw: () => void) => o
 export function pieceFlat(b: Batch, x0: number, x1: number, y0: number, y1: number, z: number, c: number, lit = false) {
   const draw = () => owQuad(b, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c, [0, 0, 1]); if (lit) owTag(b, OW_WINDOW, draw); else draw();
 }
-// A piece that stands `out` proud of the wall at z, without its back.
-export function pieceProud(b: Batch, x0: number, x1: number, y0: number, y1: number, z: number, out: number, c: number) { b.boxFaces(31, (x0 + x1) / 2, (y0 + y1) / 2, z + out / 2, x1 - x0, y1 - y0, out, c); }
+// A piece that stands `out` proud of the wall at z, without its back. From afar it is its front alone.
+export function pieceProud(b: Batch, x0: number, x1: number, y0: number, y1: number, z: number, out: number, c: number) { const draw = (mask: number) => b.boxFaces(mask, (x0 + x1) / 2, (y0 + y1) / 2, z + out / 2, x1 - x0, y1 - y0, out, c); draw(16); kitFineIn(b, () => draw(15)); }
 // Office windows in upright strips: each bay has a surround, a dark panel and a pane for each floor.
 export interface PieceWins { x0: number; x1: number; y0: number; floors: number; high: number; bays: number; trim: number; seed: number; z?: number; wide?: number; panel?: number }
 export function pieceStrips(b: Batch, o: PieceWins) {
@@ -38,24 +38,26 @@ export function pieceSashes(b: Batch, o: PieceWins) {
   const z = o.z ?? 0, w = (o.x1 - o.x0) / o.bays, h = w * (o.wide ?? 0.46) / 2;
   for (let i = 0; i < o.bays; i++) for (let f = 0; f < o.floors; f++) {
     const x = o.x0 + (i + 0.5) * w, y0 = o.y0 + f * o.high + 0.75, y1 = o.y0 + (f + 1) * o.high - 0.45;
-    pieceFlat(b, x - h - 0.18, x + h + 0.18, y0, y1 + 0.18, z + 0.08, o.trim); pieceFlat(b, x - h, x + h, y0, y1, z + 0.1, SURREAL_INK.pane, hash2(i, f, o.seed, 5) < 0.45);
-    kitFineIn(b, () => { pieceProud(b, x - h - 0.32, x + h + 0.32, y0 - 0.16, y0, z, 0.28, o.trim); pieceProud(b, x - h - 0.32, x + h + 0.32, y1 + 0.18, y1 + 0.34, z, 0.26, o.trim); pieceFlat(b, x - h, x + h, (y0 + y1) / 2 - 0.075, (y0 + y1) / 2 + 0.075, z + 0.13, o.trim); pieceFlat(b, x - 0.065, x + 0.065, y0, y1, z + 0.13, o.trim); });
+    pieceFlat(b, x - h - 0.18, x + h + 0.18, y0, y1 + 0.18, z + 0.08, o.trim); const lit = hash2(i, f, o.seed, 5) < 0.45; pieceFlat(b, x - h, x + h, y0, y1, z + 0.1, lerpColor(SURREAL_INK.pane, o.trim, 0.24), lit);
+    pieceProud(b, x - h - 0.32, x + h + 0.32, y1 + 0.18, y1 + 0.34, z, 0.26, o.trim);
+    // (Its glass is a shade paler from afar, where the glazing bars are left out.)
+    kitFineIn(b, () => { pieceFlat(b, x - h, x + h, y0, y1, z + 0.115, SURREAL_INK.pane, lit); pieceProud(b, x - h - 0.32, x + h + 0.32, y0 - 0.16, y0, z, 0.28, o.trim); pieceFlat(b, x - h, x + h, (y0 + y1) / 2 - 0.075, (y0 + y1) / 2 + 0.075, z + 0.13, o.trim); pieceFlat(b, x - 0.065, x + 0.065, y0, y1, z + 0.13, o.trim); });
   }
 }
 // Plain windows for a back or a side that nobody was meant to look at.
 export function pieceBare(b: Batch, o: PieceWins) {
   const w = (o.x1 - o.x0) / o.bays, h = Math.min(0.62, w * 0.3);
-  for (let i = 0; i < o.bays; i++) for (let f = 0; f < o.floors; f++) { const x = o.x0 + (i + 0.5) * w, y = o.y0 + f * o.high; pieceFlat(b, x - h - 0.1, x + h + 0.1, y + 0.75, y + o.high - 0.55, 0.03, o.trim); pieceFlat(b, x - h, x + h, y + 0.9, y + o.high - 0.65, 0.05, SURREAL_INK.pane, hash2(i, f, o.seed, 7) < 0.3); }
+  for (let i = 0; i < o.bays; i++) for (let f = 0; f < o.floors; f++) { const x = o.x0 + (i + 0.5) * w, y = o.y0 + f * o.high; kitFineIn(b, () => pieceFlat(b, x - h - 0.1, x + h + 0.1, y + 0.75, y + o.high - 0.55, 0.03, o.trim)); pieceFlat(b, x - h, x + h, y + 0.9, y + o.high - 0.65, 0.05, SURREAL_INK.pane, hash2(i, f, o.seed, 7) < 0.3); }
 }
 // A panel of wall with an arched opening through it: the opening's middle, half width and springing height, the wall's thickness, and a ring of dressed stone round the arch.
 export function pieceArch(b: Batch, x0: number, x1: number, y0: number, y1: number, mid: number, r: number, spring: number, z: number, thick: number, wall: number, ring: number, inside = wall) {
   pieceFlat(b, x0, mid - r, y0, y1, z, wall); pieceFlat(b, mid + r, x1, y0, y1, z, wall);
   const n = r > 2 ? 14 : 8, at = (i: number, k = r): [number, number] => { const a = Math.PI * i / n; return [mid - Math.cos(a) * k, spring + Math.sin(a) * k]; }, back = z - thick, w = Math.min(0.34, r * 0.24);
-  for (const s of [-1, 1]) { const x = mid + s * r; owQuad(b, [x, y0, z], [x, y0, back], [x, spring, back], [x, spring, z], inside, [-s, 0, 0]); pieceProud(b, Math.min(x, x + s * w), Math.max(x, x + s * w), y0, spring, z, 0.07, ring); }
+  kitFineIn(b, () => { for (const s of [-1, 1]) { const x = mid + s * r; owQuad(b, [x, y0, z], [x, y0, back], [x, spring, back], [x, spring, z], inside, [-s, 0, 0]); pieceProud(b, Math.min(x, x + s * w), Math.max(x, x + s * w), y0, spring, z, 0.07, ring); } });
   for (let i = 0; i < n; i++) {
     const [ax, ay] = at(i), [cx, cy] = at(i + 1), [ex, ey] = at(i, r + w), [gx, gy] = at(i + 1, r + w);
-    owQuad(b, [ax, ay, z], [cx, cy, z], [cx, y1, z], [ax, y1, z], wall, [0, 0, 1]); owQuad(b, [ax, ay, z], [cx, cy, z], [cx, cy, back], [ax, ay, back], inside, [mid - (ax + cx) / 2, spring - (ay + cy) / 2, 0]);
-    owQuad(b, [ax, ay, z + 0.07], [cx, cy, z + 0.07], [gx, gy, z + 0.07], [ex, ey, z + 0.07], ring, [0, 0, 1]);
+    owQuad(b, [ax, ay, z], [cx, cy, z], [cx, y1, z], [ax, y1, z], wall, [0, 0, 1]);
+    kitFineIn(b, () => { owQuad(b, [ax, ay, z], [cx, cy, z], [cx, cy, back], [ax, ay, back], inside, [mid - (ax + cx) / 2, spring - (ay + cy) / 2, 0]); owQuad(b, [ax, ay, z + 0.07], [cx, cy, z + 0.07], [gx, gy, z + 0.07], [ex, ey, z + 0.07], ring, [0, 0, 1]); });
   }
 }
 // The wall from x0 to x1 and y0 to y1 with the opening that the building's own entrance needs, whose middle is at `door`. streetdoors.ts drawEntry draws the entrance itself.
@@ -81,18 +83,22 @@ export function pieceArcade(b: Batch, W: number, high: number, bays: number, wal
     // (The doorway's bay goes back to the inner wall, with a pier's face at each side of it.)
     const p0 = Math.max(0, o.door - 1.35), p1 = Math.min(W, o.door + 1.35); pieceDoorWall(b, o.B, o.door, p0, p1, y0, y1, wall); for (const [x, k] of [[p0, -1], [p1, 1]]) if (x > 0.5 && x < W - 0.5) owQuad(b, [x, y0, 0], [x, y0, -deep], [x, y1, -deep], [x, y1, 0], wall, [k, 0, 0]);
   }
-  b.span(-0.12, y1 - 0.18, -d, W + 0.12, y1 + 0.18, 0.16, trim);
+  const ends = o.B ? owEnds(o.B) : []; pieceBand(b, ends[0] === "party" ? 0.01 : -0.12, ends[1] === "party" ? W - 0.01 : W + 0.12, y1 - 0.18, y1 + 0.18, -d, 0.16, trim);
+}
+// A band round a building from z1 before its front to just behind its back at z0. Its top, foot and back go when far off, or its foot alone where `lid` says that the top is seen from over the roofs.
+function pieceBand(b: Batch, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number, lid = false) {
+  z0 -= 0.02; const draw = (mask: number) => b.boxFaces(mask, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c); draw(lid ? 55 : 19); kitFineIn(b, () => draw(lid ? 8 : 44));
 }
 // A cornice round a flat lead roof.
 export function pieceCornice(b: Batch, W: number, y: number, trim: number, d = 11, out = 0.55) {
-  b.span(-out * 0.5, y - 0.75, -d, W + out * 0.5, y - 0.45, out * 0.5, trim); b.span(-out, y - 0.45, -d - 0.1, W + out, y, out, trim); owQuad(b, [0, y + 0.02, 0], [W, y + 0.02, 0], [W, y + 0.02, -d + 0.4], [0, y + 0.02, -d + 0.4], SURREAL_INK.lead, [0, 1, 0]);
+  kitFineIn(b, () => pieceBand(b, -out * 0.5, W + out * 0.5, y - 0.75, y - 0.45, -d, out * 0.5, trim)); pieceBand(b, -out, W + out, y - 0.45, y, -d - 0.1, out, trim, true); owQuad(b, [0, y + 0.02, 0], [W, y + 0.02, 0], [W, y + 0.02, -d + 0.4], [0, y + 0.02, -d + 0.4], SURREAL_INK.lead, [0, 1, 0]);
   kitFineIn(b, () => { for (let x = 0.4; x < W - 0.2; x += 0.9) b.boxFaces(27, x, y - 0.62, out * 0.7, 0.36, 0.34, out * 0.5, trim); });
 }
 // A whole small building: a ground floor with a door and awnings, `floors` above it, a cornice, a hipped roof and chimneys. It returns its height.
 export interface PieceHouse { W: number; d: number; ground: number; floors: number; high: number; roof: number; chimney: number; wall: number; trim: number; slate: number; door: number; awning: number; bays: number; seed: number }
 export function pieceHouse(b: Batch, o: PieceHouse): number {
   const { W, d } = o, I = SURREAL_INK, y1 = o.ground, y2 = y1 + o.floors * o.high + 0.5, y3 = y2 + o.roof, m = W / 2, wins = (x0: number, x1: number, bays: number, seed: number) => pieceSashes(b, { x0, x1, y0: y1, floors: o.floors, high: o.high, bays, trim: o.trim, seed });
-  b.span(0, 0, -d, W, y2 - 0.05, 0, o.wall); b.span(-0.08, -0.03, -d - 0.08, W + 0.08, 0.5, 0.08, I.lead); b.span(-0.1, y1 - 0.3, -d, W + 0.1, y1, 0.16, o.trim); pieceCornice(b, W, y2, o.trim, d);
+  b.span(0, 0, -d, W, y2 - 0.05, 0, o.wall); b.span(-0.08, -0.03, -d - 0.08, W + 0.08, 0.5, 0.08, I.lead); b.span(-0.1, y1 - 0.3, -d - 0.02, W + 0.1, y1, 0.16, o.trim); pieceCornice(b, W, y2, o.trim, d);
   wins(0.3, W - 0.3, o.bays, o.seed); for (const w of [-1, 1] as const) pieceFlank(b, w, w < 0 ? 0 : W, d, () => { wins(0.6, d - 0.6, 3, o.seed + 2 + w); });
   pieceBack(b, W, d, () => pieceBare(b, { x0: 0.6, x1: W - 0.6, y0: 0.4, floors: o.floors + 1, high: o.high, bays: o.bays, trim: shade(o.wall, 0.86), seed: o.seed + 9 }));
   // The door with its steps, fanlight and awning, and a shop window to each side.

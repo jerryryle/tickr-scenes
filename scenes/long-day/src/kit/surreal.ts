@@ -3,10 +3,13 @@
 
 import type { Batch } from "../geom.ts";
 import type { Building, Flank } from "../streetbuild.ts";
-import { frontRect } from "../citykit.ts";
+import { fpart, frontRect } from "../citykit.ts";
+import { lerpColor } from "../colour.ts";
 import { WALLS } from "../contents.ts";
+import { CURB_H } from "../grid.ts";
 import { solidMass } from "../placed.ts";
 import { frontPt } from "../shapes.ts";
+import { entryCut, entryOf } from "../streetdoors.ts";
 
 // ---- the colours ----------------------------------------------------------------------------------
 // The town's sober paints. Sky blue (surreal-walls.ts SURREAL_SKY), cloud and apple belong only to what is impossible.
@@ -56,6 +59,14 @@ export function owLot(b: Building, s: Batch, W: number, draw: (door: number, way
 }
 // The frame that takes what is drawn on the block's side, as the Rows' own houses are, into that of the lot.
 export function owFromSide(b: Building, W: number): OwM { const { ox, oz, rot } = owPlace(b, W), c = Math.cos(rot), e = Math.sin(rot); return [c, 0, -e, e * oz - c * ox, 0, 1, 0, 0, e, 0, c, -e * ox - c * oz]; }
+// What is seen of a building's own entrance from afar, where streetdoors.ts drawEntry is left out: a plain leaf. It lies behind the real one, in a recess
+// wide enough that nobody sees past it into the house, or 1.8 cm behind it on the wall.
+export function owDoorFar(s: Batch, b: Building) {
+  const E = entryOf(b), C = entryCut(b); if (!E) return;
+  const leaf = E.look === 1 || E.look === 4 ? SURREAL_INK.pane : b.accent;   // (a glass door, or one in the building's colour)
+  if (C) fpart(s, "F", b.side, Math.max(b.a0 + 0.05, b.door - E.lane - C.d), Math.min(b.a1 - 0.05, b.door + E.lane + C.d), CURB_H, C.y1, E.n + 0.08, E.n + 0.2, lerpColor(leaf, SURREAL_INK.chalk, 0.2));
+  else fpart(s, "F", b.side, b.door - E.half + 0.01, b.door + E.half - 0.01, E.sill + 0.02, E.sill + E.h - 0.02, E.n - 0.02, E.n + 0.1, leaf);
+}
 // Says that the lot is filled up to `top` m, so that what stands behind it is not drawn (placed.ts solidMass). A building that can be seen through does not say it.
 export function owSolid(b: Building, top: number) {
   const r = frontRect(b.side, b.a0, b.a1, b.n0 + 0.1, b.n0 + b.d); solidMass([[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], 0.15, top); WALLS.at = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, top };

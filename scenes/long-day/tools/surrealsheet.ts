@@ -4,6 +4,7 @@
 // EACH is how many models of each type are shown, from the lowest to the tallest, and AT is the second that what moves is shown at. The looks are
 //   std     the whole building            close   its lower floors          high   its roof            back   its back and its far end
 //   far     without what is fine (geom.ts fineFrom)
+//   edge    from 110 m, where the detail changes, as many pixels to a metre as on the board: whole by day, without what is fine by day, and the same by night
 //   road    from over the lane beside it, 46 m and 22 m before it by day and 22 m before it by night
 //   time    its front by day at three moments, 1.5 s apart, for what moves
 //   row     the types wall to wall along one side of a street of the Rows, by day and by night from two places, with their share of the street
@@ -47,7 +48,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
     return { side: 0, a0, a1, n0: 0.4, d: (T.depth[0] + T.depth[1]) / 2, type, year: Math.min(T.years[1], Math.max(T.years[0], 1910)), floors: Math.round(T.floors[0] + (T.floors[1] - T.floors[0]) * q), model: 11 + i * 17 + n, mat: k % 2 ? "stucco" : "brick", wall, trim: SURREAL_INK.chalk, accent: SURREAL_DOORS[k % 3], roof: SURREAL_ROOFS[k % 3],
       door: corner ? a0 + 1.65 : a0 + w * (T.mid ? 0.5 : i % 2 ? 0.25 : 0.75), flank: [OS_LOOK === "row" ? "party" : "gap", corner ? "street" : OS_LOOK === "row" ? "party" : "gap"], shop, done: [], ...(E ? { entry: E.e } : {}) } as Building;
   }));
-  let r: THREE.WebGLRenderer, now = -1, box = new THREE.Box3(), painted = false;
+  let r: THREE.WebGLRenderer, now = -1, bare: Batch, plain: THREE.Mesh, whole: THREE.Mesh, box = new THREE.Box3(), painted = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(OS_FOV, 1, OS_LOOK === "far" ? 20 : 0.5, 3000), sun = new THREE.DirectionalLight(0xffffff, 2.4), hemi = new THREE.HemisphereLight(0xcfe6ff, 0x887f70, 2), root = new THREE.Group();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0x8f8c80 }));
   const show = (b: Building) => { const s = new Batch(); drawBuilding(b, new Batch(), s, mulberry32(b.model)); return s; };
@@ -86,13 +87,15 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         r.setViewport(0, 0, sys.width, sys.height); r.setScissor(0, 0, sys.width, sys.height); r.setClearColor(dark ? OS_NIGHT : OS_DAY); r.clear(); r.render(scene, cam); c2d.drawImage(r.domElement as any, 0, 0); return;
       }
       const b = list[Math.min(list.length - 1, i)];
-      if (i !== now && i < list.length) { now = i; root.clear(); const s = show(b); say(i, b, s); const moving = surrealMovingMesh(s), m = s.build(surrealWalls())!; root.add(m); if (moving) root.add(moving); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!.clone(); if (moving && OS_TALL.includes(b.type)) box.max.y = Math.max(box.max.y, 28); }
+      if (i !== now && i < list.length) { now = i; root.clear(); const s = show(b); say(i, b, s); const moving = surrealMovingMesh(s), wall = surrealWalls(), far = wall.userData.fineFar; if (OS_LOOK === "edge") { wall.userData.fineFar = -1e6; bare = show(b); surrealMovingMesh(bare); root.add(plain = bare.build(wall)!); wall.userData.fineFar = 1e6; } const m = s.build(wall)!; wall.userData.fineFar = far; whole = m; root.add(m); if (moving) root.add(moving); m.geometry.computeBoundingBox(); box = m.geometry.boundingBox!.clone(); if (moving && OS_TALL.includes(b.type)) box.max.y = Math.max(box.max.y, 28); }
       const mid = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2, back = R / Math.tan(OS_FOV / 2 * Math.PI / 180) * (OS_LOOK === "close" ? 0.42 : 0.94), w = sys.width / 3;
       if (OS_LOOK === "close") mid.y = Math.min(mid.y, 4.5);
       const high = OS_LOOK === "high" ? 1.4 : 0, rear = OS_LOOK === "back" ? -1 : 1, F = -1;   // (side 0 has its street at its low z)
       const pane = (k: number, dark: boolean) => { r.setViewport(w * k, 0, w, sys.height); r.setScissor(w * k, 0, w, sys.height); r.setClearColor(dark ? OS_NIGHT : OS_DAY); r.clear(); r.render(scene, cam); };
       if (OS_LOOK === "road") {
         cam.fov = 44; ([[46, false], [22, false], [22, true]] as const).forEach(([far, dark], k) => { const [x, z] = frontPt(0, b.a0 - far, -5), [ax, az] = frontPt(0, b.a0 + 4, -7); cam.position.set(x, 13, z); cam.lookAt(ax, 6, az); cam.updateProjectionMatrix(); light(dark, -0.6, 0.7 * F); pane(k, dark); });
+      } else if (OS_LOOK === "edge") {
+        for (const k of [0, 1, 2]) { whole.visible = !(plain.visible = k > 0); cam.fov = 44; cam.position.copy(mid).addScaledVector(new THREE.Vector3(-0.45, 0.12, F).normalize(), 110); cam.lookAt(mid); cam.updateProjectionMatrix(); light(k === 2, -0.45, F * 0.6); pane(k, k === 2); }
       } else if (OS_LOOK === "time") {
         for (const k of [0, 1, 2]) { plSetClock(OS_AT + k * 1.5); const dir = new THREE.Vector3(-0.45, 0.25, F).normalize(); cam.position.copy(mid).addScaledVector(dir, back * 0.8); cam.lookAt(mid); cam.updateProjectionMatrix(); light(false, -0.45, F * 0.6); pane(k, false); }
       } else ([[-0.75, high || 0.2, 1, 0], [0.7, high || 0.75, -1, 0], [0.6, high || 0.3, 1, 1]] as const).forEach(([u, up, v, dark], k) => {

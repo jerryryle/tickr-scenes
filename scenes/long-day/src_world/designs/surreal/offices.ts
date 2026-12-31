@@ -5,7 +5,7 @@ import type { Batch } from "../../../src/geom.ts";
 import type { Building } from "../../../src/streetbuild.ts";
 import { shade } from "../../../src/colour.ts";
 import { kitFineIn } from "../../../src/kit/kit.ts";
-import { owEnds, owLot, owQuad, owSolid, SURREAL_INK } from "../../../src/kit/surreal.ts";
+import { owDoorFar, owEnds, owLot, owQuad, owSolid, SURREAL_INK } from "../../../src/kit/surreal.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { drawEntry } from "../../../src/streetdoors.ts";
 import { PIECE_G, pieceArcade, pieceBack, pieceBare, pieceBays, pieceCornice, pieceFlank, pieceFlat, pieceProud, pieceSashes, pieceStrips } from "./pieces.ts";
@@ -29,8 +29,7 @@ function officeTop(s: Batch, W: number, d: number, y: number, kind: number, L: O
     s.span(0, y + 0.3, -0.35, W, y + 1.1, 0, L.wall); s.span(0, y + 0.3, -d, 0.35, y + 1.1, -0.35, L.wall); s.span(W - 0.35, y + 0.3, -d, W, y + 1.1, -0.35, L.wall); kitFineIn(s, () => s.span(-0.06, y + 1.1, -0.45, W + 0.06, y + 1.24, 0.08, L.trim));
     if (kind === 3) { const w = W * 0.26; s.span(W / 2 - w, y + 1.1, -0.5, W / 2 + w, y + 2.5, 0.02, L.wall); s.span(W / 2 - w - 0.2, y + 2.5, -0.65, W / 2 + w + 0.2, y + 2.75, 0.22, L.trim); s.cyl(W / 2, y + 1.8, 0.04, 0.55, 0.12, L.trim, 16, Math.PI / 2); s.cyl(W / 2, y + 1.8, 0.09, 0.42, 0.06, I.slate, 16, Math.PI / 2); }
   }
-  const x = W * (seed % 2 ? 0.3 : 0.7), t = y + [0.32, 3.21, 3.3, 0.32][kind]; s.span(x - 1.3, t, -d * 0.72, x + 1.3, t + 2.1, -d * 0.45, shade(L.wall, 0.9)); s.span(x - 1.45, t + 2.1, -d * 0.72 - 0.15, x + 1.45, t + 2.28, -d * 0.45 + 0.15, L.trim);
-  kitFineIn(s, () => { s.cyl(W - x, t + 0.6, -d * 0.6, 0.3, 1.2, I.lead, 8); s.cone(W - x, t + 1.35, -d * 0.6, 0.5, 0.4, I.lead, 8); });
+  const x = W * (seed % 2 ? 0.3 : 0.7), t = y + [0.32, 3.21, 3.3, 0.32][kind]; s.span(x - 1.3, t, -d * 0.72, x + 1.3, t + 2.1, -d * 0.45, shade(L.wall, 0.9)); kitFineIn(s, () => { s.span(x - 1.45, t + 2.1, -d * 0.72 - 0.15, x + 1.45, t + 2.28, -d * 0.45 + 0.15, L.trim); s.cyl(W - x, t + 0.6, -d * 0.6, 0.3, 1.2, I.lead, 8); s.cone(W - x, t + 1.35, -d * 0.6, 0.5, 0.4, I.lead, 8); });
 }
 function officeDraw(b: Building, s: Batch, L: OfficeLook) {
   const W = b.a1 - b.a0, d = b.d, M = (k: number) => hash2(b.model, k, 0x51, 0xc3), y1 = PIECE_G + OFFICE_BASE, y = y1 + (b.floors - 1) * OFFICE_HIGH + 0.35, ends = owEnds(b), wins = L.strips ? pieceStrips : pieceSashes;
@@ -48,9 +47,9 @@ function officeDraw(b: Building, s: Batch, L: OfficeLook) {
         for (const [i, [a, z]] of G.entries()) { pieceProud(s, a + 0.35, z - 0.35, 0.75, 4, 0, 0.12, L.trim); pieceFlat(s, a + 0.55, z - 0.55, 0.95, 3.8, 0.14, SURREAL_INK.pane, hash2(i, b.model, 7, 7) < 0.7); kitFineIn(s, () => { for (const t of [0.35, 0.65]) { const x = a + 0.55 + (z - a - 1.1) * t; pieceFlat(s, x - 0.05, x + 0.05, 0.95, 3.8, 0.16, L.panel); } pieceFlat(s, a + 0.55, z - 0.55, 2.95, 3.05, 0.16, L.panel); }); }
       });
     }
-    pieceBack(s, W, d, () => { pieceBare(s, { x0: 0.5, x1: W - 0.5, y0: PIECE_G + 0.4, floors: b.floors, high: (y - PIECE_G - 0.4) / b.floors, bays: Math.max(2, Math.round(W / 3)), trim: shade(L.wall, 0.86), seed: b.model + 9 }); kitFineIn(s, () => { pieceProud(s, W * 0.5 - 0.08, W * 0.5 + 0.08, 0.2, y - 0.6, 0, 0.12, SURREAL_INK.iron); }); });
+    pieceBack(s, W, d, () => { pieceBare(s, { x0: 0.5, x1: W - 0.5, y0: PIECE_G + 0.4, floors: b.floors, high: (y - PIECE_G - 0.4) / b.floors, bays: Math.max(2, Math.round(W / 3)), trim: shade(L.wall, 0.86), seed: b.model + 9 }); kitFineIn(s, () => { const n = Math.max(2, Math.round(W / 3)), x = 0.5 + (W - 1) * Math.floor(n / 2) / n; pieceProud(s, x - 0.08, x + 0.08, 0.2, y - 0.6, 0, 0.12, SURREAL_INK.iron); }); });
   });
-  owSolid(b, y); drawEntry(s, b, { stone: L.trim, wood: L.panel, wall: shade(L.wall, 0.8), head: 1, headC: L.trim });
+  owSolid(b, y); owDoorFar(s, b); kitFineIn(s, () => { drawEntry(s, b, { stone: L.trim, wood: L.panel, wall: shade(L.wall, 0.8), head: 1, headC: L.trim }); });
 }
 export const officeLime: SbDraw = (b, _g, s) => { const m = b.model; officeDraw(b, s, { bay: 2.6 + (m % 3) * 0.3, strips: m % 5 > 1, wide: m % 5 > 1 ? 0.56 + (m % 4) * 0.05 : 0.5, panel: [SURREAL_INK.bronze, 0x565b5e, 0x5a4a3a][m % 3], trim: b.trim, wall: b.wall }); };
 // (Its walls are the bronze: the wall's colour is that of the piers between the panels.)

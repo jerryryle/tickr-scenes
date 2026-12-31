@@ -108,7 +108,7 @@ export const wonderDrawers: SbDraw = (b, g, s, rnd) => {
   owLot(b, s, W, () => { for (let i = 0; i < b.floors - 1; i++) {
     const y = y0 + i * ROWS_FH; s.span(W / 2 - w / 2 + 0.05, y + 0.05, 0, W / 2 + w / 2 - 0.05, y + H - 0.05, 0.06, 0x1b1c1e);
     owMove(s, "drawer" + i, 7, 56, (u) => owShift(0, 0, 0.2 + out(u, i)), () => owIn(s, owShift(W / 2, y, 0), () => {
-      s.box(0, H / 2, -0.06, w, H, 0.24, b.wall); for (const v of [0.09, H - 0.09]) s.box(0, v, 0.02, w + 0.02, 0.18, 0.3, I.chalk); for (const k of [-1, 1]) s.box(k * (w / 2 - 0.08), H / 2, 0.02, 0.17, H - 0.36, 0.3, I.chalk);
+      s.box(0, H / 2, -0.06, w, H - 0.04, 0.24, b.wall); for (const v of [0.09, H - 0.09]) s.box(0, v, 0.02, w + 0.02, 0.18, 0.3, I.chalk); for (const k of [-1, 1]) s.box(k * (w / 2 - 0.08), H / 2, 0.02, 0.17, H - 0.36, 0.3, I.chalk);
       for (const u of [-1.45, 0, 1.45]) { s.box(u, 1.36, 0.07, 1.04, 1.86, 0.06, I.chalk); owTag(s, OW_WINDOW, () => s.box(u, 1.36, 0.1, 0.8, 1.62, 0.05, I.pane)); s.box(u, 1.36, 0.13, 0.8, 0.07, 0.03, I.chalk); s.box(u, 1.36, 0.135, 0.05, 1.62, 0.04, I.chalk); }
       for (const u of [-0.725, 0.725]) { s.cyl(u, 1.3, 0.24, 0.08, 0.3, I.brass, 8, Math.PI / 2); s.ico(u, 1.3, 0.45, 0.2, I.brass); }
       for (const k of [-1, 1]) s.box(k * (w / 2 - 0.22), 0.95, -deep / 2 - 0.18, 0.12, 1.7, deep, 0xa08a62); s.box(0, 0.2, -deep / 2 - 0.18, w - 0.56, 0.16, deep, I.woodDark);
@@ -133,7 +133,7 @@ export const wonderHat: SbDraw = (b, g, s, rnd) => {
 export const wonderCurtains: SbDraw = (b, g, s, rnd) => {
   const W = b.a1 - b.a0, I = SURREAL_INK, red = 0x7a302c, dark = 0x4e1f1d, x0 = 0.35, x1 = W - 0.35, y0 = PIECE_G + 0.45, y1 = 9.3 + (b.floors - 3) * ROWS_FH, half = (x1 - x0) / 2, folds = 9, h = y1 - y0; rowsPlain(wonderWith(b, "bare"), g, s, rnd);
   owLot(b, s, W, () => {
-    wonderSky(s, [0, 0, 1], [x0, y0, 0.4], [x1, y0, 0.4], [x1, y1, 0.4], [x0, y1, 0.4]); s.span(x0 - 0.3, PIECE_G, 0, x1 + 0.3, y0, 0.68, I.chalk); for (const x of [x0 - 0.12, x1 + 0.12]) s.span(x - 0.18, y0, 0, x + 0.18, y1 + 0.2, 0.66, I.chalk); s.span(x0 - 0.35, y1 + 0.2, 0, x1 + 0.35, y1 + 0.65, 0.85, I.chalk);
+    wonderSky(s, [0, 0, 1], [x0, y0, 0.4], [x1, y0, 0.4], [x1, y1, 0.4], [x0, y1, 0.4]); s.span(x0 - 0.3, PIECE_G, 0, x1 + 0.3, y0, 0.68, I.chalk); for (const x of [x0 - 0.12, x1 + 0.12]) s.span(x - 0.18, y0, 0, x + 0.18, y1 + 0.2, 0.66, I.chalk); s.span(x0 - 0.33, y1 + 0.2, 0, x1 + 0.33, y1 + 0.65, 0.85, I.chalk);
     // (The pelmet hangs in scallops.)
     for (let i = 0; i < 8; i++) { const w = (x1 - x0) / 8, x = x0 + (i + 0.5) * w, c = i % 2 ? red : 0x6a2926; s.box(x, y1 - 0.15, 0.68, w, 0.69, 0.1, c); s.cyl(x, y1 - 0.5, 0.68, w / 2, 0.09, c, 14, Math.PI / 2); }
     // One curtain is `way` wide from its outer edge, and is drawn together towards it.

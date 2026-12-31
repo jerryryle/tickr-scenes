@@ -41,7 +41,7 @@ function hallInside(s: Batch) {
     // (Each surface is laid in tiles, so that the lamp's light can fall off across them.)
     const F = HALL_FACES[f], n = Math.round(F.half), w = F.half / n; for (let i = -n; i < n; i++) for (let j = 0; j < 4; j++) hallFace(s, [[i * w, 0, -j * D / 4], [(i + 1) * w, 0, -j * D / 4], [(i + 1) * w, 0, -(j + 1) * D / 4], [i * w, 0, -(j + 1) * D / 4]], [0, 1, 0], (i + j) % 2 ? F.ink : shade(F.ink, 0.86));
     hallSteps(s, f, F.half - HALL.steps * HALL.step, HALL.step, HALL.step, HALL.steps, HALL.step, HALL.front - 1, HALL.front + 1, 0xbab2a0); hallSteps(s, f, HALL_FOOT, HALL.tread, HALL.rise, HALL.flight, HALL.tread + 1.6, HALL.back - 0.75, HALL.back + 0.75, 0xa8a190);
-    for (const [q, h] of [[HALL.door, 0], [HALL.high, HALL_UP]]) { s.span(q - 0.75, h, -D, q + 0.75, h + 2.35, -D + 0.12, trim); s.span(q - 0.55, h, -D, q + 0.55, h + 2.15, -D + 0.16, dark); }
+    for (const [q, h] of [[HALL.door, 0], [HALL.high, HALL_UP]]) { s.boxFaces(23, q, h + 1.175, -D + 0.06, 1.5, 2.35, 0.12, trim); s.boxFaces(23, q, h + 1.075, -D + 0.08, 1.1, 2.15, 0.16, dark); }
     // A table and two stools, and a tree in a pot.
     const t = -0.2, z = HALL.table, p = -HALL.high + (f % 2 ? -1 : 0.2); s.span(t - 0.7, 0.72, z - 0.45, t + 0.7, 0.82, z + 0.45, wood); s.span(t - 0.1, 0, z - 0.1, t + 0.1, 0.72, z + 0.1, wood); for (const k of [-1, 1]) s.span(t + k * 1.1 - 0.2, 0, z - 0.2, t + k * 1.1 + 0.2, 0.45, z + 0.2, wood);
     s.span(p - 0.3, 0, -3.7, p + 0.3, 0.5, -3.1, 0xb9573a); s.cone(p, 1.45, -3.4, 0.55, 1.9, 0x3d6b45, 7);
@@ -149,7 +149,7 @@ function gateTriangle(w: number): [number, number][][] {
 export const landGate: SbDraw = (b, _g, s) => {
   const W = b.a1 - b.a0, d = b.d, I = LAND_INK, C = SURREAL_INK, H = PIECE_G + 10.4, ends = owEnds(b), left = ends[0] === "street", out = 9 + b.n0;
   owLot(b, s, W, (door) => {
-    s.boxFaces(51, W / 2, (PIECE_G + H) / 2, -d / 2, W, H - PIECE_G, d, b.wall); pieceDoorWall(s, b, door, 0, W, PIECE_G, H, b.wall); s.span(-0.06, PIECE_G + 3.4, -d - 0.05, W + 0.06, PIECE_G + 3.7, 0.16, C.chalk); pieceCornice(s, W, H + 0.3, C.chalk, d);
+    s.boxFaces(35, W / 2, (PIECE_G + H) / 2, -d / 2, W, H - PIECE_G, d, b.wall); pieceDoorWall(s, b, door, 0, W, PIECE_G, H, b.wall); s.span(-0.06, PIECE_G + 3.4, -d - 0.05, W + 0.06, PIECE_G + 3.7, 0.16, C.chalk); pieceCornice(s, W, H + 0.3, C.chalk, d);
     pieceSashes(s, { x0: 0.4, x1: W - 0.4, y0: 3.8, floors: 2, high: 3.1, bays: 2, trim: C.chalk, seed: b.model }); const sw = door > W / 2 ? [0.7, door - 1.3] : [door + 1.3, W - 0.7]; pieceProud(s, sw[0] - 0.15, sw[1] + 0.15, 0.9, 3, 0, 0.12, C.chalk); pieceFlat(s, sw[0], sw[1], 1.05, 2.85, 0.14, C.pane, true);
     for (const k of [0, 1] as const) if (ends[k] !== "party") pieceFlank(s, k ? 1 : -1, k ? W : 0, d, () => pieceSashes(s, { x0: 0.4, x1: d - 0.4, y0: 0.5, floors: 3, high: 3.2, bays: 3, trim: C.chalk, seed: b.model + k })); pieceBack(s, W, d, () => pieceBare(s, { x0: 0.5, x1: W - 0.5, y0: 0.5, floors: 3, high: 3.2, bays: 2, trim: shade(b.wall, 0.86), seed: b.model + 3 }));
     // (In the gateway's own frame x is the way driven, from the crossing's edge, and z is to the side of the road that the lodge is on or, on the left, away from it.)
