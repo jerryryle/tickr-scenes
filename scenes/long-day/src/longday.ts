@@ -1182,7 +1182,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
       cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
       atmosphere.applyFog(engine); cityMovers.setFog(weather.fog);
-      marvels.dress(journey, { night: LAMPS_ON.value, wet: weather.rain, snow: journey.climate.snowCover ? 1 : 0 }, streamer, [puffs.mesh, puffs.clouds, ...atmosphere.falling]);
+      marvels.dress(journey, { night: LAMPS_ON.value, wet: weather.rain, snow: journey.climate.snowCover ? 1 : 0 }, streamer, [puffs.mesh, puffs.clouds, ...atmosphere.falling], countryWorld.base);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(marvels.filming ? drawnAt : focus);
       crew.firstPerson(engine.camera);

@@ -89,7 +89,7 @@ export class MarvelRunner {
   }
   private drop(p: Playing) { if (p.made) { this.engine.scene.remove(p.made.root); p.made.dispose(); } p.making = p.made = null; }
 
-  // Has the shows of the marvels of `now` built or in the making, a part a call, or whole with `all`, and drops every other one.
+  // Has the shows of the marvels of `now` built or in the making, a part a call, or whole with `all` and where the truck is already in one (after a seek), and drops every other one.
   prepare(j: Journey, all: boolean) {
     const now = j.renderMarvels();
     this.shows = this.shows.filter((p) => { if (now.some((n) => n.street === p.street)) return true; this.drop(p); return false; });
@@ -108,7 +108,7 @@ export class MarvelRunner {
           // (Its programs are compiled a frame each before the truck comes to it.)
           if (!all) { const of = new Set<string>(), kinds: THREE.Object3D[] = []; p.made.root.traverse((o: any) => { if (!o.material || !o.geometry) return; const k = `${o.material.uuid}|${o.type}|${!!o.instanceColor}`; if (!of.has(k)) { of.add(k); kinds.push(o); } }); this.engine.sampleAhead(kinds); }
         }
-        if (!all) return;
+        if (!all && n.t < 0) return;
       }
     }
   }
@@ -161,8 +161,9 @@ export class MarvelRunner {
   }
   get filming() { return this.view.weight > 0; }
   get townShown() { return this.town.shown; }
-  // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known.
-  dress(j: Journey, sky: MarvelSky, streamer: ChunkStreamer, keep: readonly THREE.Object3D[]) {
+  // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known. `keep` is what stays with the town hidden, and `under` the
+  // wide plane under the town.
+  dress(j: Journey, sky: MarvelSky, streamer: ChunkStreamer, keep: readonly THREE.Object3D[], under: THREE.Object3D) {
     const { scene, camera: cam, fog } = this.engine, now = j.renderMarvels();
     this.view.light(this.engine.sunDir);
     if (this.view.fog !== 1) { fog.near *= this.view.fog; fog.far *= this.view.fog; }
@@ -180,8 +181,9 @@ export class MarvelRunner {
     if (!this.town.shown) {
       for (const o of scene.children) if (o.visible && o !== this.rig && o !== this.playing!.made!.root && !(o as THREE.Light).isLight && !keep.includes(o)) this.hide(o);
     } else if (this.town.past) {
-      const F = this.m.copy(this.playing!.frame).invert(), half = this.playing!.way.length / 2;
-      for (const { obj } of streamer.chunks.values()) if (obj.visible && this.eye.set(obj.position.x + BLOCK / 2, 0, obj.position.z + BLOCK / 2).applyMatrix4(F).x < half) this.hide(obj);
+      if (this.town.from !== undefined && under.visible) this.hide(under);
+      const F = this.m.copy(this.playing!.frame).invert(), from = this.town.from ?? this.playing!.way.length / 2;
+      for (const { obj } of streamer.chunks.values()) if (obj.visible && this.eye.set(obj.position.x + BLOCK / 2, 0, obj.position.z + BLOCK / 2).applyMatrix4(F).x < from) this.hide(obj);
     }
   }
   private hide(o: THREE.Object3D) { o.visible = false; this.hidden.push(o); }

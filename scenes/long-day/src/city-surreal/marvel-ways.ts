@@ -5,6 +5,7 @@
 // To register a marvel, import its way and replace its line below. The comments between the lines let several branches do so without a conflict.
 import type { MarvelId, MarvelPose, MarvelWay } from "./marvels.ts";
 import { MARVEL_LANE } from "./marvels.ts";
+import { MARVEL_ARCH_WAY } from "./marvel-arch-way.ts";
 import { bridgeWay } from "./marvel-bridge-way.ts";
 import { plainWay } from "./marvel-plain-way.ts";
 import { PIECES_WAY } from "./marvel-pieces-way.ts";
@@ -18,7 +19,7 @@ import { TURNING_WAY } from "./marvel-turning-way.ts";
 import { uprightWay } from "./marvel-upright-way.ts";
 
 export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
-  // arch
+  arch: MARVEL_ARCH_WAY,
   pieces: PIECES_WAY,
   sides: SIDES_WAY,
   turning: TURNING_WAY,

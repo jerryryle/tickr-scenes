@@ -3,6 +3,7 @@
 // To register a marvel, import its maker and replace its line below, and register its way in marvel-ways.ts. The comments between the lines let
 // several branches do so without a conflict.
 import type { MarvelMakers } from "./marvel-show.ts";
+import { marvelArch } from "./marvel-arch.ts";
 import { marvelBridge } from "./marvel-bridge.ts";
 import { plainShow } from "./marvel-plain.ts";
 import { marvelPieces } from "./marvel-pieces.ts";
@@ -16,7 +17,7 @@ import { marvelTurning } from "./marvel-turning.ts";
 import { uprightShow } from "./marvel-upright.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
-  // arch
+  arch: marvelArch,
   pieces: marvelPieces,
   sides: marvelSides,
   turning: marvelTurning,

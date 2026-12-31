@@ -37,9 +37,10 @@ import { marvelTown } from "../tools/marveltown.ts";
       for (const f of [s.id * 2, s.id * 2 + 1]) { const b = P.graph.faceBlock[f]; if (b >= 0 && P.graph.blocks[b].inCity) err(`${F.id}: a block of the town fronts the street of ${s.marvel}`); }
     }
   }
-  // Ways of the test's own for a small town: each slows to a crawl half way and speeds up again, and ends at a speed of its own.
-  const GAP = 300, ids = MARVEL_IDS.slice(0, 8), kept = { ...MARVEL_WAYS };
+  // A small town with the arch, whose streets are as long as its way, and ways of the test's own for the others: each slows to a crawl half way and speeds up again, and ends at a speed of its own.
+  const own = MARVEL_IDS.filter((id) => id !== "arch"), ids: MarvelId[] = [...own.slice(0, 6), "arch", own[6]], GAP = MARVEL_WAYS.arch!.length, kept = { ...MARVEL_WAYS };
   ids.forEach((id, n) => {
+    if (id === "arch") return;
     const from = 40 + n, to = 240 - n, v0 = 6 + n * 0.6, v1 = 10.5 - n * 0.5, secs = 34, D = to - from;
     // (Speed v0 falling to a crawl and rising to v1, and the rest of the way made up in between by a cubic's share.)
     const speed = (u: number) => v0 * (1 - u) ** 4 + v1 * u ** 4, base = (u: number) => secs * (v0 * (1 - (1 - u) ** 5) / 5 + v1 * u ** 5 / 5), rest = D - base(1), bump = (u: number) => u * u * (3 - 2 * u);
@@ -89,7 +90,7 @@ import { marvelTown } from "../tools/marveltown.ts";
     }
     was = on; px = j.pose.x; pz = j.pose.z; pv = st.v;
   }
-  if (runs.length < 4) err(`the truck drove only ${runs.length} marvels in ${minutes} minutes`);
+  if (runs.length < 3 || !runs.some((r) => JSON.stringify(r).includes("arch"))) err(`the truck drove only ${runs.length} marvels in ${minutes} minutes, or not the arch`);
   // Seeks: back in the same journey, to steps in the middle of a marvel and to others, and in a journey that starts there. Each then plays on as before.
   const last = Math.max(...line.keys()), at = [...[0.2, 0.5, 0.8].map((u) => inside[Math.floor(inside.length * u)]), Math.floor(last * hash2(1, 2, 3, 4))].filter((k) => k > 0);
   const same = (q: Journey, k: number, what: string) => { for (let n = 0; n < 150 && k + n <= last; n++) { if (n) q.step(); if (line.get(q.st.step) !== sig(q) && n) { err(`${what} to step ${k}: it differs at step ${q.st.step}\n  ${line.get(q.st.step)}\n  ${sig(q)}`); return; } } };
