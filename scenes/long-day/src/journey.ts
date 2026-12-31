@@ -176,6 +176,8 @@ interface JourneyState {
   stops: Stop[]; aboard: Aboard[]; loaded: number; unloaded: number;
   jobCounter: number; batch: number; swapAt: number; jobsSinceSwap: number; noSwap: boolean; intercity: boolean; committed: string; stopGo: string; redWait: number; preempt: SignalPreempt[]; hitchYaw?: number; hitchFrom?: number; holdS?: number; holdT?: number; countryD?: number; jamT?: number; jamGo?: number; jamMoved?: number; jamHeld?: boolean; acc?: number; lim?: number;   // acc, lim: its acceleration and speed limit last step (easing between them)   // hold: where street life last had it stop, for how much longer   // jam: how long street life has held it standing (its own light not red, or held by what waits on it: life.ts heldByWaiter), how far it has gone since last held and in all since the director's shot of it (JAM_SHOT), and whether it is held now   // stopGo: the all-way stop it has stood at and goes on from (apart from committed, which the lights write)
   stopsDone: number; events: string[];
+  oddAsked?: number;                    // (in Otherwise, the stop last asked whether it is an impossible one: oddDwell)
+  odd?: { city: number; by: StopBy };   // (and the last one there was)
 }
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
@@ -205,6 +207,8 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 // comes on quicker, as a driver's foot does. (Without it, a limit that comes and goes from one step
 // to the next, a car ahead seen and then not, had it surge and shudder.)
 const LEAD_M = 160, LEAD_STEP = 2;   // m: how far ahead of a marvel its clock is worked out from the speed the truck will have, and how finely (marvelLead)
+// The impossible stops of Otherwise (city-surreal/surreal-stops.ts OddStop).
+const ODD_KINDS = ["far", "round", "wall"] as string[] as StopBy[];
 const MARVEL_SEEN = 230;     // m: how near the truck is to a marvel's street for as long as the marvel behind it may still be seen (marvelNear)
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
@@ -1670,7 +1674,7 @@ export class Journey {
     let door: DoorFrame | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     // In the truck's frame: half a metre out from a door, or from the mouth of the way in to it, facing it.
-    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep }; };
+    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep, way: d.way }; };
     if (kd && !dp) door = frame(kd);
     // At a dock, the vehicles parked in the yard and the truck itself (walks round its nose
     // to steps on the far side), as boxes in its frame.
@@ -1753,12 +1757,26 @@ export class Journey {
       this.stackMode = this.kerbDoor ? this.stackKind(stop) : null;
       const pick = this.doorPick.get(this.pickKey(stop, this.pose));
       this.doorPick.clear();   // (asked again only for stops still to come)
-      this.chores = pick?.chores ?? this.kerbChores(stop, this.kerbDoor, this.pose, false, pick?.pave ?? 0);
+      this.chores = (dp ? null : this.oddDwell(stop)) ?? pick?.chores ?? this.kerbChores(stop, this.kerbDoor, this.pose, false, pick?.pave ?? 0);
     }
     this.choreStart = [];
     let t = 0;
     for (const c of this.chores) { this.choreStart.push(t); t += c.len; }
     st.dwellTotal = DWELL.park + t + DWELL.startup;
+  }
+
+  // The chores of a kerb stop in Otherwise that is one of its impossible stops, or null for one made the ordinary way. A stop is one where there is room for
+  // it (chores.ts oddChores) and the visit's last one was of another kind. It is decided once, as the truck stops, and kept in the stop's `by`.
+  private oddDwell(stop: Stop): Chore[] | null {
+    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : undefined;
+    if ((this.plan.style.id as string) !== "surreal" || stop.by || st.oddAsked === st.stopsDone) return null;
+    st.oddAsked = st.stopsDone;
+    const first = Math.floor(hash3(this.visit.index, st.stopsDone, this.cfg.seed, 0x0dd) * ODD_KINDS.length);
+    for (let i = 0; i < ODD_KINDS.length; i++) {
+      const by = ODD_KINDS[(first + i) % ODD_KINDS.length], chores = by === last ? [] : this.kerbChores({ ...stop, by }, this.kerbDoor, this.pose, false);
+      if (chores.some((c) => c.fly && "odd" in c.fly)) { stop.by = by; st.odd = { city: st.city, by }; return chores; }
+    }
+    return null;
   }
 
   private placePose() {
