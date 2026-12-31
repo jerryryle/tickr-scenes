@@ -269,12 +269,6 @@ export function rampTip(L: TruckLayout, r: number): [number, number] {
   const th = Math.asin(Math.min(1, (pivotY - 0.02) / len)) * ease(b), hinge = L.bedRear + len * (1 - ease(a));
   return [hinge - len * Math.cos(th), pivotY - len * Math.sin(th) + 0.03];
 }
-// The walk ramp's surface height at x (truck frame), set down, or null off its length.
-export function rampY(L: TruckLayout, x: number): number | null {
-  const len = L.floor > 1 ? 3.6 : 3.0, pivotY = L.floor - 0.16, th = Math.asin(Math.min(1, (pivotY - 0.02) / len));
-  if (x >= L.bedRear || x <= L.bedRear - len * Math.cos(th)) return null;
-  return pivotY - (L.bedRear - x) * Math.tan(th);
-}
 // The legs bent for the hips lowered by `drop` (feet under them), as added to standing: hip, knee.
 // Climbing over a load (Chore.over): this much of the climb at each end is getting up onto it
 // or down off it.

@@ -12,13 +12,14 @@ import { DOCK_DEPTH } from "./facilities.ts";
 import type { TruckLayout } from "./truckspec.ts";
 import type { CranePlan } from "./crewcrane.ts";
 import type { BargePlan } from "./crewbarge.ts";
+import type { OddNow } from "./city-surreal/surreal-stops.ts";
 
 export interface FlyPose { x: number; y: number; z: number; h: number }
 // `still`: at a. `way`: from a to b, straight at first or at the end (`turn` m of it from the ship's end), and
 // round a curve between there and the door. `door`: from a, in through the doorway to b, and out again.
 // `lock`: at an airlock, where the driver stands at a, `lock.t0` s into the work with the loads (below). `crane`: at a sky crane's stop, `crane.t0` s into it (crewcrane.ts).
-// `barge`: at a barge drop, `barge.t0` s into it, and `pad`: on the way from ship to ship at a swap (crewbarge.ts).
-export interface Fly { on: "still" | "way" | "door" | "lock" | "crane" | "barge" | "pad"; barge?: { plan: BargePlan; t0: number }; lock?: { trips: LockTrip[]; t0: number }; crane?: { plan: CranePlan; t0: number }; a: FlyPose; b: FlyPose; line?: number[][]; v0?: number; v1?: number; home?: boolean; rest?: [number, number, number] }   // rest: where a stow's load lies
+// `barge`: at a barge drop, `barge.t0` s into it, and `pad`: on the way from ship to ship at a swap (crewbarge.ts). `odd`: at one of Otherwise's impossible stops, `odd.t0` s into its stretch (city-surreal/surreal-stops.ts).
+export interface Fly { on: "still" | "way" | "door" | "lock" | "crane" | "barge" | "pad" | "odd"; odd?: OddNow; barge?: { plan: BargePlan; t0: number }; lock?: { trips: LockTrip[]; t0: number }; crane?: { plan: CranePlan; t0: number }; a: FlyPose; b: FlyPose; line?: number[][]; v0?: number; v1?: number; home?: boolean; rest?: [number, number, number] }   // rest: where a stow's load lies
 
 const FLY_FORKS = 0.77, FLY_FRONT = 1.4, FLY_BACK = 0.9;   // m from its place: its forks' middle ahead, their tips, and its step's end behind
 const FLY_LONG = 2.5, FLY_WIDE = 1.45;                     // m: the longest and widest load it takes

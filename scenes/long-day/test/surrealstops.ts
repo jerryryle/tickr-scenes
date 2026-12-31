@@ -1,0 +1,90 @@
+// Test: Otherwise's impossible stops (src/city-surreal/surreal-stops.ts, src/crewodd.ts), each staged on its own at the kerb with
+// the trucks and front doors it can have, and stepped through at 30 frames a second. Fails on:
+//  - a stop asked for that is made the ordinary way;
+//  - the driver, a glove, a boot, the hand truck or the load further in a frame than it can go, above all where the
+//    impossible stretch joins the ordinary chores;
+//  - a boot (more than its toe or heel, which tip with the shin as it steps) or the load in the ground, the bed's floor, the ramp or the wall;
+//  - a hand off what it holds: the hand truck's grip up the wall, the box going round, the tower's tank;
+//  - the tower's picture changing at the moment that it is taken.
+import * as THREE from "three@0.187.0";
+import { Crew } from "../src/crew.ts";
+import { Truck, TruckKit } from "../src/truck.ts";
+import { CARGO_BY_ID } from "../src/cargo.ts";
+import { bedRearX, planChores, rampY } from "../src/chores.ts";
+import { HT_GRIP } from "../src/crewmotion.ts";
+import { CURB_H } from "../src/grid.ts";
+import { DWELL } from "../src/sim.ts";
+import { makeStage } from "../src/stage.ts";
+import { truckLayout } from "../src/truckspec.ts";
+import type { TruckModel } from "../src/truckspec.ts";
+import { FAR_CARGO, WALL_DOOR, WALL_PROUD, WALL_STEP } from "../src/city-surreal/surreal-stops.ts";
+import type { FarPlan, OddStop } from "../src/city-surreal/surreal-stops.ts";
+
+const proc = (globalThis as any).process, DT = 1 / 30;
+// (How far each may go in a frame, m: a run is 0.15, and a swinging arm or leg goes about twice as fast.)
+// (The truck's door is opened and shut with a step whose legs end apart, so a boot goes 0.38 in the frame that joins it to standing. The empty hand truck drops from the wall to the pavement faster than it rolls.)
+const JUMP = { driver: 0.16, glove: 0.34, boot: 0.4, "hand truck": 0.26, load: 0.22 };
+const CASES: [OddStop, TruckModel, string, number, number?][] = [
+  ["far", "box16", FAR_CARGO, 0], ["far", "box26", FAR_CARGO, 0], ["far", "reefer", FAR_CARGO, 0],
+  ["round", "box16", "parcels", 0.9], ["round", "box16", "parcels", -2.4], ["round", "box26", "parcels", -0.8], ["round", "box26", "parcels", 1.4],
+  ["wall", "box16", "boxes", 0.9], ["wall", "box26", "boxes", -3], ["wall", "box26", "boxes", 1.4, 4],
+];
+const kit = new TruckKit(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
+let failed = 0;
+for (const [by, model, cargo, past, units] of CASES) {
+  const name = `${by} ${model} ${cargo} ${past}`;
+  if (!CARGO_BY_ID.has(cargo)) { console.log(`skip ${name}: there is no such cargo yet`); continue; }
+  const L = truckLayout(model), F = L.bedRear - L.rampRun, kind = by === "far" ? "pickup" as const : "drop" as const, S = makeStage({ model, cargo, kind, units, doorAt: by === "far" ? undefined : F + past });
+  // (The stage's own stop, asked for this way.)
+  const d = S.kerbDoor!, own = [{ slot: S.stop.slot!, slotsPerUnit: CARGO_BY_ID.get(cargo)!.slots, units: S.stop.units }], full = bedRearX(L, model, own), empty = bedRearX(L, model, []);
+  const chores = planChores(model, { ...S.stop, by } as typeof S.stop, null, S.stop.slot, kind === "pickup" ? empty : full, kind === "pickup" ? full : empty, { x: d.x, z: d.z - 0.5, yaw: -Math.PI / 2, half: d.half, kerb: d.kerb, deep: 0 });
+  const J = S.journey as any, odd = chores.filter((c) => c.fly?.odd); let s = 0;
+  J.chores.splice(0, J.chores.length, ...chores); J.choreStart.length = 0; for (const c of chores) { J.choreStart.push(s); s += c.len; }
+  const tally = new Map<string, { n: number; worst: number; at: string }>(), bad = (what: string, v: number, at: string) => { const q = tally.get(what) ?? { n: 0, worst: 0, at: "" }; q.n++; if (v > q.worst) { q.worst = v; q.at = at; } tally.set(what, q); };
+  if (!odd.length) bad("it is made the ordinary way", 1, "");
+  const truck = new Truck(kit, model, null); scene.add(truck.root); truck.follow(0, 0, 0, 0, 0);
+  const crew = new Crew(scene, new THREE.MeshLambertMaterial({ vertexColors: true })), C = crew as any, D = crew.driver as any, was = new Map<string, THREE.Vector3>(); let ours = false, carried = false;
+  const v = new THREE.Vector3(), at3 = (o: THREE.Object3D, x: number, y: number, z: number) => { o.updateWorldMatrix(true, false); return new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld); };
+  const path = odd.find((c) => c.fly!.odd!.plan.by === "wall")?.fly!.odd!.plan as { x: number; wall: number } | undefined;
+  // How far a point is out of whatever is solid there: the least of its heights over the ground and out from the wall.
+  const clear = (q: THREE.Vector3) => {
+    const inBed = q.x > L.bedRear && q.x < L.bedFront && Math.abs(q.z) < L.hw, door = path ? false : Math.abs(q.x - d.x) < d.half && q.z > S.wallZ - 0.3;
+    const floor = inBed ? L.floor : Math.max(q.z > S.kerbZ ? CURB_H : 0, truck.ramp > 0.99 && Math.abs(q.z) < 0.45 ? rampY(L, q.x) ?? 0 : 0);
+    if (path && q.y > CURB_H + WALL_DOOR - 0.5) return q.y > CURB_H + WALL_DOOR - 0.42 ? path.wall - WALL_STEP - q.z : 1;
+    return Math.min(q.y - floor, door ? 1 : (path ? path.wall : S.wallZ - WALL_PROUD) - q.z);
+  };
+  for (let t = DWELL.park; t <= S.length + s; t += DT) {
+    S.setTime(t); crew.update(DT, S.journey, truck, null, cam); truck.update(DT);
+    const c = S.journey.dwellPhase().chore; if (!c) { was.clear(); if (t > DWELL.park + 1) break; continue; }
+    const i = chores.indexOf(c), at = `t${(t - DWELL.park).toFixed(2)} ${c.kind}${c.fly ? " (odd)" : ""}`, near = !!c.fly?.odd || !!chores[i - 1]?.fly?.odd || !!chores[i + 1]?.fly?.odd;
+    if (!near || (!c.fly && Math.min(t - DWELL.park - J.choreStart[i], J.choreStart[i] + c.len - t + DWELL.park) > 0.05)) { was.clear(); continue; }
+    // (Out of sight in the house or behind the truck's side, they go from the one to the other.)
+    const away = C.indoors || crew.driver.root.position.z > S.wallZ + 0.35;
+    const go = (k: string, what: keyof typeof JUMP, q: THREE.Vector3 | null) => { const p = was.get(k); if (q && p && (ours || P) && q.distanceTo(p) > JUMP[what]) bad(`the ${what} jumps`, q.distanceTo(p), at); if (q && !away) was.set(k, q); else was.delete(k); };
+    const seen = crew.driver.root.visible, P = c.fly?.odd, now = P ? P.t0 + t - DWELL.park - J.choreStart[i] : 0, glove = { L: at3(D.elL, 0, -0.32, 0), R: at3(D.elR, 0, -0.32, 0) };
+    go("driver", "driver", seen ? at3(crew.driver.root, 0, 0.9, 0) : null);
+    for (const e of ["L", "R"] as const) {
+      const boot = [at3(D["kn" + e], -0.08, -0.485, 0), at3(D["kn" + e], 0.17, -0.485, 0)];
+      go("glove" + e, "glove", seen ? glove[e] : null); go("boot" + e, "boot", seen ? boot[0] : null);
+      if (seen && P && !path && boot[0].z < S.wallZ - 0.2) for (const q of boot) { const k = clear(q); if (k < -0.14) bad("a boot is in the ground", -k, at); }
+    }
+    const ht = C.tools.handTruck as THREE.Object3D, load = C.load, g = load?.group as THREE.Object3D | undefined, held = !!P && !!g?.visible && g.scale.x === 1;
+    if (P && now < 0.05 && by !== "far" && !carried) bad("the load comes from nowhere", 1, at);
+    carried = !!g?.visible;
+    go("hand truck", "hand truck", by === "wall" && ht.visible ? at3(ht, 0, 0, 0) : null); go("load", "load", held && (by !== "round" || seen) ? at3(g!, 0, load.size[1] / 2, 0) : null);
+    ours = !!P;
+    if (held && c.kind !== "stow") for (const x of [-1, 1]) for (const y of [0, 1]) for (const z of [-1, 1]) { const k = clear(v.copy(at3(g!, x * load.size[0] / 2, y * load.size[1], z * load.size[2] / 2))); if (k < -0.03 && !(by === "round" && v.z > S.wallZ - 0.3)) bad("the load is in something solid", -k, at); }
+    if (P?.plan.by === "wall" && seen && now > P.plan.T.turn && now < P.plan.T.end) { const e = now < (P.plan.T.in + P.plan.T.out) / 2 ? "L" : "R", off = at3(ht, HT_GRIP[0], HT_GRIP[1], 0).distanceTo(glove[e]); if (off > 0.09) bad("the hand is off the hand truck", off, at); }
+    if (P?.plan.by === "round" && held && seen) for (const e of ["L", "R"] as const) { const q = g!.worldToLocal(glove[e].clone()), off = Math.max(Math.abs(q.z) - load.size[2] / 2, 0); if (off > 0.1 || Math.abs(q.x) > load.size[0] / 2 + 0.05) bad("a hand is off the box", off, at); }
+    if (P?.plan.by === "far" && now > P.plan.T.take && now < P.plan.T.slid - 0.3) for (const e of ["L", "R"] as const) { const o = now < P.plan.T.near ? P.plan.hold : at3(g!, 0, 0, 0), off = Math.hypot(glove[e].x - o.x, glove[e].z - o.z); if (off > 0.28) bad("a hand is off the tower", off, `${at} ${now.toFixed(2)} (set down at ${P.plan.T.set.toFixed(2)}, in at ${P.plan.T.slid.toFixed(2)})`); }
+  }
+  // (The far tower and the held one, seen from the stop's camera.)
+  if (by === "far" && odd.length) {
+    const p = odd[0].fly!.odd!.plan as FarPlan, j = chores.indexOf(odd[0]), eye = new THREE.PerspectiveCamera(29, 3, 0.1, 999), pics = [-1e-4, 1e-4].map((e) => { S.setTime(DWELL.park + J.choreStart[j] + p.T.near + e); crew.update(DT, S.journey, truck, null, cam); return at3(C.load.group, 0.15, 0.7, 0.1); });
+    eye.position.copy(p.eye); eye.lookAt(p.hold); eye.updateMatrixWorld(true); const [a, b] = pics.map((q) => q.project(eye)); if (Math.hypot(a.x - b.x, a.y - b.y) > 0.004) bad("the tower's picture changes as it is taken", Math.hypot(a.x - b.x, a.y - b.y), "");
+  }
+  const lines = [...tally].map(([k, q]) => `  ${k}: ${q.n} times, worst ${q.worst.toFixed(3)} at ${q.at}`);
+  failed += lines.length; console.log(`${lines.length ? "FAIL" : "ok  "} ${name}: ${s.toFixed(1)} s${lines.length ? "\n" + lines.join("\n") : ""}`);
+  for (const o of [...scene.children]) scene.remove(o);
+}
+if (failed) proc.exit(1);
