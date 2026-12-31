@@ -13,8 +13,8 @@ import { spotOf } from "./streethistory.ts";
 
 type OlPlace = "corner" | "row" | "any";
 // A type: its district ("rows", "returns" or "works"), how often it is chosen beside the others, its lot's widths and depths and its storeys (each least and most),
-// and where it stands. `odd` marks the impossible ones, which stand between ordinary ones, and `mute` those that the crew cannot deliver to.
-interface OlType { type: string; in: "rows" | "returns" | "works"; share: number; w: [number, number]; d: [number, number]; floors: [number, number]; at: OlPlace; shop?: true; odd?: true; mute?: true; standIn?: true }
+// and where it stands. `odd` marks the impossible ones, which stand between ordinary ones. The crew deliver to those of them whose design has an entrance.
+interface OlType { type: string; in: "rows" | "returns" | "works"; share: number; w: [number, number]; d: [number, number]; floors: [number, number]; at: OlPlace; shop?: true; odd?: true; standIn?: true }
 const olHouse = (type: string, share: number, w: [number, number], floors: [number, number], more: Partial<OlType> = {}): OlType => ({ type, in: "rows", share, w, d: [9, 10], floors, at: "row", ...more });
 const olOddHouse = (type: string, floors: [number, number], more: Partial<OlType> = {}): OlType => olHouse(type, 1, [5.4, 7.5], floors, { odd: true, ...more });
 const olOffice = (type: string, share: number, more: Partial<OlType> = {}): OlType => ({ type, in: "returns", share, w: [9, 15], d: [11, 15], floors: [5, 9], at: "any", ...more });
@@ -23,18 +23,18 @@ const olWorks = (type: string, w: [number, number], d: [number, number], floors:
 export const OTHERWISE_TYPES: OlType[] = [
   olHouse("plainterrace", 5, [5.4, 7.6], [2, 3]), olHouse("lowhouse", 2, [5.4, 7.4], [2, 2]), olHouse("leadmansard", 1.6, [5.8, 7.6], [2, 3]), olHouse("orielhouse", 1.4, [6, 7.6], [3, 3]),
   olHouse("crowstepgable", 1.2, [5.6, 7.4], [2, 3]), olHouse("tallhouse", 1, [5.2, 6], [3, 4]), olHouse("cornerterrace", 1, [8.6, 10.2], [2, 3], { at: "corner" }), olHouse("plaincornershop", 1, [9, 10.2], [2, 2], { at: "corner", shop: true }),
-  olOddHouse("skygap", [2, 3], { mute: true }), olOddHouse("skydoor", [2, 3], { mute: true }), olOddHouse("noonwindows", [2, 3]), olOddHouse("combhouse", [3, 3], { mute: true }), olOddHouse("shavingbrush", [3, 3], { mute: true }),
-  olOddHouse("cloudglass", [3, 3], { mute: true }), olOddHouse("drawerhouse", [3, 3]), olOddHouse("raisedroof", [2, 2]), olOddHouse("curtainhouse", [3, 3], { mute: true }), olOddHouse("cubesmoke", [2, 3], { share: 2 }),
-  olOddHouse("enginehouse", [3, 3], { w: [5.8, 7.5], share: 0.5 }), olOddHouse("appleshop", [2, 2], { w: [9, 10.2], at: "corner", shop: true, mute: true }),
+  olOddHouse("skygap", [2, 3]), olOddHouse("skydoor", [2, 3]), olOddHouse("noonwindows", [2, 3]), olOddHouse("combhouse", [3, 3]), olOddHouse("shavingbrush", [3, 3]),
+  olOddHouse("cloudglass", [3, 3]), olOddHouse("drawerhouse", [3, 3]), olOddHouse("raisedroof", [2, 2]), olOddHouse("curtainhouse", [3, 3]), olOddHouse("cubesmoke", [2, 3], { share: 2 }),
+  olOddHouse("stairhall", [1, 1], { w: [16.4, 18], d: [16.4, 18], share: 0.4 }), olOddHouse("enginehouse", [3, 3], { w: [5.8, 7.5], share: 0.5 }), olOddHouse("appleshop", [2, 2], { w: [9, 10.2], at: "corner", shop: true }),
   olOffice("limeoffice", 5), olOffice("bronzeoffice", 2),
-  olOddOffice("gravityhall", [15.4, 17], 5, { mute: true }), olOddOffice("upsideoffice", [12.5, 14], 5, { mute: true }), olOddOffice("turnedoffice", [15, 16.5], 5), olOddOffice("stairoffice", [15, 16.5], 6, { mute: true }),
-  olOddOffice("gapoffice", [14, 15.5], 8), olOddOffice("cubefront", [8.2, 9.2], 6), olOddOffice("cornerstander", [14, 15.5], 6, { mute: true }), olOddOffice("airingtower", [12, 14], 6, { mute: true }),
-  olOddOffice("turningtower", [17, 18.5], 7, { d: [15, 18], mute: true }), olOddOffice("roadgateway", [6, 8], 4, { d: [6, 10], share: 0.001, mute: true }),
-  olOddOffice("nestedarch", [16, 17.5], 6, { mute: true }), olOddOffice("liftoffice", [13, 14.5], 6), olOddOffice("mirrormill", [15, 18], 4),
+  olOddOffice("gravityhall", [15.4, 17], 5), olOddOffice("upsideoffice", [12.5, 14], 5), olOddOffice("turnedoffice", [15, 16.5], 5), olOddOffice("stairoffice", [15, 16.5], 6),
+  olOddOffice("gapoffice", [14, 15.5], 8), olOddOffice("cubefront", [8.2, 9.2], 6), olOddOffice("cornerstander", [14, 15.5], 6, { d: [14, 16] }), olOddOffice("airingtower", [12, 14], 6),
+  olOddOffice("turningtower", [17, 18.5], 7, { d: [15, 18] }), olOddOffice("roadgateway", [6, 8], 3, { d: [8, 10], at: "corner" }),
+  olOddOffice("nestedarch", [16, 17.5], 6), olOddOffice("liftoffice", [13, 14.5], 6), olOddOffice("mirrormill", [15, 18], 4, { d: [17.5, 18.5], share: 0.4 }),
   { type: "plainshed", in: "works", share: 3, w: [10, 26], d: [10, 15], floors: [1, 2], at: "any" }, { type: "plainstore", in: "works", share: 2, w: [10, 18], d: [10, 15], floors: [2, 3], at: "any" },
-  olWorks("clothstore", [21, 23], [11, 14], [2, 2]), olWorks("limpworks", [20, 22], [12, 15], [2, 2]), olWorks("meltinghouse", [11, 12.2], [10, 13], [2, 2], { mute: true }), olWorks("timekeeper", [11.5, 13], [9.5, 13], [2, 2]),
-  olWorks("loafbakery", [26, 28], [12, 15], [2, 2]), olWorks("cheststore", [9.8, 11], [10, 13], [3, 3], { mute: true }), olWorks("wornhouse", [11, 12.2], [11, 13], [3, 3]), olWorks("proppedfront", [14, 15.5], [11, 14], [2, 2], { mute: true }),
-  olWorks("brickhouse", [13, 14.5], [11, 14], [2, 2]),
+  olWorks("clothstore", [21, 23], [11, 14], [2, 2]), olWorks("limpworks", [20, 22], [12, 15], [2, 2]), olWorks("meltinghouse", [11, 12.2], [10, 13], [2, 2]), olWorks("timekeeper", [11.5, 13], [9.5, 13], [2, 2]),
+  olWorks("loafbakery", [26, 28], [12, 15], [2, 2]), olWorks("cheststore", [9.8, 11], [10, 13], [3, 3]), olWorks("wornhouse", [11, 12.2], [11, 13], [3, 3]), olWorks("proppedfront", [14, 15.5], [11, 14], [2, 2]),
+  olWorks("egggasholder", [15, 17], [15, 18], [3, 3]), olWorks("brickhouse", [13, 14.5], [11, 14], [2, 2]),
   olOffice("loftworks", 2, { w: [10, 15], d: [13, 15], standIn: true }), olOffice("clubhouse", 1, { w: [10, 15], d: [13, 15], floors: [5, 8], standIn: true }),
   { type: "weldworks", in: "works", share: 2, w: [12, 26], d: [12, 15], floors: [1, 2], at: "any", standIn: true }, { type: "networks", in: "works", share: 1, w: [12, 26], d: [12, 15], floors: [1, 2], at: "any", standIn: true },
 ];
@@ -49,28 +49,29 @@ const OL_YEARS: Record<OlType["in"], [number, number]> = { rows: [1900, 1930], r
 
 const OL_A0 = 9.4, OL_A1 = 50.6, OL_N0 = 0.6, OL_EDGE = 9;   // m: a block's sides run from OL_A0 to OL_A1, their fronts are OL_N0 in from the block's edge, which is OL_EDGE along the sides that meet them
 const olCm = (v: number) => Math.round(v * 100) / 100;
-export interface OtherwiseBlock { k: [number, number]; key: number; quarter: "rows" | "returns" | "works"; district: District; facility: FacilityId; plainOnly: boolean[]; middle: number; gateway?: number }   // gateway: the side that holds one end of a gateway over the street; plainOnly: by side, whether nothing impossible may stand there; middle: from 0 at the edge of its quarter to 1 in the middle
+export interface OtherwiseBlock { k: [number, number]; key: number; quarter: "rows" | "returns" | "works"; district: District; facility: FacilityId; plainOnly: boolean[]; middle: number; gateway: boolean }   // gateway: whether the lodge of a gateway over the street east of it stands at a corner of the block over the street; plainOnly: by side, whether nothing impossible may stand there; middle: from 0 at the edge of its quarter to 1 in the middle
 
 // A block's buildings and front doors, as recipes. Two facing sides are built along their whole length, with the corners, and the other two between them.
 export function otherwiseLots(B: OtherwiseBlock, used: Map<string, number>): Recipe[] {
   const at: [number, number, number] = [B.k[0] * 60, B.k[1] * 60, 0], out: Recipe[] = [], shops = B.district === "commercial", D = B.quarter, paint = OL_PAINT[D];
   let draw = 0; const u = () => hash2(B.k[0] * 131 + draw++, B.k[1], B.key, 0x6c07);
   const has = OTHERWISE_TYPES.filter((t) => t.in === D && BUILDING_TYPES[t.type] && !(D === "rows" && t.at === "corner" && !!t.shop !== shops)), own = has.some((t) => !t.standIn && !t.odd);
-  const plain = has.filter((t) => !t.odd && !!t.standIn === !own), odd = has.filter((t) => t.odd && t.type !== "roadgateway");
+  const plain = has.filter((t) => !t.odd && !!t.standIn === !own), odd = has.filter((t) => t.odd && t.type !== "roadgateway"), lodge = B.gateway && has.find((t) => t.type === "roadgateway");
   const pick = (l: OlType[]) => { let r = u() * l.reduce((s, t) => s + t.share, 0); for (const t of l) if ((r -= t.share) < 0) return t; return l[l.length - 1]; };
   // (Of the impossible ones, one that the town has fewest of.)
   const rarest = (l: OlType[]) => { const n = (t: OlType) => (used.get(t.type) ?? 0) / t.share, least = Math.min(...l.map(n)); return pick(l.filter((t) => n(t) <= least)); };
-  const gateway = B.gateway !== undefined && has.find((t) => t.type === "roadgateway"), full = gateway || u() < 0.5 ? [0, 1] : [2, 3], deep = D === "rows" ? 9.6 : D === "returns" ? 13.4 : 13;
+  const full = lodge || u() < 0.5 ? [0, 1] : [2, 3], deep = D === "rows" ? 9.6 : D === "returns" ? 13.4 : 13;
   let most = deep;   // (how far in the long sides' buildings reach)
   for (const side of [...full, ...[0, 1, 2, 3].filter((s) => !full.includes(s))]) {
     const long = full.includes(side), gap = long ? 0 : D === "rows" ? 0.9 : D === "returns" ? 0 : 1.6, a0 = long ? OL_A0 : OL_EDGE + OL_N0 + most + gap, a1 = 60 - a0, room = a1 - a0, middle = (t: OlType) => t.at !== "corner";
     if (D === "works" && !long && u() < 0.45) continue;   // (the works leave gaps)
     // The row, from one end to the other: a corner type at each end of a long side of the Rows, and an impossible one somewhere between two ordinary ones.
-    const lots: { t: OlType; w: number }[] = [], fits = plain.filter((t) => middle(t) && t.w[0] <= room), ends = long && D === "rows" ? plain.filter((t) => t.at === "corner") : [];
+    const lots: { t: OlType; w: number }[] = [], fits = plain.filter((t) => middle(t) && t.w[0] <= room), ends = long && D === "rows" ? plain.filter((t) => t.at === "corner") : [], corners = B.plainOnly[side] ? [] : odd.filter((t) => t.at === "corner");
     if (!fits.length) continue;   // (the side is too short for anything)
-    const oddOnes = B.plainOnly[side] ? [] : odd.filter((t) => middle(t) && t.d[0] <= (long && D === "returns" ? 15 : deep) && (long ? t.w[0] + 2 * Math.min(...fits.map((f) => f.w[0])) <= room : D !== "rows" ? t.w[0] <= room : t.w[0] + 5.4 * 2 <= room));
+    const oddOnes = B.plainOnly[side] ? [] : odd.filter((t) => middle(t) && t.d[0] <= (long ? 18.5 : deep) && (long ? t.w[0] + 2 * Math.min(...fits.map((f) => f.w[0])) <= room : D !== "rows" ? t.w[0] <= room : t.w[0] + 5.4 * 2 <= room));
     const want = oddOnes.length && u() < (D === "rows" ? (long ? 0.55 : 0.3) : D === "returns" ? 0.7 : 0.6) ? rarest(oddOnes) : null;
-    if (ends.length) for (let e = 0; e < 2; e++) { const t = pick(ends); lots.push({ t, w: t.w[0] + (t.w[1] - t.w[0]) * u() }); }
+    if (lodge && side === full[1]) lots.push({ t: lodge, w: lodge.w[1] });
+    if (ends.length) for (let e = 0; e < 2; e++) { const strange = !want && corners.length && u() < 0.12, t = strange ? rarest(corners) : pick(ends); if (strange) used.set(t.type, (used.get(t.type) ?? 0) + 1); lots.push({ t, w: t.w[0] + (t.w[1] - t.w[0]) * u() }); }
     let left = room - lots.reduce((s, l) => s + l.w, 0);
     const mid: { t: OlType; w: number }[] = [];
     if (want) { most = Math.max(most, want.d[0]); const w = Math.min(left, want.w[0] + (want.w[1] - want.w[0]) * u()); mid.push({ t: want, w }); left -= w; used.set(want.type, (used.get(want.type) ?? 0) + 1); }
@@ -89,8 +90,8 @@ export function otherwiseLots(B: OtherwiseBlock, used: Map<string, number>): Rec
     const spot = want ? (n > 1 ? 1 + Math.floor(u() * (n - 1)) : Math.floor(u() * 2)) : 0;
     mid.push(...plainOnes.slice(spot)); mid.unshift(...plainOnes.slice(0, spot));
     if (want) { const i = mid.findIndex((l) => l.t === want); mid.splice(spot, 0, ...mid.splice(i, 1)); }
-    const row = gateway && side === B.gateway ? [{ t: gateway, w: 7 }] : ends.length ? [lots[0], ...mid, lots[1]] : mid, slack = row.length > 1 ? Math.max(0, (room - row.reduce((s, l) => s + l.w, 0)) / (row.length - 1)) : 0;
-    let a = row[0].t === gateway ? 30 - row[0].w / 2 : a0; const made: { b: Building; t: OlType }[] = [];
+    const row = lodge && lots[0]?.t === lodge ? [...mid, lots[0]] : ends.length ? [lots[0], ...mid, lots[1]] : mid, slack = row.length > 1 ? Math.max(0, (room - row.reduce((s, l) => s + l.w, 0)) / (row.length - 1)) : 0;
+    let a = a0; const made: { b: Building; t: OlType }[] = [];
     row.forEach(({ t, w }, i) => {
       const T = BUILDING_TYPES[t.type], first = i === 0, last = i === row.length - 1, next = slack > 0.3 ? "gap" as const : "party" as const;
       const mats = T.mats.filter((m) => (D === "returns" ? m === "stone" : m === "brick" || m === "stucco")), mat = (mats.length ? mats : T.mats)[Math.floor(u() * (mats.length || T.mats.length))];
@@ -105,7 +106,7 @@ export function otherwiseLots(B: OtherwiseBlock, used: Map<string, number>): Rec
     });
     for (const m of made) out.push({ k: "bldg", at, ...m.b } as unknown as Recipe);
     // The side's front door is that of a shop, where the block has shops, or else of the ordinary building nearest the middle.
-    const can = made.filter((m) => !m.t.mute), sold = can.filter((m) => m.t.shop), door = (sold.length ? sold : can).sort((p, q) => Math.abs(p.b.door - 30) - Math.abs(q.b.door - 30))[0];
+    const can = made.filter((m) => !m.t.odd || BUILDING_TYPES[m.t.type].entries), sold = can.filter((m) => m.t.shop), door = (sold.length ? sold : can).sort((p, q) => Math.abs(p.b.door - 30) - Math.abs(q.b.door - 30))[0];
     if (door) out.push({ at, ...(door.b.entry ? spotOf(door.b) : { k: "doorSpot", side, a: door.b.door, n: door.b.n0 }) } as Recipe);
   }
   return out;

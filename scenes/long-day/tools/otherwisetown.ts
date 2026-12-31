@@ -93,7 +93,7 @@ const OT_PLACED: [FacilityId, District, [number, number][]][] = [
 ];
 // The parks are where the drawing was folded: the cells that its two creases cross, as many as there is room for.
 const OT_CREASES: [number, number][] = [[2, 4], [19, 2], [22, 10], [20, 6], [14, 20], [18, 22], [21, 19], [1, 19]];
-const OT_GATEWAYS: [number, number][] = [[11, 10], [11, 13]];   // (the gateways over a street of the Returns, each between the block at the cell given and the one east of it)
+const OT_GATEWAYS: [number, number][] = [[11, 10], [11, 13]];   // (the blocks of the Returns with the lodge of a gateway, which spans the street east of it)
 const OT_SHOP_NEAR = 0.62, OT_SHOP_ELSEWHERE = 0.1, OT_STOP_SIGNS = 0.6;   // (the share of blocks in the Rows with shops, beside a marvel street's or a gate's line and elsewhere, and of their quiet junctions with stop signs)
 
 const cm = (v: number) => Math.round(v * 100) / 100;
@@ -200,7 +200,7 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
     const quarter = l === "C" ? "returns" as const : l === "S" ? "works" as const : "rows" as const, middle = Math.min(1, (Math.min(x - Q.x0, Q.x1 - 1 - x, z - Q.z0, Q.z1 - 1 - z) + u(x, z, 5) * 0.7) / (Math.min(w, h) / 2 - 0.5));
     const kept = (contents.blocks[i] ?? []).filter((r) => !CLEARED.includes(r[0] as string)), at: [number, number, number] = [b.k[0] * BLOCK, b.k[1] * BLOCK, 0];
     const yard = quarter !== "rows" ? [] : Array.from({ length: 2 + Math.floor(u(x, z, 6) * 3) }, (_, q): Recipe => ({ k: "tree", at, x: cm(33 + u(x + 100 * q, z, 7) * 12), z: cm(33 + u(x, z + 100 * q, 8) * 12), h: cm(5.4 + u(x + 100 * q, z, 9) * 2), r: cm(1.5 + u(x + 100 * q, z, 10) * 0.4), kind: 1, g: q % 3 }));
-    contents.blocks[i] = [...kept, ...[...otherwiseLots({ k: b.k, key: OT_KEY, quarter, district: b.district, facility: f, plainOnly: names.map((n) => n === "Ordinary Street"), middle, gateway: l === "C" ? OT_GATEWAYS.flatMap(([gx, gz]) => (z !== gz ? [] : x === gx ? [3] : x === gx + 1 ? [2] : []))[0] : undefined }, used), ...yard, { k: "bladeSigns", at } as Recipe].map((r) => rowOf(r))];
+    contents.blocks[i] = [...kept, ...[...otherwiseLots({ k: b.k, key: OT_KEY, quarter, district: b.district, facility: f, plainOnly: names.map((n) => n === "Ordinary Street"), middle, gateway: l === "C" && OT_GATEWAYS.some(([gx, gz]) => gx === x && gz === z) }, used), ...yard, { k: "bladeSigns", at } as Recipe].map((r) => rowOf(r))];
   });
   const stood = planOf({ ...F, blocks: F.blocks.map(({ doors: _d, ...b }) => b), contents: () => contents });
   for (const b of F.blocks) if (b.facility) { const ds = fileDoorsOf(stood, b.k[0], b.k[1]); if (ds) b.doors = ds; else delete b.doors; }
