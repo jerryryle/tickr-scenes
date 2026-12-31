@@ -11,16 +11,16 @@ import { LAMPS_ON, NIGHT_GLOW } from "../nightlight.ts";
 import { applySurrealLamps, NOON_SKY_GLSL, SURREAL_SKY } from "./surreal-walls.ts";
 
 // The texture: a row in which texel i says where track i begins, how many frames a part of it has, whether it loops and its way (OW_WAYS), and then rows of ROW_FRAMES frames, three texels to a frame.
-const ROW_FRAMES = 256, SURREAL_ROW = ROW_FRAMES * 3;
+const ROW_FRAMES = 256, TRACK_ROW = ROW_FRAMES * 3;
 const surrealTracks: { value: THREE.DataTexture | null } = { value: null };
 let tracksHeld = 0;
 // Puts the tracks that buildings have added since the last time into the texture. (Every track of the town together is about 1 MB.)
 function holdTracks() {
   const T = owTracks(); if (T.length === tracksHeld) return; tracksHeld = T.length;
-  if (T.length > SURREAL_ROW) throw new Error(`Otherwise has ${T.length} tracks, and its texture has room for ${SURREAL_ROW}`);
-  const rows = 1 + Math.ceil(T.reduce((n, t) => n + t.parts * t.frames, 0) / ROW_FRAMES), D = new Float32Array(SURREAL_ROW * rows * 4); let at = 0;
-  T.forEach((t: OwTrack, i) => { D.set([at, t.frames, t.loop ? 1 : 0, t.way], i * 4); D.set(t.data, (SURREAL_ROW + at * 3) * 4); at += t.parts * t.frames; });
-  surrealTracks.value?.dispose(); const tex = surrealTracks.value = new THREE.DataTexture(D, SURREAL_ROW, rows, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+  if (T.length > TRACK_ROW) throw new Error(`Otherwise has ${T.length} tracks, and its texture has room for ${TRACK_ROW}`);
+  const rows = 1 + Math.ceil(T.reduce((n, t) => n + t.parts * t.frames, 0) / ROW_FRAMES), D = new Float32Array(TRACK_ROW * rows * 4); let at = 0;
+  T.forEach((t: OwTrack, i) => { D.set([at, t.frames, t.loop ? 1 : 0, t.way], i * 4); D.set(t.data, (TRACK_ROW + at * 3) * 4); at += t.parts * t.frames; });
+  surrealTracks.value?.dispose(); const tex = surrealTracks.value = new THREE.DataTexture(D, TRACK_ROW, rows, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
 }
 
 const partNum = (v: number) => v.toFixed(3), partUpTo = (tag: number) => (tag + 0.5).toFixed(1);

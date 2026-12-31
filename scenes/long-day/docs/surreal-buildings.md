@@ -102,6 +102,10 @@ These lines are outside the files that this part owns.
 
 1. `src_world/designs/all.ts` needs no change while `houses.ts` lists every type as `SVHO_TYPES`. When the prototypes in `tools/view/sv*.ts` are deleted, `houses.ts` goes
    with them, and `all.ts` lists the tables of `rows.ts`, `returns.ts`, `slackworks.ts` and the files of impossible buildings in its place.
-2. The town's theme gives `chunkMaterials: (lamp) => surrealMaterials(lamp)` and draws its trees and lamps with `drawStreetTree` and `drawStreetLamp`. Its `paving` tags are
-   `SURREAL_SETTS` and `SURREAL_FLAGS`.
-3. `src/longday.ts` passes `...surrealFacades()` to `setFacadeAtlas` with the other walls, on the first frame.
+2. `src/city.ts` takes the moving parts out of a block with `plMovingMesh(solid)`, which is Overpost's. For this town it calls `surrealMovingMesh(solid)`
+   (`src/city-surreal/surreal-moving.ts`) in its place: `plan.style.theme?.id === "surreal" ? surrealMovingMesh(solid) : plMovingMesh(solid)`. Overpost's shader reads
+   Otherwise's parts as its own and stretches them across the sky.
+3. `src_world/designs/themes/surreal-build.ts` gives `chunkMaterials(lamp) { return surrealMaterials(lamp); }`, and the town draws its trees and lamps with
+   `drawStreetTree` and `drawStreetLamp`. Its `paving` tags are `SURREAL_SETTS` and `SURREAL_FLAGS`.
+4. `src/longday.ts` passes `...surrealFacades()` to `setFacadeAtlas` with the other walls, on the first frame. Its `readyItems` lists `surrealMovingSample()` and a
+   `materialSpeck` each of `surrealGround()` and `surrealWalls()` for the theme `surreal`, so that their programs are ready before the town is reached.
