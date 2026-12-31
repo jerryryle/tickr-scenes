@@ -10,11 +10,12 @@ import { marvelLying } from "./marvel-lying.ts";
 import { sunShow } from "./marvel-sun.ts";
 import { rollingShow } from "./marvel-rolling.ts";
 import { marvelSizes } from "./marvel-sizes.ts";
+import { marvelSides } from "./marvel-sides.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   // arch
   pieces: marvelPieces,
-  // sides
+  sides: marvelSides,
   // turning
   lying: marvelLying,
   // longer

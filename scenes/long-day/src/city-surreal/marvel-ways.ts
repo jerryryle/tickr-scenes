@@ -12,11 +12,12 @@ import { lyingWay } from "./marvel-lying-way.ts";
 import { sunWay } from "./marvel-sun-way.ts";
 import { rollingWay } from "./marvel-rolling-way.ts";
 import { sizesWay } from "./marvel-sizes-way.ts";
+import { SIDES_WAY } from "./marvel-sides-way.ts";
 
 export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // arch
   pieces: PIECES_WAY,
-  // sides
+  sides: SIDES_WAY,
   // turning
   lying: lyingWay,
   // longer
