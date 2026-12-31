@@ -14,7 +14,7 @@ export interface MarvelLook { eye: THREE.Vector3; aim: THREE.Vector3; up: THREE.
 // What the town round a marvel does while it plays. `shown` is false where none of the town's own streets can be seen. `past` is true once the town
 // that is seen is the quarter the street leads to, and it then stands where the street's end puts it: only the
 // second half of the street and what is beyond it are drawn. A show whose set reaches farther, or lies lower than the town's ground, says `from` how many metres along
-// the street the town is drawn, and the wide plane under the town is hidden too for as long as it does.
+// the street the town is drawn, and nothing else of the town's is drawn for as long as it does: not its traffic, its people, its skyline or the wide plane under it.
 // `lays` is true for a set with ground of its own out to the haze: the open land between the town's quarters is not drawn then, so it never lies over the set's.
 export interface MarvelTown { shown: boolean; past: boolean; from?: number; lays?: boolean }
 

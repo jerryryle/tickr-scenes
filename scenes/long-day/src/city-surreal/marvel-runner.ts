@@ -253,8 +253,11 @@ export class MarvelRunner {
       for (const { cx, cz, obj } of streamer.chunks.values()) if (obj.visible) { const T = G.tile(cx, cz); if (!T.nodes.length && !T.streets.length && !G.blocksOver(cx, cz).some((b) => G.blocks[b].inCity)) this.hide(obj); }
     }
     if (this.town.past) {
-      if (this.town.from !== undefined && under.visible) this.hide(under);
-      const F = this.m.copy(this.playing!.frame).invert(), from = this.town.from ?? this.playing!.way.length / 2;
+      const F = this.m.copy(this.playing!.frame).invert(), from = this.town.from ?? this.playing!.way.length / 2, world = this.engine.world, houses = [...this.resting.values()].map((r) => r.group);
+      // (A set that says `from` lies over the town's near part, so of the town's own things only the tiles and the houses beyond it are drawn, and no traffic, people or skyline.)
+      if (this.town.from !== undefined) { const kept = new Set<THREE.Object3D>([this.rig, this.playing!.made!.root, world, ...keep, ...houses, ...[...streamer.chunks.values()].map((c) => c.obj)]); for (const o of [...scene.children, ...world.children]) if (o.visible && !kept.has(o) && !(o as THREE.Light).isLight) this.hide(o); }
+      // (The houses of the other marvels' streets go as the tiles round them do.)
+      for (const r of this.resting.values()) if (r.group.visible) for (const p of r.parts) if (this.eye.set((p.x0 + p.x1) / 2, 0, 0).applyMatrix4(r.group.matrix).applyMatrix4(F).x < from) for (const m of p.meshes) if (m.visible) this.hide(m);
       for (const { obj } of streamer.chunks.values()) if (obj.visible && this.eye.set(obj.position.x + BLOCK / 2, 0, obj.position.z + BLOCK / 2).applyMatrix4(F).x < from) this.hide(obj);
     }
   }
