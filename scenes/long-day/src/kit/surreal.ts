@@ -1,6 +1,7 @@
 // What the buildings of Otherwise are drawn with, that they call too often to be drawn from a table (docs/building-tables.md). Their designs are in
 // src_world/designs/surreal/.
 
+import * as THREE from "three@0.187.0";
 import type { Batch } from "../geom.ts";
 import type { Building, Flank } from "../streetbuild.ts";
 import { fpart, frontRect } from "../citykit.ts";
@@ -23,7 +24,7 @@ export const SURREAL_INK = {
   cloud: 0xffffff, apple: 0x7fa83a,
 };
 export const SURREAL_DOORS = [SURREAL_INK.green, SURREAL_INK.oxblood, SURREAL_INK.navy], SURREAL_ROOFS = [0x43484f, 0x4b5057, 0x3e4147];
-export const OW_WINDOW = -5, OW_ROOM = -6, OW_LAMP = -2, OW_SKY = -9;   // tags (surreal-walls.ts): a window lit amber after dark, a lit room, a lamp's glass, and noon sky
+export const OW_WINDOW = -5, OW_ROOM = -6, OW_LAMP = -2, OW_SKY = -9, OW_EVENING = -10;   // tags (surreal-walls.ts): a window lit amber after dark, a lit room, a lamp's glass, noon sky, and the evening in a hole, whose aux.xy is the place on it
 
 // ---- frames ---------------------------------------------------------------------------------------
 // A frame is 12 numbers, three rows of four, as a matrix is written: it takes a point of its own to where that is outside it.
@@ -75,6 +76,56 @@ export function owSolid(b: Building, top: number) {
 export const owEnds = (b: Building): [Flank, Flank] => { const [ax, az] = frontPt(b.side, 1, 0), [ox, oz] = frontPt(b.side, 0, 0), [qx, qz] = frontPt(b.side, 0, -1); return (ax - ox) * (qz - oz) - (az - oz) * (qx - ox) > 0 ? [b.flank[0], b.flank[1]] : [b.flank[1], b.flank[0]]; };
 export function owTag(b: Batch, tag: number, draw: () => void) { const was = b.aux.z; b.aux.set(0, 0, tag); draw(); b.aux.set(0, 0, was); }
 export function owQuad(b: Batch, p: OwP, q: OwP, r: OwP, s: OwP, c: number, face: OwP) { b.tri(...p, ...q, ...r, c, face, true); b.tri(...p, ...r, ...s, c, face, true); }
+
+// ---- what has gone soft ---------------------------------------------------------------------------
+// A surface of nu by nv cells through at(u, v), u and v from 0 to 1, shaded smooth. Its middle faces the way of `face`. `color` may be a function of a cell's middle.
+export function owSheet(b: Batch, nu: number, nv: number, at: (u: number, v: number) => OwP, color: number | ((u: number, v: number) => number), face: OwP) {
+  const W = nu + 1, P: OwP[] = [], N: OwP[] = [], id = (i: number, j: number) => Math.max(0, Math.min(nv, j)) * W + Math.max(0, Math.min(nu, i)), from = b.mark(), order: number[] = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(at(i / nu, j / nv));
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const along = (k: number) => owOn(P[id(i + 1, k)], P[id(i - 1, k)], -1); let d = along(j); if (Math.hypot(...d) < 1e-6) d = along(j ? j - 1 : 1);   // (a pole, whose whole row is one point)
+    N.push(owUnit(owCross(d, owOn(P[id(i, j + 1)], P[id(i, j - 1)], -1))));
+  }
+  const way = owDot(N[id(nu >> 1, nv >> 1)], face) < 0 ? -1 : 1;
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const c = typeof color === "number" ? color : color((i + 0.5) / nu, (j + 0.5) / nv), q = [id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j + 1)];
+    for (const [x, m, n] of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) {
+      const [y, z] = way < 0 ? [n, m] : [m, n], f = owCross(owOn(P[y], P[x], -1), owOn(P[z], P[x], -1)); if (Math.hypot(...f) < 1e-7) continue;
+      b.tri(...P[x], ...P[y], ...P[z], c, f, true); order.push(x, y, z);
+    }
+  }
+  if (b.mark() === from) return; const v = b.view(); order.forEach((k, i) => v.nrm.set([N[k][0] * way, N[k][1] * way, N[k][2] * way], (from + i) * 3));
+}
+// A ball, or an egg or a cushion with half sizes of its own.
+export const owBall = (b: Batch, c: OwP, r: OwP, color: number, nu = 10, nv = 6) => owSheet(b, nu, nv, (u, v) => { const a = u * Math.PI * 2, e = (v - 0.5) * Math.PI; return [c[0] + r[0] * Math.cos(e) * Math.cos(a), c[1] + r[1] * Math.sin(e), c[2] + r[2] * Math.cos(e) * Math.sin(a)]; }, color, [-1, 0, 0]);
+// A box between two corners whose faces are cut into cells of at most `step` m, so that it can bend. `mask` is that of Batch.boxFaces.
+export function owBlock(b: Batch, p: OwP, q: OwP, color: number, step = 1e3, mask = 63) {
+  const lo = p.map((x, i) => Math.min(x, q[i])), hi = p.map((x, i) => Math.max(x, q[i]));
+  for (let k = 0; k < 3; k++) for (const neg of [0, 1]) {
+    if (!(mask >> (k * 2 + neg) & 1)) continue;
+    const a = (k + 1) % 3, c = (k + 2) % 3, na = Math.max(1, Math.ceil((hi[a] - lo[a]) / step - 1e-6)), nc = Math.max(1, Math.ceil((hi[c] - lo[c]) / step - 1e-6)), face: [number, number, number] = [0, 0, 0]; face[k] = neg ? -1 : 1;
+    const at = (i: number, j: number): OwP => { const r: [number, number, number] = [0, 0, 0]; r[k] = neg ? lo[k] : hi[k]; r[a] = lo[a] + (hi[a] - lo[a]) * i / na; r[c] = lo[c] + (hi[c] - lo[c]) * j / nc; return r; };
+    for (let i = 0; i < na; i++) for (let j = 0; j < nc; j++) owQuad(b, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), color, face);
+  }
+}
+// Bends what `draw` adds: f takes a point to its place, once for each corner however many triangles meet in it.
+export function owBend(b: Batch, f: (x: number, y: number, z: number) => OwP, draw: () => void) {
+  const n0 = b.mark(); draw(); const v = b.view(), P = v.pos, seen = new Map<string, OwP>();
+  for (let o = n0 * 3; o < v.count * 3; o += 9) {
+    const T: OwP[] = []; for (let i = o; i < o + 9; i += 3) { const k = `${Math.round(P[i] * 1e3)},${Math.round(P[i + 1] * 1e3)},${Math.round(P[i + 2] * 1e3)}`; let q = seen.get(k); if (!q) seen.set(k, q = f(P[i], P[i + 1], P[i + 2])); T.push(q); P.set(q, i); }
+    const n = owUnit(owCross(owOn(T[1], T[0], -1), owOn(T[2], T[0], -1))); for (let i = o; i < o + 9; i += 3) v.nrm.set(n, i);
+  }
+}
+// Draws the mirror image, about the middle of a lot W wide. What moves cannot be drawn in it.
+export function owMirror(b: Batch, W: number, draw: () => void) {
+  const n0 = b.mark(); draw(); const v = b.view(), aux = v.aux;
+  for (let o = n0 * 3; o < v.count * 3; o += 9) {
+    for (let i = o; i < o + 9; i += 3) { v.pos[i] = W - v.pos[i]; v.nrm[i] = -v.nrm[i]; if (aux) aux[i] = -aux[i]; }
+    for (const A of [v.pos, v.nrm, v.col, aux]) if (A) for (let i = o + 3; i < o + 6; i++) { const t = A[i]; A[i] = A[i + 3]; A[i + 3] = t; }
+  }
+}
+// n + 1 points, evenly apart, along a smooth line through P.
+export const owCurve = (P: readonly OwP[], n: number): [number, number, number][] => new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p)), false, "centripetal").getSpacedPoints(n).map((p) => [p.x, p.y, p.z]);
 
 // ---- what moves -----------------------------------------------------------------------------------
 // A moving part is drawn in a frame of its own, which runs through a loop that is worked out once and kept as a list of frames, a **track**. The board's GPU

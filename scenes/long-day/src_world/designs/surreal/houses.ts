@@ -7,6 +7,7 @@ import { officeBronze, officeLime } from "./offices.ts";
 import { returnsCorner, returnsCubes, returnsGap, returnsLift, returnsNest, returnsStairs, returnsTower, returnsTurned, returnsUpside } from "./returns.ts";
 import { rowsBack, rowsCorner, rowsFlats, rowsMansard, rowsOriel, rowsPlain, rowsShop, rowsSmall, rowsStep, rowsTall } from "./rows.ts";
 import { shedPlain, shedStore } from "./sheds.ts";
+import { slackBricks, slackChest, slackCloth, slackEgg, slackFront, slackLimp, slackLoaf, slackMelt, slackTimekeeper, slackWorn } from "./slackworks.ts";
 import { wonderApple, wonderBoulder, wonderBrush, wonderComb, wonderCurtains, wonderDoor, wonderDrawers, wonderGap, wonderGlass, wonderHat, wonderHearth, wonderSmoke, wonderStair, wonderWindows } from "./wonders.ts";
 
 const HOUSE_ENTRIES: BuildingType["entries"] = [{ e: [ENTRY.recess, 3, 2, 0.7], w: 3 }, { e: [ENTRY.stoop, 2, 1, 0.35], w: 2 }];
@@ -56,4 +57,15 @@ export const SURREAL_TYPES: Record<string, BuildingType> = {
   hangingboulder: { draw: wonderBoulder, years: [1903, 1930], width: [8.4, 10.6], depth: [9, 11], floors: [2, 2], mats: ["stucco", "brick"], corner: "only", entries: HOUSE_ENTRIES },
   enginehouse: { draw: wonderHearth, years: [1900, 1930], width: [6.4, 7.6], depth: [9, 10], floors: [2, 2], mats: ["stucco", "brick"], corner: "never", entries: HOUSE_ENTRIES },
   stairhall: { draw: wonderStair, years: [1900, 1930], width: [16.6, 18], depth: [16.6, 18], floors: [1, 1], mats: ["stucco"], corner: "may", mid: true },
+  // The impossible works of the Slackworks.
+  clothstore: { draw: slackCloth, years: [1890, 1930], width: [21, 23], depth: [11, 14], floors: [2, 2], mats: ["brick"], corner: "never" },
+  limpworks: { draw: slackLimp, years: [1890, 1930], width: [20, 22], depth: [12, 15], floors: [2, 2], mats: ["brick"], corner: "never", entries: WORKS_ENTRIES },
+  meltinghouse: { draw: slackMelt, years: [1890, 1930], width: [11, 12.2], depth: [10, 13], floors: [3, 3], mats: ["brick"], corner: "never" },
+  timekeeper: { draw: slackTimekeeper, years: [1890, 1930], width: [11.5, 13], depth: [9.5, 13], floors: [2, 2], mats: ["brick"], corner: "never", entries: WORKS_ENTRIES },
+  loafbakery: { draw: slackLoaf, years: [1890, 1930], width: [26, 28], depth: [12, 15], floors: [2, 2], mats: ["brick"], corner: "never", entries: WORKS_ENTRIES },
+  cheststore: { draw: slackChest, years: [1890, 1930], width: [9.8, 11], depth: [10, 13], floors: [3, 3], mats: ["brick"], corner: "never" },
+  egggasholder: { draw: slackEgg, years: [1890, 1930], width: [17.4, 18.5], depth: [18.3, 18.5], floors: [3, 3], mats: ["brick"], corner: "never" },
+  wornhouse: { draw: slackWorn, years: [1890, 1930], width: [11, 12.2], depth: [11, 13], floors: [2, 2], mats: ["brick"], corner: "only", entries: WORKS_ENTRIES },
+  proppedfront: { draw: slackFront, years: [1890, 1930], width: [14, 15.5], depth: [11, 14], floors: [2, 2], mats: ["brick"], corner: "never" },
+  brickhouse: { draw: slackBricks, years: [1890, 1930], width: [13, 14.5], depth: [11, 14], floors: [2, 2], mats: ["brick"], corner: "only", entries: WORKS_ENTRIES },
 };

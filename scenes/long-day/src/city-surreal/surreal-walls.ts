@@ -14,6 +14,8 @@ import { applyModernPaving } from "../paving.ts";
 // A face of a wall mesh with this tag is an opening on noon sky, whose blue and clouds are found by the direction from the eye. The other tags are
 // the facade material's own (facade.ts): -1 plain, -2 a street lamp's glass, -5 a lit window's amber and -6 its own colour after dark as by day.
 export const SURREAL_SKY = -9;
+// A face with this one is a hole worn through a house, with an evening on another plain in it. Its aux.xy is the place on it from the hole's middle, m to the right and up.
+export const SURREAL_EVENING = -10;
 // The ground's paving. The first two lie by their place in the town, with aux.xy the unit vector along the street, as citykit.ts roadTag has it. The
 // `_LAID` two carry their own place in aux.xy, metres along the street and metres across it, so that the stones stay on a street that bends.
 export const SURREAL_SETTS = -21, SURREAL_FLAGS = -22, SURREAL_SETTS_LAID = -23, SURREAL_FLAGS_LAID = -24;
@@ -33,6 +35,17 @@ vec3 noonSky(vec3 d) {
   return pow(mix(blue, cloud, smoothstep(0.52, 0.66, n)), vec3(2.2));
 }
 `;
+// The evening in the hole: a plain with a low sun over it, as deep behind the wall as `d`, the eye's direction, and the wall's normal `n` make it.
+const EVENING_GLSL = `
+vec3 eveningPlain(vec3 d, vec3 n, vec2 at) {
+  float into = max(-dot(d, n), 0.2), side = dot(d, cross(vec3(0.0, 1.0, 0.0), n)), s = length(at + vec2(side, d.y) / into - vec2(-1.9, 0.55)), y = at.y + d.y / max(length(d.xz), 0.2) * 3.0 + 0.6;
+  float turn = atan(d.z, d.x), dune = 0.35 * sin(turn * 11.0) + 0.18 * sin(turn * 27.0 + 1.0);
+  vec3 sky = mix(vec3(1.0, 0.72, 0.36), vec3(0.80, 0.33, 0.20), clamp(y * 0.32, 0.0, 1.0));
+  sky = mix(sky, vec3(1.0, 0.84, 0.50), 0.75 * smoothstep(2.4, 0.8, s)); sky = mix(sky, vec3(1.0, 0.98, 0.86), smoothstep(0.84, 0.76, s));
+  vec3 sand = mix(vec3(0.62, 0.34, 0.17), vec3(0.30, 0.15, 0.11), clamp(-(y - dune) * 0.45, 0.0, 1.0));
+  return pow(mix(sand, sky, smoothstep(-0.06, 0.06, y - dune)), vec3(2.2));
+}
+`;
 // The lamplight of the town: it fades out up a wall, from 2.5 m under the lantern to 2 m over it. (The shared one stops at the lantern's height, in a line.)
 export function applySurrealLamps(mat: THREE.Material) {
   applyLampLight(mat);
@@ -48,11 +61,11 @@ function applySurrealWalls(mat: THREE.Material) {
   const prev = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", NOON_SKY_GLSL + "void main() {")
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", NOON_SKY_GLSL + EVENING_GLSL + "void main() {")
       .replace("diffuseColor.rgb = fac.rgb * tint;", "fac.rgb = mix(fac.rgb, dot(fac.rgb, vec3(0.3, 0.45, 0.25)) * vec3(1.12, 1.1, 1.02) + 0.012, gl * (1.0 - veil));\n  diffuseColor.rgb = fac.rgb * tint;")
-      .replace("#include <opaque_fragment>", `if (vAux.z < ${(SURREAL_SKY + 0.5).toFixed(1)}) outgoingLight = noonSky(normalize(vLampWP - cameraPosition));\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `if (vAux.z < ${(SURREAL_SKY + 0.5).toFixed(1)}) { vec3 skyWay = normalize(vLampWP - cameraPosition); outgoingLight = vAux.z < ${(SURREAL_EVENING + 0.5).toFixed(1)} ? eveningPlain(skyWay, normalize((vec4(vNormal, 0.0) * viewMatrix).xyz), vAux.xy) : noonSky(skyWay); }\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => key() + "|surrealwalls-v1";
+  mat.customProgramCacheKey = () => key() + "|surrealwalls-v2";
 }
 
 // ---- the paving ----------------------------------------------------------------------------------
