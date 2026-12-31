@@ -1,5 +1,5 @@
 // Building types: the ordinary houses of the surreal town, a sober northern terrace of about 1900 to 1930. Each is straight, tidy and plain, because the town's impossible
-// things stand among them (streetthings.ts) and only show where everything beside them is ordinary.
+// things stand among them (wonders.ts) and only show where everything beside them is ordinary.
 // They are drawn in the kit's frame (src/kit/ferry.ts): p along the front with the door in the farther half, n in from the front wall's line and y up.
 // The follow camera looks down on the roofs, so each roof has its rows of slates, a ridge, walls between the houses and its chimneys.
 import type { FykKit, FykLine, FykP } from "../../../src/kit/ferry.ts";
@@ -78,9 +78,9 @@ function rowsYard(K: FykKit, top: number, f: number, c = K.wall) {
 function rowsShutters(K: FykKit, m: number, w: number, u: number, h: number, c: number) { for (const k of [-1, 1]) { const a = m + k * (w / 2 + 0.36); if (a > 0.3 && a < K.w - 0.3) sbBar(K.F, a - 0.2, a + 0.2, u, u + h, 0.06, c, 0, "fe"); } }
 
 // ---- plainterrace --------------------------------------------------------------------------------------
-// The common house: brick, two or three windows across, and a slate roof with its ridge along the street. With "open" in `done`, its doorway has no door: the leaf stands out from the frame, at the a0 side with "leaf0".
+// The common house: brick, two or three windows across, and a slate roof with its ridge along the street. With "open" in `done`, its doorway has no door: the leaf stands out from the frame, at the a0 side with "leaf0". With "bare" its front has neither door nor windows (wonders.ts).
 const rowsPlainW = (w: number) => (w > 6.7 ? 1.12 : 1.25);
-// The windows of the upper storeys as a stretch of the front and their feet and heads, which streetthings.ts fills.
+// The windows of the upper storeys as a stretch of the front and their feet and heads, which wonders.ts fills.
 export function rowsPlainWins(b: Building): [a0: number, a1: number, y0: number, y1: number][] {
   const w = b.a1 - b.a0, e = rowsPlainW(w) / 2, h1 = SB_G + ROWS_GH, out: [number, number, number, number][] = [];
   for (let i = 1; i < b.floors; i++) for (const k of w > 6.7 ? [0.19, 0.5, 0.81] : [0.27, 0.73]) { const u = h1 + (i - 1) * ROWS_FH + 0.62; out.push([b.a0 + w * k - e, b.a0 + w * k + e, u, u + (i === 1 ? 1.95 : 1.75)]); } return out;
@@ -88,11 +88,11 @@ export function rowsPlainWins(b: Building): [a0: number, a1: number, y0: number,
 export const rowsPlain: SbDraw = (b, _g, s, rnd) => {
   const K = rowsKit(b, s, rnd), { w, d, h1, F } = K, f = b.floors, top = rowsY(K, f) + 0.25, open = b.done.includes("open");
   fykMass(K, 0, w, 0, d, SB_G, top, K.wall, { rows: f, parts: "flr" }); rowsYard(K, top, f); rvhBelt(K, SB_G, SB_G + 0.45, shade(K.wall, 0.68)); rvhBelt(K, h1 - 0.02, h1 + 0.2, K.white);
-  for (const m of rowsLow(K)) rowsWin(K, m, rowsLow(K).length > 1 ? 1.1 : 1.4, SB_G + 0.95, 1.85);
-  for (const [a, z, u, v] of rowsPlainWins(b)) { const m = (a + z) / 2 - b.a0; rowsWin(K, K.left ? m : w - m, z - a, u, v - u); if (K.Mi(6, 4) === 1 && w <= 6.7) rowsShutters(K, K.left ? m : w - m, z - a, u, v - u, b.accent); }
+  const bare = b.done.includes("bare"); if (!bare) for (const m of rowsLow(K)) rowsWin(K, m, rowsLow(K).length > 1 ? 1.1 : 1.4, SB_G + 0.95, 1.85);
+  if (!bare) for (const [a, z, u, v] of rowsPlainWins(b)) { const m = (a + z) / 2 - b.a0; rowsWin(K, K.left ? m : w - m, z - a, u, v - u); if (K.Mi(6, 4) === 1 && w <= 6.7) rowsShutters(K, K.left ? m : w - m, z - a, u, v - u, b.accent); }
   rowsCornice(K, top - 0.02, 0.24, 0.34); const L: FykLine = [[-0.12, top + 0.2], [d * 0.48, top + 2.5], [d, top + 0.1]]; rowsRoof(K, L, K.wall); rowsStacks(K, d * 0.48, top + 2.5, 5);
   if (K.Mi(3, 3) === 0) houseQuad(K, [w * 0.4, d * 0.16, top + 0.97], [w * 0.62, d * 0.16, top + 0.97], [w * 0.62, d * 0.3, top + 1.6], [w * 0.4, d * 0.3, top + 1.6], [0, -1, 1], 0x343a42);
-  if (!open) { rowsDoor(K); return; }
+  if (bare) return; if (!open) { rowsDoor(K); return; }
   const D = ROWS_DOOR, p = K.pd, c = K.white, x = D.half; for (const k of [-1, 1]) fykBox(K, Math.min(p + k * x, p + k * (x + 0.28)), Math.max(p + k * x, p + k * (x + 0.28)), -0.26, 0, SB_G, D.top, c, "flr");
   fykBox(K, p - x - 0.42, p + x + 0.42, -0.34, 0, D.top, D.top + 0.36, c, "flrtu"); for (const [k, h] of [[0, D.sill], [1, D.sill - 0.18]]) fykBox(K, p - x - 0.1 * k, p + x + 0.1 * k, -0.2 - 0.17 * k, 0, SB_G, h, shade(ROWS_STEP, k ? 1 : 1.1), "ftlr");
   // The leaf, folded back a little short of square to the wall.
@@ -103,14 +103,14 @@ export const rowsPlain: SbDraw = (b, _g, s, rnd) => {
 };
 
 // ---- leadmansard --------------------------------------------------------------------------------------
-// A rendered house with a balcony on its first floor and its top storey in a steep lead roof, where dormers look out over a heavy cornice.
+// A rendered house with a balcony on its first floor and its top storey in a steep lead roof, where dormers look out over a heavy cornice. With "hearth" in `done` its first floor is left plain, for a fireplace (wonders.ts).
 export const rowsMansard: SbDraw = (b, _g, s, rnd) => {
   const K = rowsKit(b, s, rnd), { w, d, h1 } = K, f = b.floors, top = rowsY(K, f) + 0.1, cols = rowsCols(K), low = shade(K.wall, 0.86), y = h1 + 0.12;
   fykMass(K, 0, w, 0, d, SB_G, top, K.wall, { rows: f, parts: "flr" }); rowsYard(K, top, f); for (const [a, z] of houseLess(0, w, [{ a: K.q0, z: K.q1, u: 0, v: K.ky, k: "" }], SB_G, h1)) sbQ(K.F, a, z, 0.012, SB_G, h1, low);
   for (const u of [0.75, 1.5, 2.25, 3]) kitFine(K, () => rvhBelt(K, SB_G + u, SB_G + u + 0.07, shade(low, 0.82)));
   for (const m of rowsLow(K)) rowsWin(K, m, rowsLow(K).length > 1 ? 1.1 : 1.4, SB_G + 0.95, 1.85, false);
-  for (const m of cols) { rowsWin(K, m, 1.15, h1 + 0.24, 2.25); for (let i = 2; i < f; i++) rowsWin(K, m, 1.1, rowsY(K, i) + 0.62, 1.75); }
-  const a = cols[0] - 1, z = cols[cols.length - 1] + 1; fykBox(K, Math.max(0.1, a), Math.min(w - 0.1, z), -0.82, 0, y - 0.2, y, K.white, "ftulr"); rowsRail(K, Math.max(0.12, a), Math.min(w - 0.12, z), 0.78, y);
+  const hearth = b.done.includes("hearth"); for (const m of cols) { if (!hearth) rowsWin(K, m, 1.15, h1 + 0.24, 2.25); for (let i = 2; i < f; i++) rowsWin(K, m, 1.1, rowsY(K, i) + 0.62, 1.75); }
+  const a = cols[0] - 1, z = cols[cols.length - 1] + 1; if (!hearth) { fykBox(K, Math.max(0.1, a), Math.min(w - 0.1, z), -0.82, 0, y - 0.2, y, K.white, "ftulr"); rowsRail(K, Math.max(0.12, a), Math.min(w - 0.12, z), 0.78, y); }
   rowsCornice(K, top, 0.34, 0.5); const t = top + 0.34, L: FykLine = [[0, t], [0.85, t + 2.35], [d * 0.5, t + 2.95], [d - 0.85, t + 2.35], [d, t]];
   rowsRoof(K, L, K.wall); fykBox(K, 0.3, w - 0.3, 0.75, 0.98, t + 2.3, t + 2.46, shade(ROWS_LEAD, 1.4), "ft"); for (const m of cols.length > 2 ? [cols[0], cols[1], cols[2]] : cols) rowsDormer(K, m, 0.16, t + 0.2, 1.05, 1.5);
   rowsStacks(K, d * 0.5, t + 2.95, 6); rowsDoor(K);
@@ -141,12 +141,12 @@ export const rowsStep: SbDraw = (b, _g, s, rnd) => {
 };
 
 // ---- tallhouse -----------------------------------------------------------------------------------------
-// A narrow house of four storeys with one wide window on each, and a flat lead roof behind a parapet.
+// A narrow house of four storeys with one wide window on each, and a flat lead roof behind a parapet. With "drawers" in `done` its upper storeys are left plain (wonders.ts).
 export const rowsTall: SbDraw = (b, _g, s, rnd) => {
   const K = rowsKit(b, s, rnd), { w, d, h1 } = K, f = b.floors, top = rowsY(K, f) + 0.15, m = w / 2, c = K.wall;
   fykMass(K, 0, w, 0, d, SB_G, top, c, { rows: f, parts: "flr" }); rowsYard(K, top, f); for (const [a, z] of [[0.02, 0.42], [w - 0.42, w - 0.02]]) fykBox(K, a, z, -0.12, 0, h1, top, shade(c, 1.12), "flr"); rvhBelt(K, h1 - 0.02, h1 + 0.2, K.white);
-  for (const q of rowsLow(K)) rowsWin(K, q, 1.3, SB_G + 0.95, 1.85); for (let i = 1; i < f; i++) { const u = rowsY(K, i) + 0.62; rowsWin(K, m, 1.15, u, 1.85); for (const k of [-1, 1]) if (w > 4.9) rowsWin(K, m + k * 1.28, 0.8, u, 1.85); }
-  if (K.Mi(4, 2)) { fykBox(K, m - 1.5, m + 1.5, -0.6, 0, h1 + 0.22, h1 + 0.4, K.white, "ftulr"); rowsRail(K, m - 1.48, m + 1.48, 0.56, h1 + 0.4, 0.85); }
+  for (const q of rowsLow(K)) rowsWin(K, q, 1.3, SB_G + 0.95, 1.85); const drawers = b.done.includes("drawers"); if (!drawers) for (let i = 1; i < f; i++) { const u = rowsY(K, i) + 0.62; rowsWin(K, m, 1.15, u, 1.85); for (const k of [-1, 1]) if (w > 4.9) rowsWin(K, m + k * 1.28, 0.8, u, 1.85); }
+  if (!drawers && K.Mi(4, 2)) { fykBox(K, m - 1.5, m + 1.5, -0.6, 0, h1 + 0.22, h1 + 0.4, K.white, "ftulr"); rowsRail(K, m - 1.48, m + 1.48, 0.56, h1 + 0.4, 0.85); }
   rowsCornice(K, top - 0.05, 0.3, 0.45); const y = top + 0.25; fykBox(K, 0, w, 0, 0.3, y, y + 0.75, c, "fbtlr", K.white); for (const [a, z] of [[0, 0.3], [w - 0.3, w]]) fykBox(K, a, z, 0.3, d, top, y + 0.6, c, "lrtb", shade(c, 1.15));
   // The lead lies in sheets between rolls and falls to the back.
   const q = 5; for (let i = 0; i < q; i++) { const a = 0.3 + (w - 0.6) * i / q, z = 0.3 + (w - 0.6) * (i + 1) / q; houseQuad(K, [a, 0.3, y + 0.2], [z, 0.3, y + 0.2], [z, d, top + 0.05], [a, d, top + 0.05], [0, 0, 1], shade(ROWS_LEAD, i % 2 ? 0.98 : 1.14)); }
@@ -154,14 +154,14 @@ export const rowsTall: SbDraw = (b, _g, s, rnd) => {
 };
 
 // ---- lowhouse ------------------------------------------------------------------------------------------
-// The smallest house: two storeys under a big slate roof with a dormer in it. With "bare" in `done` it has no roof, and with "lid" the roof is all there is of it, for a house whose roof lifts (tools/view/svmore.ts).
+// The smallest house: two storeys under a big slate roof with a dormer in it. With "bare" in `done` it has no roof, and with "lid" the roof is all there is of it, for a house whose roof lifts (wonders.ts).
 export const rowsSmall: SbDraw = (b, _g, s, rnd) => {
   const K = rowsKit(b, s, rnd), { w, d } = K, top = rowsY(K, 2) + 0.05, L: FykLine = [[-0.15, top], [d * 0.5, top + 3], [d, top]];
   if (!b.done.includes("lid")) {
   fykMass(K, 0, w, 0, d, SB_G, top, K.wall, { rows: 2, parts: "flr" }); rowsYard(K, top, 2); rvhBelt(K, SB_G, SB_G + 0.45, shade(K.wall, 0.68)); for (const q of rowsLow(K)) rowsWin(K, q, rowsLow(K).length > 1 ? 1.1 : 1.5, SB_G + 0.95, 1.8); for (const q of rowsCols(K)) rowsWin(K, q, 1.15, rowsY(K, 1) + 0.6, 1.65, false);
   rowsDoor(K); if (b.done.includes("bare")) return;
   }
-  fykBox(K, 0, w, -0.28, 0, top - 0.16, top + 0.06, K.white, "ftu"); rowsRoof(K, L, K.wall); if (K.Mi(5, 3)) rowsDormer(K, w * 0.5, d * 0.13, top + 0.75, 1.3, 1.15, 2.2); rowsStacks(K, d * 0.5, top + 3, 4);
+  fykBox(K, 0, w, -0.28, 0, top - 0.16, top + 0.06, K.white, "ftu"); rowsRoof(K, L, K.wall); if (!b.done.includes("lid") && K.Mi(5, 3)) rowsDormer(K, w * 0.5, d * 0.13, top + 0.75, 1.3, 1.15, 2.2); rowsStacks(K, d * 0.5, top + 3, 4);
 };
 
 // ---- the corners ---------------------------------------------------------------------------------------

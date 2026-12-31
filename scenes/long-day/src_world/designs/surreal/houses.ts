@@ -7,6 +7,7 @@ import { officeBronze, officeLime } from "./offices.ts";
 import { returnsCorner, returnsCubes, returnsGap, returnsLift, returnsNest, returnsStairs, returnsTower, returnsTurned, returnsUpside } from "./returns.ts";
 import { ROWS_DOOR, ROWS_FH, ROWS_GH, ROWS_SHOP, rowsBack, rowsCorner, rowsFlats, rowsMansard, rowsOriel, rowsPlain, rowsPlainWins, rowsShop, rowsSmall, rowsStep, rowsTall } from "./rows.ts";
 import { shedPlain, shedStore } from "./sheds.ts";
+import { wonderApple, wonderBoulder, wonderBrush, wonderComb, wonderCurtains, wonderDoor, wonderDrawers, wonderGap, wonderGlass, wonderHat, wonderHearth, wonderSmoke, wonderStair, wonderWindows } from "./wonders.ts";
 
 export const SVHO_GH = ROWS_GH, SVHO_FH = ROWS_FH, SVHO_DOOR = ROWS_DOOR, SVHO_SHOP = ROWS_SHOP;
 export function svhoPlainWins(b: Building): [a0: number, a1: number, y0: number, y1: number][] { return rowsPlainWins(b); }
@@ -42,4 +43,19 @@ export const SVHO_TYPES: Record<string, BuildingType> = {
   roadgateway: { draw: landGate, years: [1888, 1930], width: [6, 8], depth: [6, 10], floors: [3, 3], mats: ["stone"], corner: "only", entries: OFFICE_ENTRIES },
   mirrormill: { draw: landMill, years: [1890, 1930], width: [15, 18], depth: [17.5, 18.5], floors: [4, 4], mats: ["stone"], corner: "never", mid: true },
   airingtower: { draw: landAiring, years: [1905, 1930], width: [12, 14], depth: [12, 15], floors: [6, 6], mats: ["stone"], corner: "never", mid: true },
+  // The impossible houses of the Rows.
+  skygap: { draw: wonderGap, years: [1900, 1930], width: [5, 7.5], depth: [9, 10], floors: [2, 3], mats: ["brick"], corner: "never" },
+  skydoor: { draw: wonderDoor, years: [1911, 1930], width: [5.8, 7.6], depth: [9, 10], floors: [2, 3], mats: ["brick", "stucco"], corner: "never" },
+  noonwindows: { draw: wonderWindows, years: [1904, 1930], width: [6.8, 7.6], depth: [9, 10], floors: [2, 3], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
+  appleshop: { draw: wonderApple, years: [1900, 1930], width: [8.8, 10.6], depth: [9, 11], floors: [2, 2], mats: ["brick", "stucco"], corner: "only" },
+  combhouse: { draw: wonderComb, years: [1900, 1930], width: [5.4, 6.4], depth: [9, 10], floors: [3, 3], mats: ["brick"], corner: "never" },
+  shavingbrush: { draw: wonderBrush, years: [1905, 1930], width: [5, 6], depth: [9, 10], floors: [3, 3], mats: ["stucco", "brick"], corner: "never", entries: HOUSE_ENTRIES },
+  cloudglass: { draw: wonderGlass, years: [1900, 1930], width: [8.8, 10.6], depth: [9, 11], floors: [2, 2], mats: ["stucco", "brick"], corner: "only", entries: HOUSE_ENTRIES },
+  drawerhouse: { draw: wonderDrawers, years: [1905, 1930], width: [5.2, 6], depth: [9, 10], floors: [4, 4], mats: ["stucco"], corner: "never", entries: HOUSE_ENTRIES },
+  raisedroof: { draw: wonderHat, years: [1900, 1930], width: [5.4, 7.4], depth: [9, 10], floors: [2, 2], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
+  curtainhouse: { draw: wonderCurtains, years: [1900, 1930], width: [6.4, 7.4], depth: [9, 10], floors: [3, 3], mats: ["brick", "stucco"], corner: "never" },
+  cubesmoke: { draw: wonderSmoke, years: [1900, 1930], width: [5.4, 7.6], depth: [9, 10], floors: [2, 3], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
+  hangingboulder: { draw: wonderBoulder, years: [1903, 1930], width: [8.4, 10.6], depth: [9, 11], floors: [2, 2], mats: ["stucco", "brick"], corner: "only", entries: HOUSE_ENTRIES },
+  enginehouse: { draw: wonderHearth, years: [1900, 1930], width: [6.4, 7.6], depth: [9, 10], floors: [2, 2], mats: ["stucco", "brick"], corner: "never", entries: HOUSE_ENTRIES },
+  stairhall: { draw: wonderStair, years: [1900, 1930], width: [16.6, 18], depth: [16.6, 18], floors: [1, 1], mats: ["stucco"], corner: "may", mid: true },
 };

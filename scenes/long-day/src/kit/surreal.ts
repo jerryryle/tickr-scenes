@@ -46,11 +46,16 @@ export function owIn(b: Batch, M: OwM, draw: () => void) {
 }
 // A building's lot as a frame of its own: x runs along the front from 0 to W, seen from the street from left to right, y is up, the front is at z = 0 and faces +z, and the lot
 // reaches back to -b.d. A drawing of width W stands in the middle of the lot. `draw` is given where the lot's door is along x.
-export function owLot(b: Building, s: Batch, W: number, draw: (door: number) => void) {
+const owPlace = (b: Building, W: number) => {
   const mid = (b.a0 + b.a1) / 2, [ox, oz] = frontPt(b.side, mid, b.n0), [qx, qz] = frontPt(b.side, mid, b.n0 - 1), rot = Math.atan2(qx - ox, qz - oz), c = Math.cos(rot), e = Math.sin(rot), [ax, az] = frontPt(b.side, mid + 1, b.n0);
-  const way = (ax - ox) * c - (az - oz) * e > 0 ? 1 : -1, n0 = s.mark();
-  draw(W / 2 + way * (b.door - mid)); s.transformFrom(n0, { ox: ox - c * W / 2, oz: oz + e * W / 2, rot });
+  return { ox: ox - c * W / 2, oz: oz + e * W / 2, rot, way: (ax - ox) * c - (az - oz) * e > 0 ? 1 : -1 };
+};
+// (`way` is 1 where x runs as the block side's own a does, and -1 where it runs against it.)
+export function owLot(b: Building, s: Batch, W: number, draw: (door: number, way: number) => void) {
+  const at = owPlace(b, W), n0 = s.mark(); draw(W / 2 + at.way * (b.door - (b.a0 + b.a1) / 2), at.way); s.transformFrom(n0, at);
 }
+// The frame that takes what is drawn on the block's side, as the Rows' own houses are, into that of the lot.
+export function owFromSide(b: Building, W: number): OwM { const { ox, oz, rot } = owPlace(b, W), c = Math.cos(rot), e = Math.sin(rot); return [c, 0, -e, e * oz - c * ox, 0, 1, 0, 0, e, 0, c, -e * ox - c * oz]; }
 // Says that the lot is filled up to `top` m, so that what stands behind it is not drawn (placed.ts solidMass). A building that can be seen through does not say it.
 export function owSolid(b: Building, top: number) {
   const r = frontRect(b.side, b.a0, b.a1, b.n0 + 0.1, b.n0 + b.d); solidMass([[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], 0.15, top); WALLS.at = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, top };
@@ -74,7 +79,7 @@ export const OW_SHRINK = 0.36;   // how much smaller a block of the tower that c
 export const OW_GATE = { x: -2, far: 17, hold: 28, y: 17.1, tip: 12.4, fold: [29, 41] };
 // How much up a metre away counts as in the mill's picture, how deep it stands, how far it is set back, and how far its middle is from the pool's.
 export const OW_MILL = { K: 0.44, deep: 0.26, back: -6, u: -1.1 };
-export const OW_FLOOD = -7, OW_WATER = -12, OW_FALL = -13, OW_WHEEL = -14, OW_SPRAY = -15;   // more tags, for moving parts alone: stone that is lit from below after dark, the mill's running and falling water, its wheel and its spray
+export const OW_FLOOD = -7, OW_WATER = -12, OW_FALL = -13, OW_WHEEL = -14, OW_CLOUD = -15;   // more tags, for moving parts alone: stone that is lit from below after dark, the mill's running and falling water, its wheel, and white water and clouds
 const OW_TRACKS = new Map<string, OwTrack>();
 export const owTracks = (): OwTrack[] => [...OW_TRACKS.values()];
 export const OW_KIND = 10, OW_HOUR = 3600;   // the kind that Batch.moving holds for these, and the clock's length (s): every loop fits into it a whole number of times

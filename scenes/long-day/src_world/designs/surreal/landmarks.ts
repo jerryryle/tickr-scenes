@@ -4,7 +4,7 @@ import type { SbDraw } from "../common/blocks.ts";
 import type { OwM, OwP } from "../../../src/kit/surreal.ts";
 import type { Batch } from "../../../src/geom.ts";
 import { shade } from "../../../src/colour.ts";
-import { OW_FALL, OW_FLOOD, OW_GATE, OW_MILL, OW_ROOM, OW_SHRINK, OW_SKY, OW_SPRAY, OW_WATER, OW_WAYS, OW_WHEEL, OW_WINDOW, owAxes, owDigit, owDot, owEase, owEnds, owEven, owIn, owLot, owMod, owMul, owOn, owCross, owPart, owQuad, owShift, owSize, owSolid, owTag, owTrack, owTurn, owUnit, SURREAL_INK } from "../../../src/kit/surreal.ts";
+import { OW_FALL, OW_FLOOD, OW_GATE, OW_MILL, OW_ROOM, OW_SHRINK, OW_SKY, OW_CLOUD, OW_WATER, OW_WAYS, OW_WHEEL, OW_WINDOW, owAxes, owDigit, owDot, owEase, owEnds, owEven, owIn, owLot, owMod, owMul, owOn, owCross, owPart, owQuad, owShift, owSize, owSolid, owTag, owTrack, owTurn, owUnit, SURREAL_INK } from "../../../src/kit/surreal.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { drawEntry } from "../../../src/streetdoors.ts";
 import { PIECE_G, pieceBack, pieceBare, pieceCornice, pieceDoorWall, pieceFlank, pieceFlat, pieceProud, pieceSashes } from "./pieces.ts";
@@ -202,7 +202,7 @@ function millFigure(s: Batch) {
     spun([at(wr - 0.8, -0.13, 2.12), at(wr + 0.32, -0.13, 2.12), at(wr + 0.32, 0.13, 2.12), at(wr - 0.8, 0.13, 2.12)], 0x8a6a48);
   }
   block([wx, 2.4], 0.3, 0.3, pool + K * 2.4, ay + 0.3, I.stone);
-  for (let i = 0; i < 6; i++) { const a = i * 2.4, r = 0.35 + (i % 3) * 0.16, P = Array.from({ length: 7 }, (_, k) => [fx + Math.cos(a) * 0.8 + Math.cos(k / 7 * 6.283) * r, py(wy + 1.75) + Math.sin(a) * 0.3 + Math.sin(k / 7 * 6.283) * r, front + 0.1]); poly(P, P.map(() => [i, 0]), 0xffffff, 1, OW_SPRAY); }
+  for (let i = 0; i < 6; i++) { const a = i * 2.4, r = 0.35 + (i % 3) * 0.16, P = Array.from({ length: 7 }, (_, k) => [fx + Math.cos(a) * 0.8 + Math.cos(k / 7 * 6.283) * r, py(wy + 1.75) + Math.sin(a) * 0.3 + Math.sin(k / 7 * 6.283) * r, front + 0.1]); poly(P, P.map(() => [i, 0]), 0xffffff, 1, OW_CLOUD); }
 }
 export const landMill: SbDraw = (b, _g, s) => {
   const W = b.a1 - b.a0, d = b.d, I = LAND_INK, C = SURREAL_INK, y = PIECE_G, r = 6.5, n = 28, pz = -r - 0.7, z1 = -d + 3.4, h = 8.4;

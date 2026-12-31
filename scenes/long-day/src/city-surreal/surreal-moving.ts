@@ -6,7 +6,7 @@ import type { OwTrack } from "../kit/surreal.ts";
 import { PL_CLOCK } from "../city-scifi/clock.ts";
 import { applyExactFog } from "../engine.ts";
 import { materialSpeck } from "../geom.ts";
-import { OW_FALL, OW_FLOOD, OW_GATE, OW_KIND, OW_MILL, OW_SHRINK, OW_SPRAY, OW_WATER, OW_WAYS, OW_WHEEL, owTracks } from "../kit/surreal.ts";
+import { OW_FALL, OW_FLOOD, OW_GATE, OW_KIND, OW_MILL, OW_SHRINK, OW_CLOUD, OW_WATER, OW_WAYS, OW_WHEEL, owTracks } from "../kit/surreal.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "../nightlight.ts";
 import { applySurrealLamps, NOON_SKY_GLSL, SURREAL_SKY } from "./surreal-walls.ts";
 
@@ -40,7 +40,7 @@ vec3 gatePoint(vec3 P, vec2 how, vec3 eye, out float off) {
 }
 vec3 millPoint(vec3 p, vec3 tag, vec3 eye, float secs) {
   if (tag.z < ${partUpTo(OW_WHEEL)} && tag.z > ${partUpTo(OW_WHEEL - 1)}) { float g = secs * 0.9, c = cos(g), s = sin(g); vec2 d = p.xy - tag.xy; p.xy = tag.xy + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
-  if (tag.z < ${partUpTo(OW_SPRAY)}) p.y += 0.22 * sin(secs * 7.0 + tag.x * 2.1);
+  if (tag.z < ${partUpTo(OW_CLOUD)}) p.y += 0.22 * sin(secs * 7.0 + tag.x * 2.1);
   vec2 f = eye.xz; float far = length(f); f /= far; vec3 q = vec3(f.y, 0.0, -f.x) * (p.x + ${partNum(OW_MILL.u)}) + vec3(0.0, p.y - ${partNum(OW_MILL.K)} * p.z, 0.0);
   return eye + (q - eye) * (1.0 + ((-p.z - p.y * ${partNum(OW_MILL.K)}) / ${partNum(Math.hypot(1, OW_MILL.K))} + ${partNum(OW_MILL.back)}) * ${partNum(OW_MILL.deep)} / max(far, 6.0));
 }`;

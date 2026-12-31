@@ -45,7 +45,7 @@ Lots are given in metres, as the width along the street and then the depth. A ty
 | `raisedroof` | A house's roof lifts to whoever passes. | 5.4 to 7.5 by 9 to 10 | 2 | row | It has a door in a recess or up a step. |
 | `curtainhouse` | A house has a front of stage curtains, which open and close. | 5.4 to 7.5 by 9 to 10 | 3 | row | It takes none, since its door is behind the curtain. |
 | `cubesmoke` | The chimney of a house smokes in cubes. | 5.4 to 7.5 by 9 to 10 | 2 to 3 | row | It has a door in a recess or up a step. |
-| `boulderhouse` | A boulder with a house on it hangs over the crossing by a corner house. | 8.4 to 10.6 by 9 to 11 | 2 | corner | It is the corner house's own door. |
+| `hangingboulder` | A boulder with a house on it hangs over the crossing by a corner house. | 8.4 to 10.6 by 9 to 11 | 2 | corner | It is the corner house's own door. |
 | `enginehouse` | A locomotive comes out of a fireplace on the first floor, behind a wide window. | 5.8 to 7.5 by 9 to 10 | 3 | row | It has a door in a recess or up a step. |
 | `stairhall` | A low hall has the endless stair round its roof, with ten walkers. | 16.4 to 18 by 16.4 to 18 | 1 | corner or row | It takes none, since its doors are for the walkers. |
 
