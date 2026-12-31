@@ -39,7 +39,7 @@ function piecesWall(b: Batch, z0: number, z1: number, y0: number, y1: number, pa
 // A window, some of which are lit after dark.
 function piecesWindow(b: Batch, z: number, w: number, y: number, h: number, blind: number, x = 0, open = false) {
   const I = PIECES_TONE, a = z - w / 2, c = z + w / 2; b.span(x - 0.07, y - 0.1, a - 0.2, x + 0.02, y + h + 0.16, c + 0.2, I.chalk);
-  b.aux.set(0, 0, open || (Math.round(z * 2) + Math.round(y)) % 3 ? -2 : -1); b.span(x - 0.09, y, a, x - 0.02, y + h, c, open ? 0x23262a : I.glass); b.aux.set(0, 0, -1); if (blind > 0) b.span(x - 0.1, y + h * (1 - blind), a + 0.04, x - 0.02, y + h, c - 0.04, I.blind);
+  b.aux.set(0, 0, open || (Math.round(z * 2) + Math.round(y)) % 3 ? -5 : -1); b.span(x - 0.09, y, a, x - 0.02, y + h, c, open ? 0x23262a : I.glass); b.aux.set(0, 0, -1); if (blind > 0) b.span(x - 0.1, y + h * (1 - blind), a + 0.04, x - 0.02, y + h, c - 0.04, I.blind);
   if (!open) { b.span(x - 0.13, y + h * 0.48, a, x - 0.02, y + h * 0.54, c, I.chalk); b.span(x - 0.12, y, z - 0.04, x - 0.02, y + h, z + 0.04, I.chalk); }
   b.span(x - 0.28, y - 0.24, a - 0.28, x, y - 0.06, c + 0.28, I.chalk); b.span(x - 0.24, y + h + 0.16, a - 0.28, x, y + h + 0.42, c + 0.28, I.chalk);
 }
@@ -77,7 +77,7 @@ function piecesParts(): PiecesPart[] {
   low("low1", -9, -5.3, 0, 3.75, I.paper); low("low2", -5.3, -1.9, 1, 3.75, 0xa06a62); low("low4", 1.9, 5.3, 3, 3.75, I.paper); low("low5", 5.3, 9, 4, 3.75, 0xa06a62);
   add("door", (b) => {
     piecesWall(b, -1.9, 1.9, 0, 3.75, I.paper); b.span(-0.12, 0.45, -0.75, 0.02, 3, 0.75, I.wood); for (const z of [-0.36, 0.36]) for (const [y, h] of [[0.75, 0.8], [1.8, 0.95]]) b.span(-0.16, y, z - 0.24, -0.1, y + h, z + 0.24, shade(I.wood, 1.5));
-    b.aux.set(0, 0, -2); b.span(-0.13, 3, -0.75, 0, 3.4, 0.75, 0xffe2a0); b.aux.set(0, 0, -1); b.span(-0.19, 1.55, 0.5, -0.1, 1.7, 0.62, 0xb59a68);
+    b.aux.set(0, 0, -5); b.span(-0.13, 3, -0.75, 0, 3.4, 0.75, 0xffe2a0); b.aux.set(0, 0, -1); b.span(-0.19, 1.55, 0.5, -0.1, 1.7, 0.62, 0xb59a68);
     for (const z of [-1.25, 1.25]) { b.span(-0.75, 0.3, z - 0.2, -0.35, 3.35, z + 0.2, I.chalk); b.span(-0.1, 0.3, z - 0.2, 0.02, 3.35, z + 0.2, I.chalk); }
     b.span(-1, 3.35, -1.65, 0, 3.74, 1.65, I.chalk); b.span(-1.2, 0, -1.7, 0, 0.45, 1.7, I.stone); b.span(-1.6, 0, -1.5, -1.2, 0.24, 1.5, I.stone);
   });
@@ -123,15 +123,15 @@ function piecesParts(): PiecesPart[] {
 // ---- How the pieces are drawn ----
 // The marvel's x is PIECES_X0 more than in the numbers below, which count from the crossing before the house. The front of the whole house is on the line x = PIECES_NEAR.
 const PIECES_NEAR = 20, PIECES_EYE = new THREE.Vector3(PIECES_X0 + PIECES_NEAR + PIECES_POINT[0], PIECES_POINT[1], PIECES_LANE), PIECES_HUNG = { value: 0 };   // (PIECES_HUNG is 1 where the pieces hang and 0 where they are the whole house)
-// They are in the scene's own solid material, and each point is moved away from the eye point, or towards it, by its piece's depth. The fog and the lamps treat it as where it is in
+// They are in the town's material for walls, and each point is moved away from the eye point, or towards it, by its piece's depth. The fog and the lamps treat it as where it is in
 // the whole house, so that no piece is paler or brighter than its neighbour.
 function piecesMaterial(base: THREE.Material): THREE.Material {
-  const mat = base.clone();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.defines = { ...base.defines };
   mat.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); sh.uniforms.uPiecesHung = PIECES_HUNG; const E = PIECES_EYE.toArray().map((v) => v.toFixed(4)).join(", ");
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aDepth; uniform float uPiecesHung;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>\nvec3 inWhole = transformed; transformed = vec3(${E}) + (transformed - vec3(${E})) * mix(1.0, aDepth, uPiecesHung);`)
-      .replace("vec4 lw = vec4(transformed, 1.0);", "vec4 lw = vec4(inWhole, 1.0);").replace("#include <fog_vertex>", "#ifdef USE_FOG\nvFogDepth = -(modelViewMatrix * vec4(inWhole, 1.0)).z;\n#endif");
+      .replace("vec4 lw = vec4(transformed, 1.0);", "vec4 lw = vec4(inWhole, 1.0);").replace("#include <fog_vertex>", "#ifdef USE_FOG\nvViewPosition = -(modelViewMatrix * vec4(inWhole, 1.0)).xyz; vFogDepth = vViewPosition.z;\n#endif");
   };
   mat.customProgramCacheKey = () => base.customProgramCacheKey() + "|pieces"; return mat;
 }
@@ -192,7 +192,7 @@ export const marvelPieces: MarvelMaker = function* (mats) {
     const at = (x: number, y: number, z: number) => [E.x + (x - E.x) * k, E.y + (y - E.y) * k, E.z + (z - E.z) * k], [ax, ay, az] = at(B.x0, B.y0, B.z0), [cx, cy, cz] = at(B.x1, B.y1, B.z1), h = (cy - ay) / 2, y = (ay + cy) / 2, high = Math.max(0, ay), [fx, fz] = MG_CAST;
     soft.put(i, (ax + cx) / 2 + fx * y, CURB_H + 0.03, (az + cz) / 2 + fz * y, h < 0.8 * k ? [(cx - ax) / 2, 0] : [fx * h + (cx - ax) / 4, fz * h], [0, (cz - az) / 2], 0.25 + 0.05 * high, 0.3 / (1 + 0.03 * high));
   });
-  const skin = piecesMaterial(mats.solid), house = all.build(skin)!; house.geometry.setAttribute("aDepth", new THREE.Float32BufferAttribute(depth, 1)); house.frustumCulled = false; house.name = "pieces-house"; root.add(house, soft.mesh); yield;
+  const skin = piecesMaterial(mgWalls()), house = all.build(skin)!; house.geometry.setAttribute("aDepth", new THREE.Float32BufferAttribute(depth, 1)); house.frustumCulled = false; house.name = "pieces-house"; root.add(house, soft.mesh); yield;
   const standers = PIECES_STAND.map(([, look, x, y, z, yaw]): MgStander => ({ look, x: x + ox, y, z: z + PIECES_LANE, yaw, wave: true })), whole = standers.map((s) => [s.x, s.y, s.z]);
   const folk = new MgFolk(mats.solid, PIECES_WALKERS, standers, (x, z) => Math.abs(z) < 6 || (x > PIECES_X0 + 3 && x < PIECES_X0 + 15) ? 0 : CURB_H); root.add(folk.root);
   const p = { ...PIECES_WAY.pose(0, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1, rolled: 0, speed: 0 }) }, v = new THREE.Vector3();

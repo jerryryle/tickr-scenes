@@ -28,9 +28,10 @@ export type MgKind = "setts" | "flags" | "earth";
 const MG_LAID: Record<MgKind, [tag: number, ink: number]> = { setts: [SURREAL_SETTS_LAID, STREET_INK.road], flags: [SURREAL_FLAGS_LAID, STREET_INK.flag], earth: [-1, STREET_INK.lot] }, MG_PICTURE = 6;   // (m: what the picture of the stones covers)
 export interface MgLay { turn?: boolean; round?: boolean; shade?: number; ink?: number }
 type MgAngle = number | ((r: number) => number);
-// Level ground, all in one mesh.
+// Level ground, all in one mesh. `off` is where its frame's origin is in the marvel's, so that its stones lie in step with the street's.
 export class MgGround {
   readonly batch = new Batch();
+  constructor(private readonly off: MgPoint = [0, 0]) {}
   private lay(kind: MgKind, y: number, P: MgPoint[], at: MgPoint[], o: MgLay) {
     const [tag, ink] = MG_LAID[kind], Q = P.map(([x, z]) => [x, y, z]), up = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]) < 0, uv = kind === "earth" ? null : at.map((q) => [...q]);
     if (!up) { Q.reverse(); uv?.reverse(); } this.batch.poly(Q, uv, shade(o.ink ?? ink, o.shade ?? 1), tag);
@@ -41,13 +42,13 @@ export class MgGround {
     const n = Math.ceil((x1 - x0) / 30), m = Math.ceil((z1 - z0) / 30);
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
       const a = mgMix(x0, x1, i / n), b = mgMix(x0, x1, (i + 1) / n), c = mgMix(z0, z1, j / m), d = mgMix(z0, z1, (j + 1) / m), P: MgPoint[] = [[a, d], [b, d], [b, c], [a, c]];
-      this.lay(kind, y, P, P.map(([x, z]) => o.turn ? [z, x] : [x, z]), o);
+      this.lay(kind, y, P, P.map(([x, z]) => o.turn ? [z + this.off[1], x + this.off[0]] : [x + this.off[0], z + this.off[1]]), o);
     }
   }
   // The ground between two circles about (cx, cz), from the angle a0 to a1 (degrees from the north, by the east), either of which may go by the radius. With `round` its stones go round.
   ring(kind: MgKind, [cx, cz]: MgPoint, r0: number, r1: number, a0: MgAngle, a1: MgAngle, y: number, o: MgLay = {}) {
     const f = (a: MgAngle, r: number) => typeof a === "number" ? a : a(r), n = Math.max(1, Math.ceil(Math.max(Math.abs(f(a1, r1) - f(a0, r1)), Math.abs(f(a1, r0) - f(a0, r0))) / 3)), m = Math.max(1, Math.round((r1 - r0) / 2)), once = Math.round(Math.PI * (r0 + r1) / MG_PICTURE) * MG_PICTURE;
-    const at = (i: number, j: number): [MgPoint, MgPoint] => { const r = mgMix(r0, r1, j / m), a = mgMix(f(a0, r), f(a1, r), i / n), [x, z] = mgPolar(r, a); return [[cx + x, cz + z], o.round ? [a / 360 * once, r] : [cx + x, cz + z]]; };
+    const at = (i: number, j: number): [MgPoint, MgPoint] => { const r = mgMix(r0, r1, j / m), a = mgMix(f(a0, r), f(a1, r), i / n), [x, z] = mgPolar(r, a); return [[cx + x, cz + z], o.round ? [a / 360 * once, r] : [cx + x + this.off[0], cz + z + this.off[1]]]; };
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const Q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; this.lay(kind, y, Q.map((q) => q[0]), Q.map((q) => q[1]), o); }
   }
   build(): THREE.Mesh { const m = this.batch.build(surrealGround())!; m.name = "marvel-ground"; return m; }
