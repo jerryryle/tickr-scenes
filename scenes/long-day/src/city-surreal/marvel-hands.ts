@@ -42,7 +42,7 @@ function handsTown(S: MvSet, F: MvSet, b: Batch) {
   // The street's left side after the square, and plain houses to the horizon.
   for (let x = t1 + 3; x < 420; x += 6.7) mvHouse(b, ["backrow", "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.3 ? 3 : 2, 6.7], x + 3.35, -9.4, 0, 1, n);
   for (const s of [-1, 1]) for (let q = 0; q < 5; q++) for (let x = -60; x < 420; x += 13.4) {
-    const z = s * (s > 0 || x > t1 ? 80 : 122) + s * q * 28; if ((x + 660) % 74 < 10 || (x > j1 && s > 0 && q > 3)) continue; mvFarHouse(on(x), x + 6.7, -0.05, z, "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.3 ? 3 : 2, 13.3, false, n);
+    const z = s * (s > 0 || x > t1 ? 80 : 122) + s * q * 28; if ((x + 660) % 74 < 10 || (x > j1 && s > 0 && q > 3)) continue; mvFarHouse(on(x + 13.3), x + 6.7, -0.05, z, "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.3 ? 3 : 2, 13.3, false, n);
   }
   // Trees and lamps that leave the view of the balcony and the truck's own place clear, and a lamp by the driver.
   for (let x = j0 + 19, i = 0; x < j1 - 12; x += 10, i++) for (const s of [-1, 1]) { if (s < 0 ? x > -36 : x > -14 && x < 16) continue; if ((i + (s > 0 ? 1 : 0)) % 2) { mvLamp(g, x, CURB_H, s * 6.75); S.lamps.push(x, CURB_H + MV_LAMP_Y, s * 6.75); } else mvTree(g, x, CURB_H, s * 6.75, 7); }

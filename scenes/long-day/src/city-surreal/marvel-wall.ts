@@ -19,19 +19,20 @@ const WALL_STREET = 57, WALL_SHORT = 34;                          // m: where th
 const WALL_FOG = 1.6;                                             // how many times as far as in the town one sees over the square
 
 // ---- The square ----
-function wallSquare(S: MvSet, at: (x: number, z: number) => Batch) {
+// `at` gives the batch for a house at (x, z). The last houses of the plain rows on the left and behind reach into the town's own side streets, so they are parts of their own, "first" at the first junction and "last" at the last.
+function wallSquare(S: MvSet, at: (x: number, z: number, part?: string) => Batch) {
   const kinds = ["lowhouse", "plainterrace", "crowstepgable", "leadmansard", "orielhouse", "plainterrace"], walls = "rwupborwpu", g = S.solid; let n = 60;
   // A row of houses between two ends of a line, facing the way (nx, nz).
-  const row = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, plain = false) => {
+  const row = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, plain = false, part = (_x: number, _z: number): string | undefined => undefined) => {
     const c = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 6.6)), w = Math.hypot(x1 - x0, z1 - z0) / c, a = ((x1 - x0) * -nz + (z1 - z0) * nx) > 0;
     for (let i = 0; i < c; i++) {
       const u = (i + 0.5) / c, x = mvMix(x0, x1, u), z = mvMix(z0, z1, u), type = plain ? "backrow" : kinds[Math.floor(hash2(++n, 3) * 6)], first = i === 0, last = i === c - 1;
-      mvHouse(at(x, z), [type, first || last ? "rub"[Math.floor(hash2(n, 7) * 3)] : walls[Math.floor(hash2(n, 7) * 10)], type === "orielhouse" ? 3 : hash2(n, 9) < 0.4 ? 3 : 2, w], x, z, nx, nz, n, [(a ? first : last) ? "gap" : "party", (a ? last : first) ? "gap" : "party"]);
+      mvHouse(at(x, z, part(x, z)), [type, first || last ? "rub"[Math.floor(hash2(n, 7) * 3)] : walls[Math.floor(hash2(n, 7) * 10)], type === "orielhouse" ? 3 : hash2(n, 9) < 0.4 ? 3 : 2, w], x, z, nx, nz, n, [(a ? first : last) ? "gap" : "party", (a ? last : first) ? "gap" : "party"]);
     }
   };
   // (The row at the square's corner stands aslant, so that the camera never sees its fronts end-on. Their window frames would be narrower than a pixel there, and would flicker.)
   row(-66, -9.4, WALL_STREET - 0.3, -9.4, 0, 1); row(-86, 6, -68, -14, 0.743, 0.669); row(-38, 40.6, 42, 40.6, 0, -1); row(53, 24, 53, 40, -1, 0);
-  row(-66, -40, WALL_STREET, -40, 0, 1, true); row(-20, 72, 150, 72, 0, -1, true); row(-150, -20, -150, 60, 1, 0, true);
+  row(-66, -40, WALL_STREET, -40, 0, 1, true); row(-20, 72, 150, 72, 0, -1, true, (x) => x > 143 ? "last" : undefined); row(-150, -20, -150, 60, 1, 0, true, (_x, z) => z > 53 ? "first" : undefined);
   mvFlat(g, -400, -300, 420, 300, -0.09, mvLevel(MV_INK.lot), 60);
   // The square in flags, and the roads over it in setts.
   S.flags.push([-76, -9.4, 53, 40.6, -0.03], [-86, 0, -76, 22, -0.03], [53, -9.4, WALL_STREET, 9.4, -0.03]); S.setts.push([-14, -5.6, WALL_STREET, 5.6, 0]);
@@ -116,8 +117,8 @@ function wallFilm(d: number, eye: THREE.Vector3, look: THREE.Vector3): number {
 
 export const marvelWall: MarvelMaker = function* (mats, seed) {
   const root = new THREE.Group(), square = new THREE.Group(), inks = mvInks(mats), dark = mvShadeMaterial(); root.add(square);
-  const S = new MvSet(), chunks = new Map<string, Batch>(); wallSquare(S, (x, z) => { const k = `${Math.floor(x / 70)},${Math.floor(z / 40)}`; let b = chunks.get(k); if (!b) chunks.set(k, b = new Batch()); return b; }); yield;
-  square.add(S.build(inks, dark)); for (const b of chunks.values()) square.add(b.build(inks.facade)!); yield;
+  const S = new MvSet(), chunks = new Map<string, Batch>(); wallSquare(S, (x, z, part) => { const k = part ?? `${Math.floor(x / 70)},${Math.floor(z / 40)}`; let b = chunks.get(k); if (!b) chunks.set(k, b = new Batch()); return b; }); yield;
+  square.add(S.build(inks, dark)); const rows = new Map([...chunks].map(([k, b]) => [k, b.build(inks.facade)!])), first = rows.get("first")!, last = rows.get("last")!; square.add(...rows.values()); yield;
   // The street that the truck comes by, turned on to its slant, and the street beyond.
   const come = new MvSet(), IN = wallPlace(0); mvStreet(come, MARVEL_MOUTH, WALL_IN - WALL_SHORT, seed, { ends: ["street", "street"], back: true }); const slant = come.build(inks, dark), back = new THREE.Group();
   back.rotation.y = IN.turn; back.position.set(IN.x, 0, IN.z); back.updateMatrix(); back.matrix.invert().decompose(slant.position, slant.quaternion, slant.scale); square.add(slant); yield;
@@ -130,7 +131,7 @@ export const marvelWall: MarvelMaker = function* (mats, seed) {
     way: wallWay, root,
     frame(t, _truck, _eye, sky) {
       const d = t - WALL_T0, p = wallPlace(t); square.rotation.y = p.turn; square.position.set(p.x, 0, p.z); wallFilm(mvClamp(d, ...WALL_SPOT), house.spot, spare); wallFilm(d, near, look);
-      house.paint.visible = near.x < 0; house.material.uniforms.uDay.value = mvMix(1, 0.2, sky.night); beyond.visible = !arrived(t); slant.visible = d < 0; dark.opacity = mvMix(0.38, 0.1, sky.night);
+      house.paint.visible = near.x < 0; house.material.uniforms.uDay.value = mvMix(1, 0.2, sky.night); beyond.visible = last.visible = !arrived(t); first.visible = t >= whole; slant.visible = d < 0; dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) {

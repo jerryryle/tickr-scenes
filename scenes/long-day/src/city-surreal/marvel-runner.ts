@@ -214,6 +214,7 @@ export class MarvelRunner {
   get working() { return !!this.doors; }
   get filming() { return this.view.weight > 0; }
   get townShown() { return this.town.shown; }
+  get showing(): THREE.Object3D | null { return this.playing?.made?.root ?? null; }   // (the show that has this frame)
   // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known. `keep` is what stays with the town hidden, and `under` the
   // wide plane under the town.
   dress(j: Journey, sky: MarvelSky, streamer: ChunkStreamer, keep: readonly THREE.Object3D[], under: THREE.Object3D) {

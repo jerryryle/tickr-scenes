@@ -155,11 +155,15 @@ export function domeReaches(S: THREE.Sphere): boolean {
 const lampTmp = new THREE.Vector3();
 // A spaceship's floodlights, x, y, z and strength each (longday.ts shipFloods), lit as lamps are.
 export const SHIP_FLOODS: number[] = [];
-export function updateLampLights(at: THREE.Vector3) {
+// `only`, where it is given, is the one object whose lamps are lit: a marvel's show while the town is hidden (marvel-runner.ts).
+export function updateLampLights(at: THREE.Vector3, only: THREE.Object3D | null = null) {
   const best: Lamp[] = [];
   if (LAMPS_ON.value > 0) for (let i = 0; i < SHIP_FLOODS.length; i += 4) best.push({ d: 0, x: SHIP_FLOODS[i], y: SHIP_FLOODS[i + 1], z: SHIP_FLOODS[i + 2], w: SHIP_FLOODS[i + 3] });
   if (LAMPS_ON.value > 0) for (const [obj, lamps] of LAMP_SITES) {
-    if (!obj.parent) continue;
+    // (What is still being built is in no scene yet, and has no place to light.)
+    let top = obj, own = !only || obj === only;
+    while (top.parent) { top = top.parent; own ||= top === only; }
+    if (!own || !(top as THREE.Scene).isScene) continue;
     obj.updateWorldMatrix(true, false);
     const lit = obj.userData.lampLit as ((i: number) => boolean) | undefined;
     for (let i = 0; i < lamps.length; i += 3) {

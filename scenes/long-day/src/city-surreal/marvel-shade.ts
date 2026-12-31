@@ -117,12 +117,13 @@ function shadeGround(b: Batch) {
 // ---- The two banks ----
 const SHADE_WALLS = "rwupborwpu", SHADE_KINDS = ["lowhouse", "plainterrace", "crowstepgable", "leadmansard", "plainterrace"];
 // The far bank: its wall, its quay, and the rows beside and behind the street that the truck leaves by. A house that would cut into another or stand on the road is left out.
-function* shadeTown(wall: Batch, S: MvSet): Generator<void, Map<string, Batch>, void> {
+// The quay's edge goes into `out` where it lies past the last junction, across the town's own street there (`past`).
+function* shadeTown(wall: Batch, S: MvSet, out: Batch, past: (x: number, z: number) => boolean): Generator<void, Map<string, Batch>, void> {
   const I = SHADE_INK, X = SHADE_BANK, H = SHADE_H, g = S.solid, chunks = new Map<string, Batch>(), plots: number[][] = [], cap = mvLevel(I.cap);
   for (let z = -420; z < 300; z += 40) wall.boxFaces(2, X + 0.5, -H / 2, z + 20, 1, H, 40, I.stone);
   for (let z = -418; z < 300; z += 13) wall.boxFaces(2 | 16 | 32, X - 0.3, -H / 2 - 0.6, z, 0.7, H - 1.2, 1.4, I.stone);
   // (The parapet is open where the viaduct comes in.)
-  const mouth = shadeRoad(59.5).z; for (const [z0, z1] of [[-420, mouth - 5.2], [mouth + 5.2, 300]]) for (let z = z0; z < z1; z += 40) g.span(X, -0.1, z, X + 0.6, 1, Math.min(z1, z + 40), cap);
+  const mouth = shadeRoad(59.5).z; for (const [z0, z1] of [[-420, mouth - 5.2], [mouth + 5.2, 300]]) for (let z = z0; z < z1; z += 10) { const e = Math.min(z1, z + 10); (past(X, z) || past(X, e) ? out : g).span(X, -0.1, z, X + 0.6, 1, e, cap); }
   S.flags.push([X, -420, X + 26, 300, -0.05]); mvFlat(g, X + 26, -420, 460, 300, -0.07, mvLevel(MV_INK.lot), 60);
   const q0 = shadeRoad(120), ux = Math.cos(q0.h), uz = Math.sin(q0.h); let n = 0;
   const corners = (p: number[]) => [-1, 1].flatMap((i) => [-1, 1].map((j) => [p[0] + i * p[2] * p[4] + j * -p[3] * 5.1, p[1] + i * p[3] * p[4] + j * p[2] * 5.1]));
@@ -140,7 +141,7 @@ function* shadeTown(wall: Batch, S: MvSet): Generator<void, Map<string, Batch>, 
   row(X + 14, -1, 70, 200, false, 0, -1, 0, 0); row(X + 14, -1, -110, -52, false, 0, -1, 0, 0); yield;
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const [u0, u1] of [[-130, -46], [-34, 55]]) { row(s * (31 + i * 38), s, u0, u1, true); row(s * (46 + i * 38), -s, u0, u1, true); yield; }
   [[62, 9], [63, 10.2], [66, 24], [64, -14], [63, -27], [72, 1]].forEach(([x, z], i) => { const o = new Batch(); mvPerson(o, [0x2f333a, 0x5a4a3f, 0x3a3340][i % 3]); g.stamp(o.take(), x, -0.05, z, hash2(i, 8) * 6.28); });
-  for (let z = -160; z < 100; z += 9) if (Math.abs(z - mouth) > 7) g.cyl(X + 2.4, 0.4, z, 0.22, 0.8, I.rail, 8);
+  for (let z = -160; z < 100; z += 9) if (Math.abs(z - mouth) > 7) (past(X + 2.4, z) ? out : g).cyl(X + 2.4, 0.4, z, 0.22, 0.8, I.rail, 8);
   return chunks;
 }
 // The near bank, in the first street's own frame: u along the street from the viaduct's end, and v to its right.
@@ -167,7 +168,7 @@ export const marvelShade: MarvelMaker = function* (mats, seed) {
   // (No lamp stands near the gap, where its light would fall on the road and not on the shadow.)
   for (let i = 0; i < 4; i++) shadeLamp(via, over.lamps, -29 - i * 24, (i % 2 ? 1 : -1) * (SHADE_HALF + 0.1)); shadeLamp(via, over.lamps, 53, SHADE_HALF + 0.1); shadeSands(sands); shadeRows(rows); yield;
   U.uShadeMap.value = yield* shadeMap([via, sands, rows]); yield;
-  shadeGround(ground); const town = yield* shadeTown(ground, S); yield;
+  const left = shadePlace(shadeWay.secs), far = new Batch(); shadeGround(ground); const town = yield* shadeTown(ground, S, far, (x, z) => mvPlaced(left, x, z)[0] > shadeWay.length - 12); yield;
   // The roads over the two quays, which narrow from a street's width to the viaduct's.
   const road = mvPath(Array.from({ length: 80 }, (_, i): [number, number] => { const q = shadeRoad(-160 + i * 4); return [q.x, q.z]; })), wide = (a: number) => mvMix(6, SHADE_HALF - 0.24, mvEase(a, -138, -124) - mvEase(a, 67, 88));
   for (const [a, c] of [[SHADE_STREETS[0], SHADE_NEAR + 0.3], [SHADE_FAR - 0.3, SHADE_STREETS[1]]]) S.ready.push([mvStrip(road, a + 160, c + 160, (s) => wide(s - 160), 0.004, "setts"), "setts"]);
@@ -179,8 +180,8 @@ export const marvelShade: MarvelMaker = function* (mats, seed) {
   const last = new MvSet(); mvStreet(last, s1 - 120, j1 - MARVEL_MOUTH - 120, seed + 11, { ends: ["street", "street"], lots: 20 }); turned(last, 120); yield;
   const more = new MvSet(); mvStreet(more, j1 + MARVEL_MOUTH - 120, j1 - 30, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, j1 - MARVEL_MOUTH - 120, -60, j1 + MARVEL_MOUTH - 120, 60, 0, MV_INK.road); const beyond = turned(more, 120); yield;
 
-  // Of its houses, those that reach into the town's own streets past the last junction. They go once the town is back.
-  const strays: THREE.Object3D[] = []; { const at = shadePlace(shadeWay.secs), box = new THREE.Box3(), m = new THREE.Matrix4().makeRotationY(at.turn).setPosition(at.x, 0, at.z); for (const h of houses) { h.updateMatrix(); h.geometry.computeBoundingBox(); if (box.copy(h.geometry.boundingBox!).applyMatrix4(m.clone().multiply(h.matrix)).max.x > shadeWay.length - 12) strays.push(h); } }
+  // What of it reaches into the town's own streets past the last junction: the quay's edge there, and some of the houses. It goes once the town is back.
+  const strays: THREE.Object3D[] = [far.build(inks.solid)!]; set.add(strays[0]); { const at = left, box = new THREE.Box3(), m = new THREE.Matrix4().makeRotationY(at.turn).setPosition(at.x, 0, at.z); for (const h of houses) { h.updateMatrix(); h.geometry.computeBoundingBox(); if (box.copy(h.geometry.boundingBox!).applyMatrix4(m.clone().multiply(h.matrix)).max.x > shadeWay.length - 12) strays.push(h); } }
   const whole = 2.4, end = shadeWay.secs - 3, arrived = (t: number) => t >= end, weight = (t: number) => mvEase(t, 0, whole) * (1 - mvEase(t, end, shadeWay.secs)), clock = (t: number) => t - SHADE_CUT + SHADE_CLOCK;
   return {
     way: shadeWay, root,
