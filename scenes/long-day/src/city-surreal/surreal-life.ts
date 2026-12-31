@@ -148,7 +148,7 @@ function sulDoorDraw(v: Vig, F: Figures, D: DrawCtx) {
 export type SurrealWalkVK = "hatAlone" | "skyMan" | "rainInside" | "veiled" | "doorCarrier";
 export const SURREAL_WALKERS: Record<SurrealWalkVK, Kind> = {
   // A coat, a collar and a briefcase go by, and the bowler over them has no head in it.
-  hatAlone: sulOne(surrealMan(0x24221f, { head: "none", carry: "case" }), 2.6),
+  hatAlone: sulOne(surrealMan(0x6a645a, { head: "none", carry: "case" }), 2.6),
   // A man in a bowler who is a hole into the noon sky.
   skyMan: sulOne(surrealMan(0, { sky: true }), 2.6),
   // It rains under his umbrella and nowhere else, whatever the weather. Now and then he puts out a hand to feel whether it has stopped outside.

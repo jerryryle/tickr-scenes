@@ -117,7 +117,7 @@ function slsQueue(S: SurrealStage, F: Figures, t: number, D: DrawCtx) {
 }
 
 // ---- the two doorways ------------------------------------------------------------------------------------------
-const SLS_THROUGH = surrealMan(0x2a2c32, { carry: "case" });
+const SLS_THROUGH = surrealMan(0x5b5a58, { carry: "case" });
 // Two doorways stand 5 m apart. A man goes in at one, and at the same moment comes out of the other. He is drawn in both, and in each only the
 // part of him that is on the near side of it.
 function slsDoorways(S: SurrealStage, F: Figures, t: number, _D: DrawCtx) {
@@ -133,7 +133,7 @@ function slsDoorways(S: SurrealStage, F: Figures, t: number, _D: DrawCtx) {
 
 // ---- the man on the lamp post ------------------------------------------------------------------------------------
 // He walks up the post as others walk along the pavement, stops under the bar, and walks backwards down again.
-const SLS_CLIMB = 5 * 0.4 * SURREAL_BIG, SLS_CLIMBER = surrealMan(0x5a4a3c);
+const SLS_CLIMB = 5 * 0.4 * SURREAL_BIG, SLS_CLIMBER = surrealMan(0x857a68);
 function slsClimber(S: SurrealStage, F: Figures, t: number) {
   const go = SLS_CLIMB / 0.6, rest = 1.4, u = slsMod(t, 2 * (go + rest)), d = u < go ? u * 0.6 : u < go + rest ? SLS_CLIMB : u < 2 * go + rest ? SLS_CLIMB - (u - go - rest) * 0.6 : 0, p = slsPose;
   S.who((x, y, z, q) => surrealWalk(p, x, y, z, q, SURREAL_BIG, d, { from: 0, to: SLS_CLIMB, step: 0.4, swing: 0.3 }), 0.09, 1.2 + d, 0, Math.PI); p.rise = Math.PI / 2; for (const i of [0, 1] as const) p.feet[i][2] = (i ? 1 : -1) * 0.05;
@@ -152,12 +152,14 @@ function slsPuddle(S: SurrealStage, F: Figures, t: number) {
 }
 
 // ---- the kiosk that sells a kiosk --------------------------------------------------------------------------------------
-function slsKiosk(S: SurrealStage) {
+function slsKiosk(S: SurrealStage, _F: Figures, _t: number, D: DrawCtx) {
+  const dark = surrealDark(D);
   const one = (y: number, z: number, k: number, deep: number) => {
     const b = (x: number, h: number, d: number, w: number, tall: number, e: number, ink: number) => S.box(x * k, y + h * k, z + d * k, w * k, tall * k, e * k, ink);
     b(0, 0.46, 0, 1.7, 0.92, 1.2, SLS.panel); b(0, 0.95, -0.06, 1.8, 0.07, 1.36, SLS.woodDark); b(0, 1.7, 0.56, 1.7, 1.45, 0.08, 0x3a352c); for (const x of [-0.82, 0.82]) b(x, 1.7, 0.06, 0.07, 1.45, 1.06, SLS.door);
     b(0, 2.5, 0, 1.95, 0.14, 1.45, SLS.post); b(0, 2.66, 0, 1.4, 0.2, 1.0, SLS.post); b(0, 2.3, -0.62, 1.72, 0.28, 0.05, SLS.chalk);
     for (const x of [-0.6, -0.2, 0.2, 0.6]) b(x, 0.6, -0.62, 0.3, 0.42, 0.04, SLS.chalk);
+    if (dark > 0.02) S.glow(0, y + 1.7 * k, z + 0.51 * k, 1.56 * k, 1.05 * k, 0.02 * k, dark > 0.5 ? 0xe8c98a : 0x9c875e);   // (its back wall is lit after dark)
     if (deep) one(y + 0.985 * k, z + 0.06 * k, k * 0.46, deep - 1);
   };
   one(0, 0, 1, 2);
