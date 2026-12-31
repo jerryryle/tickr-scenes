@@ -16,7 +16,7 @@ const LONGER_SECS = LONGER_TIMES.length - 1 + (LONGER_STOP - LONGER_TIMES[LONGER
 export const longerGone = (t: number) => { const i = mgClamp(t * 100, 0, LONGER_TIMES.length - 1.001), a = Math.floor(i); return mgMix(LONGER_TIMES[a], LONGER_TIMES[a + 1], i - a) + LONGER_V * (Math.min(t, 0) + Math.max(0, t - (LONGER_TIMES.length - 1) / 100)); };
 export const LONGER_T0 = (() => { let i = 0; while (LONGER_TIMES[i] < -16) i++; return i / 100; })();   // s: when the truck is 16 m short of the house, from where the camera's keys count
 // While the camera goes round the end of the house the truck, which is in the hall, is out of sight, and it is kept under the ground.
-export const LONGER_HIDE = [LONGER_T0 + 5.9, LONGER_T0 + 8.2] as const;
+export const LONGER_HIDE = [LONGER_T0 + 5.9, LONGER_T0 + 9] as const;
 export const LONGER_WAY: MarvelWay = {
   id: "longer", length: 240, from: LONGER_FROM, to: LONGER_TO, secs: LONGER_SECS / 100, along: mgAlong(LONGER_FROM, LONGER_TO, LONGER_SECS / 100, LONGER_V),
   pose(t, out) {
