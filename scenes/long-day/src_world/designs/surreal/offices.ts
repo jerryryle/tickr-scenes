@@ -14,9 +14,9 @@ const OFFICE_BASE = 4.6, OFFICE_HIGH = 3.2;   // m: the arcade's height and an u
 // How an office is made up: how wide its bays are, whether its windows run in strips, how much of a bay is window, and the colours of its panels and trim.
 interface OfficeLook { bay: number; strips: boolean; wide: number; panel: number; trim: number; wall: number }
 // The top of an office from y up: a parapet with a stair head, a storey set back, a lead mansard with dormers, or a low attic over the middle bays.
-function officeTop(s: Batch, W: number, d: number, y: number, kind: number, L: OfficeLook, seed: number) {
+function officeTop(s: Batch, W: number, d: number, y: number, kind: number, L: OfficeLook, seed: number, ends: readonly string[]) {
   const I = SURREAL_INK, roof = (z0: number, z1: number, x0: number, x1: number, h: number) => owQuad(s, [x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], shade(I.lead, 1.1), [0, 1, 0]);
-  pieceCornice(s, W, y + 0.3, L.trim, d);
+  pieceCornice(s, W, y + 0.3, L.trim, d, 0.55, ends); const e0 = ends[0] === "party" ? 0.01 : -0.06, e1 = ends[1] === "party" ? W - 0.01 : W + 0.06;
   if (kind === 1) {
     const e = 1.3, h = 2.9; s.span(e, y + 0.3, -d + 0.6, W - e, y + h, -e, L.wall); s.span(e - 0.2, y + h, -d + 0.4, W - e + 0.2, y + h + 0.3, -e + 0.2, L.trim); roof(-d + 0.5, -e, e, W - e, y + h + 0.31);
     pieceSashes(s, { x0: e + 0.2, x1: W - e - 0.2, y0: y + 0.05, floors: 1, high: 2.9, bays: Math.max(3, Math.round((W - 2 * e) / 2.2)), trim: L.trim, seed: seed + 3, z: -e, wide: 0.55 });
@@ -26,7 +26,7 @@ function officeTop(s: Batch, W: number, d: number, y: number, kind: number, L: O
     for (const [i, k] of [[0, -1], [1, 1]]) owQuad(s, [lo[i], a, lo[2]], [lo[i], a, lo[3]], [hi[i], a + h, hi[3]], [hi[i], a + h, hi[2]], shade(f, 0.96), [k, 0.3, 0]); roof(hi[2], hi[3], hi[0], hi[1], a + h);
     const n = Math.max(2, Math.round(W / 3)); for (let i = 0; i < n; i++) { const x = (i + 0.5) * W / n; s.boxFaces(23, x, a + 1.35, -0.95, 1.5, 1.9, 1.5, L.trim); pieceFlat(s, x - 0.5, x + 0.5, a + 0.65, a + 2.05, -0.18, I.pane, hash2(i, seed, 3, 3) < 0.4); }
   } else {
-    s.span(0, y + 0.3, -0.35, W, y + 1.1, 0, L.wall); s.span(0, y + 0.3, -d, 0.35, y + 1.1, -0.35, L.wall); s.span(W - 0.35, y + 0.3, -d, W, y + 1.1, -0.35, L.wall); kitFineIn(s, () => s.span(-0.06, y + 1.1, -0.45, W + 0.06, y + 1.24, 0.08, L.trim));
+    s.span(0, y + 0.3, -0.35, W, y + 1.1, 0, L.wall); s.span(0, y + 0.3, -d, 0.35, y + 1.1, -0.35, L.wall); s.span(W - 0.35, y + 0.3, -d, W, y + 1.1, -0.35, L.wall); kitFineIn(s, () => s.span(e0, y + 1.1, -0.45, e1, y + 1.24, 0.08, L.trim));
     if (kind === 3) { const w = W * 0.26; s.span(W / 2 - w, y + 1.1, -0.5, W / 2 + w, y + 2.5, 0.02, L.wall); s.span(W / 2 - w - 0.2, y + 2.5, -0.65, W / 2 + w + 0.2, y + 2.75, 0.22, L.trim); s.cyl(W / 2, y + 1.8, 0.04, 0.55, 0.12, L.trim, 16, Math.PI / 2); s.cyl(W / 2, y + 1.8, 0.09, 0.42, 0.06, I.slate, 16, Math.PI / 2); }
   }
   const x = W * (seed % 2 ? 0.3 : 0.7), t = y + [0.32, 3.21, 3.3, 0.32][kind]; s.span(x - 1.3, t, -d * 0.72, x + 1.3, t + 2.1, -d * 0.45, shade(L.wall, 0.9)); kitFineIn(s, () => { s.span(x - 1.45, t + 2.1, -d * 0.72 - 0.15, x + 1.45, t + 2.28, -d * 0.45 + 0.15, L.trim); s.cyl(W - x, t + 0.6, -d * 0.6, 0.3, 1.2, I.lead, 8); s.cone(W - x, t + 1.35, -d * 0.6, 0.5, 0.4, I.lead, 8); });
@@ -36,8 +36,8 @@ function officeDraw(b: Building, s: Batch, L: OfficeLook) {
   owLot(b, s, W, (door) => {
     const bays = Math.max(3, Math.round(W / L.bay)), up = { y0: y1 + 0.1, floors: b.floors - 1, high: OFFICE_HIGH, trim: L.trim, panel: L.panel, wide: L.wide };
     pieceArcade(s, W, OFFICE_BASE, Math.max(2, Math.round(W / 3.6)), L.wall, L.trim, b.model, { d, door, B: b });
-    s.boxFaces(51, W / 2, (y1 + y) / 2, -d / 2, W, y - y1, d, L.wall); wins(s, { ...up, x0: 0.3, x1: W - 0.3, bays, seed: b.model }); officeTop(s, W, d, y, Math.floor(M(1) * 4), L, b.model);
-    if (M(2) < 0.5 && b.floors > 5) { const z = y1 + 0.1 + (b.floors - 2) * OFFICE_HIGH; s.span(-0.06, z + 0.02, -0.2, W + 0.06, z + 0.3, 0.3, L.trim); }
+    s.boxFaces(51, W / 2, (y1 + y) / 2, -d / 2, W, y - y1, d, L.wall); wins(s, { ...up, x0: 0.3, x1: W - 0.3, bays, seed: b.model }); officeTop(s, W, d, y, Math.floor(M(1) * 4), L, b.model, ends);
+    if (M(2) < 0.5 && b.floors > 5) { const z = y1 + 0.1 + (b.floors - 2) * OFFICE_HIGH; s.span(ends[0] === "party" ? 0.01 : -0.06, z + 0.02, -0.2, ends[1] === "party" ? W - 0.01 : W + 0.06, z + 0.3, 0.3, L.trim); }
     for (const k of [0, 1] as const) {
       const at = k ? W : 0, way = k ? 1 : -1; if (ends[k] === "party") continue;
       pieceFlank(s, way, at, d, () => {

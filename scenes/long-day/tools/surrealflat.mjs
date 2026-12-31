@@ -29,7 +29,10 @@ put('  } else if (what === "models") {', `  } else if (what === "types") {
       sweep(tris, type, clashes); console.log(\`\${type}: 10 buildings, \${tris.length} triangles\`);
     }
     const row = names.filter((n) => SVHO_TYPES[n].corner !== "only"), tris: Tri[] = []; let x = 0;
-    for (let k = 0; k < 3; k++) for (let j = 0; j < row.length; j++) { const { s, w } = lay(row[(j * (k + 1) + k) % row.length], j + k, 0, ["party", "party"], 0); s.takeMoving(); const m = s.build(mat.solid)!; m.position.x = x; x += w; trianglesOf(m, tris); }
+    const line: [string, number][] = [];
+    // (Three rows mixed, and then every type beside itself at the same height and in another colour.)
+    for (let k = 0; k < 3; k++) row.forEach((_, j) => line.push([row[(j * (k + 1) + k) % row.length], j + k])); for (const n of row) for (const i of [0, 5, 10, 4, 9, 14]) line.push([n, i]);
+    for (const [n, i] of line) { const { s, w } = lay(n, i, 0, ["party", "party"], 0); s.takeMoving(); const m = s.build(mat.solid)!; m.position.x = x; x += w; trianglesOf(m, tris); }
     sweep(tris, "row", clashes);
   } else if (what === "models") {`);
 put("const parts: string[] = [];", 'const parts: string[] = ["types"];');

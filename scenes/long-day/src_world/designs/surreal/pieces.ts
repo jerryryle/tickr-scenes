@@ -90,8 +90,10 @@ function pieceBand(b: Batch, x0: number, x1: number, y0: number, y1: number, z0:
   z0 -= 0.02; const draw = (mask: number) => b.boxFaces(mask, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c); draw(lid ? 55 : 19); kitFineIn(b, () => draw(lid ? 8 : 44));
 }
 // A cornice round a flat lead roof.
-export function pieceCornice(b: Batch, W: number, y: number, trim: number, d = 11, out = 0.55) {
-  kitFineIn(b, () => pieceBand(b, -out * 0.5, W + out * 0.5, y - 0.75, y - 0.45, -d, out * 0.5, trim)); pieceBand(b, -out, W + out, y - 0.45, y, -d - 0.1, out, trim, true); owQuad(b, [0, y + 0.02, 0], [W, y + 0.02, 0], [W, y + 0.02, -d + 0.4], [0, y + 0.02, -d + 0.4], SURREAL_INK.lead, [0, 1, 0]);
+export function pieceCornice(b: Batch, W: number, y: number, trim: number, d = 11, out = 0.55, ends: readonly string[] = []) {
+  // (Towards a neighbour it stops short of the lot's line, since the next cornice may be at the same height.)
+  const lo = (o: number) => (ends[0] === "party" ? 0.01 : -o), hi = (o: number) => (ends[1] === "party" ? W - 0.01 : W + o);
+  kitFineIn(b, () => pieceBand(b, lo(out * 0.5), hi(out * 0.5), y - 0.75, y - 0.45, -d, out * 0.5, trim)); pieceBand(b, lo(out), hi(out), y - 0.45, y, -d - 0.1, out, trim, true); owQuad(b, [0, y + 0.02, 0], [W, y + 0.02, 0], [W, y + 0.02, -d + 0.4], [0, y + 0.02, -d + 0.4], SURREAL_INK.lead, [0, 1, 0]);
   kitFineIn(b, () => { for (let x = 0.4; x < W - 0.2; x += 0.9) b.boxFaces(27, x, y - 0.62, out * 0.7, 0.36, 0.34, out * 0.5, trim); });
 }
 // A whole small building: a ground floor with a door and awnings, `floors` above it, a cornice, a hipped roof and chimneys. It returns its height.

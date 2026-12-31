@@ -45,7 +45,7 @@ export const returnsCubes: SbDraw = (b, _g, s) => {
     owTag(s, lit ? OW_WINDOW : -1, () => { for (let k = 1; k + 1 < P.length; k++) s.tri(P[0][0], P[0][1], P[0][2], P[k][0], P[k][1], P[k][2], P[k + 1][0], P[k + 1][1], P[k + 1][2], c, [0, 0, 1], true); });
   };
   owLot(b, s, W, () => {
-    s.span(0, PIECE_G, -b.d, W, H, -2 * deep - 0.12, I.grey); for (const x of [0, W - side]) s.span(x, PIECE_G, -2 * deep - 0.12, x + side, H, 0, b.wall); s.span(-0.05, PIECE_G, -3, W + 0.05, y0, 0.12, I.lead); s.span(side, y1, -4, W - side, H, -0.01, b.wall); pieceCornice(s, W, H + 0.3, I.chalk, b.d);
+    s.span(0, PIECE_G, -b.d, W, H, -2 * deep - 0.12, I.grey); for (const x of [0, W - side]) s.span(x, PIECE_G, -2 * deep - 0.12, x + side, H, 0, b.wall); s.span(-0.05, PIECE_G, -3, W + 0.05, y0, 0.12, I.lead); s.span(side, y1, -4, W - side, H, -0.01, b.wall); pieceCornice(s, W, H + 0.3, I.chalk, b.d, 0.55, owEnds(b));
     returnsSides(b, s, W, { y0: 1, floors: 4, high: 3.5, wall: b.wall, bays: 3 });
     const pose = (t: number) => { const v = owClamp(2 * Math.cos(t * Math.PI * 2), -1, 1); return owMul(owShift(0, 0, -deep - 0.05), owSize(1, 1, (v < 0 ? -1 : 1) * owEase(Math.abs(v)))); };
     owMove(s, "cubes" + W.toFixed(2), 11, 66, pose, () => owEven(s, () => {
@@ -66,7 +66,7 @@ export const returnsGap: SbDraw = (b, _g, s) => {
   const W = b.a1 - b.a0, d = b.d, I = SURREAL_INK, lo = 4.6, hi = 10.4, H = 20.6, c = b.wall, key = W.toFixed(2);
   owLot(b, s, W, (door) => {
     pieceArcade(s, W, lo - 0.2 - PIECE_G, 4, c, I.chalk, b.model, { d, door, B: b }); owTag(s, OW_ROOM, () => s.boxTop(W / 2, lo - 0.01, -d / 2, W, 0.02, d, I.woodPale)); s.span(-0.12, lo - 0.45, -d - 0.05, W + 0.12, lo - 0.02, 0.16, I.chalk);
-    s.span(0, hi, -d, W, H, 0, c); pieceStrips(s, { x0: 0.4, x1: W - 0.4, y0: hi + 0.2, floors: 3, high: 3.1, bays: 5, trim: I.chalk, seed: b.model }); pieceCornice(s, W, H + 0.3, I.chalk, d); returnsSides(b, s, W, { y0: hi + 0.2, floors: 3, high: 3.1, wall: c, front: true }); returnsLow(b, s, W, lo - 0.6);
+    s.span(0, hi, -d, W, H, 0, c); pieceStrips(s, { x0: 0.4, x1: W - 0.4, y0: hi + 0.2, floors: 3, high: 3.1, bays: 5, trim: I.chalk, seed: b.model }); pieceCornice(s, W, H + 0.3, I.chalk, d, 0.55, owEnds(b)); returnsSides(b, s, W, { y0: hi + 0.2, floors: 3, high: 3.1, wall: c, front: true }); returnsLow(b, s, W, lo - 0.6);
     // The upper cut: the walls' thickness in pale stone, and between them the ceiling that was left open, with its beams and lamps.
     const y = hi - 0.03, t = 0.5, under = (a: number, z: number, z0: number, z1: number, h: number, ink: number) => owQuad(s, [a, h, z0], [z, h, z0], [z, h, z1], [a, h, z1], ink, [0, -1, 0]);
     under(0, W, -t, 0, y, 0xe8dfca); under(0, W, -d, -d + t, y, 0xe8dfca); under(0, t, -d + t, -t, y, 0xe8dfca); under(W - t, W, -d + t, -t, y, 0xe8dfca); owTag(s, OW_ROOM, () => under(t, W - t, -d + t, -t, y, 0x7d705c)); for (let x = 1.6; x < W - 1; x += 1.75) s.span(x, y - 0.22, -d + t, x + 0.24, y - 0.01, -t, I.umber);
@@ -126,7 +126,7 @@ export const returnsStairs: SbDraw = (b, _g, s) => {
   const W = b.a1 - b.a0, d = b.d, I = SURREAL_INK, S = RET_STAIR, up = S.n * S.rise, x0 = (W - S.n * S.tread) / 2, x1 = W - x0, H = 19.6, back = -3.1, lane = [-0.15 - S.wide / 2, -1.7 - S.wide / 2], y = (f: number) => PIECE_G + f * up, key = W.toFixed(2);
   const flight = (f: number) => { const way = f % 2 ? -1 : 1; return { way, z: lane[f % 2], x: (k: number) => (way > 0 ? x0 : x1) + way * (k + 0.5) * S.tread, top: (k: number) => y(f) + (k + 1) * S.rise }; };
   owLot(b, s, W, () => {
-    s.span(0, PIECE_G, -d, W, H, back, 0x8f8672); for (const x of [0, W - 0.45]) s.span(x, PIECE_G, back, x + 0.45, H - 1, 0, b.wall); s.span(0, H - 1, back, W, H, 0, b.wall); pieceCornice(s, W, H + 0.3, I.chalk, d); returnsSides(b, s, W, { y0: 1, floors: 5, high: 3.5, wall: 0x8f8672, front: true });
+    s.span(0, PIECE_G, -d, W, H, back, 0x8f8672); for (const x of [0, W - 0.45]) s.span(x, PIECE_G, back, x + 0.45, H - 1, 0, b.wall); s.span(0, H - 1, back, W, H, 0, b.wall); pieceCornice(s, W, H + 0.3, I.chalk, d, 0.55, owEnds(b)); returnsSides(b, s, W, { y0: 1, floors: 5, high: 3.5, wall: 0x8f8672, front: true });
     // Behind the flights the wall is pale ground glass between piers, on which the figures show dark by day and by night.
     for (let i = 0; i < 6; i++) for (let f = 0; f < 5; f++) { const x = 0.6 + (i + 0.5) * (W - 1.2) / 6; pieceFlat(s, x - 1.05, x + 1.05, 0.5 + f * 3.6, 3.85 + f * 3.6, back + 0.03, 0xdcd5c2, true); }
     for (let f = 0; f < 3; f++) { const L = flight(f); for (let k = 0; k < S.n; k++) { const t = L.top(k), lo = Math.max(PIECE_G, t - S.thick); s.box(L.x(k), (t + lo) / 2, L.z, S.tread, t - lo, S.wide, k % 2 ? 0x7d5d52 : 0x6b4f46); s.box(L.x(k) - L.way * S.tread * 0.46, t - S.rise / 2 + 0.005, L.z, S.tread * 0.1, S.rise, S.wide + 0.04, 0x3d302b); } }
@@ -204,7 +204,7 @@ export const returnsLift: SbDraw = (b, _g, s) => {
   owLot(b, s, W, () => {
     s.span(0, PIECE_G, -d, W, H, -deep, c); for (const [a, z] of [[0, m - half - 0.5], [m + half + 0.5, W]]) s.span(a, PIECE_G, -deep, z, H, 0, c); s.span(m - half - 0.5, 13.4, -deep, m + half + 0.5, H, 0, c);
     pieceArch(s, m - half - 0.5, m + half + 0.5, PIECE_G, 13.4, m, half, spring, 0, deep, c, I.chalk, 0x6d6353); pieceFlat(s, m - half, m + half, PIECE_G, 13.3, -deep + 0.02, I.gloom); s.span(m - half, PIECE_G, 0.12, m + half, 0.7, 0.4, I.bronze); pieceFlat(s, m - 0.09, m + 0.09, PIECE_G, spring, -deep + 0.1, I.brass);
-    for (const [x0, x1, k] of [[0.2, m - half - 0.55, 1], [m + half + 0.55, W - 0.2, 2]]) pieceStrips(s, { x0, x1, y0: 0.9, floors: 5, high: 3.3, bays: 1, trim: I.chalk, seed: b.model + k, wide: 0.62 }); pieceStrips(s, { x0: m - half, x1: m + half, y0: 14, floors: 1, high: 3.4, bays: 2, trim: I.chalk, seed: b.model + 4 }); pieceCornice(s, W, H + 0.3, I.chalk, d);
+    for (const [x0, x1, k] of [[0.2, m - half - 0.55, 1], [m + half + 0.55, W - 0.2, 2]]) pieceStrips(s, { x0, x1, y0: 0.9, floors: 5, high: 3.3, bays: 1, trim: I.chalk, seed: b.model + k, wide: 0.62 }); pieceStrips(s, { x0: m - half, x1: m + half, y0: 14, floors: 1, high: 3.4, bays: 2, trim: I.chalk, seed: b.model + 4 }); pieceCornice(s, W, H + 0.3, I.chalk, d, 0.55, owEnds(b));
     returnsSides(b, s, W, { y0: 0.9, floors: 5, high: 3.3, wall: c, front: true });
     const pose = (u: number) => {
       let q = u * all, x = -r, y = 0, a = 0; if (q < long) y = q - 3.4; else if ((q -= long) < bend) { a = -q / r; x = -Math.cos(q / r) * r; y = spring + Math.sin(q / r) * r; } else if ((q -= bend) < long) { a = -Math.PI; x = r; y = spring - q; } else { q -= long; a = -Math.PI - q / r; x = Math.cos(q / r) * r; y = -3.4 - Math.sin(q / r) * r; }

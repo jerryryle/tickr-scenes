@@ -149,7 +149,7 @@ function gateTriangle(w: number): [number, number][][] {
 export const landGate: SbDraw = (b, _g, s) => {
   const W = b.a1 - b.a0, d = b.d, I = LAND_INK, C = SURREAL_INK, H = PIECE_G + 10.4, ends = owEnds(b), left = ends[0] === "street", out = 9 + b.n0;
   owLot(b, s, W, (door) => {
-    s.boxFaces(35, W / 2, (PIECE_G + H) / 2, -d / 2, W, H - PIECE_G, d, b.wall); pieceDoorWall(s, b, door, 0, W, PIECE_G, H, b.wall); s.span(-0.06, PIECE_G + 3.4, -d - 0.05, W + 0.06, PIECE_G + 3.7, 0.16, C.chalk); pieceCornice(s, W, H + 0.3, C.chalk, d);
+    s.boxFaces(35, W / 2, (PIECE_G + H) / 2, -d / 2, W, H - PIECE_G, d, b.wall); pieceDoorWall(s, b, door, 0, W, PIECE_G, H, b.wall); s.span(-0.06, PIECE_G + 3.4, -d - 0.05, W + 0.06, PIECE_G + 3.7, 0.16, C.chalk); pieceCornice(s, W, H + 0.3, C.chalk, d, 0.55, owEnds(b));
     pieceSashes(s, { x0: 0.4, x1: W - 0.4, y0: 3.8, floors: 2, high: 3.1, bays: 2, trim: C.chalk, seed: b.model }); const sw = door > W / 2 ? [0.7, door - 1.3] : [door + 1.3, W - 0.7]; pieceProud(s, sw[0] - 0.15, sw[1] + 0.15, 0.9, 3, 0, 0.12, C.chalk); pieceFlat(s, sw[0], sw[1], 1.05, 2.85, 0.14, C.pane, true);
     for (const k of [0, 1] as const) if (ends[k] !== "party") pieceFlank(s, k ? 1 : -1, k ? W : 0, d, () => pieceSashes(s, { x0: 0.4, x1: d - 0.4, y0: 0.5, floors: 3, high: 3.2, bays: 3, trim: C.chalk, seed: b.model + k })); pieceBack(s, W, d, () => pieceBare(s, { x0: 0.5, x1: W - 0.5, y0: 0.5, floors: 3, high: 3.2, bays: 2, trim: shade(b.wall, 0.86), seed: b.model + 3 }));
     // (In the gateway's own frame x is the way driven, from the crossing's edge, and z is to the side of the road that the lodge is on or, on the left, away from it.)
