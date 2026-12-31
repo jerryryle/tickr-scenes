@@ -8,13 +8,14 @@ import { MARVEL_LANE } from "./marvels.ts";
 import { bridgeWay } from "./marvel-bridge-way.ts";
 import { plainWay } from "./marvel-plain-way.ts";
 import { PIECES_WAY } from "./marvel-pieces-way.ts";
+import { lyingWay } from "./marvel-lying-way.ts";
 
 export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // arch
   pieces: PIECES_WAY,
   // sides
   // turning
-  // lying
+  lying: lyingWay,
   // longer
   // sizes
   bridge: bridgeWay,

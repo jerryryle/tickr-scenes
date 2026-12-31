@@ -6,13 +6,14 @@ import type { MarvelMakers } from "./marvel-show.ts";
 import { marvelBridge } from "./marvel-bridge.ts";
 import { plainShow } from "./marvel-plain.ts";
 import { marvelPieces } from "./marvel-pieces.ts";
+import { marvelLying } from "./marvel-lying.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   // arch
   pieces: marvelPieces,
   // sides
   // turning
-  // lying
+  lying: marvelLying,
   // longer
   // sizes
   bridge: marvelBridge,
