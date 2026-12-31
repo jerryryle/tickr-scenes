@@ -36,6 +36,8 @@ export interface MarvelShow {
   // The marvel's own camera at `t`, and how much of the picture it has: 0 leaves the ordinary follow camera, 1 is all its own. It goes from one to the
   // other smoothly, so no marvel begins or ends with a cut.
   camera(t: number, look: MarvelLook): number;
+  // Whether a place in the marvel's frame is seen under the set's own roof, where no rain or snow is drawn. It goes by the eye of the last `frame`.
+  indoors?(at: THREE.Vector3): boolean;
   dispose(): void;
 }
 // How a show is made. It yields between parts, so that the runner can spread the work over many frames of the road up to it.

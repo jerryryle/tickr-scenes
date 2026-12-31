@@ -261,6 +261,13 @@ export class MarvelRunner {
       for (const { obj } of streamer.chunks.values()) if (obj.visible && this.eye.set(obj.position.x + BLOCK / 2, 0, obj.position.z + BLOCK / 2).applyMatrix4(F).x < from) this.hide(obj);
     }
   }
+  // What says whether a place in the world is seen under the roof of the show that has this frame (MarvelShow.indoors), once it is dressed. It is null for a show without one.
+  get indoors(): ((at: THREE.Vector3) => boolean) | null {
+    const p = this.playing, S = p?.made;
+    if (!S?.indoors || !S.root.visible) return null;
+    const to = this.m.copy(p!.frame).invert();
+    return (at) => S.indoors!(this.e.copy(at).applyMatrix4(to));
+  }
   private hide(o: THREE.Object3D) { o.visible = false; this.hidden.push(o); }
   leave() {
     const k = this.kept, cam = this.engine.camera, fog = this.engine.fog;

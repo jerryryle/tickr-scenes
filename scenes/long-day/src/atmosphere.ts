@@ -612,7 +612,8 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   rebase(dx: number, dz: number) { this.ox = (this.ox + dx) % 4600; this.oz = (this.oz + dz) % 4600; }
   // (The box's middle stands over the ground ahead, a hill town's. Flakes stop at 0.05 m, the
   // water's height, as in a flat city, and the ground hides any that fall below it.)
-  precipitation(t: number, cam: THREE.Camera, ground: Ground) {
+  // `indoors` says where none falls.
+  precipitation(t: number, cam: THREE.Camera, ground: Ground, indoors: ((at: THREE.Vector3) => boolean) | null) {
     const w = this.weather;
     cam.getWorldDirection(this.fwd);
     const cx = cam.position.x + this.fwd.x * 18, cz = cam.position.z + this.fwd.z * 18, g = ground.flat ? 0 : ground.at(cx, cz), cy = g + Math.max(10, (cam.position.y - g) * 0.5);
@@ -626,7 +627,8 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
         const x = wrap(hx + sw + this.ox, cx - W / 2, W), z = wrap(hz + (sway ? Math.cos(t * 0.7 + i * 1.3) * sway : 0) + this.oz, cz - W / 2, W);
         const y = wrap(hy - t * speed, cy - H / 2, H);
         if (sway) this.q.identity(); else this.q.setFromAxisAngle(this.v.set(0, 0, 1), 0.15);
-        this.m4.compose(this.v.set(x, Math.max(0.05, y), z), this.q, this.sc.set(1, 1, 1));
+        this.v.set(x, Math.max(0.05, y), z);
+        this.m4.compose(this.v, this.q, this.sc.setScalar(indoors?.(this.v) ? 0 : 1));
         mesh.setMatrixAt(i, this.m4);
       }
       markInstances(mesh);
