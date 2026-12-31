@@ -10,6 +10,7 @@ import { plainWay } from "./marvel-plain-way.ts";
 import { PIECES_WAY } from "./marvel-pieces-way.ts";
 import { lyingWay } from "./marvel-lying-way.ts";
 import { sunWay } from "./marvel-sun-way.ts";
+import { rollingWay } from "./marvel-rolling-way.ts";
 
 export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // arch
@@ -25,7 +26,7 @@ export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // hidden
   // shade
   // hands
-  // rolling
+  rolling: rollingWay,
   // upright
   plain: plainWay,
   sun: sunWay,

@@ -8,6 +8,7 @@ import { plainShow } from "./marvel-plain.ts";
 import { marvelPieces } from "./marvel-pieces.ts";
 import { marvelLying } from "./marvel-lying.ts";
 import { sunShow } from "./marvel-sun.ts";
+import { rollingShow } from "./marvel-rolling.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   // arch
@@ -23,7 +24,7 @@ export const MARVEL_MAKERS: MarvelMakers = {
   // hidden
   // shade
   // hands
-  // rolling
+  rolling: rollingShow,
   // upright
   plain: plainShow,
   sun: sunShow,
