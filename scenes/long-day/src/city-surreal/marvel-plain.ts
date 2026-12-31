@@ -9,8 +9,8 @@ import type { MarvelLook, MarvelMaker, MarvelMats, MarvelSky, MarvelTown } from 
 import type { MarvelPose, MarvelWay } from "./marvels.ts";
 import { ELEPHANT_SPEED, ElephantHerd, elephantAcross, PLAIN_ROAD, PLAIN_SAND, PLAIN_TAR, PlainCast, plainTenants } from "./marvel-elephants.ts";
 import { LENS_REACH, Lens, LensDome, LensLight, lensAir, lensEase, lensLeave, lensLeft, lensLightTo, lensPlots, lensReturn, lensShade, lensSoft, lensStreet, lensStreetGone, lensUnit } from "./marvel-lens.ts";
-import { PLAIN_FROM, PLAIN_OPEN, PLAIN_SHUT, plainWay } from "./marvel-plain-way.ts";
-import { MARVEL_LANE, MARVEL_MOUTH, MARVEL_V } from "./marvels.ts";
+import { PLAIN_OPEN, PLAIN_SHUT, plainDrive, plainWay } from "./marvel-plain-way.ts";
+import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
 
 const PLAIN_LEAVE = 0.9, PLAIN_RETURN = 1.26;   // s
 const PLAIN_SWEEP = [-0.1, 0.6], PLAIN_EXIT = [0.38, 0.385, 0.35], PLAIN_WHEEL = 74;   // of the return: when the elephants swing, when each passes the picture's edge; m from the camera that they swing at
@@ -24,8 +24,9 @@ const PLAIN_SNOW: LensLook = { low: 0xe9e4d8, high: 0xa4b4be, haze: 0xe4e1d8, su
 // The plain's light under this sky.
 export function plainLight(to: LensLight, s: MarvelSky) { return to.set(PLAIN_DAY).mix(PLAIN_RAIN, 0.8 * s.wet).mix(PLAIN_SNOW, 0.8 * s.snow).mix(PLAIN_NIGHT, s.night); }
 
-// A crossing of the plain: when the town is half gone and when the next is half back (s), and where the truck is then (m).
-export interface PlainPass { open: number; shut: number; openAt: number; shutAt: number }
+// A crossing of the plain: when the town is half gone and when the next is half back (s), how far the truck has driven
+// at t (m; marvel-plain-way.ts), and how much farther left the elephants stand who wait for the next (m).
+export interface PlainPass { open: number; shut: number; drive(t: number): number; aside: number }
 export interface PlainNow { move: "" | "leave" | "away" | "return"; u: number; k: number; view: number }   // the lens's move and how far through it, how far the plain is open, and how far the camera has gone to its place there
 export function plainNow(p: PlainPass, t: number): PlainNow {
   const out = (t - p.open) / PLAIN_LEAVE + 0.5, back = (t - p.shut) / PLAIN_RETURN + 0.5, view = lensEase((t - p.open + 1.1) / 1.8) - lensEase((t - p.shut + 0.2 - PLAIN_RETURN / 2) / 2);
@@ -45,36 +46,38 @@ export interface PlainScene {
   deep: number;   // how dark the shadows are
 }
 export class PlainStage {
-  readonly root = new THREE.Group(); readonly dome = new LensDome(this.root); readonly cast: PlainCast;
+  // The street and the sky are in the marvel's frame. What stands on the plain is in `far`, whose x is the drive's, and which slides back as the drive outruns the street.
+  readonly root = new THREE.Group(); readonly far = new THREE.Group(); readonly dome = new LensDome(this.root); readonly cast: PlainCast;
   readonly sandInk = new THREE.Color(); readonly tarInk = new THREE.Color(); readonly herd: ElephantHerd; readonly ground: THREE.Mesh[];
   private readonly sand: THREE.MeshLambertMaterial; private readonly tar: THREE.MeshLambertMaterial; private readonly edge: THREE.MeshLambertMaterial;
-  private readonly tenants: PlainTenant[]; private readonly shades: number[]; private readonly M = new THREE.Matrix4(); private readonly N = new THREE.Matrix4(); private readonly ink = new THREE.Color(); private now: PlainNow;
-  private constructor(mats: MarvelMats, seed: number, readonly pass: PlainPass, readonly lens: Lens, readonly street: LensStreet, places: readonly (readonly [number, number])[]) {
-    const { root, cast } = { root: this.root, cast: this.cast = new PlainCast(mats.solid) }; this.now = plainNow(pass, 0); root.add(street.root);
+  private readonly tenants: PlainTenant[]; private readonly shades: number[]; private readonly M = new THREE.Matrix4(); private readonly N = new THREE.Matrix4(); private readonly ink = new THREE.Color(); private now: PlainNow; private readonly eye = new THREE.Vector3();
+  private constructor(mats: MarvelMats, seed: number, readonly way: MarvelWay, readonly pass: PlainPass, readonly lens: Lens, readonly street: LensStreet, places: readonly (readonly [number, number])[]) {
+    const { root, cast } = { root: this.root, cast: this.cast = new PlainCast(mats.solid) }; this.now = plainNow(pass, 0); root.add(street.root, this.far);
     street.root.userData.lampLit = () => this.now.k === 0;
     const lay = (z: number[][], mat: THREE.Material, y: number) => {
       const pos: number[] = [], nrm: number[] = []; for (let x = -420; x < 1500; x += 60) for (const [a, b] of z) { pos.push(x, 0, a, x, 0, b, x + 60, 0, b, x, 0, a, x + 60, 0, b, x + 60, 0, a); for (let i = 0; i < 6; i++) nrm.push(0, 1, 0); }
-      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); const m = new THREE.Mesh(g, mat); m.position.y = y; m.frustumCulled = false; root.add(m); return m;
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); const m = new THREE.Mesh(g, mat); m.position.y = y; m.frustumCulled = false; this.far.add(m); return m;
     };
     // (The plain's road is a sheet that comes in over the street's and goes again.)
     const over = { transparent: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }; this.sand = new THREE.MeshLambertMaterial(); this.tar = new THREE.MeshLambertMaterial(over); this.edge = new THREE.MeshLambertMaterial(over);
     this.ground = [lay([[-900, -250], [-250, -60], [-60, -6], [6, 60], [60, 250], [250, 900]], this.sand, -0.04), lay([[-PLAIN_ROAD, PLAIN_ROAD]], this.tar, 0.03), lay([[-6, -PLAIN_ROAD], [PLAIN_ROAD, 6]], this.edge, 0.03)];
-    const walks: ElephantWalk[] = PLAIN_ELEPHANTS.map(([x, z, dir, kind, late]) => ({ x: (late ? pass.shutAt : pass.openAt) + x, dir, kind: (kind + seed) % 3, z0: z - dir * ELEPHANT_SPEED * (late ? pass.shut : pass.open) }));
+    const walks: ElephantWalk[] = PLAIN_ELEPHANTS.map(([x, z, dir, kind, late]) => ({ x: pass.drive(late ? pass.shut : pass.open) + x, dir, kind: (kind + seed) % 3, z0: z - (late && dir > 0 ? pass.aside : 0) - dir * ELEPHANT_SPEED * (late ? pass.shut : pass.open) }));
     this.herd = new ElephantHerd(cast, walks); this.tenants = plainTenants(cast, seed, places);
-    this.shades = [0, 1].map(() => cast.add("truckbox", (b) => b.box(0, 0.5, 0, 1, 1, 1, 0), "shadow")); cast.build(root);
+    this.shades = [0, 1].map(() => cast.add("truckbox", (b) => b.box(0, 0.5, 0, 1, 1, 1, 0), "shadow")); cast.build(this.far);
   }
   static *make(mats: MarvelMats, seed: number, way: MarvelWay, pass: PlainPass, places: readonly (readonly [number, number])[]): Generator<void, PlainStage, void> {
     const lens = new Lens(mats), street = yield* lensStreet(lens, seed, { x0: MARVEL_MOUTH, x1: way.length - MARVEL_MOUTH });
-    return new PlainStage(mats, seed, pass, lens, street, places);
+    return new PlainStage(mats, seed, way, pass, lens, street, places);
   }
-  // Everything at time t. `aside` moves an elephant (by its number) farther across.
-  frame(t: number, truck: MarvelPose, eye: THREE.Vector3, P: PlainScene) {
+  // Everything at time t, with the truck and the camera (`from`) in the marvel's frame.
+  frame(t: number, pose: MarvelPose, from: THREE.Vector3, P: PlainScene) {
+    const gone = pose.rolled + this.way.from - pose.x, eye = this.eye.copy(from); eye.x += gone; this.far.position.x = -gone;   // (from here on `eye` is the drive's)
     const n = this.now = plainNow(this.pass, t), { cast, lens, street, herd, M, N } = this, { move, u, k } = n, bent = move === "leave" || move === "return";
     let press: LensPress | null = null; lens.rest(); lens.shade.value = lensShade(P.sky);
-    if (move === "leave") lens.leave(press = lensLeave(u), eye.x); else if (move === "return") lens.come(press = lensReturn(u), eye.x);
-    if (move === "leave") lensPlots(street, eye.x - 10, eye.x + LENS_REACH, true); else if (move === "return") lensPlots(street, eye.x - LENS_REACH, eye.x + LENS_REACH, true); else lensPlots(street, move ? 1 : -1e4, move ? 0 : 1e4, false);
+    if (move === "leave") lens.leave(press = lensLeave(u), from.x); else if (move === "return") lens.come(press = lensReturn(u), from.x);
+    if (move === "leave") lensPlots(street, from.x - 10, from.x + LENS_REACH, true); else if (move === "return") lensPlots(street, from.x - LENS_REACH, from.x + LENS_REACH, true); else lensPlots(street, move ? 1 : -1e4, move ? 0 : 1e4, false);
     street.road.visible = move !== "away"; street.road.frustumCulled = !bent;
-    const open = k > 0, air = open ? lensAir(this.root) : null; for (const m of this.ground) m.visible = open; this.dome.frame(eye, P.look, k, P.stars); cast.live.visible = cast.dark.visible = k > 0.02;
+    const open = k > 0, air = open ? lensAir(this.root) : null; for (const m of this.ground) m.visible = open; this.dome.frame(from, P.look, k, P.stars); cast.live.visible = cast.dark.visible = k > 0.02;
     if (!open) return;
     this.dome.disc.value.set(P.disc.x, P.disc.y, P.disc.z, P.discK);
     if (air) lensLightTo(air, P.look, P.sun, k);
@@ -98,13 +101,12 @@ export class PlainStage {
     });
     // (A tenant is gone once the front of the returning rows has passed it.)
     for (const q of this.tenants) { const on = q.x > eye.x - 40 && !(press && move === "return" && q.x > eye.x + press.near - 6); for (const id of q.ids) cast.show(id, on); if (on) q.frame(t); }
-    this.shades.forEach((id, i) => cast.put(id, i ? M.makeScale(1.8, 2.3, 2.1).setPosition(truck.x + 4.2, 0.45, truck.z) : M.makeScale(4.9, 2.4, 2.3).setPosition(truck.x + 0.75, 0.85, truck.z)));
+    this.shades.forEach((id, i) => cast.put(id, i ? M.makeScale(1.8, 2.3, 2.1).setPosition(pose.x + gone + 4.2, 0.45, pose.z) : M.makeScale(4.9, 2.4, 2.3).setPosition(pose.x + gone + 0.75, 0.85, pose.z)));
   }
   dispose() { lensStreetGone(this.street); this.lens.dispose(); this.dome.dispose(); this.cast.dispose(); for (const m of this.ground) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }
 }
 
-const plainAt = (t: number) => PLAIN_FROM + MARVEL_V * t;
-const PLAIN_PASS: PlainPass = { open: PLAIN_OPEN, shut: PLAIN_SHUT, openAt: plainAt(PLAIN_OPEN), shutAt: plainAt(PLAIN_SHUT) };
+const PLAIN_PASS: PlainPass = { open: PLAIN_OPEN, shut: PLAIN_SHUT, drive: plainDrive, aside: 0 };
 export const plainShow: MarvelMaker = function* (mats, seed) {
   const s = seed % 2 ? 1 : -1, stage = yield* PlainStage.make(mats, seed, plainWay, PLAIN_PASS, [[152, -27 * s], [216, 33 * s], [352, -50 * s]]);
   const scene: PlainScene = { sky: { night: 0, wet: 0, snow: 0 }, look: new LensLight(), sun: PLAIN_SUN, disc: PLAIN_SUN, discK: 1, stars: 0, tone: 1, deep: 1 };
@@ -113,7 +115,7 @@ export const plainShow: MarvelMaker = function* (mats, seed) {
     // (By night the moon stands where the sun does by day. Neither shows through rain or snow.)
     frame(t, truck, eye, sky) { const cloud = Math.max(sky.wet, sky.snow); scene.sky = sky; plainLight(scene.look, sky); scene.discK = 1 - 0.85 * cloud; scene.stars = sky.night * (1 - cloud); scene.deep = 1 - 0.55 * cloud; stage.frame(t, truck, eye, scene); },
     town: (t) => plainTown(PLAIN_PASS, t),
-    camera: (t, look) => plainCamera(plainNow(PLAIN_PASS, t), plainAt(t), look),
+    camera: (t, look) => plainCamera(plainNow(PLAIN_PASS, t), plainWay.along(t), look),
     dispose() { stage.dispose(); },
   };
 };
