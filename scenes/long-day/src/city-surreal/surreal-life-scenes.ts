@@ -10,11 +10,11 @@ import type { District } from "../cityplan.ts";
 import type { Figures } from "../figure.ts";
 import type { Ctx, DrawCtx, Kind, Vig, Vignettes } from "../vignettes.ts";
 import { clamp01, doorN, frameOf, freeSpot, furniture, kerbOf, nk, sideFace, wet } from "../vignettekit.ts";
-import { SURREAL_BIG, SURREAL_GREEN, SURREAL_STRIDE, surrealAir, surrealEase, surrealFigure, surrealMan, surrealPose, surrealStand, surrealTurn, surrealWalk, surrealWoman } from "./surreal-folk.ts";
+import { SURREAL_BIG, SURREAL_GREEN, SURREAL_STRIDE, surrealEase, surrealFigure, surrealMan, surrealPose, surrealStand, surrealTurn, surrealWalk, surrealWoman } from "./surreal-folk.ts";
 import type { SurrealLook } from "./surreal-folk.ts";
 import { SURREAL_WALKERS, SurrealStage, surrealBright, surrealDark, surrealDoorway, surrealTown } from "./surreal-life.ts";
 import type { SurrealWalkVK } from "./surreal-life.ts";
-import { SURREAL_PAINT, SURREAL_LAMP } from "./surreal-street.ts";
+import { SURREAL_PAINT, SURREAL_LAMP } from "./surreal-paint.ts";
 
 const SLS = SURREAL_PAINT, SLS_TAU = Math.PI * 2, SLS_WHITE = 0xf4f5f2, slsPose = surrealPose(), slsMod = (v: number, n: number) => ((v % n) + n) % n;
 // How likely a scene is in each district. A works street has fewer of them.
@@ -247,8 +247,8 @@ function slsBirds(S: SurrealStage, _F: Figures, t: number) {
 // ---- the lamp of the other hour ----------------------------------------------------------------------------------------------------------------
 // By day a cone of night hangs under one of the street's lamps, with stars in it, and after dark a cone of noon with a small cloud.
 const slsNight = [0x0a, 0x12, 0x30], slsNoon = [0xbf, 0xe0, 0xff];
-function slsLamp(S: SurrealStage, _F: Figures, t: number, D: DrawCtx) {
-  const k = surrealDark(D), H = SURREAL_LAMP - 0.5, mix = slsNight.reduce((c, a, i) => c * 256 + Math.round(a + (slsNoon[i] - a) * k), 0); surrealAir(0.52 - 0.2 * k);
+function slsLamp(S: SurrealStage, F: Figures, t: number, D: DrawCtx) {
+  const k = surrealDark(D), H = SURREAL_LAMP - 0.5, mix = slsNight.reduce((c, a, i) => c * 256 + Math.round(a + (slsNoon[i] - a) * k), 0); F.surrealAir(0.52 - 0.2 * k);
   S.shape("cone", 0, H, 0, H * 0.62, H - 0.03, H * 0.62, mix);
   if (k < 0.5) for (let i = 0; i < 14; i++) { const y = 0.9 + (i * 0.618 % 1) * 2.6, r = (H - y) * 0.52 * Math.sqrt((i * 0.377 + 0.2) % 1), a = i * 2.39996, d = 0.045 + 0.03 * Math.max(0, Math.sin(t * 1.3 + i * 1.7)); S.glow(Math.cos(a) * r, y, Math.sin(a) * r, d, d, d, 0xf4f0dc, a); }
   else slsCloud(S, 0.35 * Math.sin(t * 0.3), 2.5 + 0.1 * Math.sin(t * 0.5), 0.15 * Math.cos(t * 0.23), 0.42, D);

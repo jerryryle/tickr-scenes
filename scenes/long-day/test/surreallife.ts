@@ -28,7 +28,8 @@ import { faceSpan, kerbOf, nk, setVigGraph } from "../src/vignettekit.ts";
 import type { Ctx, DrawCtx, Vig, Vignettes } from "../src/vignettes.ts";
 import { SURREAL_VIG } from "../src/city-surreal/surreal-life-scenes.ts";
 import type { SurrealVK } from "../src/city-surreal/surreal-life-scenes.ts";
-import { SURREAL_STRIDE, surrealBegin, surrealEnd, surrealPoint, surrealPose, surrealWalk } from "../src/city-surreal/surreal-folk.ts";
+import { SURREAL_STRIDE, surrealPoint, surrealPose, surrealWalk } from "../src/city-surreal/surreal-folk.ts";
+import { surrealBegin, surrealEnd } from "../src/city-surreal/surreal-shapes.ts";
 
 const sltProc = (globalThis as any).process, sltStreets = Number(sltProc.argv[2] ?? 10), SLT_KINDS = Object.keys(SURREAL_VIG) as SurrealVK[];
 const sltFaults = new Map<string, number>(), sltFirst = new Map<string, string>();

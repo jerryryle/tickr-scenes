@@ -12,9 +12,10 @@ import { SIM_DT } from "../sim.ts";
 import type { Ctx, DrawCtx, Kind, Vig, Vignettes } from "../vignettes.ts";
 import { cityPavement } from "../cityprobes.ts";
 import { clamp01, frameOf, P, sideFace, sideOk, spanOf, nk, kerbOf } from "../vignettekit.ts";
-import { SURREAL_BIG, SURREAL_STRIDE, surrealEase, surrealFigure, surrealHole, surrealMan, surrealPoint, surrealPose, surrealShape, surrealStand, surrealTurn, surrealWalk, surrealWoman } from "./surreal-folk.ts";
-import type { SurrealLook, SurrealPose, SurrealShape } from "./surreal-folk.ts";
-import { SURREAL_PAINT } from "./surreal-street.ts";
+import { SURREAL_BIG, SURREAL_STRIDE, surrealEase, surrealFigure, surrealMan, surrealPoint, surrealPose, surrealStand, surrealTurn, surrealWalk, surrealWoman } from "./surreal-folk.ts";
+import type { SurrealLook, SurrealPose } from "./surreal-folk.ts";
+import type { SurrealShape } from "./surreal-shapes.ts";
+import { SURREAL_PAINT } from "./surreal-paint.ts";
 
 const SUL_INK = SURREAL_PAINT;
 export const surrealTown = (c: Ctx) => (c.plan.style.theme?.id as string | undefined) === "surreal";
@@ -29,10 +30,10 @@ export class SurrealStage {
   constructor(readonly F: Figures, v: Vig, a = v.a, n = v.n) { const f = frameOf(v.bx, v.bz, v.side, a); [this.ox, this.oz] = P(f, a, n); this.yaw = f.h0; this.c = Math.cos(f.h0); this.s = Math.sin(f.h0); }
   at(x: number, y: number, z: number): V3 { return [this.ox + this.c * x + this.s * z, CURB_H + y, this.oz - this.s * x + this.c * z]; }
   box(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, yaw = 0, pitch = 0, roll = 0) { const p = this.at(x, y, z); this.F.box(p[0], p[1], p[2], sx, sy, sz, this.yaw + yaw, pitch, color, roll); }
-  hole(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0, pitch = 0, roll = 0) { const p = this.at(x, y, z); surrealHole(this.F, p[0], p[1], p[2], sx, sy, sz, this.yaw + yaw, pitch, roll); }
+  hole(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0, pitch = 0, roll = 0) { const p = this.at(x, y, z); this.F.surreal("sky", p[0], p[1], p[2], sx, sy, sz, this.yaw + yaw, pitch, 0, roll); }
   glow(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, yaw = 0) { const p = this.at(x, y, z); this.F.glow(p[0], p[1], p[2], sx, sy, sz, this.yaw + yaw, color); }
   bar(a: V3, b: V3, w: number, color: number) { const p = this.at(...a), q = this.at(...b); this.F.seg(...p, ...q, w, color); }
-  shape(kind: SurrealShape, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, yaw = 0, pitch = 0, roll = 0, bright = 1) { const p = this.at(x, y, z); surrealShape(this.F, kind, p[0], p[1], p[2], sx, sy, sz, this.yaw + yaw, pitch, color, roll, bright); }
+  shape(kind: SurrealShape, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, yaw = 0, pitch = 0, roll = 0, bright = 1) { const p = this.at(x, y, z); this.F.surreal(kind, p[0], p[1], p[2], sx, sy, sz, this.yaw + yaw, pitch, color, roll, bright); }
   // Somebody at (x, z) facing `yaw` from the way of x: on their feet, sitting, walking or turning (surreal-folk.ts).
   who(pose: (x: number, y: number, z: number, yaw: number) => void, x: number, y: number, z: number, yaw: number) { const p = this.at(x, y, z); pose(p[0], p[1], p[2], this.yaw + yaw); }
 }
@@ -163,7 +164,7 @@ export const SURREAL_WALKERS: Record<SurrealWalkVK, Kind> = {
       const p = sulPose; sulStroller(v, F, D, p, 0, 0.3); const u = t % 12, out = surrealEase((u - 6) / 0.7) * surrealEase((9.4 - u) / 0.8), h = p.hands[1], R = 0.8, rim = 2.3;
       p.hands[0][0] = 0.2; p.hands[0][1] = 1.16; p.hands[0][2] = -0.12; for (const [j, w] of [[0, 0.3], [1, 1.2], [2, 0.5]] as const) h[j] += (w - h[j]) * out;
       surrealFigure(F, p, SUL_RAINED); const g = F.handL, at = surrealPoint(p, 0.06, 0, -0.02);
-      F.seg(g[0], g[1] - 0.1, g[2], at[0], at[1] + rim + 0.28, at[2], 0.035, 0x17181b); surrealShape(F, "canopy", at[0], at[1] + rim, at[2], R, 1.25, R, p.yaw, 0, 0x2c2f36);
+      F.seg(g[0], g[1] - 0.1, g[2], at[0], at[1] + rim + 0.28, at[2], 0.035, 0x17181b); F.surreal("canopy", at[0], at[1] + rim, at[2], R, 1.25, R, p.yaw, 0, 0x2c2f36);
       for (let i = 0; i < 26; i++) { const k = i * 2.39996, q = R * 0.86 * Math.sqrt((i + 0.5) / 26), f = (t * 2.6 + i * 0.618) % 1; F.box(at[0] + Math.cos(k) * q, at[1] + rim * (1 - f), at[2] + Math.sin(k) * q, 0.022, 0.2, 0.022, 0, 0, 0xaab4ba); }
     },
   },

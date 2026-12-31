@@ -10,7 +10,9 @@ import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ptgPerson } from "./city-putty/putty-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
 import { plfPerson } from "./city-scifi/folk.ts";
-import { surrealBegin, surrealEnd, surrealPerson } from "./city-surreal/surreal-folk.ts";
+import { surrealPerson } from "./city-surreal/surreal-folk.ts";
+import { surrealAir, surrealBegin, surrealEnd, surrealHoleBar, surrealShape } from "./city-surreal/surreal-shapes.ts";
+import type { SurrealShape } from "./city-surreal/surreal-shapes.ts";
 import { FIG_STYLE, SKIRT_LAP } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
@@ -138,6 +140,10 @@ export class Figures {
     this.cubes ??= [this.mesh.geometry, packGeometry(softCube(this.mesh.material as THREE.Material))];
     this.soft = on; this.mesh.geometry = this.cubes[on ? 1 : 0];
   }
+  // Otherwise's shapes (surreal-shapes.ts surrealShape), a bar that is a hole into the sky, and how thick the lit air of its odd lamp is.
+  surreal(kind: SurrealShape, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, pitch: number, color: number, roll = 0, bright = 1) { surrealShape(this, kind, x, y, z, sx, sy, sz, yaw, pitch, color, roll, bright); }
+  surrealBar(a: V3, b: V3, w: number) { surrealHoleBar(this, a, b, w); }
+  surrealAir(opacity: number) { surrealAir(opacity); }
   begin() { this.soften(FIG_STYLE.theme === "putty"); this.n = 0; this.g = 0; this.b = 0; this.f = 0; surrealBegin(this); }
   end_() {
     surrealEnd(this);

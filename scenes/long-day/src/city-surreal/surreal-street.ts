@@ -8,12 +8,11 @@ import { DC, pavementObstacle } from "../decor.ts";
 import type { FurniturePiece } from "../decor.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
+import { SURREAL_LAMP, SURREAL_PAINT } from "./surreal-paint.ts";
 import { leafInks } from "./surreal-season.ts";
 import type { ThemeBuild } from "../themebuild.ts";
 
-export const SURREAL_PAINT = { kerb: 0xc0baa9, soil: 0x4b443a, leaf: 0x5d6a50, leafDark: 0x4f5d48, rim: 0x78836a, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc, wood: 0x8a7055, woodDark: 0x7c5f3e, post: 0x5e2a27, chalk: 0xe0d9c8, door: 0x26362f, panel: 0x34483f, brass: 0xb59a68 };
 const SUS = SURREAL_PAINT;
-export const SURREAL_LAMP = 4.7;   // m: the middle of a lamp's lantern over the pavement
 
 // ---- the leaf tree --------------------------------------------------------------------------------
 const susLeafW = (t: number) => 3.03 * Math.pow(t, 0.56) * Math.pow(1 - t, 1.2);   // the leaf's half width, of its widest, up its height (0 to 1)
