@@ -77,7 +77,8 @@ export class OddStops {
     o.position.copy(at).applyMatrix4(this.M);
     o.quaternion.setFromRotationMatrix(this.basis.makeBasis(F, U, oddV().crossVectors(F, U))).premultiply(this.Q);
   }
-  private reach(C: OddCast, side: Side, to: OddPt, w = 1) { C.driver.reach(side, this.world(to), C.pose, w); C.driver.apply(C.pose); }
+  // (The body is posed first: Character.apply puts the arms back where the pose has them.)
+  private reach(C: OddCast, side: Side, to: OddPt, w = 1) { C.driver.reach(side, this.world(to), w); }
   // The driver stood at `at`, each foot where `print` has it.
   private body(C: OddCast, at: OddPt, F: OddPt, feet: (side: Side, lat: number) => OddPt) {
     this.stand(C.driver.root, at, F, ODD_UP); C.driver.root.visible = true; C.driver.apply(C.pose);
@@ -231,8 +232,7 @@ export class OddStops {
     const [l, h, w] = load.size, D = C.driver, bottom = Math.max(0.15, Math.min(1.1 - h / 2, CARRY_TOP - h)) - C.pose.drop;
     D.root.updateMatrixWorld(true); load.group.position.copy(D.root.localToWorld(oddV(0.22 + l / 2, bottom, 0))); load.group.quaternion.copy(D.root.quaternion); load.group.scale.setScalar(1); load.group.visible = true;
     const up = Math.max(bottom + Math.min(h / 2, 0.3), Math.min(CARRY_HANDS, bottom + h - 0.12));
-    for (const [side, s] of ODD_SIDES) C.driver.reach(side, D.root.localToWorld(oddV(0.22 + Math.min(0.15, l / 2), up, s * (w / 2 + GLOVE))), C.pose);
-    D.apply(C.pose);
+    for (const [side, s] of ODD_SIDES) C.driver.reach(side, D.root.localToWorld(oddV(0.22 + Math.min(0.15, l / 2), up, s * (w / 2 + GLOVE))));
   }
   // The truck's roller shutter over the house's front door and the house's front door on the truck, `w` s after the driver last
   // went in: both open until they are pulled shut together.
@@ -283,8 +283,7 @@ export class OddStops {
       o.updateMatrixWorld(true);
       const one = end ? "R" : "L", grip = (z: number) => o.localToWorld(oddV(HT_GRIP[0], HT_GRIP[1], z));
       const lets = 1 - oddEase(held, 0.05, 0.4), takes = oddEase(held, 0.55, 0.95);
-      if (lets > 0) D.reach(one, grip(0), C.pose, lets); else if (takes > 0) for (const [q, z] of ODD_SIDES) D.reach(q, grip(z * 0.15), C.pose, takes);
-      D.apply(C.pose);
+      if (lets > 0) D.reach(one, grip(0), lets); else if (takes > 0) for (const [q, z] of ODD_SIDES) D.reach(q, grip(z * 0.15), takes);
     }
     return { at, yaw: k > 0 ? this.yawOf(D) : 0, indoors: t > T.in - 0.2 && t < T.out + 0.2, carried: t < mid };
   }
@@ -338,7 +337,7 @@ export class OddStops {
     const tr = cornerTrail(K, B.gp, B.gq), H = C.handTruck, axle = K.world(tr.p, tr.q, side * WALL_LAT), hand = K.world(B.gp, B.gq, side * WALL_LAT), bar = hand.clone().sub(axle).normalize();
     const flat = K.dir(tr.p < 0 && a < 0 ? tr.p : a, -Math.sin(tr.al), Math.cos(tr.al)); flat.addScaledVector(bar, -flat.dot(bar)).normalize();
     H.visible = true; this.stand(H, axle, flat, bar); H.updateMatrixWorld(true); this.onTruck(C, loaded);
-    D.reach(side > 0 ? "R" : "L", H.localToWorld(oddV(HT_GRIP[0], HT_GRIP[1], 0)), P); D.apply(P);
+    D.reach(side > 0 ? "R" : "L", H.localToWorld(oddV(HT_GRIP[0], HT_GRIP[1], 0)));
   }
 
   // ---- what stands in the street -------------------------------------------------------------------------------

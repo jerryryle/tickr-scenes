@@ -74,6 +74,7 @@ const errs: string[] = [];
 let problems = 0, walked = 0, jackFrames = 0, worstJack = 0, worstWall = 0, worstSlip = 0, grounded = 0, worstGround = 0, rested = 0, worstRest = 0, stackN = 0, liftN = 0, stagedN = 0;
 const fail = (m: string) => { problems++; if (errs.length < 20) errs.push(m); };
 const JUMP = 6;   // m/s: faster than the driver ever goes on foot
+const LIFTED = 0.015;   // m
 const W_DROP = 0.25;   // m up or down in a step: more than a kerb
 // How far a foot may brush into a pallet on the jack, and the pallet jack into a wall beside a
 // door, before it counts (m): the jack's moves are checked coarsely, and a little clipping is let
@@ -90,27 +91,37 @@ const soles = (ch: Character): [THREE.Vector3, THREE.Vector3] => {
   const a = ch as any;
   return [SOLE.clone().applyMatrix4(a.knL.matrixWorld), SOLE.clone().applyMatrix4(a.knR.matrixWorld)];
 };
-// (A sole within a stride of the kerb's edge, or of a step up to a door: lifted onto its top there
-// (crew.ts feetOnKerb), its knee bent, so the straighter leg no longer tells which foot is planted: not judged.)
+// (A sole within a stride of the kerb's edge, or of a step up to a door: which foot is the lower no
+// longer tells which is planted there: not judged.)
 let nearKerb = (_p: THREE.Vector3) => false;
+// How high each foot is over the ground. The driver's at a stop roll, up onto the toe behind and down
+// onto the heel ahead (`rolls`: crewsteps.ts), so theirs is the height of the boot's lower end; a
+// walk cycle's (character.ts walkPose) is the middle of the sole's.
+const TOE_END = new THREE.Vector3(0.17, -0.495, 0), HEEL_END = new THREE.Vector3(-0.08, -0.495, 0);
+type Over = (p: THREE.Vector3) => number;
+const heights = (ch: Character, over: Over, rolls: boolean) => rolls
+  ? [(ch as any).knL, (ch as any).knR].map((k) => Math.min(...[TOE_END, HEEL_END].map((e) => over(e.clone().applyMatrix4(k.matrixWorld)))))
+  : soles(ch).map(over);
+// Which foot is the planted one: the nearer the ground, by LIFTED, or null when it can't be told.
+const planted = ([l, r]: number[]): 0 | 1 | null => r - l > LIFTED ? 0 : l - r > LIFTED ? 1 : null;
 // One figure's feet over time: stretches where the planted foot is carried along with the body.
 class Feet {
-  private prev: [THREE.Vector3, THREE.Vector3] | null = null; private knee = [0, 0]; private yaw = NaN; private root = new THREE.Vector3();
+  private prev: [THREE.Vector3, THREE.Vector3] | null = null; private down: 0 | 1 | null = null; private yaw = NaN; private root = new THREE.Vector3();
   private run = 0; private foot = 0; private body = 0; private reported = false;   // (foot, body: how far each has gone over the stretch, m)
   constructor(readonly who: string) {}
   reset() { this.prev = null; this.run = 0; this.foot = this.body = 0; this.reported = false; this.yaw = NaN; }
-  see(ch: Character, what: () => string) {
+  // `over`: how high a point is over the ground there.
+  see(ch: Character, what: () => string, over: Over, rolls = false) {
     if (!ch.root.visible) { this.reset(); return; }
     const f = soles(ch), r = ch.root.getWorldPosition(new THREE.Vector3());
     if (this.prev) {
       const bx = r.x - this.root.x, bz = r.z - this.root.z, b = Math.hypot(bx, bz);
-      // (The planted foot: the one on the straighter leg, now and before.)
-      const a = ch as any, kn = [Math.abs(a.knL.rotation.z), Math.abs(a.knR.rotation.z)];
-      const k = kn[0] < kn[1] ? 0 : 1, kp = this.knee[0] < this.knee[1] ? 0 : 1;
+      // (The planted foot: the one nearer the ground under it by LIFTED, now and before.)
+      const k = planted(heights(ch, over, rolls));
       // (Not turning quickly: a turn swings the feet round with the body.)
       const yaw = new THREE.Euler().setFromQuaternion(ch.root.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
       const turn = Number.isNaN(this.yaw) ? Infinity : Math.abs(Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw))) / SIM_DT;
-      if (b / SIM_DT > 0.3 && turn < 1 && !f.some(nearKerb) && k === kp && Math.abs(kn[0] - kn[1]) > 0.05 && Math.abs(this.knee[0] - this.knee[1]) > 0.05) {
+      if (b / SIM_DT > 0.3 && turn < 1 && !f.some(nearKerb) && k !== null && k === this.down) {
         walked++;
         // (The stretch is judged by how far the foot and the body each go over it. Averaged by the step,
         // one short step as the driver sets off outweighed all the rest.)
@@ -126,7 +137,7 @@ class Feet {
         }
       } else { this.run = 0; this.foot = this.body = 0; if (b / SIM_DT <= 0.3) this.reported = false; }
     }
-    this.prev = f; this.root.copy(r); const a = ch as any; this.knee = [Math.abs(a.knL.rotation.z), Math.abs(a.knR.rotation.z)];
+    this.prev = f; this.root.copy(r); this.down = planted(heights(ch, over, rolls));
     this.yaw = new THREE.Euler().setFromQuaternion(ch.root.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
   }
 }
@@ -178,7 +189,8 @@ for (const [ci, c] of CASES.entries()) {
       const kb = C.kerb as { x: number; z: number; nx: number; nz: number } | null, inv = truck.root.matrixWorld.clone().invert();
       nearKerb = (p) => { if (!kb) return false; const q = p.clone().applyMatrix4(inv); return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4 || Math.abs(C.kerbY(q.x + kb.nx * 0.4, q.z + kb.nz * 0.4) - C.kerbY(q.x - kb.nx * 0.4, q.z - kb.nz * 0.4)) > 0.02; };
     }
-    feet[0].see(crew.driver, what);
+    const over = (p: THREE.Vector3) => { const q = p.clone().applyMatrix4(truck.root.matrixWorld.clone().invert()); return q.y - C.ground(truckLayout(truck.model), q.x, q.z, 0, true); };
+    feet[0].see(crew.driver, what, over, !!stop && stop.kind !== "swap");
     // On the stop's ground: what lies under each thing, and the thing not below it.
     {
       const on = (who: string, x: number, y: number, z: number) => {
@@ -242,7 +254,7 @@ for (const [ci, c] of CASES.entries()) {
       if (inFoot && !standBad) { standBad = true; fail(`${what()}: the driver stands inside the load (feet at ${fl.x.toFixed(2)}, ${fl.y.toFixed(2)}, ${fl.z.toFixed(2)} in its box)`); }
       else if (!inFoot) standBad = false;
     } else headBad = standBad = false;
-    feet[1].see(crew.helper, what);
+    feet[1].see(crew.helper, what, over);
     // Nor the worker carrying the far end of a load (a step up or down too: off a ramp's side).
     if (crew.helper.root.visible && C.mate.attached) {
       const hp = crew.helper.root.getWorldPosition(new THREE.Vector3());

@@ -20,7 +20,7 @@
 import { BACK_LEN } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { jackDriverAt, jackEase, jackFlows, jackMotion, jackPoseAt, jackWheel } from "./jackplan.ts";
-import { SIDE_STEP, STRIDE } from "./character.ts";
+import type { CrewSteps } from "./crewsteps.ts";
 
 // What the driver holds during a chore, for turning: how far ahead of the feet its weight is,
 // how much of a turn goes about that point rather than the driver (0..1), and how briskly the
@@ -56,22 +56,23 @@ const flipJack = (c?: Chore) => !!c && c.kind === "fetch" && !!c.flip && c.tool 
 // its walk either side not eased to or from a stand there, wheelAt, nor the fetch, crew.ts flowing.)
 export const flipHandTruck = (c?: Chore) => !!c && c.kind === "fetch" && !!c.flip && c.tool === "handTruck";
 export interface Hold { lead: number; pivot: number; omega: number; rate: number; tip?: number; wheels?: boolean }
-export const EMPTY_HOLD: Hold = { lead: 0, pivot: 0, omega: 9, rate: 7 };
+export const EMPTY_HOLD: Hold = { lead: 0, pivot: 0, omega: 8, rate: 3.2 };
 
 // Where a chore puts the driver at progress u (truck frame), the facing it wants (NaN: whatever
 // the driver has), and whether that spot is exact (the door, the ramp's end, the cab steps:
 // any drift from a turn is taken up quickly there).
+// (fixed: a climb, whose own moves place the driver: the path keeps to the spot without softening.)
 // (snap: exactly there, facing so, at once: out of sight, turned round inside a doorway.)
-export interface Nominal { x: number; z: number; yaw: number; exact: boolean; snap?: boolean }
+export interface Nominal { x: number; z: number; yaw: number; exact: boolean; snap?: boolean; fixed?: boolean }
 
 // (jx, jz, jyaw: a pallet jack in hand, its steering wheel and heading; NaN when there is none.)
-// (lead: a hand truck's wheels this far ahead of the driver, walked with as planned (wheelWalk); NaN otherwise.)
-export interface CrewPath { rate: number; x: Float32Array; z: Float32Array; yaw: Float32Array; steps: Float32Array; gait: Float32Array; travel: Float32Array; jx: Float32Array; jz: Float32Array; jyaw: Float32Array; lead: Float32Array; starts: number[] }
+// (feet: the footsteps planned along it, crewsteps.ts.)
+// (lead: a hand truck's wheels this far ahead of the driver, walked with as planned (wheelWalk); NaN otherwise.
+// near: the same whenever one is in hand, softened as the path is; 0 with none.)
+export interface CrewPath { rate: number; near: Float32Array; x: Float32Array; z: Float32Array; yaw: Float32Array; steps: Float32Array; travel: Float32Array; jx: Float32Array; jz: Float32Array; jyaw: Float32Array; lead: Float32Array; starts: number[]; feet?: CrewSteps }
 
 const RATE = 30;              // samples a second
-const AVG = 8;                // samples either side over which a move's sideways share is judged (samplePath)
-// Turning on the spot takes steps as walking this far (m) a radian does: a quarter turn, about two
-// short steps, the feet shuffled round under the hips (shares: pivot).
+// Turning on the spot counts as walking this far (m) a radian.
 const PIVOT_STEP = 0.5;
 const LOOK = 0.9;             // walking, the driver heads for the path this far ahead (m)
 const PRE_TURN = 0.55;        // and turns to face the next chore's way over its last this many seconds
@@ -88,7 +89,7 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
   let total = 0;
   for (const c of plan) { starts.push(total); total += c.len; }
   const n = Math.max(2, Math.ceil(total * RATE) + 2), dt = 1 / RATE;
-  const P: CrewPath = { rate: RATE, x: new Float32Array(n), z: new Float32Array(n), yaw: new Float32Array(n), steps: new Float32Array(n), gait: new Float32Array(n), travel: new Float32Array(n), jx: new Float32Array(n).fill(NaN), jz: new Float32Array(n).fill(NaN), jyaw: new Float32Array(n).fill(NaN), lead: new Float32Array(n).fill(NaN), starts };
+  const P: CrewPath = { rate: RATE, near: new Float32Array(n), x: new Float32Array(n), z: new Float32Array(n), yaw: new Float32Array(n), steps: new Float32Array(n), travel: new Float32Array(n), jx: new Float32Array(n).fill(NaN), jz: new Float32Array(n).fill(NaN), jyaw: new Float32Array(n).fill(NaN), lead: new Float32Array(n).fill(NaN), starts };
   const isWalk = (c?: Chore) => !!c && c.kind === "walk";
   // Walking: the point `look` metres on along this walk and the ones straight after it (on past
   // the last one's end), and the direction to it from (x, z).
@@ -112,6 +113,7 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
   let ci = 0, x = 0, z = 0, yaw = yaw0, v = 0, ex = 0, ez = 0, steps = 0, first = true, back = false, entered = -1, travel = 0, dir = 1;
   let jack = false, rx = 0, rz = 0, jth = 0;   // a pallet jack where its last planned move left it: its middle, its heading
   let snapAt: { i: number; ex: number; ez: number; ey: number; jdx: number; jdz: number; jh: number; going: boolean } | null = null;   // a snapped chore's start, as it really was
+  const leads = new Float32Array(n), held = new Uint8Array(n);   // (soften's)
   let lastMoved = 0, lastDx = 0, lastDz = 0;   // (how far, and which way, the driver moved over the sample before)
   let wheel: WheelWalk | null = null, wheelTo = -1, wheelT0 = 0, wheelT1 = 0;   // walks with a hand truck, as rolled and turned (wheelWalk): to chore wheelTo, from time wheelT0 to wheelT1
   for (let s = 0; s < n; s++) {
@@ -264,17 +266,40 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
     steps += dir * (moved + Math.abs(dy) * PIVOT_STEP);
     travel += dir * moved;   // (the ground covered alone: what rolls a drum)
     x = nx; z = nz;
+    leads[s] = !h.wheels ? 0 : c.round ? Math.hypot((c.a![0] + c.b![0]) / 2 - x, (c.a![2] + c.b![2]) / 2 - z) : Number.isNaN(P.lead[s]) ? h.lead : P.lead[s];
+    held[s] = jack || nm.fixed ? 1 : 0;
     P.x[s] = x; P.z[s] = z; P.yaw[s] = yaw; P.steps[s] = steps; P.travel[s] = travel;
   }
-  // The walk cycle's phase, in strides: the steps, each going as far through a cycle as the ground
-  // it covers takes, a stride along the facing and less, SIDE_STEP, across it (side-stepping), by
-  // the share along it that the pose is drawn with (shares), so a planted foot keeps still.
-  const sh = { along: 1, lat: 0 };
-  for (let s = 1; s < n; s++) {
-    const a = shares(P, s - 1, sh).along, d = P.steps[s] - P.steps[s - 1];
-    P.gait[s] = P.gait[s - 1] + d * STRIDE / (a * STRIDE + (1 - a) * SIDE_STEP);
-  }
+  soften(P, leads, held);
   return P;
+}
+
+// Rounds off every sudden start, stop and corner of the path over SOFT samples either side, a
+// little under a quarter of a second. With a hand truck in hand (leads: its wheels this far ahead),
+// what is softened is the way its wheels go, its heading and its lead, and the driver is placed from
+// those, so wheels that stand still for a turn stay still. Nothing is softened across a jump (turned
+// round out of sight), a climb, a pallet jack's planned moves (held), or a hand truck being taken up
+// or let go.
+const SOFT = 7;
+function soften(P: CrewPath, leads: Float32Array, held: Uint8Array) {
+  const n = P.x.length, room = new Int32Array(n), yaw = new Float64Array(n), wx = new Float64Array(n), wz = new Float64Array(n);
+  const cut = (i: number) => held[i] || held[i - 1] || leads[i] > 0 !== leads[i - 1] > 0 || Math.abs(wrap(P.yaw[i] - P.yaw[i - 1])) >= 0.8;   // (between i - 1 and i)
+  for (let i = 0; i < n; i++) {
+    const d = i ? wrap(P.yaw[i] - P.yaw[i - 1]) : 0;
+    yaw[i] = i ? yaw[i - 1] + d : P.yaw[0];
+    room[i] = i && !cut(i) ? Math.min(SOFT, room[i - 1] + 1) : 0;
+    wx[i] = P.x[i] + Math.cos(yaw[i]) * leads[i]; wz[i] = P.z[i] - Math.sin(yaw[i]) * leads[i];
+  }
+  for (let i = n - 1, k = 0; i >= 0; i--) { k = i === n - 1 || cut(i + 1) ? 0 : Math.min(SOFT, k + 1); room[i] = Math.min(room[i], k); }
+  for (let i = 0; i < n; i++) {
+    const r = room[i];
+    P.near[i] = leads[i];
+    if (!r) continue;
+    let sw = 0, x = 0, z = 0, y = 0, l = 0;
+    for (let j = -r; j <= r; j++) { const w = r + 1 - Math.abs(j), k = i + j; sw += w; x += wx[k] * w; z += wz[k] * w; y += yaw[k] * w; l += leads[k] * w; }
+    y /= sw; l /= sw;
+    P.x[i] = x / sw - Math.cos(y) * l; P.z[i] = z / sw + Math.sin(y) * l; P.yaw[i] = y; P.near[i] = l;
+  }
 }
 
 // Walks with a hand truck (`lead` from the driver's feet to its wheels), from the driver at (x, z)
@@ -293,6 +318,8 @@ interface WheelPart { kind: "turn" | "roll" | "arc"; wx0: number; wz0: number; w
 // (seg: the parts' runs, each eased as one: its first part, its last, and its share of the time.)
 // (flowIn, flowOut: run on from a doorway, or on into one, not from or to a stand there: flipHandTruck.)
 interface WheelWalk { lead: number; parts: WheelPart[]; total: number; segs: { i0: number; i1: number; w: number }[]; dur: number; flowIn?: boolean; flowOut?: boolean }
+// The driver walks round its wheels, turning it on the spot, this much slower than they roll it.
+const TURN_SHARE = 1.5;
 // The radii a corner is rounded on, the widest that fits first (m, the wheels' path).
 const ARC_R = [1.4, 1.0, 0.7, 0.45];
 // Coming to a spot to face a given way, the wheels roll straight that way for the last this far
@@ -319,7 +346,7 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
     if (Math.abs(d) > 0.01) {
       // (As far out as there is room for.)
       const near = fits(d, lead) ? lead : WHEEL_NEAR.find((r) => fits(d, r)) ?? WHEEL_NEAR[WHEEL_NEAR.length - 1];
-      parts.push({ kind: "turn", wx0: wx, wz0: wz, wx1: wx, wz1: wz, h0: h, h1: h + d, w: Math.abs(d) * (lead + near) / 2, near });
+      parts.push({ kind: "turn", wx0: wx, wz0: wz, wx1: wx, wz1: wz, h0: h, h1: h + d, w: TURN_SHARE * Math.abs(d) * (lead + near) / 2, near });
     }
     h += d;
   };
@@ -467,7 +494,7 @@ function wheelAt(m: WheelWalk, u: number): [number, number, number, number] {
   // (Through the movement, by its time: eased in over EASE_T, at an even pace, eased out.)
   const f = sg.w > 1e-6 ? Math.min(1, Math.max(0, at / sg.w)) : 1;
   const ease = Math.min(1 / 3, EASE_T / Math.max(1e-3, m.dur * sg.w / m.total));
-  let s = sg.i0 === sg.i1 && m.parts[sg.i0].kind === "turn" ? sg.w * jackEase(f) : sg.w * evenPace(f, m.flowIn && sg === m.segs[0] ? 0 : ease, m.flowOut && sg === m.segs[m.segs.length - 1] ? 0 : ease);
+  let s = sg.w * evenPace(f, m.flowIn && sg === m.segs[0] ? 0 : ease, m.flowOut && sg === m.segs[m.segs.length - 1] ? 0 : ease);
   let p = m.parts[sg.i0];
   for (let i = sg.i0; i <= sg.i1; i++) { p = m.parts[i]; if (s <= p.w || i === sg.i1) break; s -= p.w; }
   const v = p.w > 1e-6 ? Math.min(1, Math.max(0, s / p.w)) : 1, k = v;
@@ -480,7 +507,7 @@ function wheelAt(m: WheelWalk, u: number): [number, number, number, number] {
 }
 // How far through a movement at f of its time (both 0..1): its pace eased up from a stand over the
 // first `a` of the time and back down over the last `b`, smoothly, and even between.
-function evenPace(f: number, a: number, b = a) {
+export function evenPace(f: number, a: number, b = a) {
   const I = (x: number) => x * x * x - x * x * x * x / 2;   // (the smoothstep's integral)
   const total = 1 - (a + b) / 2;
   if (f < a) return a * I(f / a) / total;
@@ -488,42 +515,19 @@ function evenPace(f: number, a: number, b = a) {
   return (a / 2 + (f - a)) / total;
 }
 
-// How much of the way about sample i goes along the facing (along, 0..1: side-stepping, the rest),
-// and across it (lat, signed: to the right, +), and how much of the stepping is turning on the
-// spot (pivot, 0..1), which counts as along, the feet kept under the hips. Over a quarter second
-// either side, by the steps each sample takes: from one sample alone, the drift as a walk comes to
-// a stop read as side-stepping, and the stride narrowed at a stroke, the planted foot sliding.
-function shares(P: CrewPath, i: number, out: { along: number; lat?: number; pivot?: number }) {
-  const n = P.x.length;
-  let fw = 0, mm = 0, lt = 0, tr = 0;
-  for (let j = Math.max(0, i - AVG), e = Math.min(n - 1, i + 1 + AVG); j < e; j++) {
-    const mx = P.x[j + 1] - P.x[j], mz = P.z[j + 1] - P.z[j];
-    fw += Math.abs(mx * Math.cos(P.yaw[j]) - mz * Math.sin(P.yaw[j])); mm += Math.hypot(mx, mz);
-    lt += mx * Math.sin(P.yaw[j]) + mz * Math.cos(P.yaw[j]);
-    tr += Math.abs(wrap(P.yaw[j + 1] - P.yaw[j])) * PIVOT_STEP;
-  }
-  const all = mm + tr;
-  out.along = all > 1e-5 ? Math.min(1, (fw + tr) / all) : 1;
-  out.lat = all > 1e-5 ? Math.max(-1, Math.min(1, lt / all)) : 0;
-  out.pivot = all > 1e-5 ? tr / all : 0;
-  return out;
-}
-
 // The path at time t (seconds into the plan): x, z, yaw, steps taken so far, ground covered (both
-// counting back when walking backwards), speed (m/s), how much of the move is along the facing
-// (along, 0..1), and a pallet jack's steering wheel and
+// counting back when walking backwards), speed (m/s), and a pallet jack's steering wheel and
 // heading (jx, jz, jyaw; NaN with none in hand).
-export function samplePath(P: CrewPath, t: number, out: { x: number; z: number; yaw: number; steps: number; gait?: number; travel: number; lat?: number; pivot?: number; speed: number; along: number; jx: number; jz: number; jyaw: number; lead?: number }) {
+export function samplePath(P: CrewPath, t: number, out: { x: number; z: number; yaw: number; steps: number; travel: number; speed: number; jx: number; jz: number; jyaw: number; lead?: number; near?: number }) {
   const f = Math.max(0, t * P.rate), n = P.x.length, i = Math.min(n - 2, Math.floor(f)), k = Math.min(1, f - i);
   out.x = P.x[i] + (P.x[i + 1] - P.x[i]) * k;
   out.z = P.z[i] + (P.z[i + 1] - P.z[i]) * k;
   out.yaw = P.yaw[i] + wrap(P.yaw[i + 1] - P.yaw[i]) * k;
   out.steps = P.steps[i] + (P.steps[i + 1] - P.steps[i]) * k;
   out.travel = P.travel[i] + (P.travel[i + 1] - P.travel[i]) * k;
-  out.gait = P.gait[i] + (P.gait[i + 1] - P.gait[i]) * k;
   out.speed = Math.abs(P.steps[i + 1] - P.steps[i]) * P.rate;
-  shares(P, i, out);
   out.lead = Number.isNaN(P.lead[i]) || Number.isNaN(P.lead[i + 1]) ? (Number.isNaN(P.lead[i]) ? P.lead[i + 1] : P.lead[i]) : P.lead[i] + (P.lead[i + 1] - P.lead[i]) * k;
+  out.near = P.near[i] > 0 && P.near[i + 1] > 0 ? P.near[i] + (P.near[i + 1] - P.near[i]) * k : Math.max(P.near[i], P.near[i + 1]);
   out.jx = P.jx[i] + (P.jx[i + 1] - P.jx[i]) * k;
   out.jz = P.jz[i] + (P.jz[i + 1] - P.jz[i]) * k;
   out.jyaw = P.jyaw[i] + wrap(P.jyaw[i + 1] - P.jyaw[i]) * k;

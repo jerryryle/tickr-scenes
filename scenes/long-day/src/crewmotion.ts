@@ -154,8 +154,8 @@ function climbOutKeys(g: CabGeom, L: TruckLayout): ClimbKey[] {
     ck(3.2, at(S.B, S.IN), { door: open }),
     ck(3.6, r1, { door: open, lh: "in", lean: -0.12 }),
     ck(4.1, end, { door: doorFor(thG), lh: "in", lean: -0.15 }),
-    ck(4.2, end, { door: doorFor(thG * 0.55), swing: true }),
-    ck(4.4, end, { door: 0, swing: true }),
+    ck(4.35, end, { door: doorFor(thG * 0.55), swing: true }),
+    ck(4.55, end, { door: 0, swing: true }),
   ];
 }
 // A truck model's climb keys, worked out once.
@@ -166,6 +166,16 @@ export function climbKeys(model: TruckModel, up: boolean) {
   if (!keys) { keys = up ? climbInKeys(cabGeom(model), truckLayout(model)) : climbOutKeys(cabGeom(model), truckLayout(model)); CLIMB_CACHE.set(k, keys); }
   return keys;
 }
+// Where a climb has the driver at u of it (truck frame x, y, z, yaw); and whether both feet are on
+// the ground from one key to the next.
+export function climbRoot(keys: ClimbKey[], u: number): ClimbKey["root"] {
+  const T = u * keys[keys.length - 1].t;
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
+  const A = keys[i].root, B = keys[i + 1].root, e = ease(THREE.MathUtils.clamp((T - keys[i].t) / (keys[i + 1].t - keys[i].t), 0, 1));
+  return [A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e, A[3] + wrapYaw(B[3] - A[3]) * e];
+}
+export const onGround = (a: ClimbKey, b: ClimbKey) => !a.lf && !a.rf && !b.lf && !b.rf && !a.seat && !b.seat && a.root[1] === 0 && b.root[1] === 0;
 // The cab door during a climb (the keys' own), for Truck.cabDoor.
 const CLIMB_G = cabGeom("box26"), CLIMB_L = truckLayout("box26");
 const CLIMB_KEYS = { in: climbInKeys(CLIMB_G, CLIMB_L), out: climbOutKeys(CLIMB_G, CLIMB_L) };
@@ -417,7 +427,7 @@ export function crawlPose(P: BodyPose, phase: number, k: number) {
   // knees, shins back along the top, head up to look ahead.)
   const crawl: BodyPose = { bend: -1.35, twist: 0, lean: 0, headP: 0.9, headY: 0,
     shLP: 1.35 + s, shLR: 0.1, elL: 0.05, shRP: 1.35 - s, shRR: 0.1, elR: 0.05,
-    hipL: 0.15 - s, knL: -1.55, hipR: 0.15 + s, knR: -1.55, sideL: 0, sideR: 0, drop: CRAWL_DROP };
+    hipL: 0.15 - s, knL: -1.55, hipR: 0.15 + s, knR: -1.55, sideL: 0, sideR: 0, drop: CRAWL_DROP, hipY: 0, sway: 0 };
   blendPose(P, crawl, k, P);
 }
 export function crouchLegs(drop: number): [number, number] {
@@ -461,12 +471,16 @@ export const ROUND_BLEND = 1.2;
 const ROUND_SIDE = 1.0;
 // Or round a pallet jack, its pallet's corners swinging out as it turns about its middle (m).
 const ROUND_SIDE_JACK = 1.25;
-// A team lift's worker, in the driver's footsteps: worked out in steps this long (s), settling to
-// the load's length from them over this long from taking hold (s), and never faster than this (m/s).
 // A team lift's worker, walking in along the kerb at a stop with no door, sets off this long after
 // the truck stops (s).
 export const WALK_IN_AFTER = 2;
-export const MATE_DT = 1 / 15, MATE_SETTLE = 0.6, MATE_V = 2.4;
+// In the driver's footsteps they settle to the load's length from them over this long from taking
+// hold (s), and never go faster than this (m/s).
+export const MATE_SETTLE = 0.6, MATE_V = 2.4;
+// They ease into a turn, a corner, a start or a stop over this many samples of their way either side
+// (crewsteps.ts easeTrack), and waiting, turn to the driver once they are this far off to one side (rad).
+// With a load set down in the bed, they turn round for up to this long before they set off (s).
+export const MATE_EASE = 8, MATE_WATCH = 0.6, MATE_ROUND = 0.6;
 // A load carried in the arms has its top no higher than this above the feet (below the chin).
 export const CARRY_TOP = 1.36;
 // A wide one, held from underneath, is carried with its bottom at CARRY_UNDER, or with its top at
@@ -657,8 +671,6 @@ export function leavesMotion(kind: "doorOpen" | "doorClose", t: number, len: num
   return 1 - leavesPushed(edge, W);
 }
 
-// The worker's arms on a team lift before they reach for the load (shoulder pitch, elbow).
-export const TEAM_BACK_ARM: [number, number] = [0.35, 0.2];
 // (The worker's way of going across the load, chores.ts mateTurn, judged over MATE_LOOK s either side.)
 export const MATE_LOOK = 0.2;
 // (An animal led in the driver's footsteps walks them smoothed over this far (m) either side of it, crew.ts walkHerd.)

@@ -2461,6 +2461,7 @@ function finishChores(out: Chore[], L: TruckLayout): Chore[] {
       // the way on (a short way back is rolled backwards, not turned, unless the next chore faces
       // the way on, crewpath.ts wheelWalk), and at the end, the way the next chore faces.)
       let ends = dir;
+      if (c.tool === "handTruck" && c.noTurn) c.len = Math.max(c.len, Math.hypot(dx, dz) / HT_WALK_V);
       if (c.tool === "handTruck" && !c.noTurn && !c.round && !c.backward) {
         const by = (p: number, q: number) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)));
         const next = out[out.indexOf(c) + 1], face = next && next.kind !== "walk" ? next.face : undefined;

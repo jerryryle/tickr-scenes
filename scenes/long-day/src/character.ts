@@ -22,9 +22,10 @@ export interface BodyPose {
   hipL: number; knL: number; hipR: number; knR: number;   // knee negative bends
   sideL: number; sideR: number;   // each leg swung out to the side (hip roll: positive, the foot to the left)
   drop: number;     // hips lowered (crouch, sitting), metres
+  hipY: number; sway: number;     // the hips and legs turned from the way the body faces, the torso staying (yaw)
 }
-const POSE_KEYS = ["bend", "twist", "lean", "headP", "headY", "shLP", "shLR", "elL", "shRP", "shRR", "elR", "hipL", "knL", "hipR", "knR", "sideL", "sideR", "drop"] as const;
-export const restPose = (): BodyPose => ({ bend: 0, twist: 0, lean: 0, headP: 0, headY: 0, shLP: 0, shLR: 0.06, elL: 0.15, shRP: 0, shRR: 0.06, elR: 0.15, hipL: 0, knL: 0, hipR: 0, knR: 0, sideL: 0, sideR: 0, drop: 0 });
+const POSE_KEYS = ["bend", "twist", "lean", "headP", "headY", "shLP", "shLR", "elL", "shRP", "shRR", "elR", "hipL", "knL", "hipR", "knR", "sideL", "sideR", "drop", "hipY", "sway"] as const;
+export const restPose = (): BodyPose => ({ bend: 0, twist: 0, lean: 0, headP: 0, headY: 0, shLP: 0, shLR: 0.06, elL: 0.15, shRP: 0, shRR: 0.06, elR: 0.15, hipL: 0, knL: 0, hipR: 0, knR: 0, sideL: 0, sideR: 0, drop: 0, hipY: 0, sway: 0 });
 export function blendPose(a: BodyPose, b: BodyPose, t: number, out: BodyPose = restPose()): BodyPose {
   for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
   return out;
@@ -34,6 +35,7 @@ export const HIP_Y = 0.92;
 export const CHARACTER_HIP_Y = HIP_Y;
 // The rig's limbs: shoulder to elbow, elbow to the middle of the glove; hip to knee, knee to the sole.
 export const ARM_U = 0.29, ARM_F = 0.32, LEG_U = 0.43, LEG_L = 0.495;
+const SOLE_TOE = 0.17, SOLE_HEEL = 0.08;   // the boot's ends, ahead of the shin and behind it (m)
 export const SHOULDER_Y = 0.5;   // the shoulders above the hips, along the torso
 
 // A point (x forward, y up, z right, from the shoulder) brought into the arm's plane: the roll
@@ -67,6 +69,20 @@ export function stoopFor(P: BodyPose, h: number, ahead: number, o: { lean?: numb
   P.hipL = P.hipR = 0.4 * k; P.knL = P.knR = -0.8 * k;
   P.headP = THREE.MathUtils.clamp(-bend * 0.45 + 0.05, -0.2, 0.55);
   return P;
+}
+
+// Two segments a, b from the root to a point v, the middle joint out to the side `pole` points to
+// (an elbow down and back, a knee ahead): the root's turn, for a limb that hangs down -y and folds
+// towards +x (bend 1, an elbow) or -x (-1, a knee), and the middle joint's angle.
+const LIMB_X = new THREE.Vector3(), LIMB_Y = new THREE.Vector3(), LIMB_Z = new THREE.Vector3(), LIMB_N = new THREE.Vector3(), LIMB_M = new THREE.Matrix4();
+function limb(v: THREE.Vector3, pole: THREE.Vector3, a: number, b: number, bend: 1 | -1, q: THREE.Quaternion): number {
+  const d0 = v.length(), d = THREE.MathUtils.clamp(d0, Math.abs(a - b) + 1e-3, (a + b) * 0.999);
+  const n = LIMB_N.copy(v).divideScalar(d0 || 1), side = LIMB_X.copy(pole).addScaledVector(n, -pole.dot(n)).normalize();
+  const A = Math.acos(THREE.MathUtils.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), c = Math.cos(A), s = Math.sin(A);
+  LIMB_Y.copy(n).multiplyScalar(-c).addScaledVector(side, -s);
+  LIMB_X.multiplyScalar(-bend * c).addScaledVector(n, bend * s);
+  q.setFromRotationMatrix(LIMB_M.makeBasis(LIMB_X, LIMB_Y, LIMB_Z.crossVectors(LIMB_X, LIMB_Y)));
+  return bend * (Math.PI - Math.acos(THREE.MathUtils.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)));
 }
 
 interface Look { jacket: number; trousers: number; boots: number; gloves: number; skin: number; hat: number; hatPatch: number; vest: number; hardHat: boolean }
@@ -362,26 +378,36 @@ export class Character {
   }
 
   // ---- reaching (two-bone IK) -----------------------------------------------------------------
-  // The arm (or leg) solved so the hand (or the boot's sole) is at a world point, as near as it
-  // reaches, for the body as `p` poses it, the character already placed. The pose's own values
-  // for that limb are blended towards the solution by `w` (0 leaves them, 1 reaches), so a hand can
-  // go to something and let go of it smoothly. Writes the limb's angles into `p` and applies them.
-  // The arm turns out from the body (roll) to bring the point into its plane, then the shoulder
-  // and elbow are solved in that plane, the elbow bending forward; the leg likewise, the knee
-  // bending back.
-  private ikV = new THREE.Vector3(); private ikM = new THREE.Matrix4();
-  reach(side: "L" | "R", target: THREE.Vector3, p: BodyPose, w = 1): number {
-    if (w <= 0) return 0;
-    const sh = side === "L" ? this.shL : this.shR, s = side === "L" ? 1 : -1;
+  // The arm solved so the hand is at a world point, as near as it reaches, for the body as posed
+  // (apply) and placed. The arm goes from where the pose has it to the solution by `w` (0 leaves
+  // it, 1 reaches), so a hand can go to something and let go of it smoothly. The elbow keeps
+  // behind a hanging arm, under one held out and ahead of one held up, and a little out from the
+  // body, wherever the hand goes, so it never flips from one side to the other.
+  private ikV = new THREE.Vector3(); private ikM = new THREE.Matrix4(); private ikP = new THREE.Vector3(); private ikQ = new THREE.Quaternion();
+  reach(side: "L" | "R", target: THREE.Vector3, w = 1) {
+    if (w <= 0) return;
+    const sh = side === "L" ? this.shL : this.shR, el = side === "L" ? this.elL : this.elR, s = side === "L" ? 1 : -1;
     this.root.updateMatrixWorld(true);
-    const v = this.ikV.copy(target).applyMatrix4(this.ikM.copy(this.torso.matrixWorld).invert()).sub(sh.position);
-    const [roll, fwd, dn] = limbPlane(v.x, v.y, v.z, s, -1.0, 1.6);
-    const [a1, a2, miss] = twoBone(fwd, dn, ARM_U, ARM_F, 1);
-    const kP = side === "L" ? "shLP" : "shRP", kR = side === "L" ? "shLR" : "shRR", kE = side === "L" ? "elL" : "elR";
-    p[kP] += (a1 - p[kP]) * w; p[kR] += (roll - p[kR]) * w; p[kE] += (a2 - p[kE]) * w;
-    if (side === "L") { this.shL.rotation.set(p.shLR, 0, p.shLP, "XZY"); this.elL.rotation.z = p.elL; }
-    else { this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR; }
-    return miss;
+    const v = this.ikV.copy(target).applyMatrix4(this.ikM.copy(this.torso.matrixWorld).invert()).sub(sh.position), d = v.length() || 1;
+    const bend = limb(v, this.ikP.set(v.y / d, -v.x / d - 0.3, -0.3 * s), ARM_U, ARM_F, 1, this.ikQ);
+    sh.quaternion.slerp(this.ikQ, w); el.rotation.z += (bend - el.rotation.z) * w;
+  }
+  // The leg stood on a world point, the foot pointing `yaw` (the world's), the knee over it. The
+  // boot is fixed to the shin, so a shin leaning ahead has its heel lifted and the toe on the
+  // ground, and one leaning back has its toe up and the heel on it.
+  stand(side: "L" | "R", target: THREE.Vector3, yaw: number) {
+    const hp = side === "L" ? this.hipL : this.hipR, kn = side === "L" ? this.knL : this.knR;
+    this.root.updateMatrixWorld(true);
+    const inv = this.ikM.copy(this.hips.matrixWorld).invert(), fx = Math.cos(yaw), fz = -Math.sin(yaw);
+    let up = 0;
+    for (let i = 0; i < 3; i++) {
+      const v = this.ikV.copy(target); v.y += up; v.applyMatrix4(inv).sub(hp.position);
+      const pole = this.ikP.set(fx, 0.15, fz).transformDirection(inv);
+      kn.rotation.z = limb(v, pole, LEG_U, LEG_L, -1, hp.quaternion);
+      hp.updateMatrixWorld(true);
+      const m = kn.matrixWorld.elements, lean = m[4] * fx + m[6] * fz;   // (how far the shin leans ahead: its up, along the foot)
+      up += (Math.max(SOLE_TOE * lean, -SOLE_HEEL * lean) - up) * 0.8;
+    }
   }
   // The leg puts the sole on a world point (feet on the steps of a cab, a kerb). With `out`, the
   // leg also swings out to the side (sideL, sideR) to bring the point into its plane, as an arm
@@ -437,7 +463,8 @@ export class Character {
 
   apply(p: BodyPose) {
     this.hips.position.y = HIP_Y - p.drop;
-    this.torso.rotation.set(-p.lean, p.twist, p.bend);
+    this.hips.rotation.y = p.hipY; this.hips.position.x = p.sway * Math.sin(p.hipY); this.hips.position.z = p.sway * Math.cos(p.hipY);
+    this.torso.rotation.set(-p.lean, p.twist - p.hipY, p.bend);
     this.head.rotation.set(0, p.headY, p.headP);
     this.shL.rotation.set(p.shLR, 0, p.shLP, "XZY"); this.elL.rotation.z = p.elL;
     this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR;
@@ -471,28 +498,8 @@ export function walkDrop(phase: number, stride = 1) {
   const s = Math.sin(phase * Math.PI * 2);
   return 0.02 + (CREW_GAIT.whimsy ? 0.08 : 0.025) * s * s * stride;
 }
-// Stepping sideways, on top of walkPose run at the same phase: each foot swung out to the side
-// and back by `e` (rad) as it swings fore and aft, so it is planted, moving neither way, through
-// the same half of the cycle. `sgn`: +1 when the phase runs forwards as the body goes right (or
-// backwards going left), -1 otherwise. Each foot keeps to its own side, the two never crossing:
-// going right, the right foot steps out and the left closes up to it. `lift` (0..1): the knee
-// lifting the swinging foot, which the fore-and-aft stride alone does too little of going across.
-// Going sideways a cycle covers SIDE_STEP of ground, where walking it covers a stride.
-export const SIDE_STEP = 0.5;
-// And walking a cycle covers this much (m, two steps): walkPose's planted foot keeps still.
+// Walking a cycle covers this much ground (m, two steps): walkPose's planted foot keeps still.
 export const STRIDE = 1.6;
-export function sideStepPose(phase: number, out: BodyPose, e: number, sgn: number, lift: number): BodyPose {
-  if (e <= 0 && lift <= 0) return out;
-  const s = Math.sin(phase * Math.PI * 2), c = Math.cos(phase * Math.PI * 2);
-  // (Each foot's way out to the side, timed as walkPose's fore and aft but evenly, a straight
-  // line each half, so the planted foot keeps still under the body as it goes over: out = +z.)
-  const tri = Math.asin(Math.max(-1, Math.min(1, s))) * 2 / Math.PI;
-  const outL = e * sgn * tri - e, outR = -e * sgn * tri + e;
-  out.sideL = -outL; out.sideR = -outR;
-  out.knL += -Math.max(0, c) * 0.55 * lift; out.knR += -Math.max(0, -c) * 0.55 * lift;
-  out.hipL += Math.max(0, c) * 0.25 * lift; out.hipR += Math.max(0, -c) * 0.25 * lift;
-  return out;
-}
 export function idlePose(t: number, out: BodyPose): BodyPose {
   Object.assign(out, restPose());
   out.bend = 0.015 * Math.sin(t * 1.7);   // breathing

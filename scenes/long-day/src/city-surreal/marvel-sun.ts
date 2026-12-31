@@ -72,7 +72,7 @@ class SunDriver {
   local(v: SunV) { return this.frame.worldToLocal(v); }
   put(at: SunV, F: SunV) { this.root.position.copy(at); this.root.quaternion.setFromRotationMatrix(this.M.makeBasis(F, SUN_UP, sunV().crossVectors(F, SUN_UP))); this.root.visible = true; this.body.apply(this.pose); }
   step(e: "L" | "R", at: SunV) { this.body.step(e, this.world(at), this.pose); }
-  reach(e: "L" | "R", at: SunV, w: number) { this.body.reach(e, this.world(at), this.pose, w); }
+  reach(e: "L" | "R", at: SunV, w: number) { this.body.reach(e, this.world(at), w); }
   from(x: number, y: number, z: number) { this.root.updateMatrix(); return sunV(x, y, z).applyMatrix4(this.root.matrix); }   // a place given from the driver's feet
   // Stood at q and facing F, with the feet where `foot` has them.
   stand(q: SunV, F: SunV, bend: number, drop: number, head: number, foot = (_e: "L" | "R", l: number) => q.clone().addScaledVector(sunV(-F.z, 0, F.x), l)) {
@@ -209,7 +209,7 @@ export const sunShow: MarvelMaker = function* (mats, seed) {
         for (const [e, l] of [["L", -1], ["R", 1]] as const) driver.reach(e, picture.clone().addScaledVector(side, l * (wide - (l > 0 ? 0.08 * (1 - pull) + 0.15 * high : 0))).add(sunV(l > 0 ? 0.22 * pull - 0.03 : -0.03, (l > 0 ? 0.03 * high : 0) + lensMix(l > 0 ? -0.27 : -0.2, -0.1, pull), 0)), holds);
       }
       if (strap > 0) driver.reach("L", sunV(box.x + box.dx - 0.06, Math.min(1.95, U.uSunBox.value.w + 0.08), 0.02), strap);
-      driver.body.apply(P); driver.bars(U.uSunBar.value);
+      driver.bars(U.uSunBar.value);
     },
     town: (t) => plainTown(SUN_PASS, t),
     camera(t, look) {
