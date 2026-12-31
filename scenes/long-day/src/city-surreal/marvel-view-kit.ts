@@ -4,6 +4,8 @@
 import * as THREE from "three@0.187.0";
 import type { MarvelMats, MarvelSky } from "./marvel-show.ts";
 import type { Building } from "../streetbuild.ts";
+import type { MarvelPose } from "./marvels.ts";
+import type { Flank } from "../streetbuild.ts";
 import { applyLampLight, LAMP_SITES, PoolBuilder } from "../atmosphere.ts";
 import { SNOW } from "../climate.ts";
 import { lerpColor } from "../colour.ts";
@@ -15,6 +17,8 @@ import { hash2, mulberry32 } from "../rng.ts";
 import { drawDesign } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
 import { STYLES } from "../styles.ts";
+import { drawBackRows, drawLots, drawPavement, drawPlanting, drawRoad, drawTerrace } from "./marvel-street.ts";
+import { surrealGround } from "./surreal-walls.ts";
 
 // ---- Movement ----
 export const mvClamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -43,6 +47,12 @@ export function mvCurve(keys: readonly (readonly number[])[], t: number): number
 const mvSnowy = () => !!DC.plan?.climate?.snowCover;
 // The colour of a level surface that snow lies on. (Roads are cleared of it.)
 export const mvLevel = (color: number) => mvSnowy() ? lerpColor(color, SNOW, 0.8) : color;
+// Lays snow on what `b` holds from vertex `from` on, wherever it faces up and is higher than `over`.
+function mvSnowOn(b: Batch, from: number, over: number) {
+  if (!mvSnowy()) return;
+  const { pos, nrm, col } = b.view(), snow = new THREE.Color(SNOW);
+  for (let o = from * 3; o < pos.length; o += 3) if (nrm[o + 1] > 0.5 && pos[o + 1] > over) [snow.r, snow.g, snow.b].forEach((v, k) => { col[o + k] += (v - col[o + k]) * 0.8; });
+}
 export const MV_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 0xc0baa9, lot: 0x6d6b5a, grass: 0x667257, soil: 0x4b443a, leaf: 0x5d6a50, leafDark: 0x4f5d48, rim: 0x78836a, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc };
 
 // ---- Materials ----
@@ -64,10 +74,10 @@ function mvPaving() {
   return MV_PAVING ??= { setts: make(mvPavingPicture(12, 8, 3, 46), MV_INK.road), flags: make(mvPavingPicture(4, 4, 3, 34), MV_INK.flag) };
 }
 // What the parts of a set that share a haze are drawn with, and that haze (mvHazed).
-export interface MvInks { solid: THREE.Material; facade: THREE.Material; setts: THREE.Material; flags: THREE.Material; haze: { value: number } }
+export interface MvInks { solid: THREE.Material; facade: THREE.Material; ground: THREE.Material; setts: THREE.Material; flags: THREE.Material; haze: { value: number } }
 export function mvInks(mats: MarvelMats): MvInks {
   const haze = { value: 1 }, { setts, flags } = mvPaving();
-  return { solid: mvHazed(mats.solid, haze), facade: mvHazed(mats.facade, haze), setts: mvHazed(setts, haze), flags: mvHazed(flags, haze), haze };
+  return { solid: mvHazed(mats.solid, haze), facade: mvHazed(mats.facade, haze), ground: mvHazed(surrealGround(), haze), setts: mvHazed(setts, haze), flags: mvHazed(flags, haze), haze };
 }
 
 // Shadows on level ground, thrown the way the sun of the marvels stands: a point y over the ground throws its shadow this far along x and z for each metre of y.
@@ -90,6 +100,14 @@ export class MvShades {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
     const m = new THREE.Mesh(g, material); m.renderOrder = 1; return m;
   }
+}
+
+// The shadow that a box truck of ordinary size throws on the level road under it.
+export class MvTruckShade {
+  readonly material = mvShadeMaterial(); readonly mesh: THREE.Mesh;
+  constructor() { const s = new MvShades(); s.cast([-1.7, 5].flatMap((x) => [-1.2, 1.2].flatMap((z) => [[x, 0.5, z], [x, x > 0 ? 2.6 : 3.7, z]])).concat([[3.2, 3.7, -1.2], [3.2, 3.7, 1.2]]), 0.01); this.mesh = s.build(this.material)!; }
+  // Puts it under the truck, in a set that stands `from` along the street. (It keeps to the sun's direction, since a truck here turns by a few degrees at the most.)
+  put(truck: MarvelPose, from: number, dark: number) { this.mesh.position.set(truck.x - from, truck.y, truck.z); this.material.opacity = dark; this.mesh.visible = dark > 0.01; }
 }
 
 // ---- Houses ----
@@ -146,7 +164,7 @@ function mvPavingPicture(rows: number, n: number, joint: number, spread: number)
   const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   return t;
 }
-const MV_PAVED = { setts: 6, flags: 5.4 } as const, MV_PIECE = 50;   // m: how wide each paving's picture is, and the longest piece of paving
+const MV_PAVED = { setts: 6, flags: 6 } as const, MV_PIECE = 50;   // m: how wide each paving's picture is, and the longest piece of paving
 // Level pieces of paving in one mesh, [x0, z0, x1, z1, y, turn, shade] each. The courses run across x, or across z with `turn`, and `shade` darkens a piece (1 if unset).
 export function mvPaved(rects: readonly (readonly number[])[], kind: "setts" | "flags"): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], size = MV_PAVED[kind], ink: number[] = [], bare = new THREE.Color(MV_INK.flag), white = new THREE.Color(kind === "flags" ? mvLevel(MV_INK.flag) : MV_INK.flag);   // (snow lies on the pavements, and the roads are cleared)
@@ -245,13 +263,13 @@ export class MvWalkers {
 // ---- A part of a set ----
 // Everything that stands still together, gathered from the pieces that draw into it and built as a few meshes.
 export class MvSet {
-  readonly solid = new Batch(); readonly facade = new Batch();
+  readonly solid = new Batch(); readonly facade = new Batch(); readonly ground = new Batch();   // (`ground` is the paving of its streets, tagged as in surreal-walls.ts)
   readonly setts: number[][] = []; readonly flags: number[][] = [];   // (mvPaved's pieces)
   readonly shades = new MvShades(); readonly lamps: number[] = [];    // (LAMP_SITES)
   // Its meshes. The lamps light the street round them only while the part is drawn.
   build(inks: MvInks, shade: THREE.Material): THREE.Group {
     const g = new THREE.Group();
-    for (const m of [this.facade.build(inks.facade), this.solid.build(inks.solid), this.shades.build(shade)]) if (m) g.add(m);
+    for (const m of [this.facade.build(inks.facade), this.solid.build(inks.solid), this.ground.build(inks.ground), this.shades.build(shade)]) if (m) g.add(m);
     if (this.setts.length) g.add(new THREE.Mesh(mvPaved(this.setts, "setts"), inks.setts)); if (this.flags.length) g.add(new THREE.Mesh(mvPaved(this.flags, "flags"), inks.flags));
     if (this.lamps.length) { g.userData.lampLit = () => { for (let o: THREE.Object3D | null = g; o; o = o.parent) if (!o.visible) return false; return true; }; LAMP_SITES.set(g, this.lamps); }
     return g;
@@ -260,31 +278,20 @@ export class MvSet {
 // Throws away a set's geometry and its own materials, and puts out its lamps.
 export function mvDispose(root: THREE.Object3D, materials: readonly (THREE.Material | MvInks)[]) {
   root.traverse((o) => { LAMP_SITES.delete(o); (o as THREE.Mesh).geometry?.dispose(); });
-  for (const m of materials) if ("haze" in m) { m.solid.dispose(); m.facade.dispose(); m.setts.dispose(); m.flags.dispose(); } else m.dispose();
+  for (const m of materials) if ("haze" in m) { m.solid.dispose(); m.facade.dispose(); m.ground.dispose(); m.setts.dispose(); m.flags.dispose(); } else m.dispose();
 }
 
 // ---- A street of the Rows ----
-export const MV_ROAD = 6, MV_FRONT = 9;   // m from the street's middle: its kerbs and its houses' fronts
-const MV_KERB = 0.3, MV_LINE = 6.75;      // m: a kerb's width, and the line that the trees and lamps stand on
-export interface MvStreetLook { houses?: boolean; back?: boolean; lots?: number; plant?: (x: number) => boolean }
-// An ordinary street of the Rows along x from x0 to x1: its road, pavements, lots, houses, trees and lamps. `back` adds a plain row behind each row, which
-// closes the view over the roofs, `lots` is how far the ground behind the fronts runs (m) and `plant` says where a tree or a lamp may stand.
-export function mvStreet(S: MvSet, x0: number, x1: number, seed: number, { houses = true, back = false, lots = 60, plant = () => true }: MvStreetLook = {}) {
-  const G = CURB_H, I = MV_INK;
-  S.setts.push([x0, -5.55, x1, 5.55, 0]);
-  for (const s of [-1, 1]) {
-    const across = (list: number[][], a: number, c: number, y: number, k = 1) => list.push([x0, Math.min(s * a, s * c), x1, Math.max(s * a, s * c), y, 0, k]);
-    across(S.setts, 5.55, MV_ROAD, 0, 0.7); across(S.flags, MV_ROAD + MV_KERB, MV_FRONT + 0.4, G);
-    S.solid.span(x0, G - 0.2, Math.min(s * MV_ROAD, s * (MV_ROAD + MV_KERB)), x1, G + 0.005, Math.max(s * MV_ROAD, s * (MV_ROAD + MV_KERB)), mvLevel(I.kerb));
-    mvFlat(S.solid, x0, Math.min(s * (MV_FRONT + 0.4), s * lots), x1, Math.max(s * (MV_FRONT + 0.4), s * lots), LOT_TOP, mvLevel(I.lot));
-    if (houses) mvRow(S.facade, x0, x1, s * MV_FRONT, -s, seed * 2 + (s > 0 ? 1 : 0));
-    if (back) for (let x = x0, i = 0; x < x1 - 3; x += 6.6, i++) mvHouse(S.facade, ["backrow", "rwupbo"[Math.floor(hash2(i, seed, s + 2) * 6)], hash2(i, seed, s + 5) < 0.5 ? 2 : 3, 6.58], Math.min(x + 3.3, x1 - 3.3), s * (MV_FRONT + 34), 0, -s, seed * 131 + i, ["party", "party"]);
+export interface MvStreetLook { ends: readonly [Flank, Flank]; back?: boolean; lots?: number; plant?: readonly [number, number] }
+// An ordinary street of the Rows along x from x0 to x1, as the town's own are (marvel-street.ts). `ends` says what stands at each end of its rows ("street" by a junction), `back` adds the plain
+// rows behind them, `lots` is how far the ground behind the fronts runs (m), and trees and lamps stand between the two places of `plant`.
+export function mvStreet(S: MvSet, x0: number, x1: number, seed: number, { ends, back = false, lots = 60, plant = [x0, x1] }: MvStreetLook) {
+  const q = { ground: S.ground, walls: S.facade, lamps: S.lamps }, run = { x0, x1, seed, ends }, laid = S.ground.mark(), built = S.facade.mark();
+  drawRoad(q.ground, x0, x1);
+  for (const side of [-1, 1] as const) {
+    drawPavement(q, side, x0, x1); drawPlanting(q, side, plant[0], plant[1]); drawLots(q.walls, side, x0, x1, 30, lots); drawTerrace(q.walls, side, run); if (back) drawBackRows(q.walls, side, run);
   }
-  for (let x = Math.ceil(x0 / 10) * 10, i = Math.round(x / 10); x <= x1 - 2; x += 10, i++) for (const s of [-1, 1]) {
-    if (x < x0 + 2 || !plant(x)) continue;
-    if ((i + (s > 0 ? 1 : 0)) % 2) { S.solid.box(x, G + 0.01, s * MV_LINE, 1.5, 0.06, 1.5, I.kerb); S.solid.box(x, G + 0.03, s * MV_LINE, 1.2, 0.06, 1.2, I.soil); mvTree(S.solid, x, G, s * MV_LINE, 7); }
-    else { mvLamp(S.solid, x, G, s * MV_LINE); S.lamps.push(x, G + MV_LAMP_Y, s * MV_LINE); }
-  }
+  mvSnowOn(S.ground, laid, 0.05); mvSnowOn(S.facade, built, 0.05);
 }
 
 // ---- Light after dark ----

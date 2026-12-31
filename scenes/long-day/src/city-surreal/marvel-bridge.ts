@@ -11,13 +11,14 @@
 import * as THREE from "three@0.187.0";
 import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvKey } from "./marvel-view-kit.ts";
-import { BRIDGE_AT, BRIDGE_BAY, BRIDGE_T1, BRIDGE_T2, bridgeWay } from "./marvel-bridge-way.ts";
+import { BRIDGE_AT, BRIDGE_BAY, BRIDGE_EXTRA, BRIDGE_MOVED, BRIDGE_T1, BRIDGE_T2, bridgeAt, bridgeWay } from "./marvel-bridge-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
-import { MV_CAST, MV_INK, MvPools, MvSet, mvDispose, mvFarHouse, mvFlat, mvHouse, mvInks, mvKeyed, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvThrough, mvTree } from "./marvel-view-kit.ts";
+import { MV_CAST, MV_INK, MvPools, MvSet, MvTruckShade, mvDispose, mvFarHouse, mvFlat, mvHouse, mvInks, mvKeyed, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvThrough, mvTree } from "./marvel-view-kit.ts";
 import { mvEase } from "./marvel-view-way.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H, LOT_TOP } from "../grid.ts";
 import { hash2 } from "../rng.ts";
+import { SURREAL_FLAGS_LAID } from "./surreal-walls.ts";
 
 const BRIDGE_K = [0.3, 1, 2.5], BRIDGE_DEEP = 48, BRIDGE_HALF = 4.6;   // the pieces' scales, how far the lower town is below the street (m), and half the viaduct's width (m)
 const BRIDGE_INK = { stone: 0xa39d8f, band: 0x9d9789, dark: 0x8b8578, cap: 0xbab4a5, cut: 0xc4beb0, lead: 0x4b5057 };
@@ -47,7 +48,7 @@ function bridgePiece(b: Batch, x0: number, x1: number, deep: number, open: reado
       b.span(x, -0.1, k * 3.7 - 0.55, x + BAY, 0.14, k * 3.7 + 0.55, mvLevel(MV_INK.flag)); bridgeParapet(b, x, k); b.span(x, -0.75, k * (H + 0.1) - 0.16, x + BAY, -0.5, k * (H + 0.1) + 0.16, I.cap);
     }
     // Its lamps stand one to a bay, on alternate sides.
-    const [lx, lz] = bridgeLamp(x); b.cyl(lx, 2.2, lz, 0.08, 4.4, MV_INK.iron, 6); b.aux.set(0, 0, -2); b.box(lx, 4.7, lz, 0.42, 0.6, 0.42, MV_INK.glass); b.aux.set(0, 0, -1); b.cone(lx, 5.15, lz, 0.42, 0.35, MV_INK.iron, 4, 0, Math.PI / 4);
+    const [lx, lz] = bridgeLamp(x); b.cyl(lx, 2.2, lz, 0.12, 4.4, MV_INK.iron, 6); b.aux.set(0, 0, -2); b.box(lx, 4.7, lz, 0.6, 0.75, 0.6, MV_INK.glass); b.aux.set(0, 0, -1); b.cone(lx, 5.25, lz, 0.6, 0.4, MV_INK.iron, 4, 0, Math.PI / 4);
   }
   // The cut ends show the thickness of the road and its stone.
   for (const x of open) { const k = x === x0 ? -1 : 1; b.boxFaces(k > 0 ? 1 : 2, x - k * 0.5, crown / 2 - 0.1, 0, 1, -crown - 0.2, H * 2, I.cut); }
@@ -83,12 +84,12 @@ function bridgeGate(b: Batch, x: number) {
 }
 // The street narrows on to the viaduct: its pavements widen to the archway over the last metres before the gatehouse. `e` is the way along x to the gatehouse.
 function bridgeNeck(S: MvSet, x: number, e: number) {
-  const L = 14, n = 7, G = CURB_H, wide = (u: number) => mvMix(6, 3.2, mvEase(u)), flag = mvLevel(MV_INK.flag), kerb = mvLevel(MV_INK.kerb);
+  const L = 24, n = 14, G = CURB_H, y = G + 0.008, wide = (u: number) => mvMix(6, 3.2, mvEase(u)), flag = mvLevel(MV_INK.flag), kerb = mvLevel(MV_INK.kerb);
   for (let i = 0; i < n; i++) for (const k of [-1, 1]) {
-    const a = x - e * (GATE.deep + L * (1 - i / n)), c = x - e * (GATE.deep + L * (1 - (i + 1) / n)), za = k * wide(i / n), zc = k * wide((i + 1) / n), up = [0, 1, 0] as const, y = G + 0.008;
-    S.solid.tri(a, y, za, c, y, zc, c, y, k * 6.32, flag, up); S.solid.tri(a, y, za, c, y, k * 6.32, a, y, k * 6.32, flag, up);
-    S.solid.tri(a, y + 0.004, za, c, y + 0.004, zc, c, y + 0.004, zc + k * 0.3, kerb, up); S.solid.tri(a, y + 0.004, za, c, y + 0.004, zc + k * 0.3, a, y + 0.004, za + k * 0.3, kerb, up);
-    S.solid.tri(a, 0, za, c, 0, zc, c, y, zc, kerb, [0, 0, -k]); S.solid.tri(a, 0, za, c, y, zc, a, y, za, kerb, [0, 0, -k]);
+    const a = x - e * (GATE.deep + L * (1 - i / n)), c = x - e * (GATE.deep + L * (1 - (i + 1) / n)), za = k * wide(i / n), zc = k * wide((i + 1) / n);
+    // (A face is drawn the way round that has it look up, or towards the road.)
+    const four = (P: number[][], stones: boolean) => { const Q = e * k > 0 ? [...P].reverse() : P; S.ground.poly(Q, stones ? Q.map(([px, , pz]) => [px, pz]) : null, stones ? flag : kerb, stones ? SURREAL_FLAGS_LAID : -1); };
+    four([[a, y, za], [c, y, zc], [c, y, k * 6.32], [a, y, k * 6.32]], true); four([[a, y + 0.004, za], [c, y + 0.004, zc], [c, y + 0.004, zc + k * 0.3], [a, y + 0.004, za + k * 0.3]], false); four([[a, 0, za], [c, 0, zc], [c, y + 0.004, zc], [a, y + 0.004, za]], false);
   }
   for (const k of [-1, 1]) S.solid.span(x - GATE.deep, -0.3, Math.min(k * 3.2, k * 4.6), x + GATE.deep, 0.14, Math.max(k * 3.2, k * 4.6), flag);
   S.solid.boxTop(x, -0.05, 0, GATE.deep * 2, 0.1, 6.4, MV_INK.road);
@@ -129,11 +130,11 @@ function* bridgeLowerTown(chunks: Map<string, Batch>, g: Batch, seed: number, fr
 // ---- The high ground at the far end ----
 function bridgeFarBank(S: MvSet, seed: number) {
   const { gate1: X, end } = BRIDGE_AT, I = BRIDGE_INK, W = 480, NEAR = 100, b = S.solid;
-  mvStreet(S, X + GATE.deep, end - MARVEL_MOUTH, seed, { back: true, lots: NEAR, plant: (x) => x > X + 20 });
+  mvStreet(S, X + GATE.deep, end - MARVEL_MOUTH, seed, { ends: ["gap", "street"], back: true, lots: NEAR, plant: [X + 20, end - MARVEL_MOUTH] });
   // The retaining wall, with a buttress every 12 m and a parapet, and a walk along its top in front of the houses that look over the valley. (It is in short pieces, because its haze is reckoned at its corners.)
   for (let z = -W; z < W; z += 12) {
-    b.span(X, -24, z, X + 2, 0, z + 12, I.stone); b.span(X, -60, z, X + 2, -24, z + 12, I.stone); b.span(X - 0.4, -0.6, z, X, -0.2, z + 12, I.cap);
-    if (Math.abs(z + 6) > 10) { b.span(X - 0.2, 0, z, X + 0.5, 1.1, z + 12, I.stone); b.span(X - 0.9, -24, z + 5.2, X, -1.2, z + 6.8, I.band); b.span(X - 0.9, -60, z + 5.2, X, -24, z + 6.8, I.band); }
+    b.span(X, -24, z, X + 2, Math.abs(z + 6) > 10 ? 0 : -0.4, z + 12, I.stone); b.span(X, -60, z, X + 2, -24, z + 12, I.stone); b.span(X - 0.4, -0.6, z, X, -0.2, z + 12, I.cap);
+    if (Math.abs(z + 6) < 10) b.span(X, -0.4, z < 0 ? z : 4.6, X + 2, 0, z < 0 ? -4.6 : z + 12, I.stone); else { b.span(X - 0.2, 0, z, X + 0.5, 1.1, z + 12, I.stone); b.span(X - 0.9, -24, z + 5.2, X, -1.2, z + 6.8, I.band); b.span(X - 0.9, -60, z + 5.2, X, -24, z + 6.8, I.band); }
   }
   for (const s of [-1, 1]) {
     mvFlat(b, X, Math.min(s * NEAR, s * W), X + 160, Math.max(s * NEAR, s * W), LOT_TOP, mvLevel(MV_INK.lot));
@@ -159,16 +160,17 @@ const BRIDGE_MOVE: readonly MvKey[] = [
 ];
 const BRIDGE_MID = 1.68;   // m: from the truck's rear axle to its middle
 // The camera's place, or the point it looks at, on the plain viaduct at `t` on the marvel's clock.
-const bridgeKeyed = (t: number, what: "off" | "at", out: THREE.Vector3) => { mvKeyed(BRIDGE_MOVE, t - BRIDGE_CLOCK, what, out); out.x += bridgeWay.along(t) + BRIDGE_MID; return out; };
+const bridgeKeyed = (t: number, what: "off" | "at", out: THREE.Vector3) => { mvKeyed(BRIDGE_MOVE, t - BRIDGE_CLOCK, what, out); out.x += bridgeAt(t) + BRIDGE_MID; return out; };
 // Time that runs on up to 0 and then comes gently to rest.
 const bridgeRest = (s: number) => s <= 0 ? s : 0.45 * Math.tanh(s / 0.45);
 
 export const marvelBridge: MarvelMaker = function* (mats, seed) {
-  const A = BRIDGE_AT, K = BRIDGE_K, root = new THREE.Group(), shade = mvShadeMaterial(), pools = new MvPools(), v3 = () => new THREE.Vector3();
-  const part = () => { const g = new THREE.Group(); root.add(g); return { g, inks: mvInks(mats) }; }, near = part(), middle = part(), far = part(), low = part(), parts = [near, middle, far];
+  const A = BRIDGE_AT, K = BRIDGE_K, root = new THREE.Group(), set = new THREE.Group(), shade = mvShadeMaterial(), pools = new MvPools(), v3 = () => new THREE.Vector3();
+  const part = () => { const g = new THREE.Group(); set.add(g); return { g, inks: mvInks(mats) }; }, near = part(), middle = part(), far = part(), low = part(), parts = [near, middle, far];
 
+  root.add(set);
   // The near street, its gatehouse and the first piece.
-  const home = new MvSet(); mvStreet(home, MARVEL_MOUTH, A.gate0 - GATE.deep, seed, { back: true, plant: (x) => x < A.gate0 - 18 }); yield;
+  const home = new MvSet(); mvStreet(home, MARVEL_MOUTH, A.gate0 - GATE.deep, seed, { ends: ["street", "gap"], back: true, plant: [MARVEL_MOUTH, A.gate0 - 18] }); yield;
   bridgeGate(home.solid, A.gate0); bridgeNeck(home, A.gate0, 1); const street = home.build(near.inks, shade); near.g.add(street); yield;
   const spans = [[A.gate0, A.join1, 200], [A.join1, A.join2, 52], [A.join2, A.gate1, 40]] as const, people = [[-22, 3.7, 0x2f333a], [14, -3.7, 0x5a4a3f], [31, 3.7, 0x2f333a], [33, 3.6, 0x494d3f], [76, -3.7, 0x2f333a], [104, 3.7, 0x3a3340]];
   for (let i = 0; i < 3; i++) {
@@ -180,34 +182,36 @@ export const marvelBridge: MarvelMaker = function* (mats, seed) {
   const rail = new Batch(); bridgeParapet(rail, A.join2, 1, 12); const railing = rail.build(middle.inks.solid)!; middle.g.add(railing);
   // The far high ground, and the street beyond the marvel's end as it is seen while the town is hidden.
   const bank = new MvSet(); bridgeFarBank(bank, seed + 11); far.g.add(bank.build(far.inks, shade)); yield;
-  const more = new MvSet(); mvStreet(more, A.end + MARVEL_MOUTH, A.end + 70, seed + 23, { lots: 170 }); for (const s of [-1, 1]) mvFlat(more.solid, A.end - MARVEL_MOUTH, Math.min(s * 6, s * 170), A.end + MARVEL_MOUTH, Math.max(s * 6, s * 170), 0, MV_INK.road); more.setts.push([A.end - MARVEL_MOUTH, -6, A.end + MARVEL_MOUTH, 6, 0]);
+  const more = new MvSet(); mvStreet(more, A.end + MARVEL_MOUTH, A.end + 70, seed + 23, { ends: ["street", "party"], lots: 170 }); for (const s of [-1, 1]) mvFlat(more.solid, A.end - MARVEL_MOUTH, Math.min(s * 6, s * 170), A.end + MARVEL_MOUTH, Math.max(s * 6, s * 170), 0, MV_INK.road); more.setts.push([A.end - MARVEL_MOUTH, -6, A.end + MARVEL_MOUTH, 6, 0]);
   const beyond = more.build(far.inks, shade); far.g.add(beyond); yield;
   // The lower town.
   const chunks = new Map<string, Batch>(), floor = new Batch(); yield* bridgeLowerTown(chunks, floor, seed, A.gate0 + 8); low.g.add(floor.build(low.inks.solid)!); for (const b of chunks.values()) { const m = b.build(low.inks.facade); if (m) low.g.add(m); yield; }
+  const thrown = new MvTruckShade(); set.add(thrown.mesh);
   const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadows = spans.map(() => { const m = new THREE.Mesh(flat, shade); m.renderOrder = 1; low.g.add(m); return m; });
 
   // Once the truck is over the second join the camera's own scale goes from the middle piece's to the last one's, so that it follows the truck at the truck's size there. Its path in the middle piece's scale is summed here in small steps.
-  const left = BRIDGE_T1 + 0.55, over = BRIDGE_T2 + 0.55, ready = BRIDGE_T2 - 0.55, STEP = 0.02, trail: THREE.Vector3[] = [], scaleAt = (t: number) => mvMix(1, K[2], mvEase(t, over, over + 1.3));
+  const left = BRIDGE_T1 + 0.55, over = BRIDGE_MOVED, ready = BRIDGE_T2 - 0.55, STEP = 0.02, trail: THREE.Vector3[] = [], scaleAt = (t: number) => mvMix(1, K[2], mvEase(t, over, over + 1.3));
   { const a = bridgeKeyed(over, "off", v3()), q = a.clone(), b = v3(); trail.push(q.clone()); for (let t = over; t < bridgeWay.secs + 3; t += STEP) { bridgeKeyed(t + STEP, "off", b); q.addScaledVector(a.sub(b), -scaleAt(t + STEP / 2)); a.copy(b); trail.push(q.clone()); } }
   const eye = v3(), plain = v3(), anchor = v3(), tmp = v3(), spot = v3();
   // Where the camera is in the middle piece's scale.
   const roam = (t: number, out: THREE.Vector3) => { if (t <= over) return bridgeKeyed(t, "off", out); const s = (t - over) / STEP, i = Math.min(trail.length - 2, Math.floor(s)); return out.copy(trail[i]).lerp(trail[i + 1], Math.min(1, s - i)); };
   // Whether the camera is so near the first gatehouse that nothing but the viaduct shows through its archway, and whether it is inside the second one.
   const gone = (t: number) => bridgeKeyed(t, "off", spot).x > A.gate0 - 12, arrived = (t: number) => bridgeKeyed(t, "off", spot).x > A.gate1;
+  const back = (t: number) => t >= over ? -BRIDGE_EXTRA : 0;
   const weight = (t: number) => mvEase(t, 0, 2.4) * (1 - mvEase(t, BRIDGE_CLOCK + 20.8, BRIDGE_CLOCK + 24.4));
   // How many times as far off the haze is as in the town, for what is drawn plain, and the scale that it is counted in (1, or the last piece's until the set takes that scale).
   const clear = (t: number) => { const c = t - BRIDGE_CLOCK; return Math.exp(Math.log(BRIDGE_FOG) * mvEase(c, -4, -1.6) * (1 - mvEase(c, 17, 20.2))); }, counted = (t: number) => t >= over ? 1 : mvMix(1, K[2], mvEase(t - BRIDGE_CLOCK, -4, -1.6));
 
   return {
     way: bridgeWay, root,
-    frame(t, _truck, _eye, sky) {
-      bridgeKeyed(t, "off", plain); roam(t, eye);
+    frame(t, truck, _eye, sky) {
+      set.position.x = back(t); set.updateMatrixWorld(); bridgeKeyed(t, "off", plain); roam(t, eye);
       // The set's places are worked out in the middle piece's scale, and `whole` then scales them all about the camera.
       const last = t >= over, whole = last ? 1 / K[2] : 1, out = !gone(t), through = arrived(t), n = counted(t);
       const put = (p: { g: THREE.Group; inks: { haze: { value: number } } }, k: number, at: THREE.Vector3) => { p.g.scale.setScalar(k * whole); p.g.position.copy(at).sub(eye).multiplyScalar(whole).add(plain); p.inks.haze.value = k * whole / n; p.g.updateMatrixWorld(true); };
       // The first piece keeps to the camera until the truck has left it, and then stands.
       if (t < left) anchor.copy(eye); else bridgeKeyed(left + bridgeRest(t - left), "off", anchor);
-      const k0 = t < left ? 1 : K[0]; put(near, k0, tmp.copy(anchor).multiplyScalar(1 - k0)); street.visible = t < left; near.g.visible = !last || t < over + 4;
+      const k0 = t < left ? 1 : K[0]; put(near, k0, tmp.copy(anchor).multiplyScalar(1 - k0)); street.visible = t < left && plain.x < A.gate0 + GATE.deep + 1; near.g.visible = !last || t < over + 4;
       put(middle, 1, tmp.set(0, 0, 0)); railing.visible = t > ready && !last;
       // The last one keeps to the camera at first, goes to where it will be wanted, and stands until the truck is there.
       if (t < ready) { anchor.copy(plain).lerp(bridgeKeyed(ready - bridgeRest(ready - t), "off", spot), mvEase(t - BRIDGE_CLOCK, 2.75, 4.4)); tmp.copy(anchor).multiplyScalar(1 - K[2]); } else tmp.copy(eye).addScaledVector(plain, -K[2]);
@@ -217,13 +221,14 @@ export const marvelBridge: MarvelMaker = function* (mats, seed) {
         m.scale.set((x1 - a) * k, 1, BRIDGE_HALF * 2 * k); m.position.set(h.x + k * (a + x1) / 2 + MV_CAST[0] * up, 0.17, h.z + MV_CAST[1] * up);
       });
       put(low, 1, tmp.set(0, -BRIDGE_DEEP, 0)); low.g.visible = !out && !through; middle.g.visible = !through;
-      shade.opacity = mvMix(0.38, 0.1, sky.night) * (1 - 0.5 * Math.max(sky.wet, sky.snow)); pools.light(sky);
+      shade.opacity = mvMix(0.38, 0.1, sky.night) * (1 - 0.5 * Math.max(sky.wet, sky.snow)); pools.light(sky); thrown.put(truck, set.position.x, shade.opacity * weight(t));
     },
     town: (t) => { const past = arrived(t); return { shown: past || !gone(t), past }; },
     camera(t, look) {
       bridgeKeyed(t, "off", look.eye); bridgeKeyed(t, "at", look.aim); look.fov = mvThrough(BRIDGE_MOVE, t - BRIDGE_CLOCK, (k) => k.fov); look.fog = clear(t) * counted(t);
+      look.eye.x += back(t); look.aim.x += back(t);
       return weight(t);
     },
-    dispose() { mvDispose(root, [near.inks, middle.inks, far.inks, low.inks, shade, pools.material]); },
+    dispose() { mvDispose(root, [near.inks, middle.inks, far.inks, low.inks, shade, thrown.material, pools.material]); },
   };
 };

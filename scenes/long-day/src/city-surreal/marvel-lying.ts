@@ -48,7 +48,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
   const rearAt = (c: number) => lyingAt(c + LYING_CLOCK) - LYING_X, eyeAt = (c: number, out: THREE.Vector3) => out.set(rearAt(c) - F.tail - FILM.back, FILM.high, F.lane), E = eyeAt(F.part, v3());
   const slope = LYING_GAP.map((z) => (z - E.z) / (F.front - E.x)), G = LOT_TOP + 0.02;
   // The street up to the crossing, and the ground of the crossing and the square, which is drawn before the picture.
-  const first = new MvSet(); mvStreet(first, MARVEL_MOUTH - LYING_X, 0, seed, { back: true, plant: (x) => x < -4 }); yield;
+  const first = new MvSet(); mvStreet(first, MARVEL_MOUTH - LYING_X, 0, seed, { ends: ["street", "street"], back: true, plant: [MARVEL_MOUTH - LYING_X, -2] }); yield;
   const ground = new MvSet(), b = ground.solid, K = 0.3, SIDE = 150;
   ground.setts.push([0, -5.55, F.on, 5.55, 0], [3.45, 5.55, 14.55, SIDE, 0, 1], [3.45, -SIDE, 14.55, -5.55, 0, 1]);
   for (const s of [-1, 1]) {
@@ -73,8 +73,8 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
   across(F.front, 12, true); yield; across(F.far, 17, false); yield;
   for (const [x, z] of [[52, -34], [70, -52], [88, -36], [104, -62], [60, -76], [96, -96], [54, 40], [72, 62], [90, 38], [106, 70], [64, 88], [98, 104]]) mvTree(stand.solid, x, G, z, 7);
   for (const x of [84, 104]) for (const z of [-6.75, 6.75]) { mvLamp(stand.solid, x, CURB_H, z); stand.lamps.push(x, CURB_H + MV_LAMP_Y, z); }
-  mvStreet(stand, F.on, F.end - MARVEL_MOUTH, seed + 11, { back: true }); yield;
-  const more = new MvSet(); mvStreet(more, F.end + MARVEL_MOUTH, F.end + 60, seed + 23); mvFlat(more.solid, F.end - MARVEL_MOUTH, -60, F.end + MARVEL_MOUTH, 60, 0, MV_INK.road); yield;
+  mvStreet(stand, F.on, F.end - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true }); yield;
+  const more = new MvSet(); mvStreet(more, F.end + MARVEL_MOUTH, F.end + 60, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, F.end - MARVEL_MOUTH, -60, F.end + MARVEL_MOUTH, 60, 0, MV_INK.road); yield;
   const beyond = more.build(inks, dark); set.add(first.build(inks, dark), stand.build(inks, dark), beyond); yield;
 
   // The picture. It has no chimneys on its tall house, which come so near the eye point's height that they would run on for 100 m, and it does not show the roof behind that house's parapet,
