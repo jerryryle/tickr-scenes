@@ -184,7 +184,7 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     }
     if (st.half !== STREET_HALF) out.half = toCm(st.half);
     if (st.kerb !== STREET_KERB) out.kerb = toCm(st.kerb);
-    if (!st.inCity) out.outside = true;
+    if (!st.inCity && !st.marvel) out.outside = true;
     if (st.oneway) out.oneway = true;
     if (st.marvel) out.marvel = st.marvel;
     if (st.ring) out.ring = true;
