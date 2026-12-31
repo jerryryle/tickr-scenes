@@ -1,20 +1,18 @@
 // Every building type of Otherwise, in one table, with the years, lots, storeys, materials and entrances that a city's contents choose by. Their drawers are in the other
-// files here, and docs/surreal-buildings.md says what each is. The names that begin with SVHO are read by the prototypes in tools/view/, and go with them.
+// files here, and docs/surreal-buildings.md says what each is.
 import type { Building, BuildingType } from "../../../src/streetbuild.ts";
 import { ENTRY } from "../../../src/streetdoors.ts";
 import { landAiring, landGate, landHall, landMill } from "./landmarks.ts";
 import { officeBronze, officeLime } from "./offices.ts";
 import { returnsCorner, returnsCubes, returnsGap, returnsLift, returnsNest, returnsStairs, returnsTower, returnsTurned, returnsUpside } from "./returns.ts";
-import { ROWS_DOOR, ROWS_FH, ROWS_GH, ROWS_SHOP, rowsBack, rowsCorner, rowsFlats, rowsMansard, rowsOriel, rowsPlain, rowsPlainWins, rowsShop, rowsSmall, rowsStep, rowsTall } from "./rows.ts";
+import { rowsBack, rowsCorner, rowsFlats, rowsMansard, rowsOriel, rowsPlain, rowsShop, rowsSmall, rowsStep, rowsTall } from "./rows.ts";
 import { shedPlain, shedStore } from "./sheds.ts";
 import { wonderApple, wonderBoulder, wonderBrush, wonderComb, wonderCurtains, wonderDoor, wonderDrawers, wonderGap, wonderGlass, wonderHat, wonderHearth, wonderSmoke, wonderStair, wonderWindows } from "./wonders.ts";
 
-export const SVHO_GH = ROWS_GH, SVHO_FH = ROWS_FH, SVHO_DOOR = ROWS_DOOR, SVHO_SHOP = ROWS_SHOP;
-export function svhoPlainWins(b: Building): [a0: number, a1: number, y0: number, y1: number][] { return rowsPlainWins(b); }
 const HOUSE_ENTRIES: BuildingType["entries"] = [{ e: [ENTRY.recess, 3, 2, 0.7], w: 3 }, { e: [ENTRY.stoop, 2, 1, 0.35], w: 2 }];
 const OFFICE_ENTRIES: BuildingType["entries"] = [{ e: [ENTRY.recess, 4, 1, 0.7], w: 2 }, { e: [ENTRY.recess, 5, 1, 0.7], w: 1 }];
 const WORKS_ENTRIES: BuildingType["entries"] = [{ e: [ENTRY.flush, 2], w: 1 }];
-export const SVHO_TYPES: Record<string, BuildingType> = {
+export const SURREAL_TYPES: Record<string, BuildingType> = {
   plainterrace: { draw: rowsPlain, years: [1900, 1930], width: [5.4, 7.6], depth: [9, 10], floors: [2, 4], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
   leadmansard: { draw: rowsMansard, years: [1900, 1915], width: [5.8, 8], depth: [9, 10], floors: [2, 3], mats: ["stucco", "brick"], corner: "never", entries: HOUSE_ENTRIES },
   orielhouse: { draw: rowsOriel, years: [1900, 1930], width: [6, 7.6], depth: [9, 10], floors: [3, 4], mats: ["brick", "stucco"], corner: "never", entries: HOUSE_ENTRIES },
