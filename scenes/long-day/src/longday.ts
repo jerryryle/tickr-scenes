@@ -25,6 +25,7 @@ import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
+import { surrealFacades } from "./city-surreal/surreal-walls.ts";
 import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps.ts";
 import { weatherMix } from "./climate.ts";
@@ -1023,7 +1024,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         captureCanvasClass(ctx);
         // Canvases exist now: paint the facade atlas (the city's buildings have none until then;
         // a failure throws, every frame).
-        setFacadeAtlas([mats.solid, buildingFree], paintFacadeAtlas());
+        setFacadeAtlas([mats.solid, buildingFree, ...surrealFacades()], paintFacadeAtlas());
         kit.paintLiveries();
         // (What only comes into view later, sent and compiled now, at the start: geom.ts keepWarm.)
         kit.warm(engine.renderer, engine.scene);

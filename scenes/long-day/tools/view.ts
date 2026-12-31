@@ -16,6 +16,7 @@ import { LAMPS_ON, NIGHT_GLOW } from "../src/nightlight.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
+import { surrealFacades } from "../src/city-surreal/surreal-walls.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { useClay } from "../src/clay.ts";
@@ -106,7 +107,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
     },
     render(c2d, f) {
       captureCanvasClass(c2d); signAtlas.bake(Infinity); plateAtlas.bake(Infinity);
-      if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); if (facade) setFacadeAtlas([facade], atlas); }
+      if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); setFacadeAtlas([...(facade ? [facade] : []), ...surrealFacades()], atlas); }
       let i = 0; while (i + 1 < shots.length && starts[i + 1] <= f.t) i++;
       const s = shots[i], b = subjectOf(s), p = s.params, t = VIEW_VIDEO ? f.t - starts[i] : num(p, "t", 0);
       if (i !== logged) { console.log(`view: shot ${i} ${s.label}`); logged = i; }
