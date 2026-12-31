@@ -53,7 +53,7 @@ import { marvelTown } from "../tools/marveltown.ts";
   all[slot] = town;   // (in the host's place, before the visits' index of the catalogue is asked for a city)
   const plan = new CityPlan(town.key, cityStyleOf(town), town.key, town), G = plan.graph;
   // The way from A to D, through B or C: the one whose marvels are new.
-  const inA = 4 * 2, toD = G.streets.findIndex((s) => s.name === "D 3 St") * 2, go = (seen: MarvelId[]) => planRoute(G, inA, 20, [{ d: toD, after: 20 }], 6000, (d) => G.truckDrives(d), null, seen)!.edges.flatMap((d) => G.streets[d >> 1].marvel ?? []).join();
+  const inA = 4 * 2, toD = G.streets.findIndex((s) => s.name === "D 3 St") * 2, go = (seen: MarvelId[]) => planRoute(G, inA, 20, [{ d: toD, after: 20 }], 6000, (d) => G.truckDrives(d, false), null, seen)!.edges.flatMap((d) => G.streets[d >> 1].marvel ?? []).join();
   if (go([ids[0], ids[6]]) !== `${ids[4]},${ids[2]}`) err(`having seen the marvels through B, the way to D is by ${go([ids[0], ids[6]])}`);
   if (go([ids[4], ids[2]]) !== `${ids[0]},${ids[6]}`) err(`having seen the marvels through C, the way to D is by ${go([ids[4], ids[2]])}`);
   if ([...G.tractorReach()].some((d) => G.streets[d >> 1].inCity)) err("a tractor-trailer could drive the town, whose quarters only marvels join");
