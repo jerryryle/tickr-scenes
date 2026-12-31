@@ -10,6 +10,7 @@ import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ptgPerson } from "./city-putty/putty-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
 import { plfPerson } from "./city-scifi/folk.ts";
+import { surrealBegin, surrealEnd, surrealPerson } from "./city-surreal/surreal-folk.ts";
 import { FIG_STYLE, SKIRT_LAP } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
@@ -137,8 +138,9 @@ export class Figures {
     this.cubes ??= [this.mesh.geometry, packGeometry(softCube(this.mesh.material as THREE.Material))];
     this.soft = on; this.mesh.geometry = this.cubes[on ? 1 : 0];
   }
-  begin() { this.soften(FIG_STYLE.theme === "putty"); this.n = 0; this.g = 0; this.b = 0; this.f = 0; }
+  begin() { this.soften(FIG_STYLE.theme === "putty"); this.n = 0; this.g = 0; this.b = 0; this.f = 0; surrealBegin(this); }
   end_() {
+    surrealEnd(this);
     this.mesh.count = this.n; markInstances(this.mesh);
     this.flareMesh.count = this.f; markInstances(this.flareMesh);
     if (this.glowMesh) { this.glowMesh.count = this.g; markInstances(this.glowMesh); }
@@ -227,6 +229,7 @@ export class Figures {
     if (FIG_STYLE.theme === "fair" && this.costumes && b.dress !== "own") { ffgPerson(this, b); return; }   // (early-1960s dress: city-fair/fair-figures.ts)
     if (FIG_STYLE.theme === "putty" && this.costumes && b.dress !== "own") { ptgPerson(this, b); return; }   // (clay figures: city-putty/putty-figures.ts)
     if (FIG_STYLE.theme === "scifi" && this.costumes && b.dress !== "own") { plfPerson(this, b); return; }   // (the postal town's people and robots: city-scifi/folk.ts)
+    if (FIG_STYLE.theme === "surreal" && this.costumes && b.dress !== "own") { surrealPerson(this, b); return; }   // (coats and bowlers: city-surreal/surreal-folk.ts)
     this.personBody(b);
   }
   // The sketch city's people (FIG_STYLE.theme === "sketch"), drawn as a pen draws passers-by: a paper torso with
