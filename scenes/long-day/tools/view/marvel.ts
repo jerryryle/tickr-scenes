@@ -23,26 +23,18 @@ import { MARVEL_MAKERS } from "../../src/city-surreal/marvel-makers.ts";
 import { MARVEL_WAYS, marvelAt, marvelPose } from "../../src/city-surreal/marvel-ways.ts";
 import { MarvelCamera, placeMarvelTruck } from "../../src/city-surreal/marvel-runner.ts";
 import { marvelFaults } from "../../src/city-surreal/marvel-check.ts";
-import { Batch } from "../../src/geom.ts";
-import { CURB_H } from "../../src/grid.ts";
+import { drawStreet, streetBatches, streetMeshes } from "../../src/city-surreal/marvel-street.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
 import { marvelExample } from "./marvel-example.ts";
-import { SVYK_LIST, svykGround, svykRow } from "./svykit.ts";
 
 const VWM_SKY = 0xc0cad1, VWM_NIGHT = 0x0a1020;   // (the night's is tools/view.ts VW_NIGHT_SKY)
 const VWM_LONG = 180;   // m: how long the plain street at each end is
-// A plain street beside x = `x0` to `x1` in the marvel's frame.
-function vwmStreet(x0: number, x1: number, facade: THREE.Material, solid: THREE.Material): THREE.Group {
-  const g = new THREE.Group(), houses = new Batch(), kerbs = new Batch(), H = 9;
-  svykGround(g, [[x0, -6, x1, 6, 0]], [-1, 1].map((k) => [x0, Math.min(k * 6.3, k * H), x1, Math.max(k * 6.3, k * H), CURB_H]));
-  for (const k of [-1, 1]) {
-    kerbs.span(x0, 0, Math.min(k * 6, k * 6.3), x1, CURB_H, Math.max(k * 6, k * 6.3), 0xc0baa9);
-    kerbs.span(x0, -0.2, Math.min(k * H, k * 60), x1, CURB_H - 0.02, Math.max(k * H, k * 60), 0x6a7558);
-    svykRow(houses, SVYK_LIST, x0, k * H, x1, k * H, k > 0 ? "-z" : "+z");
-  }
-  g.add(houses.build(facade)!, kerbs.build(solid)!);
+// A plain street of the Rows from x0 to x1 in the marvel's frame.
+function vwmStreet(x0: number, x1: number, seed: number): THREE.Group {
+  const g = new THREE.Group(), q = streetBatches();
+  drawStreet(q, { x0, x1, seed }); g.add(...streetMeshes(q));
   return g;
 }
 
@@ -60,7 +52,7 @@ const vwmSubject: Subject = {
     if (id !== "example" && MARVEL_WAYS[id as MarvelId] !== W) ctx.sys.log(`marvel ${id}: FAULT its way is not the one in marvel-ways.ts`);
     setCityStyle(STYLES.victorian, null);
     const root = new THREE.Group(), before = new THREE.Group(), after = new THREE.Group(), kit = new TruckKit(), truck = new Truck(kit, "box16"), rig = new THREE.Group();
-    if (p.streets !== "0") { before.add(vwmStreet(-VWM_LONG, 0, facade, ctx.mats.solid)); after.add(vwmStreet(W.length, W.length + VWM_LONG, facade, ctx.mats.solid)); }
+    if (p.streets !== "0") { before.add(vwmStreet(-VWM_LONG, 0, 11)); after.add(vwmStreet(W.length, W.length + VWM_LONG, 12)); }
     truck.setPose(0, 0, 0); rig.add(truck.root); root.add(before, after, show.root, rig);
     const pose = marvelPose(), camera = new MarvelCamera(), eye = new THREE.PerspectiveCamera(50, 3, 0.3, 2000), from = num(p, "from", -4);
     let t = from, peak = [0, 0], most = 0, said = -1, town: MarvelTown = { shown: true, past: false };

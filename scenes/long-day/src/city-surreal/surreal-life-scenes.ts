@@ -14,9 +14,9 @@ import { SURREAL_BIG, SURREAL_GREEN, SURREAL_STRIDE, surrealAir, surrealEase, su
 import type { SurrealLook } from "./surreal-folk.ts";
 import { SURREAL_WALKERS, SurrealStage, surrealBright, surrealDark, surrealDoorway, surrealTown } from "./surreal-life.ts";
 import type { SurrealWalkVK } from "./surreal-life.ts";
-import { SURREAL_INK, SURREAL_LAMP } from "./surreal-street.ts";
+import { SURREAL_IRONWORK, SURREAL_LAMP } from "./surreal-street.ts";
 
-const SLS = SURREAL_INK, SLS_TAU = Math.PI * 2, SLS_WHITE = 0xf4f5f2, slsPose = surrealPose(), slsMod = (v: number, n: number) => ((v % n) + n) % n;
+const SLS = SURREAL_IRONWORK, SLS_TAU = Math.PI * 2, SLS_WHITE = 0xf4f5f2, slsPose = surrealPose(), slsMod = (v: number, n: number) => ((v % n) + n) % n;
 // How likely a scene is in each district. A works street has fewer of them.
 const slsLikely = (w: number, dry = false) => (d: District, c: Ctx) => (surrealTown(c) && !(dry && wet(c)) ? (d === "industrial" ? 0.3 : 1) * w : 0);
 // Whether a street has a line or a road over it, where nothing can hang in the air.

@@ -14,9 +14,9 @@ import { cityPavement } from "../cityprobes.ts";
 import { clamp01, frameOf, P, sideFace, sideOk, spanOf, nk, kerbOf } from "../vignettekit.ts";
 import { SURREAL_BIG, SURREAL_STRIDE, surrealEase, surrealFigure, surrealHole, surrealMan, surrealPoint, surrealPose, surrealShape, surrealStand, surrealTurn, surrealWalk, surrealWoman } from "./surreal-folk.ts";
 import type { SurrealLook, SurrealPose, SurrealShape } from "./surreal-folk.ts";
-import { SURREAL_INK } from "./surreal-street.ts";
+import { SURREAL_IRONWORK } from "./surreal-street.ts";
 
-const SUL_INK = SURREAL_INK;
+const SUL_INK = SURREAL_IRONWORK;
 export const surrealTown = (c: Ctx) => (c.plan.style.theme?.id as string | undefined) === "surreal";
 const SUL_TURN = 1.1;   // s: a turn on the spot
 const SUL_LANE = -0.85;   // where strollers walk, across the pavement (vignettekit.ts P)
