@@ -25,7 +25,7 @@ export const OTHERWISE_TYPES: OlType[] = [
   olHouse("crowstepgable", 1.2, [5.6, 7.4], [2, 3]), olHouse("tallhouse", 1, [5.2, 6], [3, 4]), olHouse("cornerterrace", 1, [8.6, 10.2], [2, 3], { at: "corner" }), olHouse("plaincornershop", 1, [9, 10.2], [2, 2], { at: "corner", shop: true }),
   olOddHouse("skygap", [2, 3]), olOddHouse("skydoor", [2, 3]), olOddHouse("noonwindows", [2, 3]), olOddHouse("combhouse", [3, 3]), olOddHouse("shavingbrush", [3, 3]),
   olOddHouse("cloudglass", [3, 3]), olOddHouse("drawerhouse", [3, 3]), olOddHouse("raisedroof", [2, 2]), olOddHouse("curtainhouse", [3, 3]), olOddHouse("cubesmoke", [2, 3], { share: 2 }),
-  olOddHouse("stairhall", [1, 1], { w: [16.4, 18], d: [16.4, 18], share: 0.4 }), olOddHouse("enginehouse", [3, 3], { w: [5.8, 7.5], share: 0.5 }), olOddHouse("appleshop", [2, 2], { w: [9, 10.2], at: "corner", shop: true }),
+  olOddHouse("stairhall", [1, 1], { w: [16.4, 18], d: [16.4, 18], share: 0.4 }), olOddHouse("enginehouse", [3, 3], { w: [5.8, 7.5], share: 0.5 }), olOddHouse("appleshop", [2, 2], { w: [9, 10.2], at: "corner", shop: true }), olOddHouse("hangingboulder", [2, 2], { w: [9, 10.2], at: "corner" }),
   olOffice("limeoffice", 5), olOffice("bronzeoffice", 2),
   olOddOffice("gravityhall", [15.4, 17], 5), olOddOffice("upsideoffice", [12.5, 14], 5), olOddOffice("turnedoffice", [15, 16.5], 5), olOddOffice("stairoffice", [15, 16.5], 6),
   olOddOffice("gapoffice", [14, 15.5], 8), olOddOffice("cubefront", [8.2, 9.2], 6), olOddOffice("cornerstander", [14, 15.5], 6, { d: [14, 16] }), olOddOffice("airingtower", [12, 14], 6),

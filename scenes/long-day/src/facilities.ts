@@ -415,11 +415,12 @@ export function holdsNoStop(plan: CityPlan, bx: number, bz: number): boolean {
   const rs = plan.contents?.blocks.get(B.id);
   return !!rs && rs.every((r) => BARE_RECIPES.has(r.k));
 }
-// Whether block bx,bz is a park with no building, as every park in Kneadham is, and Storybrook's Bandstand and Boating Pond
+// Whether block bx,bz is a park with no building, as every park in Kneadham and Otherwise is, and Storybrook's Bandstand and Boating Pond
 // (a pop-up block whose centre is a park lays out park lots in its rows, and one the brook crosses names them, "g"): a stop there leaves its
 // load on the pavement, since no door faces the street (test/doors.ts asks every other site for one).
 export function doorlessPark(plan: CityPlan, bx: number, bz: number): boolean {
   const B = plan.blockOf(bx, bz), rs = B ? plan.contents?.blocks.get(B.id) : undefined;
+  if (B?.park && plan.style.id === "surreal") return true;
   if (plan.style.theme?.id === "putty") return plan.district(bx, bz) === "park";   // (no park in Kneadham has a building)
   return !!rs && rs.some((r) => r.k === "ppBlock" && (r.centre === "park" || /^[g,]+[|]/.test((r.lots as string) ?? "")));
 }

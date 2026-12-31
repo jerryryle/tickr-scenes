@@ -88,13 +88,13 @@ export function cityContentsOf(plan: CityPlan): CityContents {
 }
 
 // Node N's moves a tractor never takes (citygraph.ts noTractor), as its city file lists them: each
-// [street in, street out], in order.
+// [street in, street out], in order. (No tractor drives onto a marvel's street, and the file does not say so.)
 function tractorBansAt(G: CityPlan["graph"], N: CityPlan["graph"]["nodes"][number]): [number, number][] {
   const out: [number, number][] = [];
   for (const a of N.arms) for (const b of N.arms) {
     if (a === b) continue;
     const din = a.street * 2 + (a.end ^ 1), dout = b.street * 2 + b.end;
-    if (!G.tractorMove(din, dout)) out.push([a.street, b.street]);
+    if (!G.tractorMove(din, dout) && !G.streets[b.street].marvel) out.push([a.street, b.street]);
   }
   return out.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
 }
