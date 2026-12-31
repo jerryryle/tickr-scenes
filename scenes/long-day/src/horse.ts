@@ -289,10 +289,77 @@ function hsHind(look: HorseLook): hsPieces {
   return hsSplit(s.t);
 }
 
+// ---- the head ------------------------------------------------------------------------------------
+// The head is built in its own coordinates from the poll: s down its line toward the muzzle (hsHU),
+// o square to it out of the face (hsHN) and z across. hsHeadP turns them into the neck part's frame.
+const hsHU: [number, number] = [0.47, -0.883], hsHN: [number, number] = [0.883, 0.47], hsPOLL: [number, number] = [0.715, 2.085];
+const hsHeadP = (s: number, o: number, z: number): hsV3 => [hsPOLL[0] - hsNECK[0] + hsHU[0] * s + hsHN[0] * o, hsPOLL[1] - hsNECK[1] + hsHU[1] * s + hsHN[1] * o, z];
+// The head's sections, 0.62 m from poll to lips. Each is an octagon, given by s and the four
+// corners (o, half width) of its right half: the edge of the flat face, the cheekbone, the side of
+// the jaw and the jaw's lower edge. The face runs straight from the forehead to the nose. The head
+// is widest at the eyes, nearly a third of the way down, and deepest just below them at the jowl, whose
+// round edge stands clear of the throat. Below the jowl it narrows quickly to the bars of the jaw,
+// then swells a little at the nostrils and slopes off to the lips.
+type hsSec = [s: number, face: [number, number], cheek: [number, number], jaw: [number, number], under: [number, number]];
+const hsHEAD: hsSec[] = [
+  [-0.02, [-0.05, 0.035], [-0.075, 0.06], [-0.12, 0.06], [-0.15, 0.04]],
+  [0.08, [-0.012, 0.055], [-0.045, 0.085], [-0.13, 0.085], [-0.19, 0.05]],
+  [0.17, [0, 0.07], [-0.037, 0.108], [-0.15, 0.1], [-0.228, 0.055]],
+  [0.25, [0, 0.055], [-0.05, 0.096], [-0.16, 0.102], [-0.238, 0.06]],
+  [0.33, [-0.002, 0.044], [-0.055, 0.074], [-0.145, 0.086], [-0.2, 0.05]],
+  [0.4, [-0.005, 0.038], [-0.055, 0.058], [-0.11, 0.056], [-0.142, 0.034]],
+  [0.49, [-0.007, 0.036], [-0.045, 0.057], [-0.095, 0.052], [-0.13, 0.034]],
+  [0.55, [-0.012, 0.04], [-0.047, 0.066], [-0.1, 0.056], [-0.135, 0.035]],
+  [0.605, [-0.03, 0.032], [-0.055, 0.052], [-0.093, 0.046], [-0.12, 0.028]],
+];
+const hsMUZZLE = 6;   // the first band of the head's loft that is the muzzle, in the darker colour
+// A triangle faced away from the point m.
+function hsAway(b: Batch, A: hsV3, B: hsV3, C: hsV3, m: hsV3, color: number) {
+  b.tri(...A, ...B, ...C, color, [(A[0] + B[0] + C[0]) / 3 - m[0], (A[1] + B[1] + C[1]) / 3 - m[1], (A[2] + B[2] + C[2]) / 3 - m[2]]);
+}
+// hsHead lofts the sections and caps both ends; `color` gives each band's colour.
+function hsHead(b: Batch, color: (band: number) => number) {
+  const n = hsHEAD.length;
+  const rings = hsHEAD.map(([s, ...c]) => [...c.map(([o, w]) => hsHeadP(s, o, w)), ...c.map(([o, w]) => hsHeadP(s, o, -w)).reverse()]);
+  const mid = hsHEAD.map(([s, f, , , u]) => hsHeadP(s, (f[0] + u[0]) / 2, 0));
+  for (let i = 0; i + 1 < n; i++) for (let j = 0; j < 8; j++) {
+    const k = (j + 1) % 8, R = rings[i], S = rings[i + 1], m: hsV3 = [(mid[i][0] + mid[i + 1][0]) / 2, (mid[i][1] + mid[i + 1][1]) / 2, 0];
+    hsAway(b, R[j], S[j], S[k], m, color(i)); hsAway(b, R[j], S[k], R[k], m, color(i));
+  }
+  // (A cap faces away from its neighbour section.)
+  for (const [i, o] of [[0, 1], [n - 1, n - 2]]) for (let j = 1; j < 7; j++) hsAway(b, rings[i][0], rings[i][j], rings[i][j + 1], mid[o], color(Math.min(i, n - 2)));
+}
+// The place on the head's skin at s and u, on the side `side` (±1), and the way out of it there. u
+// counts the section's corners from the face's edge (0) to the jaw's lower edge (3), and the place
+// stands `lift` off the skin.
+function hsSkin(s: number, u: number, side: number, lift: number): { p: hsV3; n: hsV3 } {
+  let i = 0;
+  while (i + 2 < hsHEAD.length && s > hsHEAD[i + 1][0]) i++;
+  const P = hsHEAD[i], Q = hsHEAD[i + 1], f = (s - P[0]) / (Q[0] - P[0]);
+  const at = (v: number): [number, number] => {
+    const k = Math.min(2, Math.floor(v)), g = v - k, c = (h: hsSec, a: 0 | 1) => { const p = h[k + 1] as [number, number], q = h[k + 2] as [number, number]; return p[a] + (q[a] - p[a]) * g; };
+    return [c(P, 0) + (c(Q, 0) - c(P, 0)) * f, c(P, 1) + (c(Q, 1) - c(P, 1)) * f];
+  };
+  const [o, w] = at(u), [o0, w0] = at(Math.max(0, u - 0.3)), [o1, w1] = at(Math.min(3, u + 0.3)), l = Math.hypot(o1 - o0, w1 - w0);
+  const no = (w1 - w0) / l, nw = (o0 - o1) / l;
+  return { p: hsHeadP(s, o + no * lift, side * (w + nw * lift)), n: [hsHN[0] * no, hsHN[1] * no, side * nw] };
+}
+// A pricked ear on the side `side`: a leaf standing on the corner of the poll, widest two fifths of
+// the way up, its tip turned in, and its hollow (coloured `inn`) toward the front.
+function hsEar(b: Batch, side: number, out: number, inn: number) {
+  const [x, y] = hsHeadP(-0.005, -0.075, 0), P = (dx: number, dy: number, dz: number): hsV3 => [x + dx, y + dy, side * (0.046 + dz)];
+  const root = [P(0.022, -0.02, 0), P(0, -0.02, 0.022), P(-0.025, -0.02, 0), P(0, -0.02, -0.02)];
+  const wide = [P(0.022, 0.06, 0.008), P(0.012, 0.06, 0.042), P(-0.022, 0.06, 0.012), P(0.006, 0.06, -0.02)], tip = P(0.035, 0.162, 0.004), m = P(0, 0.05, 0.01);
+  for (let j = 0; j < 4; j++) {
+    const k = (j + 1) % 4, c = j === 0 || j === 3 ? inn : out;
+    hsAway(b, root[j], wide[j], wide[k], m, c); hsAway(b, root[j], wide[k], root[k], m, c); hsAway(b, wide[j], tip, wide[k], m, c);
+  }
+}
+
 // The parts' builders, in their own frames (each leg hangs from its elbow, stifle, knee or hock at
 // the origin, down its own -y; the neck and head turn about hsNECK, the tail about hsTAIL).
 export function horseParts(look: HorseLook): ((b: Batch) => void)[] {
-  const coat = look.coat, dark = new THREE.Color(coat).multiplyScalar(0.72).getHex(), H = look.harness, hind = hsHind(look), rest = hsRestPose();
+  const coat = look.coat, dark = new THREE.Color(coat).multiplyScalar(0.6).getHex(), H = look.harness, hind = hsHind(look), rest = hsRestPose();
   const body = (b: Batch) => {
     ringLoft(b, hsBODY.map(([x, y, w, h]) => [x, y, 0, w, h] as LoftRing), 12, coat);
     hsEmit(b, hind.body);
@@ -329,37 +396,59 @@ export function horseParts(look: HorseLook): ((b: Batch) => void)[] {
     for (let x = sx - 0.12; x > -1.26; x -= 0.12) hsRod(b, [x, hsTopAt(x) + 0.012, 0], [x - 0.12, hsTopAt(x - 0.12) + 0.012, 0], 0.05, 0.02, H);
   };
   const neck = (b: Batch) => {
-    const [px, py] = hsNECK, o = (x: number, y: number) => [x - px, y - py] as const;
-    const ring = (x: number, y: number, w: number, h: number): LoftRing => [o(x, y)[0], o(x, y)[1], 0, w, h];
-    ringLoft(b, [ring(0.2, 1.38, 0.17, 0.33), ring(0.38, 1.58, 0.14, 0.26), ring(0.52, 1.77, 0.115, 0.19), ring(0.62, 1.93, 0.095, 0.13), ring(0.68, 2.03, 0.085, 0.1)], 10, coat);
-    // The head, from the poll down to its muzzle, carried high by the bearing rein.
-    ringLoft(b, [ring(0.64, 2.05, 0.07, 0.07), ring(0.72, 1.97, 0.095, 0.12), ring(0.81, 1.83, 0.085, 0.115), ring(0.88, 1.7, 0.068, 0.085), ring(0.92, 1.6, 0.065, 0.07), ring(0.94, 1.54, 0.045, 0.04)], 10, coat);
-    ringLoft(b, [ring(0.9, 1.63, 0.067, 0.07), ring(0.93, 1.57, 0.064, 0.066), ring(0.945, 1.535, 0.044, 0.04)], 10, dark);   // (the muzzle)
-    // The mane along the crest, plaited flat, and a forelock between the ears.
+    const [px, py] = hsNECK;
+    const ring = (x: number, y: number, w: number, h: number): LoftRing => [x - px, y - py, 0, w, h];
+    // (The neck is slim where it meets the head, so the jowl stands out from the throat.)
+    ringLoft(b, [ring(0.2, 1.38, 0.17, 0.33), ring(0.38, 1.58, 0.14, 0.26), ring(0.5, 1.783, 0.108, 0.165), ring(0.6, 1.942, 0.082, 0.107), ring(0.65, 2.04, 0.07, 0.075)], 10, coat);
+    hsHead(b, (band) => band >= hsMUZZLE ? dark : coat);
+    // The mane along the crest, plaited flat.
     const crest: [number, number][] = [[0.66, 2.1], [0.6, 2.03], [0.53, 1.93], [0.45, 1.82], [0.37, 1.72], [0.28, 1.64], [0.18, 1.6]];
-    for (let k = 0; k + 1 < crest.length; k++) { const [ax, ay] = o(...crest[k]), [bx, by] = o(...crest[k + 1]); hsRod(b, [ax, ay, 0], [bx, by, 0], 0.06, 0.05, look.mane); }
-    { const [fx, fy] = o(0.72, 2.0); hsRod(b, [fx - 0.02, fy + 0.05, 0], [fx + 0.03, fy - 0.07, 0], 0.07, 0.025, look.mane); }
+    for (let k = 0; k + 1 < crest.length; k++) hsRod(b, [crest[k][0] - px, crest[k][1] - py, 0], [crest[k + 1][0] - px, crest[k + 1][1] - py, 0], 0.06, 0.05, look.mane);
+    // What lies on the head is laid along its skin (hsSkin): `lay` puts a strap, `w` wide and `t`
+    // thick, between two places on it.
+    const s = new hsSoup();
+    const lay = (z: number, s0: number, u0: number, s1: number, u1: number, w: number, t: number, c: number, lift = 0.003) => {
+      const A = hsSkin(s0, u0, z, lift), B = hsSkin(s1, u1, z, lift);
+      s.rod(A.p, B.p, w, t, c, [A.n[0] + B.n[0], A.n[1] + B.n[1], A.n[2] + B.n[2]]);
+    };
+    // A flat dark mark between four places on the skin. (Its lift clears the swell of the nostrils,
+    // which it spans.)
+    const mark = (z: number, ...at: [number, number][]) => {
+      const [A, B, C, D] = at.map(([sa, u]) => hsSkin(sa, u, z, 0.009)), f = A.n;
+      b.tri(...A.p, ...B.p, ...C.p, hsEYE, f); b.tri(...A.p, ...C.p, ...D.p, hsEYE, f);
+    };
+    // A strap over the face at s, from cheek to cheek.
+    const over = (at: number, u: number, w: number) => {
+      s.rod(hsSkin(at, 0, -1, 0.003).p, hsSkin(at, 0, 1, 0.003).p, w, 0.014, H, [hsHN[0], hsHN[1], 0]);
+      for (const z of [-1, 1]) { lay(z, at, 0, at, 1, w, 0.014, H); lay(z, at, 1, at, u, w, 0.014, H); }
+    };
+    // The forelock falls from between the ears to a point on the forehead, a shallow ridge down it.
+    const ridge = hsHeadP(0.075, 0.007, 0), under = hsHeadP(0.05, -0.1, 0);
     for (const z of [-1, 1]) {
-      const [ex, ey] = o(0.66, 2.1);
-      b.cone(ex, ey + 0.06, z * 0.05, 0.03, 0.14, coat, 5, z * 0.2, 0, -0.25);
-      // Eyes behind blinkers, the bridle's cheek straps and browband, its noseband, the bit's rings,
-      // and the reins back along the neck to the hames (a ridden horse's eyes go bare, and its reins
-      // are its rider's).
-      const [yx, yy] = o(0.77, 1.93);
-      b.box(yx, yy, z * 0.097, 0.03, 0.025, 0.01, hsEYE);
-      if (!look.ridden) b.boxR(yx - 0.02, yy + 0.005, z * 0.118, 0.11, 0.09, 0.012, H, 0, z * 0.15, 0);
-      const [cx0, cy0] = o(0.68, 2.03), [cx1, cy1] = o(0.9, 1.6);
-      hsRod(b, [cx0, cy0, z * 0.092], [cx1, cy1, z * 0.07], 0.03, 0.012, H);
-      const [nx, ny] = o(0.885, 1.69);
-      hsRod(b, [nx, ny, z * 0.075], [nx + 0.07, ny + 0.035, z * 0.06], 0.035, 0.012, H);
-      b.cyl(cx1 + 0.01, cy1 - 0.01, z * 0.072, 0.022, 0.01, hsBRASS, 8, Math.PI / 2);
-      if (look.ridden) continue;
-      const [rx, ry] = o(0.32, 1.74);
-      hsRod(b, [cx1 + 0.01, cy1 - 0.01, z * 0.075], [0.5 - px + 0.04, 1.66 - py, z * 0.12], 0.02, 0.01, H);
-      hsRod(b, [0.5 - px + 0.04, 1.66 - py, z * 0.12], [rx, ry, z * 0.1], 0.02, 0.01, H);
+      const edge = hsHeadP(0.06, -0.025, z * 0.04);
+      hsAway(b, hsHeadP(-0.03, -0.054, 0), edge, ridge, under, look.mane); hsAway(b, edge, hsHeadP(0.165, 0.002, 0), ridge, under, look.mane);
     }
-    { const [bx, by] = o(0.71, 2.0); b.box(bx, by, 0, 0.025, 0.03, 0.2, H); }
-    { const [nx, ny] = o(0.885, 1.69); hsRod(b, [nx + 0.07, ny + 0.035, -0.06], [nx + 0.07, ny + 0.035, 0.06], 0.035, 0.012, H); }
+    over(0.075, 1.3, 0.025);   // the browband
+    over(0.4, 2, 0.03);   // the noseband
+    for (const z of [-1, 1]) {
+      hsEar(b, z, coat, dark);
+      lay(z, 0.168, 0.7, 0.21, 0.7, 0.033, 0.02, hsEYE);
+      mark(z, [0.53, 0.3], [0.545, 0.75], [0.58, 0.85], [0.57, 0.45]);   // the nostril
+      mark(z, [0.505, 1.65], [0.505, 1.85], [0.59, 1.7], [0.59, 1.5]);   // the mouth
+      // The bridle's cheek straps down to the bit's rings, a carriage horse's blinkers beside its
+      // eyes, and its reins back along the neck to the hames (a ridden horse's eyes go bare, and
+      // its reins are its rider's).
+      lay(z, 0.03, 1.3, 0.17, 1.3, 0.025, 0.014, H); lay(z, 0.17, 1.3, 0.5, 1.8, 0.025, 0.014, H);
+      const bit = hsSkin(0.5, 1.8, z, 0.008).p;
+      b.cyl(bit[0], bit[1], bit[2], 0.022, 0.01, hsBRASS, 8, Math.PI / 2);
+      if (look.ridden) continue;
+      const e = hsSkin(0.185, 0.9, z, 0.022).p;
+      b.boxR(e[0], e[1], e[2], 0.1, 0.09, 0.012, H, 0, z * 0.15, 0);
+      const m: hsV3 = [0.54 - px, 1.66 - py, z * 0.135];
+      hsRod(b, bit, m, 0.02, 0.01, H);
+      hsRod(b, m, [0.32 - px, 1.74 - py, z * 0.118], 0.02, 0.01, H);
+    }
+    hsEmit(b, s.t);
   };
   const tail = (b: Batch) => {
     ringLoft(b, [[0, 0, 0, 0.045, 0.05], [-0.06, -0.1, 0, 0.06, 0.06], [-0.1, -0.28, 0, 0.075, 0.06], [-0.11, -0.5, 0, 0.08, 0.055], [-0.1, -0.68, 0, 0.065, 0.045], [-0.08, -0.78, 0, 0.03, 0.02]], 7, look.mane);

@@ -21,8 +21,8 @@ const COW_HOOF = 0x2a2420;
 // that from the point of the shoulder to the pin bones, a level back, a deep barrel slung low
 // behind the elbows, and an angular rump with hook and pin bones standing out. The neck leaves
 // the shoulders nearly level, and the head hangs from it at about 66 degrees: a wedge from the
-// side, flat-topped at the poll, widest across the eyes and square at the muzzle, with its ears out
-// sideways under the poll (COW_HEAD). Each leg is two bones: the upper
+// side, flat-topped at the poll, widest across the eyes and broad and blunt at the muzzle, with its
+// ears out sideways under the poll (COW_HEAD). Each leg is two bones: the upper
 // swings from the shoulder or the hip joint high in the body down to the knee or the hock (the
 // shoulder and thigh hide its top), and the lower runs on to the hoof. The hock stands under the
 // pin bones, and the hind cannon slopes only a little forward to the hoof.
@@ -46,22 +46,22 @@ const COW_NECK: [number, number] = [0.4, 1.06], COW_TAIL: [number, number] = [-1
 // (66 degrees below level, a cow's face hanging nearly upright) with its face side square to it.
 const COW_POLL: [number, number] = [0.97, 1.27];
 const COW_HU: [number, number] = [Math.cos(-1.15), Math.sin(-1.15)], COW_HN: [number, number] = [-COW_HU[1], COW_HU[0]];
-// The head's sections (CowSec, built by cowHead) from the poll down to the muzzle, about 0.55 m in
-// all. The poll is a broad, flat-topped ridge, the top of the head, standing a little proud of the
-// neck. Below it the forehead is flat and the face runs straight down to the muzzle. The head is
-// widest across the eyes, which sit out at the corners of the brow a quarter of the way down,
-// about half as wide as it is long. The jaw is deep behind, its angle well below and behind the
-// eyes, and runs straight forward to the chin, so the head is a wedge from the side. The face
-// narrows only a little to the muzzle, which is broad, deep and square-ended, its front the bare
-// nose pad.
+// The head's sections (CowSec, built by cowHead) from the poll down to the upper lip, about 0.59 m
+// in all. The poll is a broad ridge, the top of the head, standing a little proud of the neck. The
+// forehead below it is broad and flat, and the head is widest at the eyes, a third of the way down
+// and nearly half as wide as it is long. The face dishes a little below the eyes and rises again
+// over the nose. The jaw is deep behind, its angle well below the eyes. The bridge of the nose is the
+// narrowest part, and the muzzle flares out from it to three quarters of the width across the
+// eyes. The last band slopes back from the line of the face at about 33 degrees, so the nose pad on
+// it stands upright and faces the front while the head hangs at rest.
 const COW_HEAD: CowSec[] = [
-  [-0.05, 0.035, 0.06, 0.0, 0.095, -0.07, 0.085, -0.1],
-  [0.03, 0.05, 0.075, 0.015, 0.115, -0.13, 0.1, -0.17],
-  [0.13, 0.055, 0.08, 0.015, 0.13, -0.19, 0.095, -0.26],
-  [0.22, 0.05, 0.07, 0.01, 0.1, -0.19, 0.08, -0.245],
-  [0.36, 0.05, 0.06, 0.015, 0.078, -0.14, 0.068, -0.18],
-  [0.45, 0.062, 0.065, 0.03, 0.088, -0.1, 0.078, -0.14, 0.2],
-  [0.5, 0.06, 0.058, 0.03, 0.082, -0.085, 0.072, -0.115, 0.5],
+  [-0.05, 0.03, 0.055, 0.0, 0.085, -0.07, 0.08, -0.1],
+  [0.02, 0.052, 0.082, 0.02, 0.112, -0.12, 0.1, -0.16],
+  [0.13, 0.055, 0.09, 0.02, 0.136, -0.18, 0.1, -0.25],
+  [0.24, 0.042, 0.066, 0.006, 0.1, -0.185, 0.085, -0.245],
+  [0.35, 0.044, 0.056, 0.008, 0.084, -0.13, 0.072, -0.155],
+  [0.445, 0.062, 0.08, 0.025, 0.102, -0.085, 0.092, -0.11],
+  [0.54, 0.0, 0.058, -0.028, 0.095, -0.078, 0.08, -0.092],
 ];
 const COW_PARTS = 12;   // body, neck, tail, the upper legs then the lower (FL, FR, HL, HR), head
 // The barrel's rings: x, the middle's height, half width, half height.
@@ -78,8 +78,8 @@ interface CowCoat { body: (x: number, y: number, z: number) => number; neck: (x:
   upper: number; lower: number; muzzle: number; tail: number; tuft: number; ear: number; earIn: number; udder: boolean; horns: boolean; wide: number }
 function cowCoat(coat: Coat): CowCoat {
   // (The neck's colours are in its own frame, from its pivot. The head's are by band and facet of
-  // its loft (cowHead): band -1 is the poll's cap, band 4 the lower face and band 5 the muzzle, and
-  // facets 0 and 7 are the flat of the face.)
+  // its loft (cowHead): band -1 is the poll's cap, band 4 the lower face and band 5 the nose
+  // and upper lip, whose colour the chin shares. Facets 0 and 7 are the flat of the face.)
   if (coat === 0) {
     const W = 0xf2f0ea, K = 0x1c1c1c;
     const patch = (x: number, y: number, z: number) => HOLSTEIN_PATCHES.some(([cx, cy, cz, rx, ry, rz]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2 < 1);
@@ -102,7 +102,7 @@ function cowCoat(coat: Coat): CowCoat {
     };
   }
   const B = 0x232120;
-  return { body: () => B, neck: () => B, head: () => B, upper: B, lower: B, muzzle: 0x3a3634, tail: B, tuft: B, ear: B, earIn: 0x3a3230, udder: false, horns: false, wide: 1.1 };
+  return { body: () => B, neck: () => B, head: () => B, upper: B, lower: B, muzzle: 0x4a4644, tail: B, tuft: B, ear: B, earIn: 0x3a3230, udder: false, horns: false, wide: 1.1 };
 }
 // The head is built in its own coordinates from the poll: s down its line toward the muzzle
 // (COW_HU), o square to it toward the face (COW_HN) and z across. cowHeadP turns them into the head
@@ -118,41 +118,58 @@ function cowTri(b: Batch, A: CowP, B: CowP, C: CowP, m: CowP, color: number) {
 // A section of the head, square to its line at s: the flat of the face at o = of, out to half
 // width wf; the widest point of the brow or cheek (osf, wsf); the widest of the jaw (osb, wsb);
 // and the back of the head, or the underside of the jaw, at o = ob on the middle line.
-// A section may be raked by `rake`: each point lies that much further down the head's line for
-// each metre it is behind the flat of the face, so the muzzle's end can face forward.
-type CowSec = [s: number, of: number, wf: number, osf: number, wsf: number, osb: number, wsb: number, ob: number, rake?: number];
+type CowSec = [s: number, of: number, wf: number, osf: number, wsf: number, osb: number, wsb: number, ob: number];
 // cowHead lofts the sections, each an octagon of those eight points, its widths times wd, and caps
 // both ends. `color` gives each facet's colour by its band (-1 for the cap at the poll) and its
 // place round the section (0 and 7 are the flat of the face, 3 and 4 the underside of the jaw). The
-// last band's face and brow, and the upper half of the end cap, are the bare nose pad, coloured
-// `pad`; the cap's lower half is the chin, coloured as its band.
+// flat of the last band is the bare nose pad, coloured `pad`; the band's sides and the end cap are
+// the upper lip, coloured as that band.
 function cowHead(b: Batch, secs: CowSec[], wd: number, color: (band: number, facet: number) => number, pad: number) {
   const n = secs.length;
-  const rings = secs.map(([s, of, wf, osf, wsf, osb, wsb, ob, rake = 0]) =>
-    [[of, 0], [of, wf], [osf, wsf], [osb, wsb], [ob, 0], [osb, -wsb], [osf, -wsf], [of, -wf]].map(([o, z]) => cowHeadP(s + rake * (of - o), o, z * wd)));
-  const mid = secs.map(([s, of, , , , , , ob, rake = 0]) => cowHeadP(s + rake * (of - ob) / 2, (of + ob) / 2, 0));
+  const rings = secs.map(([s, of, wf, osf, wsf, osb, wsb, ob]) =>
+    [[of, 0], [of, wf], [osf, wsf], [osb, wsb], [ob, 0], [osb, -wsb], [osf, -wsf], [of, -wf]].map(([o, z]) => cowHeadP(s, o, z * wd)));
+  const mid = secs.map(([s, of, , , , , , ob]) => cowHeadP(s, (of + ob) / 2, 0));
   const m: CowP = [0, 0, 0];
   for (let i = 0; i + 1 < n; i++) for (let j = 0; j < 8; j++) {
-    const k = (j + 1) % 8, R = rings[i], S = rings[i + 1], c = i === n - 2 && (j < 2 || j > 5) ? pad : color(i, j);
+    const k = (j + 1) % 8, R = rings[i], S = rings[i + 1], c = i === n - 2 && (j === 0 || j === 7) ? pad : color(i, j);
     for (let a = 0; a < 3; a++) m[a] = (mid[i][a] + mid[i + 1][a]) / 2;
     cowTri(b, R[j], S[j], S[k], m, c); cowTri(b, R[j], S[k], R[k], m, c);
   }
   // (A cap faces away from its neighbour section.)
   for (let j = 0; j < 8; j++) cowTri(b, mid[0], rings[0][j], rings[0][(j + 1) % 8], mid[1], color(-1, j));
-  for (let j = 0; j < 8; j++) cowTri(b, mid[n - 1], rings[n - 1][j], rings[n - 1][(j + 1) % 8], mid[n - 2], j < 2 || j > 5 ? pad : color(n - 2, j));
+  for (let j = 0; j < 8; j++) cowTri(b, mid[n - 1], rings[n - 1][j], rings[n - 1][(j + 1) % 8], mid[n - 2], color(n - 2, j));
 }
-// An ear on the side `side` (±1) of the head: a cupped leaf out sideways from under the poll, its
-// root at half width zb, drooping a little and turned back, its hollow toward the front. Each
-// triangle is laid twice, the back of the ear coloured `out` and the hollow `inn`.
+// An ear on the side `side` (±1) of the head: a broad cupped leaf with a blunt tip, out sideways
+// from just under the poll above the eye, its root at half width zb, drooping a little, its hollow
+// toward the front. Each triangle is laid twice, the back of the ear coloured `out` and the hollow
+// `inn`.
 function cowEar(b: Batch, side: number, zb: number, out: number, inn: number) {
-  const P = (s: number, o: number, z: number) => cowHeadP(s, o, side * (zb + z));
-  const B1 = P(0.04, -0.06, 0), B2 = P(0.09, -0.11, 0), W1 = P(0.019, -0.034, 0.1), W2 = P(0.111, -0.136, 0.1);
-  const M = P(0.047, -0.1, 0.1), T = P(0.076, -0.134, 0.24);
+  // (A point z out along the ear, w above its middle line and `deep` behind its rim.)
+  const P = (z: number, w: number, deep = 0) => cowHeadP(0.025 + 0.16 * z - 0.67 * w + 0.4 * deep, -0.06 - 0.12 * z + 0.74 * w - 0.9 * deep, side * (zb + z));
+  const B1 = P(-0.01, 0.028), B2 = P(-0.01, -0.028), U1 = P(0.08, 0.062), L1 = P(0.08, -0.068), U2 = P(0.17, 0.045), L2 = P(0.17, -0.05);
+  const M = P(0.08, 0, 0.03), N = P(0.17, 0, 0.015), T = P(0.225, -0.01);
   const fore: CowP = [0.9, -0.4, 0], aft: CowP = [-0.9, 0.4, 0];   // (the hollow faces forward and a little down)
-  for (const [A, B, C] of [[B1, W1, M], [B1, M, B2], [B2, M, W2], [W1, T, M], [M, T, W2]]) {
+  for (const [A, B, C] of [[B1, U1, M], [B1, M, B2], [B2, M, L1], [U1, U2, N], [U1, N, M], [M, N, L2], [M, L2, L1], [U2, T, N], [N, T, L2]]) {
     b.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], inn, fore);
     b.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], out, aft);
   }
+}
+// The lower jaw's front: a chin under the upper lip, set a little back from it and narrower. The
+// back and the top, inside the head, are left open.
+function cowChin(b: Batch, wd: number, color: number) {
+  const m = cowHeadP(0.42, -0.1, 0), Q = (s: number, o: number, z: number) => cowHeadP(s, o, z * wd);
+  const ring = (z: number) => [Q(0.33, -0.09, z * 0.07), Q(0.535, -0.075, z * 0.07), Q(0.522, -0.145, z * 0.052), Q(0.33, -0.165, z * 0.05)];
+  const L = ring(-1), R = ring(1);
+  for (const q of [L, R]) { cowTri(b, q[0], q[1], q[2], m, color); cowTri(b, q[0], q[2], q[3], m, color); }
+  for (const i of [1, 2]) { cowTri(b, L[i], R[i], R[i + 1], m, color); cowTri(b, L[i], R[i + 1], L[i + 1], m, color); }
+}
+// An eye on the side `side`: a dark dome bulging from the corner of the brow, longer than it is
+// high, with a glint on its upper front, coloured `glint`.
+function cowEye(b: Batch, side: number, wd: number, glint: number) {
+  const P = (s: number, o: number, z: number) => cowHeadP(0.145 + s, -0.004 + o, side * z * wd);
+  const top = P(0, 0.002, 0.162), m = P(0, 0, 0.1);
+  const rim = [P(-0.042, -0.006, 0.122), P(-0.02, 0.024, 0.13), P(0.018, 0.024, 0.125), P(0.042, -0.004, 0.114), P(0.018, -0.03, 0.116), P(-0.02, -0.03, 0.122)];
+  rim.forEach((p, i) => cowTri(b, p, rim[(i + 1) % 6], top, m, i === 0 ? glint : 0x0a0808));
 }
 // A Hereford's horn on the side `side`: from the corner of the poll out sideways and a little up,
 // then curving forward and down to its tip, square in section and tapering.
@@ -199,12 +216,17 @@ function cowParts(coat: Coat): ((b: Batch) => void)[] {
   };
   const head = (b: Batch) => {
     cowHead(b, COW_HEAD, wd, C.head, C.muzzle);
-    const rz = Math.atan2(COW_HU[1], COW_HU[0]);
+    cowChin(b, wd, C.head(5, 3));
     for (const z of [-1, 1]) {
       cowEar(b, z, 0.095 * wd, C.ear, C.earIn);
-      const [ex, ey] = cowHeadP(0.12, 0.012, 0), [nx, ny] = cowHeadP(0.485, 0.061, 0);
-      b.boxR(ex, ey, z * 0.128 * wd, 0.05, 0.04, 0.03, 0x0a0808, 0, 0, rz);   // eyes
-      b.boxR(nx, ny, z * 0.042 * wd, 0.04, 0.02, 0.024, 0x2a1e1c, 0, 0, rz);   // nostrils
+      cowEye(b, z, wd, coat === 1 ? 0x24262a : 0x6e7278);   // (A pale glint would be lost in a Hereford's white face.)
+      // A nostril, wide and comma-shaped at the outer corner of the nose pad, its tail curling back
+      // round the corner, and the corner of the mouth, a dark line back along the upper lip. Both
+      // lie 5 mm proud.
+      const N = (s: number, o: number, w: number) => cowHeadP(s, o, z * w * wd), m = cowHeadP(0.4, -0.05, 0);
+      const n0 = N(0.473, 0.051, 0.034), n1 = N(0.46, 0.056, 0.078), n2 = N(0.503, 0.029, 0.068), n3 = N(0.497, 0.032, 0.042), n4 = N(0.477, 0.027, 0.1);
+      cowTri(b, n0, n1, n3, m, 0x2a1e1c); cowTri(b, n1, n2, n3, m, 0x2a1e1c); cowTri(b, n1, n4, n2, m, 0x2a1e1c);
+      cowTri(b, N(0.425, -0.061, 0.099), N(0.54, -0.057, 0.092), N(0.54, -0.069, 0.088), m, 0x2a1e1c);
       if (C.horns) cowHorn(b, z, 0.085 * wd);
     }
   };
@@ -279,7 +301,7 @@ function poseCow(odo: number, v: number, t: number, graze: number, seed: number)
   }
   // (Standing, some cows rest a hind foot a little forward.)
   if (cowFract(seed * 0.37) > 0.5) cowHx[3] += (1 - go) * 0.12;
-  cowHx[0] += (1 - go) * 0.16 * graze;
+  cowHx[0] += (1 - go) * 0.12 * graze;
   // The body sinks as far as its legs need to reach the hooves spread widest (bob, 3 cm at most),
   // which bobs it twice a cycle.
   let reach = 0;
@@ -289,10 +311,10 @@ function poseCow(odo: number, v: number, t: number, graze: number, seed: number)
   cowOut[0].copy(cowBody);
   // The head turns about the neck and the poll together.
   const look = Math.sin((t / (11 + 4 * cowFract(seed * 0.43)) + seed * 0.9) * Math.PI * 2);
-  const yaw = (1 - go) * ((1 - graze) * 0.45 * cowSs(Math.abs(look), 0.3, 0.8) * Math.sign(look) + graze * 0.18 * Math.sin(t * 0.7 + seed * 2.1));
+  const yaw = (1 - go) * ((1 - graze) * 0.45 * cowSs(Math.abs(look), 0.3, 0.8) * Math.sign(look) + graze * 0.12 * Math.sin(t * 0.7 + seed * 2.1));
   const nod = go * 0.09 * Math.sin(2 * cyc + 1.2);
   cowAt(cowOut[1], cowBody, COW_NECK[0], COW_NECK[1], 0, 0, yaw * 0.5, -0.14 * go + 0.3 * nod - 1.2 * graze);
-  cowAt(cowOut[11], cowOut[1], COW_POLL[0] - COW_NECK[0], COW_POLL[1] - COW_NECK[1], 0, 0, yaw * 0.5, nod + 0.08 * go + 0.31 * graze);
+  cowAt(cowOut[11], cowOut[1], COW_POLL[0] - COW_NECK[0], COW_POLL[1] - COW_NECK[1], 0, 0, yaw * 0.5, nod + 0.08 * go + 0.38 * graze);
   // The tail hangs from its root, swaying a step behind the hips and swishing in bursts (lifted
   // back off the hocks as it does).
   const burst = Math.pow(Math.max(0, Math.sin((t / (5 + 3 * cowFract(seed * 0.29)) + seed * 2.3) * Math.PI * 2)), 6);

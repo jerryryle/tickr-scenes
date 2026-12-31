@@ -255,8 +255,8 @@ const vmBakedCows: Subject = {
   },
 };
 // The horse every horse-drawn thing has (horse.ts), its parts placed each frame by poseHorse.
-function vmHorseParts(root: THREE.Object3D, mat: THREE.Material, coat: number) {
-  return horseParts(HORSE_COATS[coat % HORSE_COATS.length]).map((f) => {
+function vmHorseParts(root: THREE.Object3D, mat: THREE.Material, coat: number, ridden = false) {
+  return horseParts({ ...HORSE_COATS[coat % HORSE_COATS.length], ridden }).map((f) => {
     const b = new Batch(); f(b); const m = new THREE.Mesh(b.build(mat)!.geometry, mat);
     m.matrixAutoUpdate = false; root.add(m); return m;
   });
@@ -266,15 +266,25 @@ function vmPoseHorse(meshes: THREE.Mesh[], base: THREE.Matrix4, out: THREE.Matri
   for (let j = 0; j < HORSE_PARTS; j++) meshes[j].matrix.copy(out[j]);
 }
 const vmHorse: Subject = {
-  about: "a horse (horse.ts) on the spot: gait=stand|walk|trot|troton|gallop, or v= its speed in m/s; coat= (HORSE_COATS' index)",
+  about: "a horse (horse.ts) on the spot: gait=stand|walk|trot|troton|gallop, or v= its speed in m/s; coat= (HORSE_COATS' index), ridden=1 in a ridden horse's bridle; cam=head (az= round its head, degrees)",
   make(ctx, p) {
-    const root = new THREE.Group(), meshes = vmHorseParts(root, ctx.mats.solid, num(p, "coat", 0));
+    const root = new THREE.Group(), meshes = vmHorseParts(root, ctx.mats.solid, num(p, "coat", 0), p.ridden === "1"), m = new THREE.Vector3();
     const out = Array.from({ length: HORSE_PARTS }, () => new THREE.Matrix4()), base = new THREE.Matrix4();
     const g = p.gait ?? "stand";
     if (p.v === undefined && VM_GAITS[g] === undefined) throw new Error(`view: no gait "${g}"; they are: ${Object.keys(VM_GAITS).join(", ")}`);
     const v = p.v === undefined ? VM_GAITS[g] : num(p, "v", 0);
     vmPoseHorse(meshes, base, out, 0, 0, 0.1);
-    return { root, ...vmBounds(root), frame(t) { vmPoseHorse(meshes, base, out, v, t, 0.1); } };
+    return {
+      root, ...vmBounds(root), frame(t) { vmPoseHorse(meshes, base, out, v, t, 0.1); },
+      // (Close on the middle of its head, which the neck's part, the second, carries.)
+      views: {
+        head: (q) => {
+          const a = num(q, "az", 0) * Math.PI / 180, d = num(q, "d", 1.2);
+          m.set(0.5, 0.42, 0).applyMatrix4(out[1]);
+          return { eye: [m.x + Math.cos(a) * d, m.y + 0.12, m.z - Math.sin(a) * d], at: [m.x, m.y, m.z] };
+        },
+      },
+    };
   },
 };
 // Five horses side by side, 3.4 m apart along +x, in the five gaits, slowest first.
