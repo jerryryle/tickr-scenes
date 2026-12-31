@@ -12,6 +12,7 @@ import { CURB_H } from "../grid.ts";
 import { mulberry32 } from "../rng.ts";
 import { drawDesign } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
+import { frontPt } from "../shapes.ts";
 
 export const lensUnit = (u: number) => Math.max(0, Math.min(1, u));
 export const lensSoft = (u: number) => { const c = lensUnit(u); return c * c * (3 - 2 * c); };
@@ -193,8 +194,8 @@ export function lensHouse(b: Batch, rnd: () => number, type: string, floors: num
   const B: Building = { side: 0, a0: -w / 2, a1: w / 2, n0: 0, d: 9.6, type, year: 1910, floors, model, mat: wall[0], wall: wall[1], trim: LENS_TRIM, accent: LENS_DOORS[Math.floor(rnd() * 3)], roof: LENS_ROOFS[Math.floor(rnd() * 3)],
     door: w * 0.25, flank: way > 0 ? ends : [ends[1], ends[0]], shop: 0, done: [], entry: plain ? undefined : rnd() < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35] };
   drawDesign(B, new Batch(), b, mulberry32(model));
-  // (A drawer puts the front at z 18 of its own frame, facing -z.)
-  b.transformFrom(m, way > 0 ? { ox: x, oz: z - 18, rot: 0 } : { ox: x, oz: z + 18, rot: Math.PI }); b.liftFrom(m, CURB_H);
+  // (A drawer puts the middle of the front at its own frame's `frontPt`, facing -z.)
+  const [u, v] = frontPt(0, 0, 0); b.transformFrom(m, way > 0 ? { ox: x - u, oz: z - v, rot: 0 } : { ox: x + u, oz: z + v, rot: Math.PI }); b.liftFrom(m, CURB_H);
 }
 // A tree: a leaf on its stalk, `h` high, which faces back along the road.
 export function lensTree(b: Batch, g: LensGround, x: number, z: number, h: number, turn = 0.35) {
