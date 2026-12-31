@@ -15,6 +15,11 @@ import { marvelSides } from "./marvel-sides.ts";
 import { marvelWall } from "./marvel-wall.ts";
 import { marvelTurning } from "./marvel-turning.ts";
 import { uprightShow } from "./marvel-upright.ts";
+import { marvelLonger } from "./marvel-longer.ts";
+import { marvelShort } from "./marvel-short.ts";
+import { marvelHidden } from "./marvel-hidden.ts";
+import { marvelShade } from "./marvel-shade.ts";
+import { marvelHands } from "./marvel-hands.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   arch: marvelArch,
@@ -22,14 +27,14 @@ export const MARVEL_MAKERS: MarvelMakers = {
   sides: marvelSides,
   turning: marvelTurning,
   lying: marvelLying,
-  // longer
+  longer: marvelLonger,
   sizes: marvelSizes,
   bridge: marvelBridge,
   wall: marvelWall,
-  // short
-  // hidden
-  // shade
-  // hands
+  short: marvelShort,
+  hidden: marvelHidden,
+  shade: marvelShade,
+  hands: marvelHands,
   rolling: rollingShow,
   upright: uprightShow,
   plain: plainShow,
