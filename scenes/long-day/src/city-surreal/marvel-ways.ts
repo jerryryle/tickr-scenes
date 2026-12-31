@@ -1,0 +1,41 @@
+// The way of every marvel that is built (marvels.ts MarvelWay): what the route, the journey and the map know of a marvel. The journey is planned
+// without any drawing code (make headless), so each way is a module of its own, marvel-<id>-way.ts, that imports nothing which draws. The marvel's
+// show, marvel-<id>.ts, imports its way from there, and is registered in marvel-makers.ts.
+//
+// To register a marvel, import its way and replace its line below. The comments between the lines let several branches do so without a conflict.
+import type { MarvelId, MarvelPose, MarvelWay } from "./marvels.ts";
+import { MARVEL_LANE } from "./marvels.ts";
+
+export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
+  // arch
+  // pieces
+  // sides
+  // turning
+  // lying
+  // longer
+  // sizes
+  // bridge
+  // wall
+  // short
+  // hidden
+  // shade
+  // hands
+  // rolling
+  // upright
+  // plain
+  // sun
+};
+
+export const marvelPose = (): MarvelPose => ({ x: 0, y: 0, z: MARVEL_LANE, yaw: 0, pitch: 0, roll: 0, scale: 1, rolled: 0, speed: 0 });
+// How fast the way takes the truck along its street at `t` (m/s).
+export function marvelSpeed(W: MarvelWay, t: number): number {
+  const a = Math.min(W.secs - 0.02, Math.max(0, t - 0.01));
+  return (W.along(a + 0.02) - W.along(a)) / 0.02;
+}
+// Where the truck is drawn at any `t`. Before the marvel and after it the truck is on the street, at the speed it has at that end.
+export function marvelAt(W: MarvelWay, t: number, out: MarvelPose): MarvelPose {
+  const c = Math.min(W.secs, Math.max(0, t));
+  W.pose(c, out);
+  if (t !== c) { const v = marvelSpeed(W, c), d = v * (t - c); out.x += d; out.rolled += d; out.speed = v; }
+  return out;
+}

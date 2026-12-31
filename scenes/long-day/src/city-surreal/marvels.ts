@@ -6,8 +6,8 @@
 // A marvel's **frame** is its street's: x runs along the middle of the street from the junction it leaves (0) to the one it
 // reaches (its length), z is to the right of the middle and y is up, all in metres at the truck's ordinary size.
 
-// Where a truck's rear axle stands in the marvel's frame: `yaw` is its turn (rad, left is more) from the street's direction, `pitch` and
-// `roll` tilt it, and `scale` is its size against its ordinary one. `rolled` is how far its wheels have turned since the
+// Where a truck's rear axle stands in the marvel's frame: `yaw` is its turn (rad, left is more) from the street's direction, `pitch` tilts it
+// (more lifts its nose) and `roll` turns it about its own length (more leans it to its right), taken in that order, and `scale` is its size against its ordinary one. `rolled` is how far its wheels have turned since the
 // marvel began (m, at the truck's own size) and `speed` is what they turn at (m/s), whatever its place in the street does.
 export interface MarvelPose { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; scale: number; rolled: number; speed: number }
 
@@ -26,6 +26,7 @@ export interface MarvelWay {
 }
 
 export const MARVEL_LANE = 4.5;   // m: the kerb lane of a street (route.ts LANE_KERB)
+export const MARVEL_MOUTH = 9;    // m: how far a junction's own ground reaches along the streets that leave it
 export const MARVEL_V = 11;       // m/s: the most that along(t) may rise by at either end (journey.ts VMAX)
 
 export const MARVEL_IDS = [

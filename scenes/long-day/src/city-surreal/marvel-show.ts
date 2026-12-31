@@ -5,7 +5,9 @@ import type { MarvelId, MarvelPose, MarvelWay } from "./marvels.ts";
 
 // The hour and the weather that a show is lit by: `night` from 0 (day) to 1 (its lamps lit), and `wet` and `snow` from 0 to 1.
 export interface MarvelSky { night: number; wet: number; snow: number }
-export interface MarvelLook { eye: THREE.Vector3; aim: THREE.Vector3; fov: number; near: number }   // in the marvel's frame
+// The camera, in the marvel's frame. `up` is (0, 1, 0) unless the show changes it. `fog` is how many times as far off the fog is as in the town, for a set
+// that is drawn at another scale, and is 1 unless the show changes it.
+export interface MarvelLook { eye: THREE.Vector3; aim: THREE.Vector3; up: THREE.Vector3; fov: number; near: number; fog: number }
 
 // What the town round a marvel does while it plays. `shown` is false where none of the town's own streets can be seen. `past` is true once the town
 // that is seen is the quarter the street leads to, and it then stands where the street's end puts it.
@@ -13,7 +15,9 @@ export interface MarvelTown { shown: boolean; past: boolean }
 
 export interface MarvelShow {
   readonly way: MarvelWay;
-  readonly root: THREE.Group;   // in the marvel's frame. The runner places it on its street
+  // In the marvel's frame. The runner places it on its street. It draws the whole street between the two junctions, from x = MARVEL_MOUTH to
+  // MARVEL_MOUTH short of its length, with its pavements and what stands beside it. The town draws the junctions, and a bare road here while no show is up.
+  readonly root: THREE.Group;
   // Poses everything at `t` seconds, which may be before 0 or after way.secs while the show is still in sight, and may jump either way.
   // It is a pure function of t, so that scrubbing shows the same picture. `eye` is the camera, in the marvel's frame.
   frame(t: number, truck: MarvelPose, eye: THREE.Vector3, sky: MarvelSky): void;
