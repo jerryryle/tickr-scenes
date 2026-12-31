@@ -2526,6 +2526,9 @@ streets, the gates and the trades.
 
 A marvel street has no furniture, trees, signals or stops in the files. What stands along it is drawn by its marvel.
 
+A visit makes about seven stops, drives four or five marvel streets and lasts about 27 minutes. These are the means of 75 simulated
+visits, 15 from each gate, in which every marvel was driven.
+
 ### Its buildings
 
 `tools/otherwiselots.ts` fills every block's lots. Its table, `OTHERWISE_TYPES`, gives each building type its quarter, its share, the
