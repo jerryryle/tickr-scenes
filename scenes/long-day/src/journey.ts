@@ -736,12 +736,14 @@ export class Journey {
     const count = (x: Site) => (this.st.levels![this.blockLevel(x)] ?? 0) + also.filter((y) => this.blockLevel(y) === this.blockLevel(x)).length, least = Math.min(...sites.map(count));
     return sites.filter((x) => count(x) === least);
   }
-  // In a town whose quarters only marvels join (marvels.ts), the sites of `types` nearest to `from` that are in another quarter, so that a job's first drop takes
-  // the truck through a marvel. It is null in any other town, and where there is none.
+  // In a town whose quarters only marvels join (marvels.ts), the sites of `types` in another quarter, nearest to `from` first, so that a job's first drop takes
+  // the truck through a marvel. The job draws the quarter, so that every marvel is on some visits' way. It is null in any other town, and where there is none.
   private acrossTown(types: FacilityId[], from: Site, avoid: Set<string>, truck: TruckModel): Site[] | null {
     const Q = this.plan.graph.quarters(), of = (s: Site) => Q![this.plan.blockOf(s.bx, s.bz)!.id];
     const out = Q ? this.findNear(types, from.bx, from.bz, ACROSS, avoid, 1, truck).filter((s) => of(s) !== of(from)) : [];
-    return out.length ? out : null;
+    if (!out.length) return null;
+    const quarters = [...new Set(out.map(of))], to = quarters[Math.floor(this.rand(0xac) * quarters.length)];
+    return out.filter((s) => of(s) === to);
   }
   private blockLevel(at: { bx: number; bz: number }) { return this.plan.decks.blockBase(this.plan.blockOf(at.bx, at.bz)!.id); }
   // The city's blocks a stop may be at, by key, north to south and west to east (findNear's order

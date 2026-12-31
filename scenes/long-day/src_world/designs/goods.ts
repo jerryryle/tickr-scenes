@@ -215,7 +215,7 @@ export const GOODS_SET: Record<string, CargoBuild> = {
   } },
   farBelfry: { build: (b, x, y, z) => {
     const STONE = 0xb9ae98, DARK = 0x3a3f45, LEAD = 0x5a6670, FACE = 0xefe9d6;
-    b.box(x, y + 0.24, z, 0.3, 0.48, 0.3, STONE); b.box(x, y + 0.03, z, 0.33, 0.06, 0.33, 0xa79c86); b.box(x, y + 0.49, z, 0.335, 0.025, 0.335, 0xa79c86);
+    b.box(x, y + 0.255, z, 0.3, 0.45, 0.3, STONE); b.box(x, y + 0.03, z, 0.33, 0.06, 0.33, 0xa79c86); b.box(x, y + 0.49, z, 0.335, 0.025, 0.335, 0xa79c86);
     for (const [i, k] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const w = i ? 0.008 : 0.12, d = i ? 0.12 : 0.008;
       b.box(x + i * 0.152, y + 0.38, z + k * 0.152, w, 0.12, d, FACE); b.box(x + i * 0.157, y + 0.4, z + k * 0.157, i ? 0.006 : 0.01, 0.045, i ? 0.01 : 0.006, DARK); b.box(x + i * 0.157, y + 0.38, z + k * 0.157, i ? 0.006 : 0.05, 0.01, i ? 0.05 : 0.006, DARK);

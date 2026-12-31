@@ -1,7 +1,7 @@
 // Test: whole visits to the surreal town (src/cities, `surreal-otherwise`), in by each of its roads. Each visit ends, a truck in one piece keeps off the
 // carriers' roads and a tractor-trailer off the marvels' streets, the truck never stands still in a marvel, and between them the visits drive every marvel that has a way.
 // It prints when each marvel begins, for a run spec's `at`, and the kerb stops and which of them were impossible ones. It passes with a word where the catalogue has no such town.
-// Args (all optional): the journey's seed, 5 by default, how many visits by each road, 1 by default, and the one road to try
+// Args (all optional): the journey's seed, 40 by default, how many visits by each road, 3 by default, and the one road to try
 // (0 to 4), without which it tries them all and also checks that every marvel with a way is driven.
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -13,7 +13,7 @@ import { climbWall } from "../src/city-surreal/surreal-climb.ts";
 import { waysFrom } from "../src/visits.ts";
 import "../tools/ruleblocks.ts";
 {
-  const proc = (globalThis as any).process, seed0 = Number(proc.argv[2] ?? 5), each = Number(proc.argv[3] ?? 1), only = proc.argv[4], errs: string[] = [], err = (s: string) => { if (errs.length < 40) errs.push(s); };
+  const proc = (globalThis as any).process, seed0 = Number(proc.argv[2] ?? 40), each = Number(proc.argv[3] ?? 3), only = proc.argv[4], errs: string[] = [], err = (s: string) => { if (errs.length < 40) errs.push(s); };
   const town = catalogue().find((F) => F.id === "surreal-otherwise");
   if (!town) console.log("there is no surreal town in the catalogue yet");
   else {
