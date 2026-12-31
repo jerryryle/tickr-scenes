@@ -144,14 +144,14 @@ export interface WallPlan {
   up: (t: number) => number; down: (t: number) => number;
   T: { turn: number; in: number; out: number; end: number };   // turned round in the bed; in at the door; out again; and stood on the pavement
 }
-export const WALL_DOOR = 4.25, WALL_STEP = 0.16, WALL_FLAG = 0.006;   // m: how far up the wall the door is, and how far its step and the path's flags stand out from it
+export const WALL_DOOR = 4.25, STOP_WALL_STEP = 0.16, WALL_FLAG = 0.006;   // m: how far up the wall the door is, and how far its step and the path's flags stand out from it
 export const WALL_PROUD = 0.06;                                        // m: how far the path up the wall stands out from the wall, clear of its windows and the door on the ground
 export const WALL_LAT = 0.38;                                          // m: how far to the driver's side the hand truck runs
-export const WALL_OUT = 2.6;                                           // m: how far from the wall the driver stops when they are down
-const WALL_IN = WALL_DOOR + 2.15, WALL_V = 1.45, WALL_TURN = 0.9, WALL_CELL = 0.02;
+export const STOP_WALL_OUT = 2.6;                                           // m: how far from the wall the driver stops when they are down
+const STOP_WALL_IN = WALL_DOOR + 2.15, STOP_WALL_V = 1.45, WALL_TURN = 0.9, WALL_CELL = 0.02;
 // The walk from a0 to a1, a little slower round the corner: where the walker is after `t` s, and how long it takes.
 function wallPace(a0: number, a1: number, e0: number, e1: number): { at: (t: number) => number; T: number } {
-  const n = 400, v = (a: number) => WALL_V * (1 - 0.42 * Math.exp(-((a - 0.3) ** 2) / 0.9)), when = [0];
+  const n = 400, v = (a: number) => STOP_WALL_V * (1 - 0.42 * Math.exp(-((a - 0.3) ** 2) / 0.9)), when = [0];
   for (let i = 0; i < n; i++) when.push(when[i] + (a1 - a0) / n / v(a0 + (i + 0.5) / n * (a1 - a0)));
   const s = when[n], T = s + e0 / 2 + e1 / 2;
   return { T, at: (t) => { const q = oddWalked(t, s, T, e0, e1); let i = 0; while (i < n - 1 && when[i + 1] < q) i++; return a0 + (i + (q - when[i]) / (when[i + 1] - when[i])) / n * (a1 - a0); } };
@@ -162,7 +162,7 @@ function wallPlan(S: OddSite, at: [number, number, number], x: number): WallPlan
   // (The height is read off a table, since every foot and wheel asks for it many times a frame.)
   const from = -way.len, n = Math.ceil(way.len / WALL_CELL), rise = Array.from({ length: n + 1 }, (_, i) => way.at(way.len - i * WALL_CELL).y - CURB_H);
   const high = (s: number) => { const q = THREE.MathUtils.clamp(-s / WALL_CELL, 0, n), i = Math.min(n - 1, Math.floor(q)); return oddLerp(rise[i], rise[i + 1], q - i); };
-  const up = wallPace(from, WALL_IN, 0.6, 0.6), down = wallPace(-WALL_IN, WALL_OUT, 0.5, 0.5);
+  const up = wallPace(from, STOP_WALL_IN, 0.6, 0.6), down = wallPace(-STOP_WALL_IN, STOP_WALL_OUT, 0.5, 0.5);
   const T = { turn: WALL_TURN, in: WALL_TURN + up.T, out: WALL_TURN + up.T + 2.3, end: 0 }; T.end = T.out + down.T;
   return { by: "wall", long: T.end + WALL_TURN, x, wall, side: WALL_LAT, way, high, from, up: (t) => up.at(t - T.turn), down: (t) => down.at(t - T.out), T };
 }
@@ -198,14 +198,14 @@ export function roundChores(S: OddSite, chores: Chore[], door: RoundPlan["door"]
   return [...chores.slice(0, i + 1), { ...oddChore("wait", "load", P, 0, P.ends[2], at, ODD_FRONT, inn, ODD_WALL), item: chores[i + 1].item }, oddChore("fetch", "load", P, P.ends[2], P.long, inn, ODD_WALL, foot, ODD_FRONT), ...chores.slice(k)];
 }
 // A drop's chores with every load going up the wall: from when it is on the hand truck until the driver is down on the
-// pavement again, facing the empty hand truck as at any front door. `chores` are planned to a door WALL_OUT nearer than the wall's.
+// pavement again, facing the empty hand truck as at any front door. `chores` are planned to a door STOP_WALL_OUT nearer than the wall's.
 export function wallChores(S: OddSite, chores: Chore[], x: number): Chore[] {
   const out: Chore[] = [];
   for (let i = 0; i < chores.length; i++) {
     out.push(chores[i]);
     if (chores[i].kind !== "stow") continue;
     const k = chores.findIndex((c, j) => j > i && c.kind === "fetch"), at = chores[i - 1].b!, P = wallPlan(S, at, x);
-    out.push({ ...oddChore("wait", "load", P, 0, P.long, at, ODD_FRONT, [x + P.side, CURB_H, S.wall - WALL_OUT], ODD_WALL), tool: "handTruck", item: chores[i + 1].item });
+    out.push({ ...oddChore("wait", "load", P, 0, P.long, at, ODD_FRONT, [x + P.side, CURB_H, S.wall - STOP_WALL_OUT], ODD_WALL), tool: "handTruck", item: chores[i + 1].item });
     i = k;
   }
   return out;

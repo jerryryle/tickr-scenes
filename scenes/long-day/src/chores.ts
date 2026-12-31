@@ -26,7 +26,7 @@ import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H, KERB } from "./grid.ts";
-import { FAR_CARGO, farChores, oddStop, roundChores, WALL_LAT, WALL_OUT, WALL_PROUD, wallChores } from "./city-surreal/surreal-stops.ts";
+import { FAR_CARGO, farChores, oddStop, roundChores, WALL_LAT, STOP_WALL_OUT, WALL_PROUD, wallChores } from "./city-surreal/surreal-stops.ts";
 import type { OddSite } from "./city-surreal/surreal-stops.ts";
 import { doorOut } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -2423,7 +2423,7 @@ function oddChores(model: TruckModel, stop: Stop, door: PlainDoor, ordinary: (st
   if (cargo.handling !== "handTruck") return null;
   // (The way up is over the front door on the ground, or clear of it.)
   const x = door.x < F - 1.9 ? door.x : Math.min(F - 1.9, door.x - (door.half ?? 0.8) - 0.8), face = wall - WALL_PROUD;
-  return wallChores({ ...site, wall: face }, ordinary(plain, { ...door, x: x + WALL_LAT, z: face - WALL_OUT, deep: 0 }), x);
+  return wallChores({ ...site, wall: face }, ordinary(plain, { ...door, x: x + WALL_LAT, z: face - STOP_WALL_OUT, deep: 0 }), x);
 }
 
 // Last touches to a stop's chores, wherever it is: walks in the bed round a pallet jack lying there,

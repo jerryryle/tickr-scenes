@@ -12,12 +12,14 @@ import { rollingShow } from "./marvel-rolling.ts";
 import { marvelSizes } from "./marvel-sizes.ts";
 import { marvelSides } from "./marvel-sides.ts";
 import { marvelWall } from "./marvel-wall.ts";
+import { marvelTurning } from "./marvel-turning.ts";
+import { uprightShow } from "./marvel-upright.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   // arch
   pieces: marvelPieces,
   sides: marvelSides,
-  // turning
+  turning: marvelTurning,
   lying: marvelLying,
   // longer
   sizes: marvelSizes,
@@ -28,7 +30,7 @@ export const MARVEL_MAKERS: MarvelMakers = {
   // shade
   // hands
   rolling: rollingShow,
-  // upright
+  upright: uprightShow,
   plain: plainShow,
   sun: sunShow,
 };

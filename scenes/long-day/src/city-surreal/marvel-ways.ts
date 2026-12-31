@@ -14,12 +14,14 @@ import { rollingWay } from "./marvel-rolling-way.ts";
 import { sizesWay } from "./marvel-sizes-way.ts";
 import { SIDES_WAY } from "./marvel-sides-way.ts";
 import { wallWay } from "./marvel-wall-way.ts";
+import { TURNING_WAY } from "./marvel-turning-way.ts";
+import { uprightWay } from "./marvel-upright-way.ts";
 
 export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // arch
   pieces: PIECES_WAY,
   sides: SIDES_WAY,
-  // turning
+  turning: TURNING_WAY,
   lying: lyingWay,
   // longer
   sizes: sizesWay,
@@ -30,7 +32,7 @@ export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // shade
   // hands
   rolling: rollingWay,
-  // upright
+  upright: uprightWay,
   plain: plainWay,
   sun: sunWay,
 };

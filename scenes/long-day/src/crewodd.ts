@@ -13,7 +13,7 @@ import { HT_LEAD } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import type { CarriedLoad } from "./loads.ts";
 import type { Truck } from "./truck.ts";
-import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_FACE, ROUND_START, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
+import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_FACE, ROUND_START, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, STOP_WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
 import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, WallPlan } from "./city-surreal/surreal-stops.ts";
 
 type Side = "L" | "R";
@@ -430,7 +430,7 @@ type Pt2 = [number, number];
 interface Corner { world(p: number, q: number, lat: number): OddPt; dir(a: number, dp: number, dq: number): OddPt; high(s: number): number; turn: Turn }
 const CLIMB_HIP = 0.85, TURN_A = -0.9, TURN_B = 1.5, SHIN_LONG = 0.4, BOOT_SOLE = 0.095, THIGH_LONG = 0.43, CLIMB_PACE = 1.1, CLIMB_PRINT = 0.3, FOOT_STAND = 0.6, WHEEL_HOP: Pt2 = [1.3, 1.4];
 const STEP_EDGE = WALL_DOOR - 0.42;
-const wallHigh = (s: number) => (s > STEP_EDGE ? WALL_STEP : WALL_FLAG);
+const wallHigh = (s: number) => (s > STEP_EDGE ? STOP_WALL_STEP : WALL_FLAG);
 function climb(P: WallPlan): Corner {
   const at = (p: number, lat: number) => P.way.at(P.way.len + Math.min(p, 0), lat);
   return {
@@ -531,7 +531,7 @@ function cornerFoot(K: Corner, a: number, side: Side): CornerStep {
 // ---- the front door on the third floor ------------------------------------------------------------------------
 // A little house front that stands out from the wall, with a path of flags up to it. x is along the street, y out from the wall, z up it.
 function buildHouse(scene: THREE.Scene, material: THREE.Material): { root: THREE.Group; leaf: THREE.Group } {
-  const root = new THREE.Group(), h = new Batch(), lit = new Batch(), D0 = WALL_DOOR, HW = 0.68, DH = 2.15, BW = 1.35, DEEP = 3.0, TOP = 2.75, F = WALL_STEP, GLASS = 0x2c3742, CREAM = 0xf0ece0, STONE = 0xcfc6b2;
+  const root = new THREE.Group(), h = new Batch(), lit = new Batch(), D0 = WALL_DOOR, HW = 0.68, DH = 2.15, BW = 1.35, DEEP = 3.0, TOP = 2.75, F = STOP_WALL_STEP, GLASS = 0x2c3742, CREAM = 0xf0ece0, STONE = 0xcfc6b2;
   // (The path of flags up to it, a joint at each, and the pavement's own flags leading to its foot. Each flag is let into the wall.)
   for (let i = 0; i < 5; i++) h.span(-0.68, -0.05, 0.02 + i * 0.77, 0.68, WALL_FLAG, 0.75 + i * 0.77, i % 2 ? 0xb3afa2 : 0xc4c0b2);
   for (let i = 0; i < 3; i++) h.span(-0.68, 0.02 + i * 0.82, -0.02, 0.68, 0.8 + i * 0.82, WALL_FLAG, i % 2 ? 0xb3afa2 : 0xc4c0b2);

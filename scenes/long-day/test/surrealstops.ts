@@ -17,7 +17,7 @@ import { DWELL } from "../src/sim.ts";
 import { makeStage } from "../src/stage.ts";
 import { truckLayout } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
-import { FAR_CARGO, WALL_DOOR, WALL_PROUD, WALL_STEP } from "../src/city-surreal/surreal-stops.ts";
+import { FAR_CARGO, WALL_DOOR, WALL_PROUD, STOP_WALL_STEP } from "../src/city-surreal/surreal-stops.ts";
 import type { FarPlan, OddStop } from "../src/city-surreal/surreal-stops.ts";
 
 const proc = (globalThis as any).process, DT = 1 / 30;
@@ -50,7 +50,7 @@ for (const [by, model, cargo, past, units] of CASES) {
   const clear = (q: THREE.Vector3) => {
     const inBed = q.x > L.bedRear && q.x < L.bedFront && Math.abs(q.z) < L.hw, door = path ? false : Math.abs(q.x - d.x) < d.half && q.z > S.wallZ - 0.3;
     const floor = inBed ? L.floor : Math.max(q.z > S.kerbZ ? CURB_H : 0, truck.ramp > 0.99 && Math.abs(q.z) < 0.45 ? rampY(L, q.x) ?? 0 : 0);
-    if (path && q.y > CURB_H + WALL_DOOR - 0.5) return q.y > CURB_H + WALL_DOOR - 0.42 ? path.wall - WALL_STEP - q.z : 1;
+    if (path && q.y > CURB_H + WALL_DOOR - 0.5) return q.y > CURB_H + WALL_DOOR - 0.42 ? path.wall - STOP_WALL_STEP - q.z : 1;
     return Math.min(q.y - floor, door ? 1 : (path ? path.wall : S.wallZ - WALL_PROUD) - q.z);
   };
   for (let t = DWELL.park; t <= S.length + s; t += DT) {
