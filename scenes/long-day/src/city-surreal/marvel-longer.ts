@@ -41,6 +41,13 @@ vec3 longerLamps(vec3 p, vec3 n) {
   for (int i = -1; i <= 1; i++) { vec3 to = vec3(at + float(i) * gap - s, 6.3 - p.y, -p.z); float r = dot(to, to); sum += vec3(1.0, 0.80, 0.52) * (0.35 + 0.65 * max(dot(n, to) / sqrt(r), 0.0)) * 26.0 / (14.0 + r); }
   return sum;
 }`;
+// The same as longerSeen, for a flake of snow or a drop of rain.
+function longerIndoors(view: LongerView, at: THREE.Vector3): boolean {
+  const e = view.uEye.value, wall = view.uWall.value, into = view.uIn.value;
+  if ((wall - e.x) * into <= 0 || (at.x - wall) * into <= 0) return false;
+  const k = (wall - e.x) / (at.x - e.x), y = e.y + (at.y - e.y) * k, z = e.z + (at.z - e.z) * k;
+  return y > -0.01 && Math.hypot(z, Math.max(y - LONGER_SPRING, 0)) < LONGER_HALF;
+}
 const longerHallMaterial = (view: LongerView) => new THREE.ShaderMaterial({ uniforms: view, side: THREE.DoubleSide, vertexShader: `attribute vec3 color; attribute vec3 aAux; uniform float uHall; varying vec3 vInk; varying float vTag; varying vec3 vNrm; varying vec3 vAt;
 void main() { vInk = color; vTag = aAux.z; vNrm = normal; vAt = vec3(position.x + uHall, position.yz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec3 vInk; varying float vTag; varying vec3 vNrm;${LONGER_CUT}
 void main() {
@@ -178,8 +185,10 @@ export const marvelLonger: MarvelMaker = function* (mats) {
       light.position.x = at.value = truck.x; const s = truck.x - view.uHall.value; light.visible = truck.y === 0 && s > -LONGER_BOX.front && s < LONGER_HALL - LONGER_BOX.back;
       folk.frame(Math.max(-6, t - LONGER_T0)); mgSky(sky);
     },
-    town: (t) => ({ shown: true, past: t > LONGER_T0 + LONGER_TURN }),
+    // (The land under the set is left out, since it would be drawn over the hall's floor. It stays until the marvel begins, as it is in sight beside the road up to it.)
+    town: (t) => ({ shown: true, past: t > LONGER_T0 + LONGER_TURN, lays: t > 0 }),
     camera: longerFilm,
+    indoors: (p) => longerIndoors(view, p),
     dispose() { mgDispose(root); for (const m of [hall, ...lids, light]) (m.material as THREE.Material).dispose(); },
   };
 };
