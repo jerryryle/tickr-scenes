@@ -1,7 +1,7 @@
 // Lays out Otherwise from its history (docs/histories/otherwise.md): its quarters and their streets, the marvel streets and the carriers'
 // roads between them, its gates, and each block's district, trade and buildings. It writes the town's city file and its contents file. Run
 //   make otherwisetown
-// and then clearstops, with and without DOORS=1, and tractorturns (docs/long-day-cities.md, "Otherwise, the town of quarters").
+// and then clearsigns, clearstops, with and without DOORS=1, and tractorturns (docs/long-day-cities.md, "Otherwise, the surreal town").
 //
 // The town is laid out on the grid of citylimits.ts, 24 blocks by 24, whose lines are numbered here from 0 to 24 from the west and from the
 // north. A cell is numbered as the lines to its west and north are. There are five quarters, each a rectangle of whole blocks:

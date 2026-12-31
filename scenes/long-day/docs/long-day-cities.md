@@ -2541,8 +2541,9 @@ widths and depths of its lot and its storeys. The types are described in `docs/s
 5. One design has no lot. The boulder with a house on it (`hangingboulder`) floats about 3.5 m over the street beside its corner house,
    which is lower than the trucks are tall, and trucks drive down every street of the town.
 
-After the generator, run `make clearstops ARGS=surreal-otherwise`, the same with `DOORS=1`, and then
-`make tractorturns ARGS=surreal-otherwise`, since the generator writes both files afresh.
+After the generator, run `make clearsigns ARGS=surreal-otherwise`, `make clearstops ARGS=surreal-otherwise`, the same with `DOORS=1`,
+and then `make tractorturns ARGS=surreal-otherwise`, since the generator writes both files afresh. Without the first, some signs' posts
+stand before doors (`test/doorways.ts`).
 
 ### Its theme, trades and goods
 
