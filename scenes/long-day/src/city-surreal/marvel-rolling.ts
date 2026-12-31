@@ -15,7 +15,7 @@ const ROLLING_FOG = 3;                        // how many times as far off the h
 function rollingUp(t: number) { const u = t - ROLLING_RISES; return u < ROLLING_UP + ROLLING_HOLD ? lensUnit(u / ROLLING_UP) : lensUnit(1 - (u - ROLLING_UP - ROLLING_HOLD) / ROLLING_DOWN); }
 
 export const rollingShow: MarvelMaker = function* (mats, seed) {
-  const lens = new Lens(mats), end = rollingWay.length - MARVEL_MOUTH, street = yield* lensStreet(lens, seed, { x0: MARVEL_MOUTH, x1: end + ROLLING_OVER, backs: 4, lots: 86 });
+  const lens = new Lens(mats), end = rollingWay.length - MARVEL_MOUTH, street = yield* lensStreet(lens, seed, { x0: MARVEL_MOUTH, x1: end + ROLLING_OVER, end, far: true, lots: 112 });
   street.root.userData.lampLit = () => true;
   return {
     way: rollingWay, root: street.root,

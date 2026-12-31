@@ -4,15 +4,11 @@
 // The street belongs to the marvel, so nothing of the town needs the lens. All of it is in the marvel's frame (marvels.ts), and each mesh of it lies at the
 // marvel's root with no turn or place of its own. A lamp's pool of light stays where the lamp stood before the lens moved it.
 import * as THREE from "three@0.187.0";
-import type { Building } from "../streetbuild.ts";
 import type { MarvelMats, MarvelSky } from "./marvel-show.ts";
 import { LAMP_SITES } from "../atmosphere.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import { mulberry32 } from "../rng.ts";
-import { drawDesign } from "../streetbuild.ts";
-import { ENTRY } from "../streetdoors.ts";
-import { frontPt } from "../shapes.ts";
+import { KERB_WIDE, LAMP_TALL, PLANT_FROM, PLANT_LINE, PLANT_STEP, ROAD_HALF, STREET_GUTTER, STREET_INK, TREE_TALL, WALK_BACK, drawBackRows, drawStreetLamp, drawStreetTree, terraceParts, type StreetSide } from "./marvel-street.ts";
 
 export const lensUnit = (u: number) => Math.max(0, Math.min(1, u));
 export const lensSoft = (u: number) => { const c = lensUnit(u); return c * c * (3 - 2 * c); };
@@ -131,7 +127,7 @@ export class Lens {
 }
 
 // ---- the ground ----
-const LENS_SETTS = 6, LENS_FLAGS = 5.4;   // m: how much of the road and of the pavement the picture covers
+const LENS_SETTS = 6, LENS_FLAGS = 6;   // m: how much of the road and of the pavement the picture covers
 const LENS_CAST = [0.55, -0.42];   // m along x and z that a shadow in the street falls for each metre of its caster's height
 const LENS_STEP = 6;   // m: the longest piece of ground along the street, so that it follows a bend
 export class LensGround {
@@ -153,7 +149,7 @@ export class LensGround {
   // The shadow of a flat convex shape on the road and the pavements, its corners [x, y, z] with y over the ground.
   shadow(P: readonly (readonly number[])[]) {
     const flat = P.map(([x, y, z]) => [x + LENS_CAST[0] * y, z + LENS_CAST[1] * y]);
-    for (const [z0, z1, y, color, kind] of [[-6, 6, 0, LENS_INK.road, 5], [6.3, 9, CURB_H, LENS_INK.flag, 6], [-9, -6.3, CURB_H, LENS_INK.flag, 6]]) {
+    for (const [z0, z1, y, color, kind] of [[-6, 6, 0, STREET_INK.road, 5], [6.3, 9, CURB_H, STREET_INK.flag, 6], [-9, -6.3, CURB_H, STREET_INK.flag, 6]]) {
       let Q = flat;
       for (const [at, sign] of [[z0, 1], [z1, -1]]) {
         const out: number[][] = [], inside = (p: number[]) => (p[1] - at) * sign;
@@ -178,81 +174,45 @@ export class LensGround {
 }
 
 // ---- the street ----
-export const LENS_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 0xc0baa9, lot: 0x6d6b5a, iron: 0x2b3034, glass: 0xd8d2bc, leaf: 0x6f7d5a, leafDark: 0x5c6a4c, rim: 0x87906c, bark: 0x55483a, soil: 0x54483a };
-const LENS_WALLS: [Building["mat"], number][] = [["brick", 0x8d6a5e], ["stucco", 0xb0a898], ["stucco", 0xcfc4ac], ["stucco", 0x7f8a94], ["stucco", 0xb59a68], ["brick", 0x63504a]];
-const LENS_DOORS = [0x26362f, 0x5a2a28, 0x2f333a], LENS_ROOFS = [0x43484f, 0x4b5057, 0x3e4147], LENS_TRIM = 0xe0d9c8;
-// The houses of a row, [type, storeys, width]: ordinary ones of the Rows. No two neighbours are alike.
-const LENS_HOUSES: [string, number, number][] = [["plainterrace", 2, 6.6], ["lowhouse", 2, 6.2], ["leadmansard", 2, 6.8], ["lowhouse", 2, 6], ["crowstepgable", 2, 6.4], ["plainterrace", 2, 6.2], ["orielhouse", 3, 6.6], ["lowhouse", 2, 6.4]];
-const LENS_BACKS = [32, 45, 59, 72], LENS_ROWS = 3;   // m from the road's middle: the fronts of the rows behind, and how many a street has
-const LENS_FRONT = 9.4;            // m from the road's middle: the fronts of the street's own houses
-const LENS_LAMP_Y = 4.7;           // m: a lantern's middle over the pavement
-const LENS_PLOT = 48;              // m: the length of street in one mesh
+const LENS_FARTHER = 40, LENS_LONGEST = 48;   // m: how much farther off than the kit's rows behind the farther ones stand, and the greatest length of street in one mesh
 
-// Draws a house with the middle of its front at (x, z), its front turned towards the road's middle (`in`) or away from it.
-export function lensHouse(b: Batch, rnd: () => number, type: string, floors: number, w: number, x: number, z: number, way: 1 | -1, ends: Building["flank"] = ["party", "party"]) {
-  const wall = LENS_WALLS[Math.floor(rnd() * LENS_WALLS.length)], model = Math.floor(rnd() * 1000), m = b.mark(), plain = type === "backrow";
-  const B: Building = { side: 0, a0: -w / 2, a1: w / 2, n0: 0, d: 9.6, type, year: 1910, floors, model, mat: wall[0], wall: wall[1], trim: LENS_TRIM, accent: LENS_DOORS[Math.floor(rnd() * 3)], roof: LENS_ROOFS[Math.floor(rnd() * 3)],
-    door: w * 0.25, flank: way > 0 ? ends : [ends[1], ends[0]], shop: 0, done: [], entry: plain ? undefined : rnd() < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35] };
-  drawDesign(B, new Batch(), b, mulberry32(model));
-  // (A drawer puts the middle of the front at its own frame's `frontPt`, facing -z.)
-  const [u, v] = frontPt(0, 0, 0); b.transformFrom(m, way > 0 ? { ox: x - u, oz: z - v, rot: 0 } : { ox: x + u, oz: z + v, rot: Math.PI }); b.liftFrom(m, CURB_H);
+// The kit's tree and lamp (marvel-street.ts), with their shadows on the ground.
+export function lensTree(b: Batch, g: LensGround, x: number, side: StreetSide) {
+  const z = side * PLANT_LINE, h = TREE_TALL, yaw = Math.PI + side * 0.35, A = [Math.sin(yaw), Math.cos(yaw)], y0 = h * 0.29, H = h - y0, wide = (t: number) => 3.03 * Math.pow(t, 0.56) * Math.pow(1 - t, 1.2) * H * 0.33, at = (u: number, y: number) => [x + A[0] * u, y, z + A[1] * u];
+  drawStreetTree(b, x, CURB_H, z, h, yaw);
+  for (let i = 0; i < 9; i++) { const a = i / 9, c = (i + 1) / 9, ya = y0 + a * H, yc = y0 + c * H; g.shadow([at(-wide(a), ya), at(wide(a), ya), at(wide(c), yc), at(-wide(c), yc)]); }
+  g.shadow([[x - 0.2, 0, z], [x + 0.2, 0, z], [x + 0.2, y0, z], [x - 0.2, y0, z]]);
 }
-// A tree: a leaf on its stalk, `h` high, which faces back along the road.
-export function lensTree(b: Batch, g: LensGround, x: number, z: number, h: number, turn = 0.35) {
-  const s = Math.sign(z), I = LENS_INK, N = [-Math.cos(turn), -s * Math.sin(turn)], A = [-N[1], N[0]], T = 0.34, y0 = h * 0.29, H = h - y0, half = H * 0.33, wide = (t: number) => 3.03 * Math.pow(t, 0.56) * Math.pow(1 - t, 1.2) * half;
-  const at = (u: number, y: number, d: number) => { const e = d - 0.2 * Math.abs(u); return [x + A[0] * u + N[0] * e, y + CURB_H, z + A[1] * u + N[1] * e]; };
-  const four = (p: number[], q: number[], r: number[], t: number[], ink: number, f: [number, number, number]) => { b.tri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], ink, f); b.tri(p[0], p[1], p[2], r[0], r[1], r[2], t[0], t[1], t[2], ink, f); };
-  const n = 9, front: [number, number, number] = [N[0], 0, N[1]], back: [number, number, number] = [-N[0], 0, -N[1]];
-  for (let i = 0; i < n; i++) {
-    const a = i / n, c = (i + 1) / n, ya = y0 + a * H, yc = y0 + c * H, ua = wide(a), uc = wide(c);
-    for (const k of [-1, 1]) {
-      const ink = k === 1 ? I.leaf : I.leafDark;
-      four(at(0, ya, T / 2), at(k * ua, ya, T / 2), at(k * uc, yc, T / 2), at(0, yc, T / 2), ink, front); four(at(0, ya, -T / 2), at(k * ua, ya, -T / 2), at(k * uc, yc, -T / 2), at(0, yc, -T / 2), ink, back);
-      four(at(k * ua, ya, T / 2), at(k * ua, ya, -T / 2), at(k * uc, yc, -T / 2), at(k * uc, yc, T / 2), I.rim, [A[0] * k, a < 0.4 ? -0.6 : 0.6, A[1] * k]);
-    }
-    g.shadow([at(-ua, ya - CURB_H, 0), at(ua, ya - CURB_H, 0), at(uc, yc - CURB_H, 0), at(-uc, yc - CURB_H, 0)]);
-  }
-  for (const [d, f] of [[T / 2 + 0.05, front], [-T / 2 - 0.05, back]] as [number, [number, number, number]][]) {
-    const w = 0.21 * h / 7;
-    for (const k of [-1, 1]) four(at(0, y0, d), at(k * w * 0.9, y0, d), at(k * 0.03, y0 + H * 0.96, d), at(0, y0 + H * 0.96, d), I.bark, f);
-    for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const a = 0.09 + i * 0.155, c = Math.min(0.95, a + 0.2 - i * 0.012), u = wide(c) * 0.9, v = w * (1 - i * 0.1); four(at(0, y0 + a * H - v / 2, d), at(k * u, y0 + c * H - v * 0.2, d), at(k * u, y0 + c * H + v * 0.2, d), at(0, y0 + a * H + v / 2, d), I.bark, f); }
-  }
-  b.lathe("lensTrunk", [[1, 0], [0.62, 0.12], [0.5, 0.5], [0.46, 1]], x, CURB_H, z, 0.36 * h / 7, y0 + 0.25, I.bark, 8);
-  g.shadow([[x - 0.2, 0, z], [x + 0.2, 0, z], [x + 0.2, y0, z], [x - 0.2, y0, z]]); b.box(x, CURB_H + 0.02, z, 1.2, 0.06, 1.2, I.soil);
-}
-export function lensLamp(b: Batch, g: LensGround, x: number, z: number) {
-  const I = LENS_INK, y = CURB_H, top = LENS_LAMP_Y, r0 = 0.25, r1 = 0.4, h = 0.8, g0 = top - 0.42;
-  b.lathe("lensLamp", [[1, 0], [1, 0.05], [0.62, 0.07], [0.62, 0.2], [0.8, 0.22], [0.36, 0.26], [0.3, 0.9], [0.5, 0.93], [0.3, 0.96], [0.5, 1]], x, y, z, 0.24, top - 0.45, I.iron, 7);
-  b.box(x, y + top - 0.85, z, 0.07, 0.07, 1.0, I.iron);
-  b.aux.set(0, 0, -2); b.lathe("lensGlass", [[r0 / r1, 0], [1, 1]], x, y + g0, z, r1 * Math.SQRT2 * 0.97, h, I.glass, 4, Math.PI / 4); b.aux.set(0, 0, -1);
-  for (const [i, k] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.skin([[x + i * r0, y + g0, z + k * r0], [x + i * r1, y + g0 + h, z + k * r1]], () => 0.045, () => I.iron, 4);
-  b.box(x, y + g0, z, 0.6, 0.08, 0.6, I.iron); b.box(x, y + g0 + h, z, 0.96, 0.08, 0.96, I.iron); b.cone(x, y + g0 + h + 0.2, z, 0.64, 0.34, I.iron, 4, 0, Math.PI / 4);
-  g.shadow([[x - 0.09, 0, z], [x + 0.09, 0, z], [x + 0.09, g0, z], [x - 0.09, g0, z]]); g.shadow([[x - 0.3, g0, z], [x + 0.3, g0, z], [x + 0.45, g0 + h + 0.3, z], [x - 0.45, g0 + h + 0.3, z]]);
+export function lensLamp(b: Batch, g: LensGround, x: number, side: StreetSide) {
+  const z = side * PLANT_LINE, foot = LAMP_TALL - 0.42; drawStreetLamp(b, x, CURB_H, z);
+  g.shadow([[x - 0.09, 0, z], [x + 0.09, 0, z], [x + 0.09, foot, z], [x - 0.09, foot, z]]); g.shadow([[x - 0.3, foot, z], [x + 0.3, foot, z], [x + 0.45, foot + 1.1, z], [x - 0.45, foot + 1.1, z]]);
 }
 
 export interface LensPlot { mesh: THREE.Mesh; x0: number; x1: number }
 export interface LensStreet { root: THREE.Group; road: THREE.Mesh; plots: LensPlot[]; lamps: number[] }
-export interface LensStreetPlan { x0: number; x1: number; backs?: number; trees?: boolean; lots?: number }   // (`backs`: how many rows stand behind each side; `lots`: how far from the road's middle the ground goes)
-// The street from x0 to x1 with its houses, the rows behind them, trees and lamps, in meshes LENS_PLOT m long. The road is a mesh of its own.
+// (`end`: where the street of the town ends, for one that goes on past it while the town is not seen; `far`: whether more rows stand behind the kit's; `lots`: how far from the road's middle the ground goes.)
+export interface LensStreetPlan { x0: number; x1: number; end?: number; far?: boolean; lots?: number }
+// The street from x0 to x1 with its houses, the rows behind them, trees and lamps, in meshes of LENS_LONGEST m at most, and none goes across `end`. The road is a mesh of its own.
 export function* lensStreet(lens: Lens, seed: number, P: LensStreetPlan): Generator<void, LensStreet, void> {
-  const root = new THREE.Group(), rnd = mulberry32(seed * 7919 + 13), plots: LensPlot[] = [], lamps: number[] = [], I = LENS_INK, K = 0.3, backs = P.backs ?? LENS_ROWS, lots = P.lots ?? 72, long = P.x1 - P.x0, n = Math.max(1, Math.round(long / LENS_PLOT)), step = long / n;
+  const root = new THREE.Group(), plots: LensPlot[] = [], lamps: number[] = [], I = STREET_INK, lots = P.lots ?? 72, within = new LensGround(), end = P.end ?? P.x1, parts: [number, number][] = [];
   const put = (mesh: THREE.Mesh | null, x0: number, x1: number) => { if (mesh) { root.add(mesh); plots.push({ mesh, x0, x1 }); } };
-  // (Each row goes along the whole street, and a house belongs to the plot that its middle is in.)
-  const row = (list: [string, number, number][]) => { const out: [string, number, number, number][] = []; let x = P.x0, i = Math.floor(rnd() * list.length); while (x < P.x1 - 0.5) { const [type, floors, w] = list[i++ % list.length], left = P.x1 - x, wide = left < w * 1.6 ? left : w; if (wide > 8.4) { out.push([type, floors, wide / 2, x + wide / 4], [list[i % list.length][0], floors, wide / 2, x + wide * 0.75]); break; } out.push([type, floors, wide, x + wide / 2]); x += wide; } return out; };
-  const shuffled = () => { const L = [...LENS_HOUSES]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
-  const fronts = [-1, 1].map(() => row(shuffled())), behind = LENS_BACKS.slice(0, backs).flatMap((z, r) => [-1, 1].map((side) => ({ z: z * side, way: (r % 2 ? side : -side) as 1 | -1, list: row([["backrow", 2, 6.8], ["backrow", 3, 6.4], ["backrow", 2, 6]]) })));
-  const paved = new LensGround(), things: { x: number; z: number; lamp: boolean }[] = [];
-  for (let x = P.x0 + 5, i = 0; x < P.x1 - 3; x += 10, i++) for (const s of [-1, 1]) things.push({ x, z: s * 6.75, lamp: (i + (s > 0 ? 1 : 0)) % 2 === 0 });
-  for (let i = 0; i < n; i++) {
-    const a = P.x0 + i * step, c = a + step, within = (x: number) => x >= a && x < c, b = new Batch(), far = new Batch(), g = new LensGround();
-    paved.lay(a, -5.55, c, 5.55, 0, I.road, 1); for (const s of [-1, 1]) { paved.lay(a, s < 0 ? -6 : 5.55, c, s < 0 ? -5.55 : 6, 0, I.gutter, 1); g.lay(a, s < 0 ? -9.6 : 6 + K, c, s < 0 ? -6 - K : 9.6, CURB_H, I.flag, 2); g.lay(a, s < 0 ? -6 - K : 6, c, s < 0 ? -6 : 6 + K, CURB_H + 0.005, I.kerb, 0); g.curb(a, c, s * 6, -0.2, CURB_H + 0.005, I.kerb); g.lay(a, s < 0 ? -lots : 9.6, c, s < 0 ? -9.6 : lots, CURB_H - 0.03, I.lot, 0); }
-    for (const [k, list] of fronts.entries()) for (const [type, floors, w, x] of list) if (within(x)) lensHouse(b, rnd, type, floors, w, x, (k ? 1 : -1) * LENS_FRONT, k ? 1 : -1);
-    if (P.trees !== false) for (const q of things) if (within(q.x)) { if (q.lamp) { lensLamp(b, g, q.x, q.z); lamps.push(q.x, CURB_H + LENS_LAMP_Y, q.z); } else lensTree(b, g, q.x, q.z, 7); }
+  for (const [a, c] of [[P.x0, end], [end, P.x1]]) { const n = Math.ceil((c - a) / LENS_LONGEST - 1e-6); for (let i = 0; i < n; i++) parts.push([a + (c - a) * i / n, a + (c - a) * (i + 1) / n]); }
+  for (const [i, [a, c]] of parts.entries()) {
+    const b = new Batch(), far = new Batch(), g = new LensGround(), paved = a < end ? within : g, e = ROAD_HALF - STREET_GUTTER, k = ROAD_HALF + KERB_WIDE, top = CURB_H + 0.005;
+    const run = { x0: a, x1: c, seed: seed * 53 + i, ends: [a === P.x0 ? "street" : "party", c === end ? "street" : "party"] as const };
+    paved.lay(a, -e, c, e, 0, I.road, 1);
+    for (const s of [-1, 1] as const) {
+      const strip = (G: LensGround, z0: number, z1: number, y: number, ink: number, kind: number) => G.lay(a, Math.min(s * z0, s * z1), c, Math.max(s * z0, s * z1), y, ink, kind);
+      strip(paved, e, ROAD_HALF, 0, I.gutter, 1); strip(g, k, WALK_BACK, CURB_H, I.flag, 2); strip(g, ROAD_HALF, k, top, I.kerb, 0); g.curb(a, c, s * ROAD_HALF, -0.2, top, I.kerb); strip(g, WALK_BACK, lots, CURB_H - 0.03, I.lot, 0);
+      yield* terraceParts(b, s, run);
+    }
+    // (A tree and a lamp in turn, as the kit plants them, all the way from the street's start.)
+    for (let j = 0, x = P.x0 + PLANT_FROM; x < P.x1 - 2; x += PLANT_STEP / 2, j++) if (x >= a && x < c && Math.abs(x - end) > 2) for (const s of [-1, 1] as const) if (j % 2) { lensLamp(b, g, x, s); lamps.push(x, CURB_H + LAMP_TALL, s * PLANT_LINE); } else lensTree(b, g, x, s);
     put(b.build(lens.houses, 0), a, c); yield;
-    for (const R of behind) for (const [type, floors, w, x] of R.list) if (within(x)) lensHouse(far, rnd, type, floors, w, x, R.z, R.way);
+    for (const s of [-1, 1] as const) { if (P.far) { const m = far.mark(); drawBackRows(far, s, { ...run, seed: run.seed + 7 }); far.transformFrom(m, { ox: 0, oz: s * LENS_FARTHER, rot: 0 }); } drawBackRows(far, s, run); }
     put(far.build(lens.houses, 0), a, c); put(g.build(lens.ground), a, c); yield;
   }
-  const road = paved.build(lens.ground); root.add(road);
+  const road = within.build(lens.ground); root.add(road);
   LAMP_SITES.set(root, lamps);
   return { root, road, plots, lamps };
 }

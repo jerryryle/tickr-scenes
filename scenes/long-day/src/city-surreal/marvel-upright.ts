@@ -10,11 +10,12 @@ import { LAMP_SITES } from "../atmosphere.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { mulberry32 } from "../rng.ts";
-import { LENS_INK, Lens, LensGround, lensEase, lensLamp, lensPlots, lensShade, lensStreet, lensStreetGone, lensTree } from "./marvel-lens.ts";
+import { Lens, LensGround, lensEase, lensLamp, lensPlots, lensShade, lensStreet, lensStreetGone, lensTree } from "./marvel-lens.ts";
 import { UPRIGHT_ARRIVES, UPRIGHT_AXLES, UPRIGHT_CREST, UPRIGHT_EDGE, UPRIGHT_FOLD, UPRIGHT_FOOT, UPRIGHT_HIGH, UPRIGHT_LANDS, UPRIGHT_LEAVES, UPRIGHT_ROOF, UPRIGHT_WALL, uprightLine, uprightWay } from "./marvel-upright-way.ts";
+import { LAMP_TALL, PLANT_FROM, PLANT_LINE, PLANT_STEP, STREET_INK, WALK_BACK } from "./marvel-street.ts";
 import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
 
-const UPRIGHT_HALF = 74, UPRIGHT_STRIP = 9.6;   // m: half the building's width, which carries all of the street on its roof, and half the width of the road up its front with its pavements
+const UPRIGHT_HALF = 74, UPRIGHT_STRIP = WALK_BACK;   // m: half the building's width, which carries all of the street on its roof, and half the width of the road up its front with its pavements
 const UPRIGHT_COURT = 18;                       // m: the open ground before the building. Houses there would swing past the camera as the truck goes up
 const UPRIGHT_UNDER = 16;                       // m: how far the wall and its road go on below the ground, for the moment when the camera passes under it
 const UPRIGHT_OVER = 60;                        // m: how much longer than the town's street the one on the roof is, while the town is not seen
@@ -23,7 +24,7 @@ const UPRIGHT_STONE = 0xb9a88c, UPRIGHT_TRIM = 0xd8cbb0, UPRIGHT_GLASS = 0x2c3f5
 
 // The building in the frame of the line: x and y from the foot of the fold. The road up it is laid flat first and then carried on to the line.
 function* uprightTower(lens: Lens, solid: THREE.Material, seed: number): Generator<void, THREE.Group, void> {
-  const root = new THREE.Group(), rnd = mulberry32(seed * 6151 + 5), F = UPRIGHT_FOLD + 0.12, W = UPRIGHT_HALF, S = UPRIGHT_STRIP, top = UPRIGHT_HIGH - UPRIGHT_EDGE, I = LENS_INK, b = new Batch();
+  const root = new THREE.Group(), rnd = mulberry32(seed * 6151 + 5), F = UPRIGHT_FOLD + 0.12, W = UPRIGHT_HALF, S = UPRIGHT_STRIP, top = UPRIGHT_HIGH - UPRIGHT_EDGE, I = STREET_INK, b = new Batch();
   b.boxFaces(2 | 16 | 32, F + 14, (top - UPRIGHT_UNDER) / 2, 0, 28, top + UPRIGHT_UNDER, 2 * W, UPRIGHT_STONE);
   const mid = (W + S + 0.5) / 2, wide = W - S - 0.5;
   for (const s of [-1, 1]) {
@@ -59,8 +60,8 @@ function* uprightTower(lens: Lens, solid: THREE.Material, seed: number): Generat
   paved(under, UPRIGHT_WALL - UPRIGHT_FOLD - UPRIGHT_UNDER, UPRIGHT_WALL, under);
   under.move((p, n) => { const up = p[1], nx = n[0]; p[1] = UPRIGHT_FOLD + p[0] - UPRIGHT_WALL; p[0] = UPRIGHT_FOLD - up; n[0] = -n[1]; n[1] = nx; });
   for (const s of [-1, 1]) flat.lay(-UPRIGHT_COURT, s < 0 ? -W : S, F, s < 0 ? -S : W, CURB_H - 0.03, I.lot, 0);
-  for (let x = 13, i = 0; x < UPRIGHT_ROOF - 4; x += 10, i++) for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2) lensTree(things, g, x, s * 6.75, 7); else {
-    lensLamp(things, g, x, s * 6.75); const p = [x, CURB_H + 4.7, s * 6.75]; carry(p, [0, 1, 0]); lamps.push(...p);
+  for (let x = PLANT_FROM + 3, i = 0; x < UPRIGHT_ROOF - 4; x += PLANT_STEP / 2, i++) for (const s of [-1, 1] as const) if (i % 2 === 0) lensTree(things, g, x, s); else {
+    lensLamp(things, g, x, s); const p = [x, CURB_H + LAMP_TALL, s * PLANT_LINE]; carry(p, [0, 1, 0]); lamps.push(...p);
   }
   g.move(carry); hem.move(carry); const stands = things.build(lens.houses, 0)!, P = stands.geometry.getAttribute("position"), M = stands.geometry.getAttribute("normal"), p = [0, 0, 0], n = [0, 0, 0];
   for (let i = 0; i < P.count; i++) { p[0] = P.getX(i); p[1] = P.getY(i); n[0] = M.getX(i); n[1] = M.getY(i); carry(p, n); P.setXY(i, p[0], p[1]); M.setXY(i, n[0], n[1]); }
@@ -70,7 +71,7 @@ function* uprightTower(lens: Lens, solid: THREE.Material, seed: number): Generat
 
 export const uprightShow: MarvelMaker = function* (mats, seed) {
   const lens = new Lens(mats), root = new THREE.Group(), set = new THREE.Group(), end = uprightWay.length - MARVEL_MOUTH, slid = UPRIGHT_FOOT + UPRIGHT_ROOF - UPRIGHT_ARRIVES;   // (`slid`: how much farther the truck has driven than its street has gone by)
-  const below = yield* lensStreet(lens, seed, { x0: MARVEL_MOUTH, x1: UPRIGHT_FOOT - UPRIGHT_COURT }), tower = yield* uprightTower(lens, mats.solid, seed), above = yield* lensStreet(lens, seed + 101, { x0: UPRIGHT_ARRIVES, x1: end + UPRIGHT_OVER });
+  const below = yield* lensStreet(lens, seed, { x0: MARVEL_MOUTH, x1: UPRIGHT_FOOT - UPRIGHT_COURT }), tower = yield* uprightTower(lens, mats.solid, seed), above = yield* lensStreet(lens, seed + 101, { x0: UPRIGHT_ARRIVES, x1: end + UPRIGHT_OVER, end });
   tower.position.x = UPRIGHT_FOOT; above.root.position.set(UPRIGHT_FOLD + UPRIGHT_EDGE - UPRIGHT_ROOF + slid, UPRIGHT_HIGH, 0); set.add(below.root, tower, above.root); root.add(set); lens.rest(); const hem = tower.getObjectByName("hem")!;
   const turns = (t: number) => t > UPRIGHT_LEAVES && t < UPRIGHT_LANDS;
   return {
