@@ -9,7 +9,7 @@ import { Batch } from "../geom.ts";
 import { hash2 } from "../rng.ts";
 
 const plainMod = (a: number, n: number) => ((a % n) + n) % n;
-export const PLAIN_SAND = 0xf3e6c8, PLAIN_TAR = 0x66666a, PLAIN_ROAD = 4.6;   // the plain's colour, its road's, and the half width of the road that is clear of sand (m)
+export const PLAIN_SAND = 0xf3e6c8, PLAIN_TAR = 0x66666a, PLAIN_ROAD = 6;   // the plain's colour, its road's, and the half width of the road that is clear of sand (m)
 export const PLAIN_HAZE = [220, 1000];   // m: where the plain's haze begins, and where it hides everything
 const PLAIN_FADE = [90, 300];            // m from the camera over which a shadow fades into the ground
 

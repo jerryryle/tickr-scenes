@@ -133,7 +133,8 @@ export class Backdrop {
       }
       case "plain": {
         // Otherwise's is the plain itself, which runs out to a low rim of sand and rock, with a few thin things very far off on it.
-        ridge(5, 16, col, BACKDROP_R + 320); ridge(3, 9, shade(col, 0.94), BACKDROP_R + 170, 70);
+        // (The rim is nearly the haze's own colour: from a roof's height the haze lies under it, and a strong one is a line across the sky.)
+        ridge(5, 16, haze(col, 0.8), BACKDROP_R + 320); ridge(3, 9, haze(shade(col, 0.94), 0.8), BACKDROP_R + 170, 70);
         for (let i = 0; i < 9; i++) {
           const a = (i + 0.2 + 0.6 * r()) / 9 * Math.PI * 2, d = BACKDROP_R + r() * 120, [x, z] = at(a, d), dark = haze(0x6b5a4c, 0.45), h = 34 + r() * 26;
           if (i % 3 === 0) {   // a water tower on its legs

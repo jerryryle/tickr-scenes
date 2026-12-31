@@ -132,7 +132,7 @@ export const marvelWall: MarvelMaker = function* (mats, seed) {
       const d = t - WALL_T0, p = wallPlace(t); square.rotation.y = p.turn; square.position.set(p.x, 0, p.z); wallFilm(mvClamp(d, ...WALL_SPOT), house.spot, spare); wallFilm(d, near, look);
       house.paint.visible = near.x < 0; house.material.uniforms.uDay.value = mvMix(1, 0.2, sky.night); beyond.visible = !arrived(t); slant.visible = d < 0; dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) {
       const p = wallPlace(t), out = (v: THREE.Vector3) => { [v.x, v.z] = mvPlaced(p, v.x, v.z); };
       L.fov = wallFilm(t - WALL_T0, L.eye, L.aim); out(L.eye); out(L.aim); L.fog = WALL_FOG; mvSun(L, weight(t), p.turn); return weight(t);

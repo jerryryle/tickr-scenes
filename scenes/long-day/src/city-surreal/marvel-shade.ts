@@ -187,7 +187,7 @@ export const marvelShade: MarvelMaker = function* (mats, seed) {
       U.uShadeTruck.value.makeRotationY(p.yaw).setPosition(p.x, 0, p.z).invert(); U.uShadeCast.value = mvEase(s, 76, 94) * (1 - mvEase(c, 12.6, 14.6));
       near.visible = begin.visible = c < SHADE_CLOCK; beyond.visible = c > 12 && !arrived(t); dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) {
       const c = clock(t), q = shadeMiddle(t), at = shadePlace(t); mvKeyed(SHADE_TAKE, c, "off", L.eye); mvKeyed(SHADE_TAKE, c, "at", L.aim); for (const v of [L.eye, L.aim]) [v.x, v.z] = mvPlaced(at, v.x + q.x, v.z + q.z);
       L.fov = mvThrough(SHADE_TAKE, c, (k) => k.fov); L.fog = SHADE_FOG; mvSun(L, weight(t), at.turn, SHADE_LIGHT); return weight(t);

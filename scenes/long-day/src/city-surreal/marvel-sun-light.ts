@@ -87,15 +87,17 @@ export function sunLightsGround(mat: THREE.Material) {
   sunAdd(mat, "|sun-ground", SUN_GLSL + SUN_SHADE, `vec3 sunP = sunHere(vViewPosition); sunP.y = 0.0; vec3 sunK = sunAt(sunP, vec3(0.0, 1.0, 0.0), 0.55) * sunShade(sunP), sunQ = sunPool(sunP), sunF = sunK * uSunInside;
 reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.67, 0.61, 0.47) * (sunK * (1.0 - uSunInside) + sqrt(sunQ * sunQ + sunF * sunF));`);
 }
+// What the glow is mostly seen against, as a finished colour (sRGB): the sky near the horizon.
+export const SUN_BACK = { value: new THREE.Color() };
 // A glow added to what is behind it. Round the disc (of radius `disc`), or, without one, the light round the truck's door, all of it from the height of
 // the shutter's lower edge: bright lines along the top and down both sides as far as the shutter has come, and the gap under it, which brightens as it
 // narrows and ends as the line along the bottom. `door` is the door's half width and the heights of the shutter's edge, the door's top and its sill.
 // No line is drawn thinner than a pixel, so none breaks up as the truck goes away.
 export function sunGlow(w: number, h: number, colour: THREE.Vector3, disc: number, door = new THREE.Vector4()) {
   const at = { value: 1 }, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
-    uniforms: { uDoor: { value: door }, uGlow: at, uCol: { value: colour }, uDiscR: { value: disc } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uDoor: { value: door }, uGlow: at, uCol: { value: colour }, uDiscR: { value: disc }, uBack: SUN_BACK }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform vec4 uDoor; uniform float uGlow, uDiscR; uniform vec3 uCol; varying vec2 vP;
+    fragmentShader: `uniform vec4 uDoor; uniform float uGlow, uDiscR; uniform vec3 uCol, uBack; varying vec2 vP;
 void main() {
   float a, px = 0.5 * (fwidth(vP.x) + fwidth(vP.y));
   if (uDiscR <= 0.0) {
@@ -109,8 +111,9 @@ void main() {
     a = 1.1 * max(line.x, line.y) + 0.24 * max(soft.x, soft.y) * sill;
   }
   else { float d = max(length(vP) - uDiscR, 0.0) / uDiscR; a = 0.55 * exp(-d * 2.6) * smoothstep(2.4, 1.2, d); }
-  gl_FragColor = vec4(uCol * a * uGlow, 1.0);
-  #include <colorspace_fragment>
+  // (The glow is as wide as it looks when it is added to the finished colours. The scene's target adds light instead, where a soft edge is lost, so it is given the difference.)
+  vec3 e = sRGBTransferOETF(vec4(uCol * a * uGlow, 1.0)).rgb;
+  gl_FragColor = vec4(linearToOutputTexel(vec4(0.5)).r > 0.6 ? e : sRGBTransferEOTF(vec4(uBack + e, 1.0)).rgb - sRGBTransferEOTF(vec4(uBack, 1.0)).rgb, 1.0);
 }`,
   }));
   m.renderOrder = 5; return { mesh: m, at };

@@ -150,7 +150,7 @@ export const marvelShort: MarvelMaker = function* (mats, seed) {
       here.haze.value = thin * k / n; there.haze.value = mvMix(K, 1.5, high) * k / n; first.visible = !over(t); near.visible = !arrived(t); beyond.visible = over(t) && !arrived(t); far.visible = t > whole;
       dark.opacity = mvMix(0.38, 0.1, sky.night); pools.light(sky);
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) {
       const p = shortPlace(t); L.fov = shortFilm(clock(t), shortMiddle(t), L.eye, L.aim); L.near = 0.6;
       for (const v of [L.eye, L.aim]) { if (over(t)) v.sub(O).divideScalar(K).add(O); [v.x, v.z] = mvPlaced(p, v.x, v.z); }

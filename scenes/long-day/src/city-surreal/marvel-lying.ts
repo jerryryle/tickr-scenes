@@ -112,7 +112,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
       const c = t - LYING_CLOCK; set.position.x = shift(t); eyeAt(Math.min(c, F.part), eye.value);
       lie.value = c >= laid ? 1 : 0; picture.renderOrder = lie.value ? -6 : 0; people.frame(c); beyond.visible = !arrived(t); dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) { L.fov = film(t - LYING_CLOCK); L.eye.copy(near); L.aim.copy(look); L.eye.x += shift(t); L.aim.x += shift(t); mvSun(L, weight(t)); return weight(t); },
     dispose() { mvDispose(root, [inks, ink, dark]); },
   };

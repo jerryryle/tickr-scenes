@@ -167,7 +167,7 @@ export const marvelSizes: MarvelMaker = function* (mats, seed) {
       people.root.visible = t < sizesWay.secs + 3;   // (behind the camera by then: they would walk on into the next street)
       dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) {
       mvSun(L, weight(t), -SIZES_YAW);
       if (t < SIZES_THERE) {

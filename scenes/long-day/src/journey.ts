@@ -59,7 +59,7 @@ import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import { rampAt, rampLens } from "./doorway.ts";
-import { FAR_GOODS, farHides, oddDoorX, oddStop } from "./city-surreal/surreal-stops.ts";
+import { FAR_GOODS, farHides, oddDoorX, oddStop, wallHides } from "./city-surreal/surreal-stops.ts";
 import type { OddStop } from "./city-surreal/surreal-stops.ts";
 import type { OddAhead } from "./crew.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -1685,7 +1685,9 @@ export class Journey {
     const climb = this.probes?.climb, climbs = climb && ((d: KerbDoor, x: number) => {
       const G = this.plan.graph, f = this.plan.blockOf(stop.site!.bx, stop.site!.bz)!.sides[d.side], ahead = (d.x - pose.x) * fx + (d.z - pose.z) * fz, n = climb(this.plan, stop.site!.bx, stop.site!.bz, d.side, d.a + x - ahead);
       if (n === null) return null;
-      const P = G.facePt(f, d.a + x - ahead, n); return (P.x - pose.x) * rx + (P.z - pose.z) * rz;
+      const P = G.facePt(f, d.a + x - ahead, n), z = (P.x - pose.x) * rx + (P.z - pose.z) * rz;
+      // (Nor is one with a lamp post or a tree in the stop's camera's way.)
+      return this.probes!.pavement(this.plan, stop.site!.bx, stop.site!.bz).some((o) => wallHides(x, z, (o.x - pose.x) * fx + (o.z - pose.z) * fz, (o.x - pose.x) * rx + (o.z - pose.z) * rz)) ? null : z;
     });
     // In the truck's frame: half a metre out from a door, or from the mouth of the way in to it, facing it.
     const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep, way: d.way ?? null, climb: climbs && ((x: number) => climbs(d, x)) }; };

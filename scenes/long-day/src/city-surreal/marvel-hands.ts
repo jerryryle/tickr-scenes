@@ -159,7 +159,7 @@ export const marvelHands: MarvelMaker = function* (mats, seed) {
       const side = handsVec(-HANDS_FACE.z, 0, HANDS_FACE.x), grip = near.clone().addScaledVector(HANDS_FACE, -0.16).add(handsVec(0, 0.1, 0)).addScaledVector(side, (pw / 2 + 0.02) * (0.6 + 0.4 * got)), rail = HANDS_FEET.clone().addScaledVector(HANDS_FACE, 0.36).addScaledVector(side, -0.34).add(handsVec(0, 0.9, 0));
       G.reach("R", far.localToWorld(grip), Q, 1); G.reach("L", far.localToWorld(rail.lerp(near.clone().addScaledVector(side, -pw / 2 - 0.02).add(handsVec(0, -0.08, 0)), mvEase(c, T.take + 0.3, T.take + 1.3))), Q, 1); G.apply(Q);
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, k) {
       const c = t - HANDS_LAG, x = handsX(c) + handsAt(t), w = weight(t); mvKeyed(HANDS_TAKE, c, "off", k.eye); mvKeyed(HANDS_TAKE, c, "at", k.aim); k.eye.x += x; k.aim.x += x; k.fov = mvThrough(HANDS_TAKE, c, (q) => q.fov);
       // (The tower comes out of the haze as the town is left behind, and has gone back into it before the town returns.)

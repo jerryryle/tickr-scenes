@@ -105,7 +105,7 @@ export const marvelHidden: MarvelMaker = function* (mats, seed) {
         if (pass) { const dx = pass.x + at.value - eye.x, dz = pass.z - eye.z, k = (pass.back ? 1 : -1) / Math.hypot(dx, dz); cut.value.set(-dz * k, dx * k, (dz * eye.x - dx * eye.z) * k); }
       }
     },
-    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
+    town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) { L.fov = hiddenFilm(t, L.eye, L.aim); L.eye.x += hiddenAt(t); L.aim.x += hiddenAt(t); L.fog = HIDDEN_FOG; mvSun(L, weight(t)); return weight(t); },
     dispose() { mvDispose(root, [inks, dark, ...things.flatMap((q) => [q.body, q.shade])]); },
   };

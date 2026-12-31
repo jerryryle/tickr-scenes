@@ -16,7 +16,7 @@ import { Batch } from "../geom.ts";
 import { truckLayout } from "../truckspec.ts";
 import { LensLight, lensEase, lensMix, lensSoft, lensUnit } from "./marvel-lens.ts";
 import { PLAIN_NIGHT, PLAIN_SUN, PlainStage, plainCamera, plainLight, plainNow, plainTown } from "./marvel-plain.ts";
-import { SUN_BARS, SUN_LIT, sunGlow, sunLights, sunLightsGround } from "./marvel-sun-light.ts";
+import { SUN_BACK, SUN_BARS, SUN_LIT, sunGlow, sunLights, sunLightsGround } from "./marvel-sun-light.ts";
 import { SUN_AT, SUN_BEFORE, SUN_GO, SUN_OPEN, SUN_SECS, SUN_SHUT, SUN_STOP, sunDrive, sunWay } from "./marvel-sun-way.ts";
 import { MARVEL_LANE } from "./marvels.ts";
 
@@ -34,6 +34,8 @@ const SUN_REAR = truckLayout("box16").bedRear - 1;   // the bed's rear in the st
 const SUN_T = { stand: 1.9, reach: 2.3, take: 3.0, grip: 2.95, down: 4.05, walk: 4.15, tail: 6.05, set: 6.95, slid: 7.75, over: 8.05, pull: 9.15, shut: 10.95, off: 11.5, go: SUN_GO - SUN_STOP - SUN_BEFORE };
 const SUN_SINKS = [5.6, SUN_STOP - 0.6];   // s: when the sun goes down to the horizon
 const SUN_EYE = sunV(-9.5, 1.45, 2.35), SUN_AIM = sunV(0, 1.3, 1.75), SUN_FOV = 34;
+// Its angle for a truck whose doorway is `top` m high at the top: a taller truck needs a wider one, and the eye must stay where the sun is lined up.
+const sunFov = (top: number) => 2 * Math.atan(Math.tan(SUN_FOV * Math.PI / 360) * Math.max(1, (top - SUN_EYE.y) / 1.8)) * 180 / Math.PI;
 const SUN_HOLD = sunV(SUN_EYE.x + SUN_D, SUN_EYE.y + SUN_R + 0.01, 2.5);   // where it is in the hands as the pull begins, with its foot on the horizon
 const SUN_LOW = SUN_HOLD.clone().sub(SUN_EYE).normalize();
 const SUN_EVENING: LensLook = { low: 0xeabb8a, high: 0x64808e, haze: 0xe2b283, sun: 0xffcf94, sunK: 2.6, sky: 0xd8c6b0, ground: 0x9c7a50, skyK: 2.0 };
@@ -178,6 +180,7 @@ export const sunShow: MarvelMaker = function* (mats, seed) {
       // (Its light comes in on the open ground as the scene's own goes. From then on the ground shades the truck itself.)
       const strong = 0.62 * sink * lensMix(1, 0.4, night * far) * (1 - 0.5 * cloud * far); scene.truckShade = t < SUN_STOP; scene.also.setRGB(1, 0.7, 0.42).lerp(ink.setRGB(0.5, 0.66, 1), night).multiplyScalar(near ? 0 : 0.57 * strong); scene.also.r *= 0.67; scene.also.g *= 0.61; scene.also.b *= 0.47;
       stage.root.updateWorldMatrix(true, false); stage.frame(t, truck, from, scene);
+      SUN_BACK.value.copy(light.low).convertLinearToSRGB();
       if (n.k <= 0) { stop.visible = false; U.uSunR.value.set(0, 1); return; }
       // The stop's frame, and the driver in it.
       stop.visible = true; stop.position.set(X, 0, MARVEL_LANE); stop.updateWorldMatrix(true, false); U.uSunIn.value.copy(stop.matrixWorld).invert(); eye.set(from.x + driven - truck.x - X, from.y, from.z - MARVEL_LANE);
@@ -212,7 +215,7 @@ export const sunShow: MarvelMaker = function* (mats, seed) {
     camera(t, look) {
       const x = sunWay.along(t), k = plainCamera(plainNow(SUN_PASS, t), x, look), c = sunBeside(t); if (c <= 0) return k;
       const slid = x - sunDrive(t) + SUN_AT - box.dx, e = sunSeen(t - SUN_STOP - SUN_BEFORE), up = 0.1 * (e.y - SUN_EYE.y);   // (from the stop's frame to the marvel's)
-      look.eye.lerp(e.add(sunV(slid, 0, MARVEL_LANE)), c); look.aim.lerp(SUN_AIM.clone().add(sunV(slid, up, MARVEL_LANE)), c); look.fov = lensMix(look.fov, SUN_FOV, c); return k;
+      look.eye.lerp(e.add(sunV(slid, 0, MARVEL_LANE)), c); look.aim.lerp(SUN_AIM.clone().add(sunV(slid, up, MARVEL_LANE)), c); look.fov = lensMix(look.fov, sunFov(box.floor + box.high), c); return k;
     },
     dispose() { U.uSunR.value.set(0, 1); unfit(); stop.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); stage.dispose(); },
   };

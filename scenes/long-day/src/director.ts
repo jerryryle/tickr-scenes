@@ -184,6 +184,8 @@ const WORKS_SPOTS: [number, number, number][] = [[34, -20, 9], [30, -26, 14], [2
 const BREWERY_SPOTS: [number, number, number][] = [[36, -18, 8], [39, -15, 7], [32, -20, 10], [41, -13, 6]];   // (the brewery's, looking up at its height)
 const ROADSIDE_GAP = 20;        // seconds between set-piece shots by the road, at least
 const ROADSIDE_MIN = 6;         // ...and only one that will be on screen this long
+const SWING_LAT = 10.5;         // m: how far to the truck's side a glide may swing where the houses stand close to the street
+const TURN_CLEAR = 14;          // m: how far past a corner the truck is before a glide may begin, where one is held for it
 const GLIDE = 5;                // seconds a camera move from one road setup to the next takes
 const ROAD_MOVING = 2;          // m/s: below this (standing, crawling) the road coverage doesn't change setup on the clock
 // The high camera rides HIGH_BACK m behind the truck and HIGH_UP m up, HIGH_LAT m across from it, and
@@ -1522,6 +1524,9 @@ export class Director {
     else {
       const e = this.time - this.roadStart;
       let done = e >= this.roadLen && Math.abs(st.v) > ROAD_MOVING;
+      // (In a town with marvels the camera is often high over the roofs as a shot's time runs out, and a glide down round a corner would go through the
+      // houses there: the shot is held till the truck is round it.)
+      if (done && j.plan.graph.quarters() && this.turnWithin(j, -TURN_CLEAR, Math.max(st.v, 3) * GLIDE + TURN_CLEAR)) done = false;
       if (this.road === "track" && this.turnWithin(j, -4, Math.max(st.v, 3) * 3 + 10)) done = true;
       if (this.marvelAhead(j)) done = this.road !== "high";
       if (this.road !== "chase" && this.road !== "lead" && this.tunnelAhead(j)) done = true;
@@ -1595,7 +1600,11 @@ export class Director {
       const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
       const a = a0 + (a1 - a0) * k, r = r0 + (r1 - r0) * k, y = b.y + (to.y - b.y) * k;
       // (In a hill town a swing over raised ground cuts to the rig instead, as one into what hangs does: spoiled.)
-      this.atRef(this.v5, ex.center, Math.cos(a) * r, y, Math.sin(a) * r);
+      // (In a town with marvels the swing keeps between the house fronts: SWING_LAT.)
+      let lat = Math.sin(a) * r;
+      const free = Math.max(0.6 * SWING_LAT, Math.abs(b.z), Math.abs(to.z)), over = Math.abs(lat) - free;
+      if (over > 0 && free < SWING_LAT && st.mode === "drive" && !this.air && j.plan.graph.quarters()) lat = Math.sign(lat) * (free + (SWING_LAT - free) * Math.tanh(over / (SWING_LAT - free)));
+      this.atRef(this.v5, ex.center, Math.cos(a) * r, y, lat);
       if (this.spoiled(j, this.v5, ex, this.pos)) { this.blendLen = 0; s.cut = true; return s; }
       s.pos.copy(this.v5);
       const lt = rel(s.look, this.v1b);

@@ -163,6 +163,11 @@ export interface WallPlan {
   T: { turn: number; in: number; out: number; end: number };   // turned round in the bed; in at the door; out again; and stood on the pavement
 }
 export const WALL_EYE = { back: 5, up: 0.75, out: 4.1 };   // m: where the stop's camera stands: behind the path along the pavement, over the pavement, and out from the wall
+// Whether a lamp post or a tree at (x, z) in the truck's frame stands between that camera and the driver, on the way to the wall at (at, wall) or up it.
+export function wallHides(at: number, wall: number, x: number, z: number): boolean {
+  const on = x - (at - WALL_EYE.back), aside = z - (wall - WALL_EYE.out);
+  return on > 0.4 && on < WALL_EYE.back + 0.6 && aside > -0.15 * on - 0.2 && aside < WALL_EYE.out;
+}
 export const WALL_DOOR = 4.25, STOP_WALL_STEP = 0.16, WALL_FLAG = 0.006;   // m: how far up the wall the door is, and how far its step and the path's flags stand out from it
 export const WALL_PROUD = 0.06;                                        // m: how far the path up the wall stands out from the wall, clear of its windows and the door on the ground
 export const WALL_LAT = 0.38;                                          // m: how far to the driver's side the hand truck runs
