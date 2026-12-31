@@ -43,7 +43,6 @@ import { SUBJECTS_MARVEL } from "./view/marvel.ts";
 import { SUBJECTS_POPUPCAST } from "./view/popupcast.ts";
 import { SUBJECTS_SKETCH } from "./view/sketch.ts";
 import { SUBJECTS_SVBLOCK } from "./view/svblock.ts";
-import { SUBJECTS_SVDOWN } from "./view/svdown.ts";
 import { SUBJECTS_SVWORK } from "./view/svwork.ts";
 import { SK, Sketch, sketchDrawing } from "../src/sketch.ts";
 import { SK_PAPER } from "../src/city-sketch/sketch-style.ts";
@@ -52,7 +51,7 @@ const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
 const VIEW_SEASON: string = "";   // "season/weather", such as "winter/snow" (make view SEASON=): the drives' cities in it
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
-const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_SCIFI, ...SUBJECTS_FLUMMOX, ...SUBJECTS_CREST, ...SUBJECTS_GOODS, ...SUBJECTS_POPUPCAST, ...SUBJECTS_SKETCH, ...SUBJECTS_SVBLOCK, ...SUBJECTS_SVDOWN, ...SUBJECTS_SVWORK, ...SUBJECTS_MARVEL };
+const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_SCIFI, ...SUBJECTS_FLUMMOX, ...SUBJECTS_CREST, ...SUBJECTS_GOODS, ...SUBJECTS_POPUPCAST, ...SUBJECTS_SKETCH, ...SUBJECTS_SVBLOCK, ...SUBJECTS_SVWORK, ...SUBJECTS_MARVEL };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
