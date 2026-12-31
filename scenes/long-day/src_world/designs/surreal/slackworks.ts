@@ -140,8 +140,8 @@ export const slackMelt: SbDraw = (b, _g, s) => {
     const near = Math.exp(-Math.max(0, -z) / 2.2), h = Math.max(0, y);
     // (It has run most in two tongues, `r` strong. The drop is greatest at 2.6 m up, so what is over that is drawn out and what is under it is pressed flat.)
     const r = 0.62 + 0.38 * Math.cos((a - 3.4) * 1.05), low = 1.45 * Math.exp(-(((h - 2.6) / (h > 2.6 ? 3.4 : 1.5)) ** 2)) * (h / (h + 0.25)) * r, sag = 0.75 * owClamp((h - 5) / 4) * Math.sin(Math.PI * owClamp(a / W)) ** 2;
-    const out = z + ((2.35 + 1.55 * r) * Math.exp(-((h / 1.25) ** 1.5)) + 0.75 * r * Math.exp(-(((h - 3.4) / 1.7) ** 2))) * near;
-    return [a, Math.max(0.02, PIECE_G + 0.02 + y - (low + sag) * near) - 0.14 * owClamp((out - 3.35) / 0.45) * Math.exp(-h), out];   // (past the kerb the wax hangs into the gutter)
+    const out = z + ((0.6 + 0.5 * r) * Math.exp(-((h / 1.25) ** 1.5)) + 0.75 * r * Math.exp(-(((h - 3.4) / 1.7) ** 2))) * near;
+    return [a, Math.max(0.02, PIECE_G + 0.02 + y - (low + sag) * near), out];   // (its pool stops short of where people walk)
   };
   slackLot(b, s, W, (_door, ends) => {
     const e0 = ends[0] === "party" ? 0.01 : -0.35, e1 = ends[1] === "party" ? W - 0.01 : W + 0.35, up = (v: number) => (v * v * 0.4 + v * 0.6) * H;

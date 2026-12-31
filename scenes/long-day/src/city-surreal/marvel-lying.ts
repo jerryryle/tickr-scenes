@@ -52,7 +52,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
   const ground = new MvSet(), b = ground.solid, K = 0.3, SIDE = 150;
   ground.setts.push([0, -5.55, F.on, 5.55, 0], [3.45, 5.55, 14.55, SIDE, 0, 1], [3.45, -SIDE, 14.55, -5.55, 0, 1]);
   for (const s of [-1, 1]) {
-    const span = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, ink: number) => b.span(x0, y0, Math.min(s * z0, s * z1), x1, y1, Math.max(s * z0, s * z1), ink), kerb = mvLevel(MV_INK.kerb);
+    const span = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, ink: number) => b.span(x0, y0, Math.min(s * z0, s * z1), x1, y1, Math.max(s * z0, s * z1), ink), kerb = MV_INK.kerb;
     for (const x of [3, 14.55]) ground.setts.push([x, Math.min(s * 5.55, s * SIDE), x + 0.45, Math.max(s * 5.55, s * SIDE), 0, 1, 0.7]);
     for (const [x0, x1] of [[0, 3], [15, F.on]]) { ground.setts.push([x0, Math.min(s * 5.55, s * 6), x1, Math.max(s * 5.55, s * 6), 0, 0, 0.7]); span(x0, 6, x1, 6 + K, -0.05, CURB_H + 0.005, kerb); }
     for (const x of [3 - K, 15]) span(x, 6 + K, x + K, SIDE, -0.05, CURB_H + 0.005, kerb);
@@ -84,7 +84,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
   for (let o = 0; o < pos.length; o += 9) if (Math.max(pos[o + 1], pos[o + 4], pos[o + 7]) > LYING_TOP) for (let j = 3; j < 9; j++) pos[o + j] = pos[o + j % 3];
   for (let o = 0; o < pos.length; o += 3) if (pos[o + 1] > LYING_TOP - 1.6 && pos[o] > F.front + 0.6) pos[o] = F.front + 0.6;
   // It brings the pavement before its doors with it.
-  paint.span(F.front - 5, -0.02, LYING_GAP[0], F.front - 4.7, 0.02, LYING_GAP[1], mvLevel(MV_INK.kerb));
+  paint.span(F.front - 5, -0.02, LYING_GAP[0], F.front - 4.7, 0.02, LYING_GAP[1], MV_INK.kerb);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 14; j++) paint.boxTop(F.front - 4.7 + (i + 0.5) * 1.2, -0.03, LYING_GAP[0] + (j + 0.5) * 1.4, 1.2, 0.1, 1.4, mvLevel(shade(MV_INK.flag, (i + j) % 2 ? 1.04 : 0.95)));
   const eye = { value: E.clone() }, lie = { value: 0 }, ink = lyingMaterial(inks.facade, eye, lie), picture = paint.build(ink)!; picture.frustumCulled = false; set.add(picture);
   picture.onBeforeRender = (r) => { if (lie.value) r.clearDepth(); }; picture.onAfterRender = (r) => { if (lie.value) r.clearDepth(); };

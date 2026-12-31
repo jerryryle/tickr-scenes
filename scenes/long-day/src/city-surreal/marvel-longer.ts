@@ -17,6 +17,7 @@ import { MG_BACK, MG_ROAD, MG_ROW, MG_WALL, MgGround, MgShade, mgBench, mgDispos
 import { MgFolk } from "./marvel-geometry-folk.ts";
 import { mgClamp, mgEase, mgKeys, mgMix } from "./marvel-geometry-path.ts";
 import { LONGER_DEEP, LONGER_HALL, LONGER_SHIFT, LONGER_T0, LONGER_WAY, LONGER_X, longerGone } from "./marvel-longer-way.ts";
+import { seasonLot } from "./surreal-season.ts";
 
 // The house and the hall are drawn with x from the front of the house and z from the road's middle.
 const LONGER_WIDE = 6.5, LONGER_HALF = 3, LONGER_SPRING = 3.5;   // m: half the house's length along the front, half the arch's width, and the height from which it curves
@@ -131,7 +132,7 @@ function* longerPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void
   mgStreet(G, W, E, 0);
   for (const k of [-1, 1]) {
     const z = (p: number, q: number) => [Math.min(k * p, k * q), Math.max(k * p, k * q)], [g0, g1] = z(9, Z - 3.4), [f0, f1] = z(Z - 3.4, Z), [l0, l1] = z(Z, 69), [p0, p1] = z(LONGER_HALF, 6.2);
-    b.span(W, 0, g0, E, top + 0.004, g1, 0x6a7558); G.rect("flags", W, f0, E, f1, top); G.rect("earth", W, l0, E, l1, top - 0.03);
+    b.span(W, 0, g0, E, top + 0.004, g1, seasonLot(0x6a7558)); G.rect("flags", W, f0, E, f1, top); G.rect("earth", W, l0, E, l1, top - 0.03);
     // Paving that stands out into the road before and behind the house's two feet.
     b.span(X - 1.6, 0, p0, X + LONGER_DEEP + 1.6, top + 0.002, p1, 0xb0ab9b);
     // The houses that look on to the green, and the rows behind them.

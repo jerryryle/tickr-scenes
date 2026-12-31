@@ -815,7 +815,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const st = journey.st;
     if (st.mode === "dwell" && lastMode !== "dwell") truck.hiss();
     lastMode = st.mode;
-    truck.engineOn = journey.switches.engine;
+    truck.engineOn = journey.switches.engine && (marvels.wheels(journey)?.v ?? 1) > 0.02;   // (off while the truck stands in a marvel)
     truck.hazards = truck.engineOn && (st.mode === "dwell" || st.mode === "reverse" || journey.countryStopped);
     truck.signal = journey.indicator; truck.reversing = st.mode === "reverse";
   }
@@ -1181,7 +1181,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // the gap beside its door.
       updateHeadDirs();
       const lit = LAMPS_ON.value > 0, cab = other && other.cabDoor > 0 ? other : truck;
-      truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
+      truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0 && !marvels.working);   // (a marvel that opens the back lights it itself)
       cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
       atmosphere.applyFog(engine); cityMovers.setFog(weather.fog);
       marvels.dress(journey, { night: LAMPS_ON.value, wet: weather.rain, snow: journey.climate.snowCover ? 1 : 0 }, streamer, [puffs.mesh, puffs.clouds, ...atmosphere.falling], countryWorld.base);

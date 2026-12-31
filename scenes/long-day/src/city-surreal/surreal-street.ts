@@ -4,11 +4,11 @@
 // ordinary. Each piece draws the few triangles that show from afar first, and the rest is marked fine (geom.ts Batch.fineFrom).
 // What is strange about a lamp or a door comes and goes with the vignettes (surreal-life.ts).
 import { PK } from "../cityprobes.ts";
-import { BARE } from "../climate.ts";
 import { DC, pavementObstacle } from "../decor.ts";
 import type { FurniturePiece } from "../decor.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
+import { leafInks } from "./surreal-season.ts";
 import type { ThemeBuild } from "../themebuild.ts";
 
 export const SURREAL_PAINT = { kerb: 0xc0baa9, soil: 0x4b443a, leaf: 0x5d6a50, leafDark: 0x4f5d48, rim: 0x78836a, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc, wood: 0x8a7055, woodDark: 0x7c5f3e, post: 0x5e2a27, chalk: 0xe0d9c8, door: 0x26362f, panel: 0x34483f, brass: 0xb59a68 };
@@ -41,15 +41,10 @@ function susLeaf(b: Batch, x: number, y: number, z: number, h: number, turn: num
   b.lathe("susTrunk", [[1, 0], [0.62, 0.12], [0.5, 0.5], [0.46, 1]], x, y, z, 0.36 * h / 7, y0 + 0.25, SUS.bark, 8);
   b.fineFrom(fine);
 }
-// The leaf's colours, by the colour that the season gives a tree: green, russet in the autumn, and brown and dry in the winter.
-function susLeafInks(color: number): number[] {
-  if (BARE.includes(color)) return [0x6a5644, 0x5c4a3b, 0x84705a];
-  return (color >> 16) > ((color >> 8) & 255) ? [0x7d5238, 0x6d4631, 0x97704f] : [SUS.leaf, SUS.leafDark, SUS.rim];
-}
 // (Its broad face is turned halfway between the two ways that streets run, so that it is a leaf from either.)
 export function surrealTree(s: Batch, x: number, y: number, z: number, h: number, _r: number, _kind: string, color: number) {
   pavementObstacle(x, z, 0.45, PK.tree);
-  susLeaf(s, x, y, z, Math.min(8.5, Math.max(6, h * 1.15)), Math.PI / 4 + 0.22 * Math.sin(x * 1.7 + z), susLeafInks(color));
+  susLeaf(s, x, y, z, Math.min(8.5, Math.max(6, h * 1.15)), Math.PI / 4 + 0.22 * Math.sin(x * 1.7 + z), leafInks(color));
 }
 function surrealPit(g: Batch, x: number, z: number) { const fine = g.mark(); g.boxTop(x, CURB_H + 0.0125, z, 1.5, 0.025, 1.5, SUS.kerb); g.boxTop(x, CURB_H + 0.0225, z, 1.2, 0.045, 1.2, SUS.soil); g.fineFrom(fine); }
 

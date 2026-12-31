@@ -13,6 +13,7 @@ import { drawDesign } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
 import { MARVEL_ARCH_WAY, ARCH_ARC, ARCH_AX, ARCH_BR, ARCH_BX, ARCH_DEEP, ARCH_END, ARCH_FRONT, ARCH_LEG, ARCH_LIP, ARCH_RAMP0, ARCH_ROAD, ARCH_S, ARCH_STREET, ARCH_UP, ARCH_WALK, ARCH_WEST, ARCH_X, archEase, archFloor, archMix, archRoad, archWayY } from "./marvel-arch-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
+import { seasonLeaf } from "./surreal-season.ts";
 
 // ---- The ground ----
 // Level pieces [x0, z0, x1, z1, y, turn, shade] as archPaved takes them, cut so that none is longer than 50 m.
@@ -47,7 +48,7 @@ export function archHull(P: number[][]): number[][] {
 // Casts the shadow of a solid whose corners are P ([x, y, z], y over the ground).
 export const archCast = (sh: ArchShade, P: number[][]) => sh.cast(archHull(P.map(([x, y, z]) => [x + ARCH_CAST[0] * y, z + ARCH_CAST[1] * y])).map(([x, z]) => [x, 0, z]));   // the plot [x0, z0, x1, z1] that is left open for the hall, whose ground is its own
 export const ARCH_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 0xc0baa9, lot: 0x6d6b5a, soil: 0x4b443a,
-  leaf: 0x5d6a50, leafDark: 0x4f5d48, rim: 0x78836a, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc, wood: 0x8a7055, woodDark: 0x7c5f3e, post: 0x5e2a27, chalk: 0xe0d9c8, door: 0x26362f, brass: 0xb59a68 };
+  get leaf() { return seasonLeaf()[0]; }, get leafDark() { return seasonLeaf()[1]; }, get rim() { return seasonLeaf()[2]; }, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc, wood: 0x8a7055, woodDark: 0x7c5f3e, post: 0x5e2a27, chalk: 0xe0d9c8, door: 0x26362f, brass: 0xb59a68 };
 // The sun stands behind the camera, a little to its right. A point y over the ground throws its shadow this far along x and z for each metre of y.
 export const ARCH_CAST = [1.3, -0.27];
 // The shadows of what stands still, painted on the ground.

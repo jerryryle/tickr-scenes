@@ -25,7 +25,7 @@ export type MgPoint = [x: number, z: number];
 // ---- The ground ----
 // The three kinds of ground: setts on the roads, flags on the pavements, and plain earth. All are in the town's own ground material (surreal-walls.ts), whose stones lie by the metres that each corner carries.
 export type MgKind = "setts" | "flags" | "earth";
-const MG_LAID: Record<MgKind, [tag: number, ink: number]> = { setts: [SURREAL_SETTS_LAID, STREET_INK.road], flags: [SURREAL_FLAGS_LAID, STREET_INK.flag], earth: [-1, STREET_INK.lot] }, MG_PICTURE = 6;   // (m: what the picture of the stones covers)
+const mgLaid = (): Record<MgKind, [tag: number, ink: number]> => ({ setts: [SURREAL_SETTS_LAID, STREET_INK.road], flags: [SURREAL_FLAGS_LAID, STREET_INK.flag], earth: [-1, STREET_INK.lot] }), MG_PICTURE = 6;   // (m: what the picture of the stones covers)
 export interface MgLay { turn?: boolean; round?: boolean; shade?: number; ink?: number }
 type MgAngle = number | ((r: number) => number);
 // Level ground, all in one mesh. `off` is where its frame's origin is in the marvel's, so that its stones lie in step with the street's.
@@ -33,7 +33,7 @@ export class MgGround {
   readonly batch = new Batch();
   constructor(private readonly off: MgPoint = [0, 0]) {}
   private lay(kind: MgKind, y: number, P: MgPoint[], at: MgPoint[], o: MgLay) {
-    const [tag, ink] = MG_LAID[kind], Q = P.map(([x, z]) => [x, y, z]), up = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]) < 0, uv = kind === "earth" ? null : at.map((q) => [...q]);
+    const [tag, ink] = mgLaid()[kind], Q = P.map(([x, z]) => [x, y, z]), up = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]) < 0, uv = kind === "earth" ? null : at.map((q) => [...q]);
     if (!up) { Q.reverse(); uv?.reverse(); } this.batch.poly(Q, uv, shade(o.ink ?? ink, o.shade ?? 1), tag);
   }
   // A rectangle. Its stones lie as on a street along x, or on one along z with `turn`.

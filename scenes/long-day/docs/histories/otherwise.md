@@ -429,7 +429,7 @@ Its walls are ochre, sand and rust. All of it has been unset since 1919, and all
 |---|---|---|
 | A warehouse hangs like heavy cloth over three great crutches. | 1890, soft since 1919 | It stored cloth, and was held to have been influenced. |
 | A works has a limp chimney, which hangs down its front and still smokes. | 1902, soft since 1919 | The mortar is waiting for an afternoon. |
-| A counting house melts over the kerb. | 1905, soft since 1919 | It was given until noon to settle. |
+| A counting house melts onto its pavement. | 1905, soft since 1919 | It was given until noon to settle. |
 | The timekeeper's office has two clocks over its parapet. | 1896, soft since 1919 | They were hung out to dry before giving evidence, and have not. |
 | A bakery works is cut like a loaf, with sky for its crumb. | 1920 | Bread needs an hour to rise, and was awarded noon. The sky took a slice on account. |
 | A store is a chest of drawers with a bed, an apple and a cloud in it. | 1922 | It holds property in dispute. |

@@ -168,6 +168,7 @@ export class MarvelRunner {
     if (S.truck(t, truck) && driver.visible) this.hide(driver);
     truck.poseDoors();
   }
+  get working() { return !!this.doors; }
   get filming() { return this.view.weight > 0; }
   get townShown() { return this.town.shown; }
   // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known. `keep` is what stays with the town hidden, and `under` the

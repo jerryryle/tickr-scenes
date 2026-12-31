@@ -2526,8 +2526,8 @@ streets, the gates and the trades.
 
 A marvel street has no furniture, trees, signals or stops in the files. What stands along it is drawn by its marvel.
 
-A visit makes about seven stops, drives four or five marvel streets and lasts about 27 minutes. These are the means of 75 simulated
-visits, 15 from each gate, in which every marvel was driven.
+A visit makes 6.7 stops, drives 5.6 marvel streets and lasts 30 minutes. These are the means of 60 simulated visits, 12 from each
+gate, in which every marvel came up at least ten times.
 
 ### Its buildings
 

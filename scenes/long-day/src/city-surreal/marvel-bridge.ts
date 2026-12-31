@@ -45,7 +45,7 @@ function bridgePiece(b: Batch, x0: number, x1: number, deep: number, open: reado
     b.boxFaces(4, m, -0.05, 0, BAY, 0.1, 6.4, MV_INK.road);
     for (const k of [-1, 1]) {
       b.span(m - 0.9, spring, k * (H + 0.3) - 0.3, m + 0.9, 1.35, k * (H + 0.3) + 0.3, I.stone); b.box(m, 1.45, k * (H + 0.1), 2.1, 0.25, 0.95, mvLevel(I.cap));
-      b.span(x, -0.1, k * 3.7 - 0.55, x + BAY, 0.14, k * 3.7 + 0.55, mvLevel(MV_INK.flag)); bridgeParapet(b, x, k); b.span(x, -0.75, k * (H + 0.1) - 0.16, x + BAY, -0.5, k * (H + 0.1) + 0.16, I.cap);
+      b.span(x, -0.1, k * 3.7 - 0.55, x + BAY, 0.14, k * 3.7 + 0.55, MV_INK.flag); bridgeParapet(b, x, k); b.span(x, -0.75, k * (H + 0.1) - 0.16, x + BAY, -0.5, k * (H + 0.1) + 0.16, I.cap);
     }
     // Its lamps stand one to a bay, on alternate sides.
     const [lx, lz] = bridgeLamp(x); b.cyl(lx, 2.2, lz, 0.12, 4.4, MV_INK.iron, 6); b.aux.set(0, 0, -2); b.box(lx, 4.7, lz, 0.6, 0.75, 0.6, MV_INK.glass); b.aux.set(0, 0, -1); b.cone(lx, 5.25, lz, 0.6, 0.4, MV_INK.iron, 4, 0, Math.PI / 4);
@@ -84,7 +84,7 @@ function bridgeGate(b: Batch, x: number) {
 }
 // The street narrows on to the viaduct: its pavements widen to the archway over the last metres before the gatehouse. `e` is the way along x to the gatehouse.
 function bridgeNeck(S: MvSet, x: number, e: number) {
-  const L = 24, n = 14, G = CURB_H, y = G + 0.008, wide = (u: number) => mvMix(6, 3.2, mvEase(u)), flag = mvLevel(MV_INK.flag), kerb = mvLevel(MV_INK.kerb);
+  const L = 24, n = 14, G = CURB_H, y = G + 0.008, wide = (u: number) => mvMix(6, 3.2, mvEase(u)), flag = MV_INK.flag, kerb = MV_INK.kerb;
   for (let i = 0; i < n; i++) for (const k of [-1, 1]) {
     const a = x - e * (GATE.deep + L * (1 - i / n)), c = x - e * (GATE.deep + L * (1 - (i + 1) / n)), za = k * wide(i / n), zc = k * wide((i + 1) / n);
     // (A face is drawn the way round that has it look up, or towards the road.)
@@ -102,7 +102,7 @@ function* bridgeLowerTown(chunks: Map<string, Batch>, g: Batch, seed: number, fr
   const { x0, x1, park, deep } = LOWER, at = (x: number, z: number) => { const k = `${Math.floor(x / 130)},${z > 0}`; let b = chunks.get(k); if (!b) chunks.set(k, b = new Batch()); return b; };
   mvFlat(g, -900, -900, 1200, 900, -0.1, mvLevel(MV_INK.lot), 70); mvFlat(g, x0 - 60, park[0] + 6, x1 + 60, park[1] - 6, 0.02, mvLevel(MV_INK.grass));
   // A street runs along x wherever two rows face each other, and a cross street every 74 m.
-  const kinds = ["lowhouse", "plainterrace", "crowstepgable", "leadmansard", "plainterrace"], walls = "rwupborwpu", flag = mvLevel(MV_INK.flag), road = MV_INK.road; let n = seed * 7;
+  const kinds = ["lowhouse", "plainterrace", "crowstepgable", "leadmansard", "plainterrace"], walls = "rwupborwpu", flag = MV_INK.flag, road = MV_INK.road; let n = seed * 7;
   const street = (z: number) => { mvFlat(g, x0 - 60, z - 7, x1 + 60, z + 7, 0.03, flag); mvFlat(g, x0 - 60, z - 4.5, x1 + 60, z + 4.5, 0.09, road); };
   for (const s of [-1, 1]) {
     const edge = s < 0 ? park[0] : park[1]; street(edge - s);

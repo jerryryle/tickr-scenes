@@ -18,11 +18,12 @@ import { SURREAL_DOORS, SURREAL_INK, SURREAL_ROOFS } from "../kit/surreal.ts";
 import { hash2, mulberry32 } from "../rng.ts";
 import { drawBuilding } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
+import { seasonLeaf, seasonLot } from "./surreal-season.ts";
 import { surrealMovingMesh } from "./surreal-moving.ts";
 import { SURREAL_FLAGS_LAID, SURREAL_SETTS_LAID, surrealGround, surrealWalls } from "./surreal-walls.ts";
 
 export type StreetSide = -1 | 1;
-export const STREET_INK = { road: 0x6b6b69, gutter: 0x4b4b4a, flag: 0xb0ab9b, kerb: 0xc0baa9, lot: 0x6f695c, soil: 0x4b443a, leaf: 0x5d6a50, leafDark: 0x4f5d48, rim: 0x78836a, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc };
+export const STREET_INK = { road: 0x6b6b69, gutter: 0x4b4b4a, flag: 0xb0ab9b, kerb: 0xc0baa9, get lot() { return seasonLot(0x6f695c); }, soil: 0x4b443a, get leaf() { return seasonLeaf()[0]; }, get leafDark() { return seasonLeaf()[1]; }, get rim() { return seasonLeaf()[2]; }, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc };
 export const ROAD_HALF = 6, STREET_GUTTER = 0.45, KERB_WIDE = 0.3, WALK_BACK = 9;   // m from the road's middle to the kerb's face, the gutter's and the kerb's widths, and from the middle to the back of the pavement
 export const PLANT_LINE = 6.75, PLANT_FROM = 10, PLANT_STEP = 20;                    // m: trees and lamps stand PLANT_LINE from the middle, the first tree PLANT_FROM along a block and a lamp half a step after each tree
 export const TREE_TALL = 7, LAMP_TALL = 4.7;                                        // m over the pavement: a tree's top, and the middle of a lamp's lantern

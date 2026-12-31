@@ -77,7 +77,7 @@ Lots are given in metres, as the width along the street and then the depth. A ty
 | `plainstore` | It is a brick store with a hoist over its loading doors. | 10 to 18 by 10 to 15 | 2 to 3 | corner or row | It has a door beside its loading doors. |
 | `clothstore` | A warehouse hangs like heavy cloth over three great crutches. | 21 to 23 by 11 to 14 | 2 | row | It takes none, since its door hangs with the cloth. |
 | `limpworks` | A works has a limp chimney, which hangs down its front and still smokes. | 20 to 22 by 12 to 15 | 2 | row | It has a door in its front. |
-| `meltinghouse` | A counting house melts over the kerb. | 11 to 12.2 by 10 to 13 | 3 | row | It takes none, since its door has run. |
+| `meltinghouse` | A counting house melts onto its pavement. | 11 to 12.2 by 10 to 13 | 3 | row | It takes none, since its door has run. |
 | `timekeeper` | A timekeeper's office has two clocks hung out over its parapet. | 11.5 to 13 by 9.5 to 13 | 2 | row | It has a door in its front. |
 | `loafbakery` | A bakery works is cut like a loaf, with noon sky for its crumb. | 26 to 28 by 12 to 15 | 2 | row | It has a door in its front. |
 | `cheststore` | A store is a chest of drawers with a bed, an apple and a cloud in it. | 9.8 to 11 by 10 to 13 | 3 | row | It takes none, since its door is a drawer. |
@@ -150,7 +150,7 @@ Few of the types with thousands of moving triangles should stand in one view.
 
 1. `hangingboulder` hangs over the crossing street, with about 3.5 m under it at its lowest. The truck should not turn into that street.
 2. `enginehouse` reaches 4.5 m out from its front, about 3.9 m up.
-3. `meltinghouse` lies across the pavement and over the kerb, so nobody's walk should pass it.
+3. `meltinghouse` runs out over the back of its pavement, and stops short of where people walk.
 4. `wornhouse` and `brickhouse` show what they are on the wall by the crossing, so they stand only on corners.
 
 ## What is not built as a type
@@ -169,17 +169,3 @@ Few of the types with thousands of moving triangles should stand in one view.
 
 `src/city-surreal/marvel-street.ts` draws a stretch of the Rows for a marvel, and its trees, lamps and paving are the town's own. Its note at the top shows how to
 call it. The town draws its ground and its walls with the materials in `src/city-surreal/surreal-walls.ts`, and lays its paving by the tags there.
-
-## What other files need
-
-These lines are outside the files that this part owns.
-
-1. `src_world/designs/all.ts` needs no change while `houses.ts` lists every type as `SVHO_TYPES`. When the prototypes in `tools/view/sv*.ts` are deleted, `houses.ts` goes
-   with them, and `all.ts` lists the tables of `rows.ts`, `returns.ts`, `slackworks.ts` and the files of impossible buildings in its place.
-2. `src/city.ts` takes the moving parts out of a block with `plMovingMesh(solid)`, which is Overpost's. For this town it calls `surrealMovingMesh(solid)`
-   (`src/city-surreal/surreal-moving.ts`) in its place: `plan.style.theme?.id === "surreal" ? surrealMovingMesh(solid) : plMovingMesh(solid)`. Overpost's shader reads
-   Otherwise's parts as its own and stretches them across the sky.
-3. `src_world/designs/themes/surreal-build.ts` gives `chunkMaterials(lamp) { return surrealMaterials(lamp); }`, and the town draws its trees and lamps with
-   `drawStreetTree` and `drawStreetLamp`. Its `paving` tags are `SURREAL_SETTS` and `SURREAL_FLAGS`.
-4. `src/longday.ts` passes `...surrealFacades()` to `setFacadeAtlas` with the other walls, on the first frame. Its `readyItems` lists `surrealMovingSample()` and a
-   `materialSpeck` each of `surrealGround()` and `surrealWalls()` for the theme `surreal`, so that their programs are ready before the town is reached.

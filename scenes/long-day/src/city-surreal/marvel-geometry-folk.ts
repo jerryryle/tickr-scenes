@@ -135,14 +135,15 @@ const MGF_LOOKS: Record<string, MgfLook> = {
 };
 export type MgLook = "black" | "grey" | "tan" | "wine" | "rose" | "slate";
 const MGF_SIZE = 1.17;
-// Someone who walks along the points `way` at `pace` m/s and is `from` m along it at time 0, and someone who stands, whose arm goes up and down in a wave with `wave`. `size` is against the others' size.
+// Someone who walks along the points `way` at `pace` m/s, is `from` m along it at time 0 and is gone at its end, which lies out of sight, and someone who stands, whose arm goes up and down in a wave with `wave`. `size` is against the others' size.
 export interface MgWalker { look: MgLook; way: MgPoint[]; from: number; pace: number }
 export interface MgStander { look: MgLook; x: number; y: number; z: number; yaw: number; size?: number; wave?: boolean }
 export class MgFolk {
   readonly root = new THREE.Group();
-  private cast: MgfParts; private pose = mgfPoseNew(); private walk: { ids: number[]; at: MgfPath }[]; private stand: number[][]; private soft: MgSoft;
+  private cast: MgfParts; private pose = mgfPoseNew(); private walk: { ids: number[]; at: MgfPath }[]; private stand: number[][]; private soft: MgSoft; private readonly long: number[];
   constructor(mat: THREE.Material, private walkers: MgWalker[], private standers: MgStander[] = [], private floor: (x: number, z: number) => number = (_x, z) => Math.abs(z) < 6 ? 0 : CURB_H) {
     this.cast = new MgfParts(mat); this.soft = new MgSoft(walkers.length + standers.length);
+    this.long = walkers.map(({ way }) => way.slice(1).reduce((d, [x, z], i) => d + Math.hypot(x - way[i][0], z - way[i][1]), 0));
     this.walk = walkers.map((w) => ({ ids: mgfPerson(this.cast, MGF_LOOKS[w.look]), at: (d) => { let i = 0, q = Math.max(0, d); for (;;) { const a = w.way[i], b = w.way[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (q <= l || i + 2 >= w.way.length) return [a[0] + (b[0] - a[0]) * q / l, a[1] + (b[1] - a[1]) * q / l, Math.atan2(a[1] - b[1], b[0] - a[0])]; q -= l; i++; } } }));
     this.stand = standers.map((w) => mgfPerson(this.cast, MGF_LOOKS[w.look])); this.root.add(this.cast.build(), this.soft.mesh); standers.forEach((w) => this.place(w, 0));
   }
@@ -154,7 +155,9 @@ export class MgFolk {
   }
   // Poses everyone at time t.
   frame(t: number) {
-    this.walkers.forEach((w, i) => { mgfWalk(this.pose, this.walk[i].at, w.from + w.pace * t, MGF_SIZE, this.floor); mgfShow(this.pose, this.walk[i].ids, this.cast); this.shade(i); });
+    this.walkers.forEach((w, i) => {
+      const on = w.from + w.pace * t < this.long[i]; for (const id of this.walk[i].ids) this.cast.mesh!.setVisibleAt(id, on); if (!on) { this.soft.put(i, 0, -9, 0, [0, 0], [0, 0], 0, 0); return; }
+      mgfWalk(this.pose, this.walk[i].at, w.from + w.pace * t, MGF_SIZE, this.floor); mgfShow(this.pose, this.walk[i].ids, this.cast); this.shade(i); });
     for (const w of this.standers) if (w.wave) this.place(w, t);
   }
 }

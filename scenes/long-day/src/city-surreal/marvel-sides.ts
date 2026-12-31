@@ -18,6 +18,7 @@ import { MG_BACK, MG_CAST, MG_ROAD, MG_ROW, MgGround, MgShade, mgDispose, mgFoll
 import { MgFolk } from "./marvel-geometry-folk.ts";
 import { mgClamp, mgEase, mgMix } from "./marvel-geometry-path.ts";
 import { SIDES_MID, SIDES_NARROW, SIDES_TRACK, SIDES_WAY, SIDES_X, sidesGone } from "./marvel-sides-way.ts";
+import { seasonLot } from "./surreal-season.ts";
 
 const SIDES_HALF = 4.8, SIDES_EAVE = 7.6;   // m: half the house's width, and the height of its walls over the pavement
 // The circus, in m from its middle: the radius of the green, of the road's outer edge, and of the fronts of the houses.
@@ -227,7 +228,7 @@ function* sidesPlace(mats: MarvelMats): Generator<void, THREE.Group, void> {
   for (const a of [150, 170, 190, 210, 292, 314, 338, 2, 26, 50, 74]) mgLamp(b, sh, lit, ...mgPolar(R + 0.8, a)); sidesCast(sh, 180, 270 - Q1); sidesCast(sh, 270 - Q0, 360);
   for (let i = 0; i < 24; i++) { const [x0, z0] = mgPolar(X + 1.5, i * 15), [x1, z1] = mgPolar(X + 1.5, i * 15 + 15), [x2, z2] = mgPolar(130, i * 15 + 15), [x3, z3] = mgPolar(130, i * 15); b.tri(x0, -0.06, z0, x1, -0.06, z1, x2, -0.06, z2, 0x6f695c); b.tri(x0, -0.06, z0, x2, -0.06, z2, x3, -0.06, z3, 0x6f695c); }
   // The green: a kerb, grass, paving under the house, a path to a gate in the middle of each side, a ring of railings, a lamp at each corner of the house and clipped trees in tubs.
-  const rail = 9.7, P = 5.5, gate = Math.asin(1.3 / rail) * 180 / Math.PI; b.cyl(0, G / 2, 0, I, G, 0xc0baa9, 72); b.cyl(0, G / 2 + 0.01, 0, I - 0.35, G, 0x66724f, 72); b.span(-P, 0, -P, P, G + 0.024, P, 0xa9a392);
+  const rail = 9.7, P = 5.5, gate = Math.asin(1.3 / rail) * 180 / Math.PI; b.cyl(0, G / 2, 0, I, G, 0xc0baa9, 72); b.cyl(0, G / 2 + 0.01, 0, I - 0.35, G, seasonLot(0x66724f), 72); b.span(-P, 0, -P, P, G + 0.024, P, 0xa9a392);
   for (const a of [0, 90, 180, 270]) {
     const [ux, uz] = mgPolar(1, a), [vx, vz] = mgPolar(1, a + 90), c = (P + I - 0.2) / 2, l = I - 0.2 - P; b.box(ux * c, G / 2 + 0.015, uz * c, Math.abs(ux) * l + Math.abs(vx) * 2.2, G, Math.abs(uz) * l + Math.abs(vz) * 2.2, 0xb7b1a0);
     for (const k of [-1, 1]) { const [x, z] = mgPolar(rail, a + k * gate); b.box(x, G + 0.6, z, 0.36, 1.2, 0.36, 0xc4beae, -a * Math.PI / 180); b.box(x, G + 1.26, z, 0.48, 0.12, 0.48, SIDES_WHITE, -a * Math.PI / 180); }

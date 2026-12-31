@@ -10,8 +10,8 @@ import { DC } from "../../../src/decor.ts";
 import { KERB, STREET } from "../../../src/grid.ts";
 import { STREET_INK } from "../../../src/city-surreal/marvel-street.ts";
 
-// These are the street's colours, laid over palette.ts C while the town is built: dark setts, pale flags and black iron.
-const SURREAL_COLOURS = { asphalt: 0x4f4d4c, sidewalk: 0xbdb29a, curb: 0xa89d86, white: 0xe6dfcc, yellow: 0xd8c48c, pole: 0x23262a, lampHead: 0xffd890,
+// These are the street's colours, laid over palette.ts C while the town is built: the marvel streets' setts, flags and kerbs, and black iron.
+const SURREAL_COLOURS = { asphalt: STREET_INK.road, sidewalk: STREET_INK.flag, curb: STREET_INK.kerb, white: 0xe6dfcc, yellow: 0xd8c48c, pole: 0x23262a, lampHead: 0xffd890,
   pavers: 0xc9bea4, plaza: 0xcfc4aa, path: 0xc8b88e, concrete: 0xb6ab94 };
 export const SURREAL_BUILD: ThemeBuild = {
   ...SURREAL_PIECES,

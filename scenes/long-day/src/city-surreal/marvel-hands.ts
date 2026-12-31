@@ -37,7 +37,7 @@ function handsTown(S: MvSet, F: MvSet, b: Batch) {
   mvFlat(g, -200, -420, cut, 420, -0.09, mvLevel(MV_INK.lot), 100); mvFlat(F.solid, cut, -420, 700, 420, -0.09, mvLevel(MV_INK.lot), 100);
   // The park and the tower's square, with a path across the one.
   S.flags.push([p0, -112, p0 + 3, -9, Y]); F.flags.push([p1 - 1, -112, t1 + 2, -9, Y]); mvFlat(g, p0 + 3, -112, cut, -9, Y, grass, 30); mvFlat(F.solid, cut, -112, p1 - 1, -9, Y, grass, 30);
-  for (let i = 0; i < 20; i++) { const P = (t: number) => [p0 + 10 + t * 136, -20 - 74 * t + 13 * Math.sin(t * 6)], [a, c] = P(i / 20), [d, e] = P((i + 1) / 20); on(a).boxR((a + d) / 2, Y + 0.02, (c + e) / 2, Math.hypot(d - a, e - c) + 0.5, 0.04, 2.6, mvLevel(MV_INK.flag), 0, -Math.atan2(e - c, d - a), 0); }
+  for (let i = 0; i < 20; i++) { const P = (t: number) => [p0 + 10 + t * 136, -20 - 74 * t + 13 * Math.sin(t * 6)], [a, c] = P(i / 20), [d, e] = P((i + 1) / 20); on(a).boxR((a + d) / 2, Y + 0.02, (c + e) / 2, Math.hypot(d - a, e - c) + 0.5, 0.04, 2.6, MV_INK.flag, 0, -Math.atan2(e - c, d - a), 0); }
   for (let i = 0; i < 20; i++) { const x = p0 + 11 + hash2(i, 1) * 134; mvTree(on(x), x, Y, -34 - 72 * hash2(i, 2), 5.5 + 2 * hash2(i, 4), 0.3, 8); }
   // The street's left side after the square, and plain houses to the horizon.
   for (let x = t1 + 3; x < 420; x += 6.7) mvHouse(b, ["backrow", "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.3 ? 3 : 2, 6.7], x + 3.35, -9.4, 0, 1, n);

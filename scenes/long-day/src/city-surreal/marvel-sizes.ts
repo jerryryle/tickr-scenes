@@ -58,14 +58,14 @@ function sizesSquare(S: MvSet) {
   const B = SIZES_BACK, z1 = SIZES_Z0 + SIZES_N * SIZES_W, [r0, r1] = SIZES_ROAD, b = S.solid;
   for (const [x, wall, look] of [[B, "r", [5, 0x26362f, 0x4b5057]], [B + 21, "w", [949, 0x5a2a28, 0x3e4147]], [B + 42, "b", [571, 0x5a2a28, 0x3e4147]]] as const) sizesRow(S.facade, x, z1, Math.PI / 2, Array.from({ length: SIZES_N }, () => ["plainterrace", wall, 2, SIZES_W] as const), 0, ["gap", "gap"], look);
   for (const z of [-14.4, -8, -1.6, 4.8, 11.2, 17.6]) { mvLamp(b, r1 + 0.8, CURB_H, z); S.lamps.push(r1 + 0.8, CURB_H + MV_LAMP_Y, z); }
-  for (const x of [r0 - 0.3, r1]) for (let z = -20; z < 20; z += 8) b.span(x, -0.1, z, x + 0.3, CURB_H + 0.01, z + 8, mvLevel(MV_INK.kerb));
+  for (const x of [r0 - 0.3, r1]) for (let z = -20; z < 20; z += 8) b.span(x, -0.1, z, x + 0.3, CURB_H + 0.01, z + 8, MV_INK.kerb);
   S.flags.push([2, -20, r0 - 0.3, 20, CURB_H], [r1 + 0.3, -20, B + 0.5, 20, CURB_H, 1], [B + 9, -20, B + 21.5, 20, CURB_H, 1], [B + 30, -20, B + 42.5, 20, CURB_H, 1]); S.setts.push([r0, -20, r1, 20, 0, 1]);
 }
 // What stands round the square until the camera is at the eye: an ordinary level town, whose houses close the square's near side and its right one.
 function sizesRound(S: MvSet) {
   const [r0, r1] = SIZES_ROAD, b = S.solid, F = S.facade, L = SIZES_LOTS, all = [...L, ...L];
   S.flags.push([-160, -180, 200, 180, -0.05]); S.setts.push([r0, -26, r1, -20, 0, 1], [r0, 20, r1, 110, 0, 1]); S.flags.push([2, -25, r0 - 0.3, -20, CURB_H], [2, 20, r0 - 0.3, 110, CURB_H], [r1 + 0.3, 20, r1 + 3, 110, CURB_H, 1]);
-  for (const [x, from] of [[r0 - 0.3, -25], [r0 - 0.3, 20], [r1, 20]]) b.span(x, -0.1, from, x + 0.3, CURB_H + 0.01, from < 0 ? -20 : 110, mvLevel(MV_INK.kerb));
+  for (const [x, from] of [[r0 - 0.3, -25], [r0 - 0.3, 20], [r1, 20]]) b.span(x, -0.1, from, x + 0.3, CURB_H + 0.01, from < 0 ? -20 : 110, MV_INK.kerb);
   // The right side, with the road going on between two rows, and the near side.
   sizesRow(F, -42, 33, 0, [...L, ["plainterrace", "p", 3, 9.6]], 3, ["gap", "gap"]); sizesRow(F, r1 + 3, 33, 0, all, 4); sizesRow(F, r0 - 3.2, 42.8, -Math.PI / 2, all.slice(0, 9), 5); sizesRow(F, r1 + 3, 42.8 + 57.6, Math.PI / 2, all.slice(1, 10), 6);
   sizesRow(F, -18, -46, -Math.PI / 2, all.slice(3, 15), 7); sizesRow(F, -52, -60, -Math.PI / 2, all, 8);
@@ -164,6 +164,7 @@ export const marvelSizes: MarvelMaker = function* (mats, seed) {
       before.visible = seeming.visible = !really; after.visible = real.visible = really; beyond.visible = really && !arrived(t);
       SIZES_FOLK.forEach(([d0, v, size, line], i) => { const [x, z] = sizesAcross(line, d0 + v * c); stand(i, x, z, sizesYaw(line) + (v < 0 ? Math.PI : 0), Math.abs(v) * c, size, 1); });
       const s = sizesStar(c), w = mvClamp((c - SIZES_STAR.secs + 0.4) / 1.2), turn = -Math.PI / 2 + (s.way + Math.PI / 2) * w * w * (3 - 2 * w); stand(SIZES_FOLK.length, s.x, s.z, turn, s.gone, SIZES_STAR.size, s.walks); people.sent();
+      people.root.visible = t < sizesWay.secs + 3;   // (behind the camera by then: they would walk on into the next street)
       dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),

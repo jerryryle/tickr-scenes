@@ -8,9 +8,6 @@ import type { MarvelPose } from "./marvels.ts";
 import type { MvPath } from "./marvel-view-way.ts";
 import type { Flank } from "../streetbuild.ts";
 import { applyLampLight, LAMP_SITES, PoolBuilder } from "../atmosphere.ts";
-import { SNOW } from "../climate.ts";
-import { lerpColor } from "../colour.ts";
-import { DC } from "../decor.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H, LOT_TOP } from "../grid.ts";
 import { CS, CT, setCityStyle } from "../palette.ts";
@@ -20,6 +17,7 @@ import { ENTRY } from "../streetdoors.ts";
 import { STYLES } from "../styles.ts";
 import { drawBackRows, drawLots, drawPavement, drawPlanting, drawRoad, drawTerrace } from "./marvel-street.ts";
 import { mvKeys, mvPlaced } from "./marvel-view-way.ts";
+import { seasonLeaf, seasonLot } from "./surreal-season.ts";
 import { surrealGround } from "./surreal-walls.ts";
 
 // ---- Movement ----
@@ -40,16 +38,9 @@ export function mvCurve(keys: readonly (readonly number[])[], t: number): number
 }
 
 // ---- Colour ----
-const mvSnowy = () => !!DC.plan?.climate?.snowCover;
-// The colour of a level surface that snow lies on. (Roads are cleared of it.)
-export const mvLevel = (color: number) => mvSnowy() ? lerpColor(color, SNOW, 0.8) : color;
-// Lays snow on what `b` holds from vertex `from` on, wherever it faces up and is higher than `over`.
-function mvSnowOn(b: Batch, from: number, over: number) {
-  if (!mvSnowy()) return;
-  const { pos, nrm, col } = b.view(), snow = new THREE.Color(SNOW);
-  for (let o = from * 3; o < pos.length; o += 3) if (nrm[o + 1] > 0.5 && pos[o + 1] > over) [snow.r, snow.g, snow.b].forEach((v, k) => { col[o + k] += (v - col[o + k]) * 0.8; });
-}
-export const MV_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 0xc0baa9, lot: 0x6d6b5a, grass: 0x667257, soil: 0x4b443a, leaf: 0x5d6a50, leafDark: 0x4f5d48, rim: 0x78836a, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc };
+// The colour of a level surface that snow lies on. (Roads and pavements are cleared of it.)
+export const mvLevel = seasonLot;
+export const MV_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 0xc0baa9, lot: 0x6d6b5a, grass: 0x667257, soil: 0x4b443a, get leaf() { return seasonLeaf()[0]; }, get leafDark() { return seasonLeaf()[1]; }, get rim() { return seasonLeaf()[2]; }, bark: 0x38352d, iron: 0x2b3034, glass: 0xd8d2bc };
 
 // ---- Materials ----
 // A material like `from`, whose haze goes by a pixel's distance divided by `haze.value`. A part of a set that is drawn at another scale is hazed by it as
@@ -122,7 +113,7 @@ export function mvHouse(s: Batch, [type, wall, floors, w]: MvHouse, x: number, z
   const from = s.mark(), h = (q: number) => hash2(pick, 5, 13, q), model = design?.[0] ?? Math.floor(h(2) * 1000), back = type === "backrow", rot = Math.atan2(-nx, -nz), c = Math.cos(rot), k = Math.sin(rot);
   const b: Building = {
     side: 0, a0: -w / 2, a1: w / 2, n0: 0, d, type, year: 1910, floors, model, mat: wall === "r" || wall === "u" ? "brick" : "stucco", wall: MV_WALLS[wall], trim: 0xe0d9c8, accent: design?.[1] ?? MV_DOORS[Math.floor(h(3) * 3)],
-    roof: mvLevel(design?.[2] ?? MV_ROOFS[Math.floor(h(4) * 3)]), door: w * door, flank: ends, shop: 0, done: back ? ["far"] : [], entry: back ? undefined : h(5) < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35],
+    roof: design?.[2] ?? MV_ROOFS[Math.floor(h(4) * 3)], door: w * door, flank: ends, shop: 0, done: back ? ["far"] : [], entry: back ? undefined : h(5) < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35],
   };
   // (A house is drawn in the Rows' own style, whatever the city that is being built is.)
   const style = CS, build = CT; setCityStyle(STYLES.victorian, null); drawDesign(b, new Batch(), s, mulberry32(model)); setCityStyle(style, build);
@@ -158,10 +149,10 @@ function mvPavingPicture(rows: number, n: number, joint: number, spread: number)
 const MV_PAVED = { setts: 6, flags: 6 } as const, MV_PIECE = 50;   // m: how wide each paving's picture is, and the longest piece of paving
 // Level pieces of paving in one mesh, [x0, z0, x1, z1, y, turn, shade] each. The courses run across x, or across z with `turn`, and `shade` darkens a piece (1 if unset).
 export function mvPaved(rects: readonly (readonly number[])[], kind: "setts" | "flags"): THREE.BufferGeometry {
-  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], size = MV_PAVED[kind], ink: number[] = [], bare = new THREE.Color(MV_INK.flag), white = new THREE.Color(kind === "flags" ? mvLevel(MV_INK.flag) : MV_INK.flag);   // (snow lies on the pavements, and the roads are cleared)
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], size = MV_PAVED[kind], ink: number[] = [];
   for (const [x0, z0, x1, z1, y, turn = 0, k = 1] of rects) for (let a = x0; a < x1 - 1e-6; a += MV_PIECE) for (let b = z0; b < z1 - 1e-6; b += MV_PIECE) {
     const c = Math.min(x1, a + MV_PIECE), d = Math.min(z1, b + MV_PIECE);
-    for (const [x, z] of [[a, b], [a, d], [c, d], [a, b], [c, d], [c, b]]) { pos.push(x, y, z); nrm.push(0, 1, 0); ink.push(white.r / bare.r * k, white.g / bare.g * k, white.b / bare.b * k); uv.push(...(turn ? [x / size, z / size] : [z / size, x / size])); }
+    for (const [x, z] of [[a, b], [a, d], [c, d], [a, b], [c, d], [c, b]]) { pos.push(x, y, z); nrm.push(0, 1, 0); ink.push(k, k, k); uv.push(...(turn ? [x / size, z / size] : [z / size, x / size])); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(ink, 3));
@@ -169,9 +160,9 @@ export function mvPaved(rects: readonly (readonly number[])[], kind: "setts" | "
 }
 // A paved strip along a road from `a0` to `a1` metres of it, `half` m to each side, which may change along it.
 export function mvStrip(road: MvPath, a0: number, a1: number, half: number | ((a: number) => number), y: number, kind: "setts" | "flags"): THREE.BufferGeometry {
-  const n = Math.ceil((a1 - a0) / 1.5), pos: number[] = [], nrm: number[] = [], uv: number[] = [], ink: number[] = [], bare = new THREE.Color(MV_INK.flag), white = new THREE.Color(kind === "flags" ? mvLevel(MV_INK.flag) : MV_INK.flag);
+  const n = Math.ceil((a1 - a0) / 1.5), pos: number[] = [], nrm: number[] = [], uv: number[] = [], ink: number[] = [];
   const row = Array.from({ length: n + 1 }, (_, i) => { const a = mvMix(a0, a1, i / n), q = road.at(a), w = typeof half === "number" ? half : half(a); return { a, w, x: q.x, z: q.z, rx: Math.sin(q.yaw) * w, rz: Math.cos(q.yaw) * w }; });
-  for (let i = 0; i < n; i++) for (const [j, k] of [[i, -1], [i, 1], [i + 1, 1], [i, -1], [i + 1, 1], [i + 1, -1]]) { const q = row[j]; pos.push(q.x + q.rx * k, y, q.z + q.rz * k); nrm.push(0, 1, 0); uv.push(k * q.w / MV_PAVED[kind], q.a / MV_PAVED[kind]); ink.push(white.r / bare.r, white.g / bare.g, white.b / bare.b); }
+  for (let i = 0; i < n; i++) for (const [j, k] of [[i, -1], [i, 1], [i + 1, 1], [i, -1], [i + 1, 1], [i + 1, -1]]) { const q = row[j]; pos.push(q.x + q.rx * k, y, q.z + q.rz * k); nrm.push(0, 1, 0); uv.push(k * q.w / MV_PAVED[kind], q.a / MV_PAVED[kind]); ink.push(1, 1, 1); }
   const g = new THREE.BufferGeometry(); for (const [name, A, m] of [["position", pos, 3], ["normal", nrm, 3], ["uv", uv, 2], ["color", ink, 3]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(A, m)); return g;
 }
 
@@ -300,7 +291,6 @@ export function mvStreet(S: MvSet, x0: number, x1: number, seed: number, { ends,
     drawPavement(q, side, x0, x1); if (!sides.includes(side)) continue;
     drawPlanting(q, side, plant[0], plant[1]); drawLots(q.walls, side, x0, x1, 30, lots); drawTerrace(q.walls, side, run); if (back === true || back === side) drawBackRows(q.walls, side, run);
   }
-  mvSnowOn(S.ground, laid, 0.05); mvSnowOn(S.facade, built, 0.05);
 }
 
 // ---- Light after dark ----
