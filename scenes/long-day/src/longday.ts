@@ -25,7 +25,8 @@ import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
-import { surrealFacades } from "./city-surreal/surreal-walls.ts";
+import { surrealFacades, surrealGround } from "./city-surreal/surreal-walls.ts";
+import { surrealMovingSample } from "./city-surreal/surreal-moving.ts";
 import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps.ts";
 import { weatherMix } from "./climate.ts";
@@ -224,6 +225,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
     ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? buildingPaper : []).map((m) => materialSpeck(m)),
     ...(id === "scifi" ? [...truck.shipMeshes, ...crew.flownMeshes, ...TubeView.samples(), ...ParcelBalloon.samples(), plMovingSample(), ...Object.values(scifiMaterials()).map((m) => materialSpeck(m)), ...ambushes.warm()] : []),
+    ...(id === "surreal" ? [surrealMovingSample(), ...surrealFacades().map((m) => materialSpeck(m)), materialSpeck(surrealGround())] : []),
     ...(id === "popup" ? [materialSpeck(buildingPaper[0], "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
@@ -1075,7 +1077,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // between its last two steps.
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.lanes, CULL_HIDDEN ? engine.camera : null, inCity || journey.countryS <= TOWN_BEHIND ? journey.plan : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
-      plSetClock(shown);   // (Overpost's people and its buildings' moving parts: city-scifi/clock.ts)
+      plSetClock(shown);   // (Overpost's people, and the moving parts of its buildings and of Otherwise's: city-scifi/clock.ts)
       const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-scifi/life.ts)
       if (!journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = 0; drawPeople(); }
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
