@@ -5,8 +5,8 @@
 import type { MarvelWay } from "./marvels.ts";
 import { MARVEL_LANE, MARVEL_V } from "./marvels.ts";
 
-export const PLAIN_LENGTH = 360, PLAIN_FROM = 26, PLAIN_OPEN = 4, PLAIN_SHUT = 17;   // m: the street, and where the marvel begins on it; s when the town is half gone, and half back
-export const PLAIN_BACK = 140;   // m along the street where the truck is when the next quarter is half back: the rest of the street is as long as the town's haze lets anyone see
+export const PLAIN_LENGTH = 360, PLAIN_FROM = 40, PLAIN_OPEN = 4, PLAIN_SHUT = 17;   // m: the street, and where the marvel begins on it; s when the town is half gone, and half back
+export const PLAIN_BACK = 154;   // m along the street where the truck is when the next quarter is half back: the rest of the street is as long as the town's haze lets anyone see
 const PLAIN_SECS = 20, PLAIN_SLOW = 2;   // s: the marvel, and how long the street takes to pass more slowly, and to pass at full speed again
 export const plainDrive = (t: number) => PLAIN_FROM + MARVEL_V * t;
 // How far along its street a truck is that leaves the town's speed behind at t0 and x0 and has it again at t1 and x1.

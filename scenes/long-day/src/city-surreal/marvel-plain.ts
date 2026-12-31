@@ -110,7 +110,7 @@ export class PlainStage {
 
 const PLAIN_PASS: PlainPass = { open: PLAIN_OPEN, shut: PLAIN_SHUT, drive: plainDrive, aside: 0 };
 export const plainShow: MarvelMaker = function* (mats, seed) {
-  const s = seed % 2 ? 1 : -1, stage = yield* PlainStage.make(mats, seed, plainWay, PLAIN_PASS, [[152, -27 * s], [216, 33 * s], [352, -50 * s]]);
+  const s = seed % 2 ? 1 : -1, stage = yield* PlainStage.make(mats, seed, plainWay, PLAIN_PASS, [[166, -27 * s], [230, 33 * s], [366, -50 * s]]);
   const scene: PlainScene = { sky: { night: 0, wet: 0, snow: 0 }, look: new LensLight(), sun: PLAIN_SUN, disc: PLAIN_SUN, discK: 1, stars: 0, tone: 1, deep: 1, also: new THREE.Color(0), truckShade: true };
   return {
     way: plainWay, root: stage.root,

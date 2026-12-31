@@ -110,7 +110,7 @@ function sunBox(model: TruckModel, door: { x: number; floor: number; open: numbe
 
 // ---- the show ----
 export const sunShow: MarvelMaker = function* (mats, seed) {
-  const s = seed % 2 ? 1 : -1, stage = yield* PlainStage.make(mats, seed, sunWay, SUN_PASS, [[104, -27 * s], [268, -21]]), T = SUN_T, U = SUN_LIT;
+  const s = seed % 2 ? 1 : -1, stage = yield* PlainStage.make(mats, seed, sunWay, SUN_PASS, [[118, -27 * s], [282, -21]]), T = SUN_T, U = SUN_LIT;
   // (The ground is one sheet on another, all in one material's program, which is a long one.)
   stage.ground.forEach((m, i) => { const mat = m.material as THREE.MeshLambertMaterial; mat.transparent = true; m.renderOrder = i ? -1 : -2; if (i < 2) sunLightsGround(mat); }); sunLightsGround(stage.ground[2].material as THREE.Material);
   yield;

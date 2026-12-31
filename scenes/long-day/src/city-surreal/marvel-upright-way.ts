@@ -7,9 +7,9 @@ import type { MarvelWay } from "./marvels.ts";
 import { plainAlong } from "./marvel-plain-way.ts";
 import { MARVEL_LANE, MARVEL_V } from "./marvels.ts";
 
-export const UPRIGHT_FOOT = 110, UPRIGHT_FOLD = 5, UPRIGHT_HIGH = 100, UPRIGHT_EDGE = 14;   // m: where the fold begins on its street, the fold's radius, the roof's height, and the radius of the roof's edge
+export const UPRIGHT_FOOT = 124, UPRIGHT_FOLD = 5, UPRIGHT_HIGH = 100, UPRIGHT_EDGE = 14;   // m: where the fold begins on its street, the fold's radius, the roof's height, and the radius of the roof's edge
 export const UPRIGHT_AXLES = 4;        // m: from the truck's rear wheels to its front ones
-const UPRIGHT_FROM = 26, UPRIGHT_SECS = 20.5, UPRIGHT_QUARTER = Math.PI / 2;
+const UPRIGHT_FROM = 40, UPRIGHT_SECS = 20.5, UPRIGHT_QUARTER = Math.PI / 2;
 export const UPRIGHT_WALL = UPRIGHT_FOLD * UPRIGHT_QUARTER, UPRIGHT_CREST = UPRIGHT_WALL + UPRIGHT_HIGH - UPRIGHT_FOLD - UPRIGHT_EDGE, UPRIGHT_ROOF = UPRIGHT_CREST + UPRIGHT_EDGE * UPRIGHT_QUARTER;   // m along the line from the foot: where the wall, the roof's edge and the roof begin
 // The line at s metres past the foot: how far on it is, how high, and its slope (rad).
 export function uprightLine(s: number): [number, number, number] {
@@ -18,7 +18,7 @@ export function uprightLine(s: number): [number, number, number] {
   if (s < UPRIGHT_ROOF) { const a = UPRIGHT_QUARTER - (s - UPRIGHT_CREST) / E; return [R + E * (1 - Math.sin(a)), UPRIGHT_HIGH - E * (1 - Math.cos(a)), a]; } return [R + E + s - UPRIGHT_ROOF, UPRIGHT_HIGH, 0];
 }
 const uprightDrive = (t: number) => UPRIGHT_FROM + MARVEL_V * t;
-export const UPRIGHT_ARRIVES = 150;    // m along the street of the town where the roof's street begins, with as much of it ahead as the town's haze lets anyone see
+export const UPRIGHT_ARRIVES = 164;    // m along the street of the town where the roof's street begins, with as much of it ahead as the town's haze lets anyone see
 export const UPRIGHT_LEAVES = (UPRIGHT_FOOT - UPRIGHT_AXLES - UPRIGHT_FROM) / MARVEL_V, UPRIGHT_LANDS = (UPRIGHT_FOOT + UPRIGHT_ROOF - UPRIGHT_FROM) / MARVEL_V;   // s: when the front wheels come to the fold, and the rear ones to the roof
 const uprightX = (t: number) => plainAlong(t, UPRIGHT_LEAVES, uprightDrive(UPRIGHT_LEAVES), UPRIGHT_LANDS, UPRIGHT_ARRIVES);
 export const uprightWay: MarvelWay = {
