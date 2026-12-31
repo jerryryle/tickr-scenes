@@ -21,7 +21,7 @@ import { SUN_AT, SUN_BEFORE, SUN_GO, SUN_OPEN, SUN_SECS, SUN_SHUT, SUN_STOP, sun
 import { MARVEL_LANE } from "./marvels.ts";
 
 // The show with what it does to the truck itself: the runner calls `truck` after the truck's own update, and before `camera` and `frame`.
-export interface MarvelTruckShow extends MarvelShow { truck(t: number, truck: Truck): void }
+export interface MarvelTruckShow extends MarvelShow { truck(t: number, truck: Truck): boolean }
 
 type SunV = THREE.Vector3;
 const sunV = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SUN_UP = sunV(0, 1, 0);
@@ -164,6 +164,7 @@ export const sunShow: MarvelMaker = function* (mats, seed) {
     way: sunWay, root: stage.root,
     truck(t, truck) {
       const q = t - SUN_STOP - SUN_BEFORE; refit(truck); truck.rearDoor = 1 - shutAt(q); if (t > SUN_GO - 0.6 && plainNow(SUN_PASS, t).k > 0.5) truck.headlights = true;
+      return q >= 0.3 - SUN_BEFORE && q <= T.go - 0.1;
     },
     frame(t, truck, from, sky) {
       const n = plainNow(SUN_PASS, t), q = t - SUN_STOP - SUN_BEFORE, X = SUN_AT - box.dx, driven = truck.rolled + sunWay.from, gone = driven - SUN_AT, cloud = Math.max(sky.wet, sky.snow), { night } = sky;

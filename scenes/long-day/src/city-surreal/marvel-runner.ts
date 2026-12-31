@@ -159,6 +159,15 @@ export class MarvelRunner {
     if (this.t >= 0 && this.t <= this.playing.way.secs) this.town = this.playing.made!.town(this.t);
     if (film) { this.view.blend(cam, this.playing.made!, this.t, this.playing.frame); if (this.view.weight > 0) { cam.updateProjectionMatrix(); cam.updateMatrixWorld(); } }
   }
+  // The truck's doors as the marvel works them, once the frame's lights are set. `driver` is the crew's, who is not drawn while the show's own is out.
+  private doors: { of: Truck; rear: number; cab: number } | null = null;
+  work(truck: Truck, driver: THREE.Object3D) {
+    const S = this.playing?.made, t = this.t;
+    if (!S?.truck || t < 0 || t > this.playing!.way.secs) return;
+    this.doors = { of: truck, rear: truck.rearDoor, cab: truck.cabDoor };
+    if (S.truck(t, truck) && driver.visible) this.hide(driver);
+    truck.poseDoors();
+  }
   get filming() { return this.view.weight > 0; }
   get townShown() { return this.town.shown; }
   // The shows posed, and the fog and the town as they want them, once the frame's fog, hour and weather are known. `keep` is what stays with the town hidden, and `under` the
@@ -191,6 +200,7 @@ export class MarvelRunner {
     const k = this.kept, cam = this.engine.camera, fog = this.engine.fog;
     for (const o of this.hidden) o.visible = true;
     this.hidden.length = 0;
+    if (this.doors) { const { of, rear, cab } = this.doors; of.rearDoor = rear; of.cabDoor = cab; of.poseDoors(); this.doors = null; }
     if (this.moved) { this.rig.matrix.identity(); this.rig.matrixWorldNeedsUpdate = true; this.rig.updateMatrixWorld(true); this.moved = false; }
     if (!k) return;
     cam.position.copy(k.pos); cam.quaternion.copy(k.turn); cam.up.set(0, 1, 0); cam.fov = k.fov; cam.near = k.near; cam.far = k.far; fog.near = k.fogNear; fog.far = k.fogFar;

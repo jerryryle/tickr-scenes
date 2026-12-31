@@ -81,7 +81,7 @@ const vwmSubject: Subject = {
       frame(time, shot) {
         const q = shot.params, night = num(q, "night", 0);
         t = from + time; marvelAt(W, t, pose); ctx.night.value = night;
-        kit.paintLiveries(); placeMarvelTruck(rig, pose); truck.distance = pose.rolled; truck.speed = pose.speed; truck.headlights = night > 0; truck.update(0, t);
+        kit.paintLiveries(); placeMarvelTruck(rig, pose); truck.distance = pose.rolled; truck.speed = pose.speed; truck.headlights = night > 0; show.truck?.(t, truck); truck.update(0, t);
         place(eye, q.cam ?? "show"); eye.updateMatrixWorld();
         show.frame(t, pose, eye.position, { night, wet: num(q, "wet", 0), snow: num(q, "snow", 0) });
         town = show.town(t); before.visible = town.shown && !town.past; after.visible = town.shown;

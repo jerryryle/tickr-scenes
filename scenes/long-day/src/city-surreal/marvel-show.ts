@@ -1,6 +1,7 @@
 // How a marvel of Otherwise (marvels.ts) is drawn, lit and filmed. The runner in marvel-runner.ts builds the show of the marvel ahead of
 // the truck, a part at a time, calls it each frame while the truck is on its street, and drops it behind.
 import type * as THREE from "three@0.187.0";
+import type { Truck } from "../truck.ts";
 import type { MarvelId, MarvelPose, MarvelWay } from "./marvels.ts";
 
 // The hour and the weather that a show is lit by: `night` from 0 (day) to 1 (its lamps lit), and `wet` and `snow` from 0 to 1.
@@ -24,6 +25,9 @@ export interface MarvelShow {
   // Poses everything at `t` seconds, which may be before 0 or after way.secs while the show is still in sight, and may jump either way.
   // It is a pure function of t, so that scrubbing shows the same picture. `eye` is the camera, in the marvel's frame.
   frame(t: number, truck: MarvelPose, eye: THREE.Vector3, sky: MarvelSky): void;
+  // Works the truck's doors and headlights at `t`, for a show whose own driver leaves the cab. It returns whether that driver is out, and the crew's is then not drawn. The runner puts
+  // the doors back after the frame.
+  truck?(t: number, truck: Truck): boolean;
   town(t: number): MarvelTown;
   // The marvel's own camera at `t`, and how much of the picture it has: 0 leaves the ordinary follow camera, 1 is all its own. It goes from one to the
   // other smoothly, so no marvel begins or ends with a cut.

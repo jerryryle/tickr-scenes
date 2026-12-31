@@ -7,7 +7,7 @@ import * as THREE from "three@0.187.0";
 import type { BodyPose } from "../character.ts";
 import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvKey } from "./marvel-view-kit.ts";
-import { HANDS_ENDS, HANDS_LAG, HANDS_SECS, HANDS_T, handsAt, handsWay, handsX } from "./marvel-hands-way.ts";
+import { handsCab, HANDS_ENDS, HANDS_LAG, HANDS_SECS, HANDS_T, handsAt, handsWay, handsX } from "./marvel-hands-way.ts";
 import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
 import { MV_INK, MV_LAMP_Y, MvSet, MvShades, MvTruckShade, mvClamp, mvDispose, mvFarHouse, mvFlat, mvHazed, mvHouse, mvInks, mvKeyed, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvSun, mvThrough, mvTree } from "./marvel-view-kit.ts";
 import { mvEase } from "./marvel-view-way.ts";
@@ -142,6 +142,7 @@ export const marvelHands: MarvelMaker = function* (mats, seed) {
   };
   return {
     way: handsWay, root,
+    truck(t, truck) { const cab = handsCab(t); truck.cabDoor = cab.door; return cab.out; },
     frame(t, truck, _eye, sky) {
       const c = t - HANDS_LAG; set.position.x = handsAt(t); set.updateWorldMatrix(true, true); dark.opacity = mvMix(0.38, 0.1, sky.night); under.put(truck, handsAt(t), dark.opacity * weight(t)); glow.value = 0.8 * sky.night;
       beyond.visible = outer.visible = !arrived(t);

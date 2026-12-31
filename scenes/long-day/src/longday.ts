@@ -1135,6 +1135,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the whimsy's and the modern cities' too)
       const dark = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
       truck.headlights = dark && journey.switches.lights;
+      marvels.work(truck, crew.driver.root);
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
       for (const t of [truck, other]) if (t) t.nightLights = LAMPS_ON.value;
       if (journey.plan.flown) fleet.nightLights = LAMPS_ON.value;
