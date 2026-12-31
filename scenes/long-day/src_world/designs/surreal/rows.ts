@@ -12,7 +12,7 @@ import { fykBox, fykCurve, fykDoor, fykLid, fykMass, fykPane, fykPipe, fykSkinQ,
 import { houseEnd, houseLess, houseQuad, houseTop, houseTri } from "../../../src/kit/house.ts";
 import { KIT_SHINE, kitCorner, kitFine } from "../../../src/kit/kit.ts";
 import { owDoorFar } from "../../../src/kit/surreal.ts";
-import { RVH_IRON, rvhBelt, rvhKit, rvhWin } from "../../../src/kit/raven.ts";
+import { RVH_IRON, rvhBelt, rvhKit } from "../../../src/kit/raven.ts";
 import { SB_G, SB_SASH, sbBar, sbFlat, sbPic, sbQ, sbRound, sbTiled } from "../../../src/streetblocks.ts";
 
 // ---- what the types share ------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ export function rowsPlainWins(b: Building): [a0: number, a1: number, y0: number,
   for (let i = 1; i < b.floors; i++) for (const k of w > 6.7 ? [0.19, 0.5, 0.81] : [0.27, 0.73]) { const u = h1 + (i - 1) * ROWS_FH + 0.62; out.push([b.a0 + w * k - e, b.a0 + w * k + e, u, u + (i === 1 ? 1.95 : 1.75)]); } return out;
 }
 export const rowsPlain: SbDraw = (b, _g, s, rnd) => {
-  const K = rowsKit(b, s, rnd), { w, d, h1, F } = K, f = b.floors, top = rowsY(K, f) + 0.25, open = b.done.includes("open");
+  const K = rowsKit(b, s, rnd), { w, d, h1 } = K, f = b.floors, top = rowsY(K, f) + 0.25, open = b.done.includes("open");
   fykMass(K, 0, w, 0, d, SB_G, top, K.wall, { rows: f, parts: "flr" }); rowsYard(K, top, f); rvhBelt(K, SB_G, SB_G + 0.45, shade(K.wall, 0.68)); rvhBelt(K, h1 - 0.02, h1 + 0.2, K.white);
   const bare = b.done.includes("bare"); if (!bare) for (const m of rowsLow(K)) rowsWin(K, m, rowsLow(K).length > 1 ? 1.1 : 1.4, SB_G + 0.95, 1.85);
   if (!bare) for (const [a, z, u, v] of rowsPlainWins(b)) { const m = (a + z) / 2 - b.a0; rowsWin(K, K.left ? m : w - m, z - a, u, v - u); if (K.Mi(6, 4) === 1 && w <= 6.7) rowsShutters(K, K.left ? m : w - m, z - a, u, v - u, b.accent); }

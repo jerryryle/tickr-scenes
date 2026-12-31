@@ -333,7 +333,7 @@ export const slackWorn: SbDraw = (b, _g, s) => {
 // ---- the front with nothing behind it -------------------------------------------------------------
 // Its window holes show what is behind, raking timbers hold it up, and its door is in use. It takes no deliveries, since there is nowhere to put a parcel down.
 export const slackFront: SbDraw = (b, _g, s) => {
-  const I = SLACK_INK, W = 14, H = 9.6, door = 7, dw = 1.7, dh = 2.9, t = 0.55, G = PIECE_G, us = [1.9, 4.45, door, 9.55, 12.1], hw = 0.72, rows = [[1.4, 3.4], [4.9, 7.4]];
+  const I = SLACK_INK, W = 14, H = 9.6, door = 7, dw = 1.7, dh = 2.9, t = 0.55, us = [1.9, 4.45, door, 9.55, 12.1], hw = 0.72, rows = [[1.4, 3.4], [4.9, 7.4]];
   slackLot(b, s, W, () => {
     // Piers between the holes, and the courses over and under them.
     const slab = (x0: number, x1: number, y0: number, y1: number, mask = 63) => s.boxFaces(mask, (x0 + x1) / 2, (y0 + y1) / 2, -t / 2, x1 - x0, y1 - y0, t, I.putty), cuts = [0, ...us.flatMap((u) => [u - hw, u + hw]), W];

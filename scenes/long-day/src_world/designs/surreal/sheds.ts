@@ -1,7 +1,6 @@
 // Building types: the ordinary works of the Slackworks, a shed of one or two storeys and a brick store. They are plain, low and long, with soot on the walls and a yard behind.
 import type { SbDraw } from "../common/blocks.ts";
 import type { Batch } from "../../../src/geom.ts";
-import type { Building } from "../../../src/streetbuild.ts";
 import { shade } from "../../../src/colour.ts";
 import { kitFineIn } from "../../../src/kit/kit.ts";
 import { owDoorFar, owEnds, owLot, owQuad, owSolid, SURREAL_INK } from "../../../src/kit/surreal.ts";

@@ -53,7 +53,9 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0x8f8c80 }));
   const show = (b: Building) => { const s = new Batch(); drawBuilding(b, new Batch(), s, mulberry32(b.model)); return s; };
   const say = (i: number, b: Building, s: Batch) => {
-    const n = s.mark() / 3, go = s.moving.reduce((t, p) => t + p.to - p.from - 3, 0) / 3, far = n - ((s as any).fine as number[]).reduce((t, v, i) => t + (i % 2 ? v : -v), 0) / 3;
+    // (The trims of a moving part are drawn from afar too, with the rest of it: geom.ts takeMoving.)
+    const still = (v: number) => s.moving.reduce((t, p) => t - Math.max(0, Math.min(v, p.to) - p.from), v);
+    const n = s.mark() / 3, go = s.moving.reduce((t, p) => t + p.to - p.from - 3, 0) / 3, far = n - ((s as any).fine as number[]).reduce((t, v, i) => t + (i % 2 ? still(v) : -still(v)), 0) / 3;
     sys.log(`${osStreet ? "lot" : "building"}: ${String(i).padStart(3, "0")} ${b.type} m${b.model} f${b.floors} ${(b.a1 - b.a0).toFixed(1)}x${b.d.toFixed(1)} ${n} triangles, ${far} from afar, ${go} of them moving`);
   };
   // The street of `row` and `street`, in a marvel's frame.

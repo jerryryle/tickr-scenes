@@ -250,10 +250,6 @@ export function owWalker(s: Batch, name: string, look: number, F: OwM, way: OwWa
   const T = owTrack(name, OW_PARTS, way.steps * 5, (u) => owWalk(way.line, u * way.steps).map((M) => owMul(F, M)), !way.open);
   for (let p = 0; p < OW_PARTS; p++) owPart(s, T, p, way.steps / pace, on / way.steps, () => owBody(s, p, OW_LOOKS[look % OW_LOOKS.length]));
 }
-// Draws a figure that goes where the frame `pose` goes, and stands still in it as `body` has it.
-export function owRider(s: Batch, name: string, secs: number, frames: number, look: number, body: readonly OwM[], pose: (u: number) => OwM, phase = 0) {
-  owMove(s, name, secs, frames, pose, () => { for (let p = 0; p < OW_PARTS; p++) owIn(s, body[p], () => owBody(s, p, OW_LOOKS[look % OW_LOOKS.length])); }, phase);
-}
 // Draws a figure that does not move, in the footing F.
 export function owFigure(s: Batch, look: number, F: OwM, body: readonly OwM[], parts = [0, 1, 2, 3, 4, 5, 6, 7, 8]) { for (const p of parts) owIn(s, owMul(F, body[p]), () => owBody(s, p, OW_LOOKS[look % OW_LOOKS.length])); }
 // The frames of a figure that stands at x, z on the level y.
