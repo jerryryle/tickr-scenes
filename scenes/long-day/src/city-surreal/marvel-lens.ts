@@ -174,7 +174,7 @@ export class LensGround {
 }
 
 // ---- the street ----
-const LENS_FARTHER = 40, LENS_LONGEST = 48;   // m: how much farther off than the kit's rows behind the farther ones stand, and the greatest length of street in one mesh
+const LENS_FARTHER = 40, LENS_LONGEST = 48, LENS_SILL = 0.15;   // m: how much farther off than the kit's rows behind the farther ones stand; the greatest length of street in one mesh; and how far back the corner houses stand, whose window sills would reach into the junction
 
 // The kit's tree and lamp (marvel-street.ts), with their shadows on the ground.
 export function lensTree(b: Batch, g: LensGround, x: number, side: StreetSide) {
@@ -199,12 +199,12 @@ export function* lensStreet(lens: Lens, seed: number, P: LensStreetPlan): Genera
   for (const [a, c] of [[P.x0, end], [end, P.x1]]) { const n = Math.ceil((c - a) / LENS_LONGEST - 1e-6); for (let i = 0; i < n; i++) parts.push([a + (c - a) * i / n, a + (c - a) * (i + 1) / n]); }
   for (const [i, [a, c]] of parts.entries()) {
     const b = new Batch(), far = new Batch(), g = new LensGround(), paved = a < end ? within : g, e = ROAD_HALF - STREET_GUTTER, k = ROAD_HALF + KERB_WIDE, top = CURB_H + 0.005;
-    const run = { x0: a, x1: c, seed: seed * 53 + i, ends: [a === P.x0 ? "street" : "party", c === end ? "street" : "party"] as const };
+    const run = { x0: a === P.x0 ? a + LENS_SILL : a, x1: c === end ? c - LENS_SILL : c, seed: seed * 53 + i, ends: [a === P.x0 ? "street" : "party", c === end ? "street" : "party"] as const };
     paved.lay(a, -e, c, e, 0, I.road, 1);
     for (const s of [-1, 1] as const) {
       const strip = (G: LensGround, z0: number, z1: number, y: number, ink: number, kind: number) => G.lay(a, Math.min(s * z0, s * z1), c, Math.max(s * z0, s * z1), y, ink, kind);
       strip(paved, e, ROAD_HALF, 0, I.gutter, 1); strip(g, k, WALK_BACK, CURB_H, I.flag, 2); strip(g, ROAD_HALF, k, top, I.kerb, 0); g.curb(a, c, s * ROAD_HALF, -0.2, top, I.kerb); strip(g, WALK_BACK, lots, CURB_H - 0.03, I.lot, 0);
-      yield* terraceParts(b, s, run);
+      let house = 0; for (const _ of terraceParts(b, s, run)) if (++house % 4 === 0) yield;   // (four houses to a part, so that the show is made in some forty frames)
     }
     // (A tree and a lamp in turn, as the kit plants them, all the way from the street's start.)
     for (let j = 0, x = P.x0 + PLANT_FROM; x < P.x1 - 2; x += PLANT_STEP / 2, j++) if (x >= a && x < c && Math.abs(x - end) > 2) for (const s of [-1, 1] as const) if (j % 2) { lensLamp(b, g, x, s); lamps.push(x, CURB_H + LAMP_TALL, s * PLANT_LINE); } else lensTree(b, g, x, s);
