@@ -154,7 +154,7 @@ function fitPlay(cargo: string, kind: "pickup" | "drop", ship?: "tube" | "ramp" 
     if (ship) for (const [who, ch] of [["the driver", crew.driver], ["the worker", crew.helper]] as const) {
       if (!ch.root.visible) continue;
       let y = Infinity, x = 0, z = 0;
-      for (const kn of [(ch as any).knL, (ch as any).knR]) { fitV.set(0.045, -0.525, 0).applyMatrix4(kn.matrixWorld).applyMatrix4(toShip); settle(fitV); if (fitV.y < y) ({ x, y, z } = fitV); }
+      for (const ft of [(ch as any).ftL, (ch as any).ftR]) { fitV.set(0.045, -0.11, 0).applyMatrix4(ft.matrixWorld).applyMatrix4(toShip); settle(fitV); if (fitV.y < y) ({ x, y, z } = fitV); }
       // (Where they stand, or, over an edge, where the other foot does.)
       const q = settle(fitV.copy(ch.root.position)), qx = q.x;
       const slope = (x: number) => SL.floor * Math.min(1, 1 - (SL.bedRear - x) / SL.rampRun);

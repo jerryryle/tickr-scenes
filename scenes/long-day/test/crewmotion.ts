@@ -36,7 +36,7 @@ import type { TruckModel } from "../src/truckspec.ts";
 import { Crew } from "../src/crew.ts";
 import { HEAD_POINTS } from "../src/crewmotion.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
-import { Character } from "../src/character.ts";
+import { ANKLE_H, Character, SOLE_HEEL, SOLE_TOE } from "../src/character.ts";
 import { SCENARIOS } from "../src/scenarios.ts";
 
 const proc = (globalThis as any).process;
@@ -85,11 +85,11 @@ const kit = new TruckKit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
 
 // A figure's soles, world space.
-const SOLE = new THREE.Vector3(0.045, -0.495, 0);
+const SOLE = new THREE.Vector3(0.045, -ANKLE_H, 0);
 const soles = (ch: Character): [THREE.Vector3, THREE.Vector3] => {
   ch.root.updateMatrixWorld(true);
   const a = ch as any;
-  return [SOLE.clone().applyMatrix4(a.knL.matrixWorld), SOLE.clone().applyMatrix4(a.knR.matrixWorld)];
+  return [SOLE.clone().applyMatrix4(a.ftL.matrixWorld), SOLE.clone().applyMatrix4(a.ftR.matrixWorld)];
 };
 // (A sole within a stride of the kerb's edge, or of a step up to a door: which foot is the lower no
 // longer tells which is planted there: not judged.)
@@ -97,10 +97,10 @@ let nearKerb = (_p: THREE.Vector3) => false;
 // How high each foot is over the ground. The driver's at a stop roll, up onto the toe behind and down
 // onto the heel ahead (`rolls`: crewsteps.ts), so theirs is the height of the boot's lower end; a
 // walk cycle's (character.ts walkPose) is the middle of the sole's.
-const TOE_END = new THREE.Vector3(0.17, -0.495, 0), HEEL_END = new THREE.Vector3(-0.08, -0.495, 0);
+const TOE_END = new THREE.Vector3(SOLE_TOE, -ANKLE_H, 0), HEEL_END = new THREE.Vector3(-SOLE_HEEL, -ANKLE_H, 0);
 type Over = (p: THREE.Vector3) => number;
 const heights = (ch: Character, over: Over, rolls: boolean) => rolls
-  ? [(ch as any).knL, (ch as any).knR].map((k) => Math.min(...[TOE_END, HEEL_END].map((e) => over(e.clone().applyMatrix4(k.matrixWorld)))))
+  ? [(ch as any).ftL, (ch as any).ftR].map((k) => Math.min(...[TOE_END, HEEL_END].map((e) => over(e.clone().applyMatrix4(k.matrixWorld)))))
   : soles(ch).map(over);
 // Which foot is the planted one: the nearer the ground, by LIFTED, or null when it can't be told.
 const planted = ([l, r]: number[]): 0 | 1 | null => r - l > LIFTED ? 0 : l - r > LIFTED ? 1 : null;

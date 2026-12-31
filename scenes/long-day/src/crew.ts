@@ -29,8 +29,8 @@ import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
 import { BODY_R, needsPlank, PETAL_HW, rideKnees, TUBE, mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, LONG_TINES, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STYLE, toolStore, tripCount, tripGroups, tripUnits, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH, rampY, tailAt } from "./chores.ts";
-import { bootAt, easeTrack, feetAt, planSteps, reachLow, trackAt } from "./crewsteps.ts";
-import type { BootAt, SteppedPath } from "./crewsteps.ts";
+import { bootAt, easeTrack, feetAt, planSteps, hipDip, reachLow, trackAt } from "./crewsteps.ts";
+import type { Plant, BootAt, SteppedPath } from "./crewsteps.ts";
 import { buildCrewPath, EASE_T, evenPace, EMPTY_HOLD, flipHandTruck, jackIntoDoor, samplePath } from "./crewpath.ts";
 import type { CrewPath, Hold, Nominal } from "./crewpath.ts";
 import type { Chore, StackGeom, Tail, ToolRest } from "./chores.ts";
@@ -39,10 +39,10 @@ import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import { swapClear, swapWalkPoint, swapWalkU } from "./director.ts";
 import { BedLoad, buildCarried, Herd } from "./loads.ts";
 import type { CarriedLoad } from "./loads.ts";
-import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
+import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkBody, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
-import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_EASE, MATE_LOOK, MATE_ROUND, MATE_SETTLE, MATE_TRAIL, MATE_V, MATE_WATCH, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, climbRoot, onGround, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, leavesMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
+import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DOOR_TURN, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_EASE, MATE_LOOK, MATE_ROUND, MATE_SETTLE, MATE_TRAIL, MATE_V, MATE_WATCH, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, climbRoot, onGround, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, leavesMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
 
 
 // The impossible stop that the truck is on its way to: its chores, where the truck will stand for it, and the front door there.
@@ -53,8 +53,13 @@ const LOAD_TALL = 2.4;   // m (Crew.onTheMove)
 type ForkAt = { x: number; y: number; z: number; h: number } | "down" | null;
 
 // A load on the move at a stop: which of the stop's trips it is, its middle, and its longest side (m).
-const LEG_TURN = 0.5;      // (kneeYaw) rad
-const TURN_WAIT = 0.4;     // a walk's pace picked up this much later for each radian first turned (s)
+const LEG_IN = 0.35, LEG_OUT = 0.8;   // a planted foot is never further in or out from the hips than this (legYaw) rad
+const HIP_EASE = 1;       // (footwork) samples
+// How far the chest goes with the hips, turned `hips` from the way they face: nothing for a side-step, some of the way beyond.
+const chestRound = (hips: number) => Math.sign(hips) * 0.6 * Math.max(0, Math.abs(hips) - 0.45);
+const LOAD_BOB = 0.7;     // what is carried in the arms goes this much of the way up and down with the walk
+const DOWN_RAMP = 0.75, UP_RAMP = 0.9;   // steps down and up the walk ramp, this much of their length on the level
+const TURN_WAIT = 0.1;     // a walk's pace picked up this much later for each radian first turned (s)
 const LIP_LONG = 0.45;     // a dock leveller's lip (m; dockfx.ts)
 const WHEEL_REACH = 0.3, WHEEL_STEP = 0.65;   // (wheelGround) m: the second is more than a ramp rises between the driver and the wheels, and less than a bed's height
 const FOOT_STEP = 0.45;    // ground further than this up or down from the driver is no place for a foot: past an edge (m)
@@ -368,7 +373,7 @@ export class Crew {
     this.arch.visible = this.beam.visible = this.podDoor.visible = false;
     { const [modern, sack] = this.tools.handTruck.children, vic = j.plan?.style.theme?.id === "victorian"; modern.visible = !vic; sack.visible = vic; }
     this.forklift.visible = false; this.stackWorking = false;
-    this.forkDoor = 0; this.forkSpot = null; this.mateSpot = null; this.walkBob = this.headDrop = 0;
+    this.forkDoor = 0; this.forkSpot = null; this.mateSpot = null; this.walkBob = this.headDrop = this.stepDrop = 0;
     this.cargo = []; this.forkWay = null;
     d.root.visible = true;
     // In carter's dress in the Victorian city, and on the road while more than half of it has crept
@@ -430,7 +435,7 @@ export class Crew {
       const c = ph.chore, u = THREE.MathUtils.clamp(ph.ct / c.len, 0, 1);
       const swap = stop.kind === "swap";
       if (c.kind === "climbDown") this.climb(truck, c, ph.ct, swap ? null : stop);
-      else if (c.kind === "climbUp") this.climb(swap && other ? other : truck, c, ph.ct, swap ? null : stop);
+      else if (c.kind === "climbUp") this.climb(swap && other && st.truck !== stop.truck ? other : truck, c, ph.ct, swap ? null : stop);   // (st: up to a step ahead, the trucks changed over)
       else if (swap && c.kind === "walk" && other) this.swapWalk(j, truck, other, ph.ct, c.len);
       else if (c.kind === "bedUp" || c.kind === "bedDown") this.bedClimb(truck, c, u);
       else if (c.fly?.on === "lock") this.lockWork(c, u, truck, stop);
@@ -984,7 +989,7 @@ export class Crew {
   private climb(truck: Truck, c: Chore, t: number, stop: Stop | null): number {
     const len = c.len, up = c.kind === "climbUp";
     const g = cabGeom(truck.model), P = this.pose, d = this.driver;
-    const keys = climbKeys(truck.model, up);
+    const keys = climbKeys(truck.model, up, !!stop);   // (at a stop, they walk off along the truck)
     const T = t * keys[keys.length - 1].t / len;
     let i = 0;
     while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
@@ -1004,6 +1009,13 @@ export class Crew {
     const afoot = onGround(A, B) && seat < 0.01, plan = afoot && this.plan.length && stop ? this.crewPath(truck, stop) : null;
     // (There too the path has them, from wherever the walk before really left them.)
     if (plan) { const q = samplePath(plan, plan.starts[this.plan.indexOf(c)] + t, this.ps); x = q.x; z = q.z; yaw = q.yaw; }
+    // (The hips as the walk has them too, brought square to the body where the feet leave the ground.)
+    if (plan) {
+      const w = this.footwork(plan as SteppedPath, plan.starts[this.plan.indexOf(c)] + t, x, y, z, yaw, P, this.feet, this.footY, () => y, true, true), k = keys[keys.length - 1].t / len, ss = THREE.MathUtils.smoothstep;
+      P.drop = Math.max(P.drop, w.bob);
+      if (i > 0 && !onGround(keys[i - 1], A)) P.hipY *= ss((T - A.t) / k, 0, 0.2);
+      if (i < keys.length - 2 && !onGround(B, keys[i + 2])) P.hipY *= ss((B.t - T) / k, 0, 0.2);
+    }
     d.apply(P);
     this.place(truck, x, y, z, yaw);
     this.yaw = yaw; this.yawV = 0;
@@ -1015,9 +1027,8 @@ export class Crew {
     if (seat < 0.5) for (const side of ["L", "R"] as const) {
       const fa = side === "L" ? A.lf : A.rf, fb = side === "L" ? B.lf : B.rf, lat = side === "L" ? -0.1 : 0.1;
       if (plan) {
-        if (side === "L") feetAt(plan.feet!, plan.starts[this.plan.indexOf(c)] + t, this.feet);
         const q = this.feet[side === "L" ? 0 : 1];
-        d.stand(side, this.v3.set(q.x, y + q.lift, q.z).applyMatrix4(M), truck.heading + this.kneeYaw(q.yaw, yaw + P.hipY)); continue;
+        this.standOn(d, truck, q, side === "L" ? 0 : 1, y, yaw + P.hipY); continue;
       }
       if (!fa && !fb) { this.footUnder(truck, x, y, z, yaw, lat, this.v3); d.step(side, this.v3, P); continue; }
       const pa = fa ?? this.footAt(x, y, z, yaw, lat), pb = fb ?? this.footAt(x, y, z, yaw, lat);
@@ -1099,7 +1110,7 @@ export class Crew {
     let h = 0, ahead = 0;
     for (const g of [gm.L, gm.R]) { const q = this.v4.copy(g).applyMatrix4(inv); h += (q.y - m.y) / 2; ahead += ((q.x - m.x) * Math.cos(m.yaw) - (q.z - m.z) * Math.sin(m.yaw)) / 2; }
     const S = stoopFor({ ...P }, h, ahead);
-    P.bend += (S.bend - P.bend) * w; P.drop += (S.drop + (m.planned ? this.mateBob : 0) - P.drop) * w; P.headP += (S.headP - P.headP) * w;
+    const round = chestRound(P.hipY), tw = 0.65 * w * (P.twist - round); P.headY += tw; P.twist -= tw; P.bend += (S.bend - 0.4 * P.bend) * w; P.drop += (S.drop + (m.planned ? this.mateBob : 0) - P.drop) * w; P.headP += (S.headP - P.headP) * w;
     if (m.walking && !m.planned) { const [hc, kc] = crouchLegs(P.drop); P.hipL += hc; P.hipR += hc; P.knL += kc; P.knR += kc; }
     hp.apply(P);
     if (m.planned) this.plant(hp, truck, this.mateFeet, this.mateFootY, m.yaw + P.hipY);
@@ -1422,7 +1433,7 @@ export class Crew {
     const path = this.crewPath(truck, stop), ps = samplePath(path, path.starts[this.plan.indexOf(c)] + t, this.ps);
     let x = ps.x, z = ps.z, y = 0, yaw = ps.yaw, crawling = false;
     this.walkPhase = ps.steps / STRIDE;
-    this.walkBob = this.headDrop = 0;
+    this.walkBob = this.headDrop = this.stepDrop = 0;
     idlePose(this.time, P);
     const doorChore = c.kind === "doorOpen" || c.kind === "doorClose";
     this.wellOn = false;
@@ -1494,7 +1505,7 @@ export class Crew {
       const T = path.starts[this.plan.indexOf(c)] + t, under = (q: { x: number; z: number }) => this.footing(L, c, q.x, q.z, y);
       const w = this.footwork(path as SteppedPath, T, x, y, z, yaw, P, this.feet, this.footY, under, !doorChore, doorChore || c.kind === "gateRide");
       y = w.y; this.walkBob = w.bob;
-      this.headDrop = Math.max(0, 0.06 * w.swing - this.walkBob);
+      this.headDrop = this.stepDrop = Math.max(0, 0.06 * w.swing - this.walkBob);
       if (!c.tube) P.drop = Math.max(P.drop, this.walkBob);
     }
     d.apply(P);
@@ -1571,7 +1582,8 @@ export class Crew {
       }
       h /= n; ahead /= n;
       const S = stoopFor({ ...P }, h, ahead, { lean: this.pushLean });
-      P.bend += (S.bend - P.bend) * w; P.drop += (S.drop + this.walkBob - P.drop) * w; P.headP += (S.headP - P.headP) * w;
+      // (Held loads keep a third of the chest's turn, but all it goes round with the hips, and some of its lean.)
+      const round = chestRound(P.hipY), tw = 0.65 * w * (P.twist - round); P.headY += tw; P.twist -= tw; P.bend += (S.bend - 0.4 * P.bend) * w; P.drop += (S.drop + this.walkBob - P.drop) * w; P.headP += (S.headP - P.headP) * w;
       // (Hunched behind a tall load: knees bent, shoulders rounded, head down.)
       const k = this.hunch * w;
       P.drop = Math.max(P.drop, HUNCH_DROP * k); P.bend -= HUNCH_BEND * k; P.headP += HUNCH_HEAD * k;
@@ -1674,29 +1686,64 @@ export class Crew {
     return y === -Infinity ? this.drv[1] : y;
   }
   // Someone at (x, y, z) in a truck's frame, facing `yaw`, on the footsteps planned along their way
-  // (W) at time T: `feet` and the ground under each (`footY`, from `under`) are filled in, and the
-  // hips' turn and sway and, with `arms`, the swing of the arms put in the pose. Returns how high
-  // the body is (between the two feet, or `y`: `level`), how far the hips are lowered for the legs to
-  // reach both feet (bob: as planned, and lower where the ground under one is below the body's), and
-  // how far the arms swing.
+  // (W) at time T: `feet`, the ground under each (`footY`, from `under`) and its slope are filled in,
+  // and the hips' turn and sway and, with `arms`, the trunk, head and arms put in the pose. Returns how
+  // high the body is (or `y`: `level`), how far the hips are lowered for the legs to reach both feet
+  // (bob), and how far the arms swing.
   private footwork(W: SteppedPath, T: number, x: number, y: number, z: number, yaw: number, P: BodyPose, feet: [BootAt, BootAt], footY: number[], under: (q: { x: number; z: number }) => number, arms: boolean, level: boolean) {
-    const w = feetAt(W.feet, T, feet), k = Math.min(1, w.swing / 0.3);
-    if (k > 0 && arms) { const Q = walkPose(w.phase, restPose(), true, w.swing); Q.drop = P.drop; blendPose(P, Q, k, P); }
-    const hips = trackAt(W.feet.hips, W.rate, T);
-    P.hipY = hips + w.roll; P.sway = w.sway;
-    for (const [i, f] of feet.entries()) footY[i] = f.k <= 0 ? under(f.from) : f.k >= 1 ? under(f.to) : THREE.MathUtils.lerp(under(f.from), under(f.to), f.k);
-    if (!level) y = (footY[0] + footY[1]) / 2;
-    let low = trackAt(W.feet.low, W.rate, T);
-    for (const [i, f] of feet.entries()) if (footY[i] < y - 0.005) low = Math.max(low, f.held * reachLow(f.x - x, f.z - z, yaw + hips, f.yaw, i as 0 | 1, footY[i] - y));
-    return { y, bob: Math.min(0.3, Math.max(low, CREW_GAIT.whimsy ? walkDrop(w.phase, w.swing) : 0)), swing: w.swing };
+    const w = feetAt(W.feet, T, feet), on = (a: Float32Array) => trackAt(a, W.rate, T);
+    if (arms) walkBody({ ...w, pitch: on(W.feet.pitch), bank: on(W.feet.bank), look: on(W.feet.look) }, P);
+    const aside = on(W.feet.hips), chest = chestRound(aside);
+    P.hipY = aside + w.roll; P.sway = w.sway;
+    // (The hips turned far, the chest goes some of the way with them and the head comes back.)
+    if (arms) { P.twist += chest; P.headY -= 0.6 * chest; }
+    // (The ground's slope along each boot; a kerb's edge or a sill under one is none.)
+    const tilt = (q: Plant) => { const c = Math.cos(q.yaw) * 0.12, s = Math.sin(q.yaw) * 0.12, d = under({ x: q.x + c, z: q.z - s }) - under({ x: q.x - c, z: q.z + s }); return Math.abs(d) < 0.1 ? Math.atan2(d, 0.24) : 0; };
+    for (const [i, f] of feet.entries()) {
+      footY[i] = THREE.MathUtils.lerp(under(f.from), under(f.to), f.k);
+      this.slopes[i] = f.from === f.to ? tilt(f.to) : THREE.MathUtils.lerp(tilt(f.from), tilt(f.to), f.k);
+    }
+    // (The hips are lowered from a little before a leg needs it to a little after, evenly: the most
+    // needed over HIP_EASE samples either side, averaged over as many.)
+    const lows = this.lows, n = lows.length, r = HIP_EASE; let bob = 0;
+    for (let k = 0; k < n; k++) lows[k] = this.lowAt(W, T + (k - 2 * r) / W.rate, under, level ? y : null);
+    for (let k = r; k < n - r; k++) { let most = 0; for (let j = k - r; j <= k + r; j++) most = Math.max(most, lows[j]); bob += most / (2 * r + 1); }
+    if (!level) y = this.bodyY(feet, w.u, under);
+    return { y, bob: Math.min(0.3, Math.max(bob, CREW_GAIT.whimsy ? walkDrop(w.phase, w.swing) : 0)), swing: w.swing };
   }
+  // The body's height over those feet, `u` of the way through a step: evenly from over one plant to over the next.
+  private bodyY(feet: [BootAt, BootAt], u: number, under: (q: Plant) => number) {
+    const f = feet[0].from !== feet[0].to ? 0 : 1, o = under(feet[1 - f].to);
+    return o + (u < 0.5 ? (0.5 - u) * (under(feet[f].from) - o) : (u - 0.5) * (under(feet[f].to) - o));
+  }
+  // How far the legs need the hips lowered at time T of the way: for the step (hipDip), and for each foot
+  // to be reached where it is, less and less while it is in the air. One behind can come up on its toe.
+  private lowAt(W: SteppedPath, T: number, under: (q: Plant) => number, at: number | null) {
+    const F = this.lowFeet, w = feetAt(W.feet, T, F), i = THREE.MathUtils.clamp(T * W.rate, 0, W.x.length - 1.001), a = Math.floor(i), k = i - a;
+    const x = W.x[a] + (W.x[a + 1] - W.x[a]) * k, z = W.z[a] + (W.z[a + 1] - W.z[a]) * k, h = W.yaw[a] + wrapYaw(W.yaw[a + 1] - W.yaw[a]) * k + trackAt(W.feet.hips, W.rate, T);
+    if (Math.hypot(W.x[a + 1] - W.x[a], W.z[a + 1] - W.z[a]) > 0.35) return 0;   // (a jump)
+    const y = at ?? this.bodyY(F, w.u, under), m = F[0].from !== F[0].to ? 0 : 1, o = under(F[1 - m].to);
+    let low = hipDip(w.step, w.u, o - under(F[m].from), under(F[m].to) - o);
+    for (const j of [0, 1] as const) {
+      const f = F[j], dx = f.x - x, dz = f.z - z, behind = dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw) < 0;
+      const need = reachLow(dx, dz, h, { yaw: f.yaw, pitch: behind ? Math.min(f.pitch, -0.35) : f.pitch }, this.slopes[j], j, THREE.MathUtils.lerp(under(f.from), under(f.to), f.k) + f.lift - y) - (behind ? 0.03 : 0);
+      low = Math.max(low, f.held * need);
+    }
+    return low;
+  }
+  private lows = new Float64Array(4 * HIP_EASE + 1); private lowFeet: [BootAt, BootAt] = [bootAt(), bootAt()];
   // The legs to those feet, the hips facing `hips` (after the pose is applied).
   private plant(ch: Character, truck: Truck, feet: [BootAt, BootAt], footY: number[], hips: number) {
-    for (const [i, f] of feet.entries()) ch.stand(i ? "R" : "L", this.v3.set(f.x, footY[i] + f.lift, f.z).applyMatrix4(truck.root.matrixWorld), truck.heading + this.kneeYaw(f.yaw, hips));
+    for (const [i, f] of feet.entries()) this.standOn(ch, truck, f, i as 0 | 1, footY[i], hips, this.slopes[i]);
   }
-  // The way a leg's knee and foot point, for a foot put down pointing `foot` under hips now facing
-  // `hips`: turned on its ball as the body goes on round, never further from them than a leg turns.
-  private kneeYaw(foot: number, hips: number) { return hips + LEG_TURN * Math.tanh(wrapYaw(foot - hips) / LEG_TURN); }
+  private slopes = [0, 0];
+  // One leg to its foot, over ground at `y` sloping `slope`. The foot stays pointing as it was put down
+  // unless the hips, facing `hips`, have turned further from it than a leg does; then it turns on its ball.
+  private standOn(ch: Character, truck: Truck, f: BootAt, foot: 0 | 1, y: number, hips: number, slope = 0) {
+    const s = foot ? -1 : 1, yaw = hips + s * THREE.MathUtils.clamp(s * wrapYaw(f.yaw - hips), -LEG_IN, LEG_OUT), o = 0.1;
+    this.v3.set(f.x + o * (Math.cos(f.yaw) - Math.cos(yaw)), y + f.lift, f.z - o * (Math.sin(f.yaw) - Math.sin(yaw)));
+    ch.stand(foot ? "R" : "L", this.v3.applyMatrix4(truck.root.matrixWorld), truck.heading + yaw, f.pitch, slope);
+  }
   // The driver's feet this frame (work), and how high the ground under each is, a foot's lift aside.
   private feet: [BootAt, BootAt] = [bootAt(), bootAt()]; private footY = [0, 0];
   // These say whether work has the driver over a hot tub's wall this frame (wellMove), where the
@@ -1707,6 +1754,7 @@ export class Crew {
   private htLead = HT_LEAD;   // props: the hand truck's wheels this far ahead of the driver this frame
   private hunch = 0;      // props: how far hunched down behind a tall load this frame (0..1)
   private walkBob = 0;    // work: how far the walk lowers the hips this frame, beyond standing
+  private stepDrop = 0;   // work: how much lower the step will take the body than it is now
   private headDrop = 0;   // work: how much nearer the step will take the head to what's held (headInLoad)
   private onBack = false; // props: a sack carried on the back this frame (carryLoad), stooped under it
 
@@ -1716,7 +1764,7 @@ export class Crew {
     if (this.path && this.pathPlan === this.plan && this.pathKey === key) return this.path;
     const L = layoutOf(truck), cargo = CARGO_BY_ID.get(stop.cargo)!, plan = this.plan;
     const size = CARGO_MODELS[stop.cargo]?.size ?? [0.5, 0.5, 0.5], tool = STYLE[cargo.handling].tool ?? null;
-    const ship = plan[0].kind === "tailOpen", exit = ship ? [...plan[0].a!, Math.PI] : cabGround(truck.model, false);
+    const ship = plan[0].kind === "tailOpen", exit = ship ? [...plan[0].a!, Math.PI] : cabGround(truck.model, false, true);
     // (A pallet jack pushed straight on into a doorway, or out of it: walked in, or on out, without
     // stopping at the threshold (flipDepth; crewpath.ts plays the jack's moves either side so).)
     const flowing = new Map<Chore, [boolean, boolean, number?, number?]>();
@@ -1757,21 +1805,26 @@ export class Crew {
       if (c.kind === "walk" && c.round) { const r = roundAt(L, c, u); return { x: r.x, z: r.z, yaw: r.yaw, exact: false }; }
       if (c.kind === "walk" || c.kind === "gateRide") {
         // (Up to a walk from a stand and down to one, not at full pace from the first moment.)
-        const a = c.a!, b = c.b!, i = plan.indexOf(c), on = (q?: Chore) => !q || q.kind === "walk" && !q.round || flowing.has(q), k = Math.min(c.tool ? 0.2 : 0.25, EASE_T / c.len);
+        const a = c.a!, b = c.b!, i = plan.indexOf(c), on = (q?: Chore) => !q || q.kind === "climbDown" || q.kind === "walk" && !q.round || flowing.has(q), k = Math.min(c.tool ? 0.2 : 0.25, EASE_T / c.len);
         // (Setting off a long way round from how they stood, they turn first: slower to pick up.)
         const p = plan[i - 1], round = c.kind === "walk" && !c.tool && !c.backward && !c.faceYaw && p && !on(p) ? Math.abs(wrapYaw(Math.atan2(-(b[2] - a[2]), b[0] - a[0]) - nominal(p, 1).yaw)) : 0, k0 = Math.min(0.4, Math.max(k, (EASE_T + TURN_WAIT * round) / c.len));
+        // (And stood still for the time a turn is given at either end, Chore.turnFor, turnTo.)
+        const t0 = c.turnFor ?? 0, t1 = c.turnTo ?? 0;
+        if (t0 || t1) u = THREE.MathUtils.clamp((u * c.len - t0) / (c.len - t0 - t1), 0, 1);
         if (c.kind === "walk") u = evenPace(u, on(plan[i - 1]) ? 0 : k0, on(plan[i + 1]) ? 0 : k);
         return { x: a[0] + (b[0] - a[0]) * u, z: a[2] + (b[2] - a[2]) * u, yaw: c.kind === "gateRide" ? c.tube ? c.face! : c.dir === "up" ? 0 : Math.PI : NaN, exact: c.kind === "gateRide" };
       }
+      // (Stepping back from the door, already turning the way they walk off.)
+      const away = (c: Chore, k: number) => { const n = plan[plan.indexOf(c) + 1]; return n?.kind === "walk" && !n.tool && n.a && n.b && Math.hypot(n.b[0] - n.a[0], n.b[2] - n.a[2]) > 0.05 ? k * THREE.MathUtils.clamp(Math.atan2(-(n.b[2] - n.a[2]), n.b[0] - n.a[0]), -DOOR_TURN, DOOR_TURN) : 0; };
       if (c.kind === "tailOpen" || c.kind === "tailShut") return { x: c.a![0], z: c.a![2], yaw: c.face!, exact: false };
-      if (c.kind === "climbDown" || c.kind === "climbUp") { const [x, , z, yaw] = climbRoot(climbKeys(truck.model, c.kind === "climbUp"), u); return { x, z, yaw, exact: true, snap: true, fixed: true }; }
+      if (c.kind === "climbDown" || c.kind === "climbUp") { const [x, , z, yaw] = climbRoot(climbKeys(truck.model, c.kind === "climbUp", true), u); return { x, z, yaw, exact: true, snap: true, fixed: true }; }
       if (c.kind === "bedUp" || c.kind === "bedDown") { const q = bedClimbAt(L, c, u); return { x: q.x, z: q.z, yaw: 0, exact: true, fixed: true }; }
       if (c.kind === "rampOut" || c.kind === "rampIn") return { x: rampTip(L, rampControl(c.kind, u))[0] - RAMP_HOLD, z: 0, yaw: 0, exact: true };
       const at = this.spotFor(c);
       if (c.kind === "doorOpen" || c.kind === "doorClose") {
         // (A step up to the middle of the door first, and back at the end.)
         const g = truck.doorGeom(), T = u * c.len, w = g ? ease(T / DOOR_STEP) * (1 - ease((T - c.len + DOOR_STEP) / DOOR_STEP)) : 0;
-        return { x: at[0] + (g ? g.x - DOOR_STAND - at[0] : 0) * w, z: at[2] * (1 - w), yaw: 0, exact: true };
+        return { x: at[0] + (g ? g.x - DOOR_STAND - at[0] : 0) * w, z: at[2] * (1 - w), yaw: away(c, ease((T - c.len + DOOR_STEP) / DOOR_STEP)), exact: true };
       }
       if (c.kind === "leafOpen" || c.kind === "leafClose") { const q = leafAt(L, c.leaf ?? 1, c.kind === "leafOpen", u); return { x: q.x, z: q.z, yaw: q.yaw, exact: true }; }
       if ((c.kind === "toolGet" || c.kind === "toolPut") && c.rest && tool) {
@@ -1816,7 +1869,7 @@ export class Crew {
         case "roll": return { lead: 0.35 + size[0] / 2, pivot: 0.75, omega: 2.4, rate: 1.6 };
         case "teamLift": return { lead: 0, pivot: 0, omega: 2.4, rate: 1.4 };
         case "walkOn": return { lead: 0, pivot: 0, omega: 5, rate: 3.5 };
-        default: return { lead: 0, pivot: 0, omega: 6, rate: 4.5 };
+        default: return { lead: 0, pivot: 0, omega: 6, rate: 2.6 };
       }
     };
     // (Where the driver may stand turning a hand truck: not in the truck, bar its bed's aisle.)
@@ -1844,17 +1897,22 @@ export class Crew {
       measured = true;
     });
     if (measured) this.path = buildCrewPath(plan, nominal, hold, exit[3], clear);
-    // (A climb puts the feet itself: the driver stands, feet together, as one begins and ends.)
-    const own = (c: Chore) => c.kind === "climbDown" || c.kind === "climbUp" || c.kind === "bedUp" || c.kind === "bedDown" || !!c.over || !!c.fly;
+    // (A climb into the bed puts the feet itself: the driver stands, feet together, as one begins and ends.)
+    const own = (c: Chore) => c.kind === "bedUp" || c.kind === "bedDown" || !!c.over || !!c.fly;
     const starts = this.path.starts;
     const cuts = plan.flatMap((c, i) => i && own(c) !== own(plan[i - 1]) ? [starts[i]] : []);
     // (And within a climb in or out of the cab, where it leaves the ground or comes down to it.)
     plan.forEach((c, i) => {
       if (c.kind !== "climbDown" && c.kind !== "climbUp") return;
-      const keys = climbKeys(truck.model, c.kind === "climbUp"), k = c.len / keys[keys.length - 1].t;
+      const keys = climbKeys(truck.model, c.kind === "climbUp", true), k = c.len / keys[keys.length - 1].t;
       for (let j = 1; j < keys.length - 1; j++) if (onGround(keys[j - 1], keys[j]) !== onGround(keys[j], keys[j + 1])) cuts.push(starts[i] + keys[j].t * k);
     });
-    this.path.feet = planSteps(this.path, cuts);
+    // (Shorter steps on the walk ramp, down it above all.)
+    const W = this.path, onRamp = (i: number) => {
+      if (L.loader !== "ramp" || this.docked || Math.abs(W.z[i]) > RAMP_HW || rampY(L, W.x[i]) === null) return 1;
+      return W.x[Math.min(W.x.length - 1, i + 1)] < W.x[i] ? DOWN_RAMP : UP_RAMP;
+    };
+    W.feet = planSteps(W, cuts, onRamp);
     this.pathPlan = plan; this.pathKey = key;
     return this.path;
   }
@@ -2007,7 +2065,7 @@ export class Crew {
   // and off it as it settles.
   private rampGrips(L: TruckLayout, truck: Truck, kind: "rampOut" | "rampIn", u: number) {
     const tip = rampTip(L, rampControl(kind, u)), v = kind === "rampOut" ? u : 1 - u;
-    const w = THREE.MathUtils.smoothstep(v, 0.0, 0.1) * (1 - THREE.MathUtils.smoothstep(v, 0.93, 1));
+    const w = THREE.MathUtils.smoothstep(v, 0.0, 0.1) * (1 - THREE.MathUtils.smoothstep(v, 0.83, 1));
     truck.root.updateMatrixWorld();
     this.gripL.set(tip[0] + 0.03, tip[1] + 0.05, -0.32).applyMatrix4(truck.root.matrixWorld);
     this.gripR.set(tip[0] + 0.03, tip[1] + 0.05, 0.32).applyMatrix4(truck.root.matrixWorld);
@@ -2409,8 +2467,8 @@ export class Crew {
     const fromHands = !!prev?.item;   // (a stow after a carry sets the load down; before one, picks it up)
     if (c.kind === "stow") {
       item = prev?.item ?? next?.item ?? null;
-      if (item) stowK = THREE.MathUtils.smoothstep(fromHands ? u : 1 - u, 0.15, 0.85);
-      hold = fromHands ? 1 - THREE.MathUtils.smoothstep(u, 0.84, 0.97) : THREE.MathUtils.smoothstep(u, 0.03, 0.16);
+      if (item) stowK = THREE.MathUtils.smoothstep(fromHands ? u : 1 - u, 0.05, 0.65);
+      hold = fromHands ? 1 - THREE.MathUtils.smoothstep(u, 0.62, 0.97) : THREE.MathUtils.smoothstep(u, 0.03, 0.38);
     }
     // At the facility door the load is taken from just inside it (hands reaching in first) or
     // handed in there; it is out of sight in the doorway when it appears or goes.
@@ -2420,8 +2478,8 @@ export class Crew {
     const staged = c.kind === "fetch" && this.noDoor() && this.stageable(stop.cargo);
     if (staged) {
       item = next?.item ?? prev?.item ?? null;
-      if (item) stowK = THREE.MathUtils.smoothstep(fromHands ? u : 1 - u, 0.15, 0.85);
-      hold = fromHands ? 1 - THREE.MathUtils.smoothstep(u, 0.84, 0.97) : THREE.MathUtils.smoothstep(u, 0.03, 0.16);
+      if (item) stowK = THREE.MathUtils.smoothstep(fromHands ? u : 1 - u, 0.05, 0.65);
+      hold = fromHands ? 1 - THREE.MathUtils.smoothstep(u, 0.62, 0.97) : THREE.MathUtils.smoothstep(u, 0.03, 0.38);
     } else if (c.kind === "fetch" && cargo.handling !== "walkOn") {
       if (next?.item) { item = next.item; ghost = u <= 0.5; hold = THREE.MathUtils.smoothstep(u, 0.2, 0.45); }
       else if (prev?.item) { item = prev.item; ghost = u > 0.5; hold = 1 - THREE.MathUtils.smoothstep(u, 0.55, 0.8); }
@@ -2652,8 +2710,8 @@ export class Crew {
     const bottom = Math.max(0.15, sides ? Math.min(1.1 - hh / 2, CARRY_TOP - hh) : Math.min(Math.max(1.1 - hh / 2, CARRY_UNDER), CARRY_FACE - hh));
     this.putLoad(truck, load, 0.22 + depth / 2, bottom, 0, across ? Math.PI / 2 : 0);
     // (In the driver's frame.)
-    if (sides) this.gripsDriver(0.22 + Math.min(0.15, depth / 2), Math.max(bottom + Math.min(hh / 2, 0.3), Math.min(CARRY_HANDS, bottom + hh - 0.12)), side);
-    else this.gripsDriver(0.22 + 0.06, bottom - GLOVE + 0.01, 0.28);
+    if (sides) this.gripsDriver(0.22 + Math.min(0.15, depth / 2), Math.max(bottom + Math.min(hh / 2, 0.3), Math.min(CARRY_HANDS, bottom + hh - 0.12)) - LOAD_BOB * this.walkBob, side);
+    else this.gripsDriver(0.22 + 0.06, bottom - GLOVE + 0.01 - LOAD_BOB * this.walkBob, 0.28);
   }
   // A crate on its dolly (or a motorcycle on its wheels, walked beside on its left), on the ground
   // front and back, the hands on its near face (on the bike: the left grip and the tank).
@@ -2716,9 +2774,10 @@ export class Crew {
   // A load set in the driver's frame (x ahead, its bottom y above the feet, z right), turned yaw.
   private putLoad(truck: Truck, load: CarriedLoad, x: number, y: number, z: number, yaw: number) {
     const [px, pz] = this.fromDriver(x, z);
-    // (In the whimsy city it bobs with the walk, so the step never brings the head nearer it.)
-    this.setTF(load.group, truck, px, this.drv[1] + y - (CREW_GAIT.whimsy ? this.walkBob : 0), pz, this.drv[3] + yaw, 0);
-    if (CREW_GAIT.whimsy) this.headDrop = 0;
+    // (It goes most of the way up and down with the walk, so the step
+    // brings the head nearer it by only what is left.)
+    this.setTF(load.group, truck, px, this.drv[1] + y - LOAD_BOB * this.walkBob, pz, this.drv[3] + yaw, 0);
+    this.headDrop = (1 - LOAD_BOB) * this.stepDrop;
     // (Its parts nodding in the hands are no reason to duck: the head clears the load at rest.)
     if (load.animate && !this.loadBox.has(load)) this.headInLoad(load, true);
     load.animate?.(this.time);
@@ -2891,7 +2950,7 @@ export class Crew {
   // How a chore moves the truck's parts, at progress u (1 = done).
   private choreControls(c: Chore, u: number, k: { cab: number; otherCab: number; rear: number; ramp: number; gate: number; drop: number; leafL: number; leafR: number }, swap: boolean) {
     switch (c.kind) {
-      case "climbDown": k.cab = u < 1 ? climbDoor(u * c.len, c.len, false) : 0; break;
+      case "climbDown": k.cab = u < 1 ? climbDoor(u * c.len, c.len, false, !swap) : 0; break;
       case "climbUp": if (swap) k.otherCab = u < 1 ? climbDoor(u * c.len, c.len, true) : 0; else k.cab = u < 1 ? climbDoor(u * c.len, c.len, true) : 0; break;
       case "doorOpen": case "doorClose": k.rear = doorControl(c.kind, u); break;
       case "tailOpen": case "tailShut": if (c.fly?.on === "lock") k.rear = lockAt(u, c.kind === "tailShut").tail; else if (c.hover === null) k.rear = ease(c.kind === "tailOpen" ? u : 1 - u); break;

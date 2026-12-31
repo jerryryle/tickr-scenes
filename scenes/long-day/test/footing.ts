@@ -65,7 +65,7 @@ for (const c of footCases) {
       for (const [who, ch] of [["driver", crew.driver], ["helper", crew.helper]] as const) {
         if (!ch.root.visible || (who === "driver" && (C.inSeat || C.indoors)) || (who === "helper" && C.forklift.visible)) continue;
         seen++;
-        V.setY(Infinity); for (const kn of [(ch as any).knL, (ch as any).knR]) { Q.set(0.045, -0.525, 0).applyMatrix4(kn.matrixWorld); if (Q.y < V.y) V.copy(Q); }
+        V.setY(Infinity); for (const ft of [(ch as any).ftL, (ch as any).ftR]) { Q.set(0.045, -0.11, 0).applyMatrix4(ft.matrixWorld); if (Q.y < V.y) V.copy(Q); }
         const on: number[] = [], b = footBlocks.find((q) => { const dx = Math.abs(V.x - q.at[0]), dz = Math.abs(V.z - q.at[1]); return Math.max(dx, dz) < DECK_HALF + 0.1 && dx + dz < 2 * DECK_HALF - DECK_CORNER + 0.1; });
         if (b) { const y = j.plan.decks.at(V.x, V.z); on.push(y, y + CURB_H); if (b === footHall) on.push(y + DOCK_PLATFORM); }
         const still = V.clone().applyMatrix4(M5.copy(T.root.matrixWorld).invert()), q = Q.copy(V).applyMatrix4(back), up = V.y - q.y;

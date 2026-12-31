@@ -56,7 +56,7 @@ const flipJack = (c?: Chore) => !!c && c.kind === "fetch" && !!c.flip && c.tool 
 // its walk either side not eased to or from a stand there, wheelAt, nor the fetch, crew.ts flowing.)
 export const flipHandTruck = (c?: Chore) => !!c && c.kind === "fetch" && !!c.flip && c.tool === "handTruck";
 export interface Hold { lead: number; pivot: number; omega: number; rate: number; tip?: number; wheels?: boolean }
-export const EMPTY_HOLD: Hold = { lead: 0, pivot: 0, omega: 8, rate: 3.2 };
+export const EMPTY_HOLD: Hold = { lead: 0, pivot: 0, omega: 6, rate: 3.2 };
 
 // Where a chore puts the driver at progress u (truck frame), the facing it wants (NaN: whatever
 // the driver has), and whether that spot is exact (the door, the ramp's end, the cab steps:
@@ -75,7 +75,8 @@ const RATE = 30;              // samples a second
 // Turning on the spot counts as walking this far (m) a radian.
 const PIVOT_STEP = 0.5;
 const LOOK = 0.9;             // walking, the driver heads for the path this far ahead (m)
-const PRE_TURN = 0.55;        // and turns to face the next chore's way over its last this many seconds
+const TURNED = 0.35;          // a turn given its own time is done this long before the next chore (s)
+const PRE_TURN = 0.85;        // and turns to face the next chore's way over its last this many seconds
 const CATCH = 0.45, CATCH_EXACT = 0.12;   // the time constant of catching up with the path (s)
 const BACK_TURN = 2.2;        // walked backwards: a walk this far round from the facing, no longer than BACK_LEN (chores.ts)
 
@@ -156,12 +157,16 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
     else if (c.backward && isWalk(c)) { const f = ahead(ci, u, nm.x, nm.z); if (!Number.isNaN(f)) target = f + Math.PI; }   // (backing along it, facing back the way it comes)
     else if (c.noTurn) { const a = c.a!, b = c.b!; if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 0.05) target = Math.atan2(-(b[2] - a[2]), b[0] - a[0]); }   // (straight on, not turning early for what comes next; on no way at all, as they are)
     else if (isWalk(c) && Number.isNaN(target)) {
-      target = ahead(ci, u, nm.x, nm.z);
+      // (Standing to turn at its end, Chore.turnTo: on past there, from where they are.)
+      const a = c.a!, b = c.b!, whole = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      target = ahead(ci, c.turnTo && whole > 0 ? Math.min(1, Math.hypot(nm.x - a[0], nm.z - a[2]) / whole) : u, nm.x, nm.z);
       // Arriving: face the way the next chore wants.
       const next = plan[ci + 1], left = (1 - u) * c.len;
-      if (next && !isWalk(next) && left < PRE_TURN) {
+      // (Given time to turn there, Chore.turnTo: from a step before they arrive, and round with a moment to spare.)
+      const by = c.turnTo ? TURNED : 0, from = c.turnTo ? c.turnTo + 2 * TURNED : PRE_TURN;
+      if (next && !isWalk(next) && left < from) {
         const f = nominal(next, 0).yaw;
-        if (!Number.isNaN(f)) { const k = 1 - left / PRE_TURN, kk = k * k * (3 - 2 * k); target = (Number.isNaN(target) ? f : target + wrap(f - target) * kk); }
+        if (!Number.isNaN(f)) { const k = 1 - Math.max(0, left - by) / (from - by), kk = k * k * (3 - 2 * k); target = (Number.isNaN(target) ? f : target + wrap(f - target) * kk); }
       }
     }
     if (Number.isNaN(target)) target = yaw;
@@ -339,14 +344,14 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
   let wx = x + f0x * lead, wz = z + f0z * lead, h = yaw;
   const parts: WheelPart[] = [];
   // (Whether turning it by d on its wheels where they are leaves the driver room at r, nearest.)
-  const fits = (d: number, r: number) => { for (let i = 1; i < 12; i++) { const u = i / 12, rr = lead - (lead - r) * Math.sin(Math.PI * u), [fx, fz] = fw(h + d * u); if (!clear(wx - fx * rr, wz - fz * rr)) return false; } return true; };
+  const fits = (d: number, r: number) => { for (let i = 1; i < 12; i++) { const u = i / 12, rr = lead - (lead - r) * Math.sin(Math.PI * u) ** 2, [fx, fz] = fw(h + d * u); if (!clear(wx - fx * rr, wz - fz * rr)) return false; } return true; };
   const room = (to: number) => fits(wrap(to - h), WHEEL_NEAR[WHEEL_NEAR.length - 1]);
   const turn = (to: number) => {
     const d = wrap(to - h);
     if (Math.abs(d) > 0.01) {
       // (As far out as there is room for.)
       const near = fits(d, lead) ? lead : WHEEL_NEAR.find((r) => fits(d, r)) ?? WHEEL_NEAR[WHEEL_NEAR.length - 1];
-      parts.push({ kind: "turn", wx0: wx, wz0: wz, wx1: wx, wz1: wz, h0: h, h1: h + d, w: TURN_SHARE * Math.abs(d) * (lead + near) / 2, near });
+      parts.push({ kind: "turn", wx0: wx, wz0: wz, wx1: wx, wz1: wz, h0: h, h1: h + d, w: Math.max(TURN_SHARE * Math.abs(d) * (lead + near) / 2, 4 * (lead - near)), near });
     }
     h += d;
   };
@@ -502,7 +507,7 @@ function wheelAt(m: WheelWalk, u: number): [number, number, number, number] {
   let wx: number, wz: number;
   if (p.kind === "arc") { const q = p.a0! + (p.h1 - p.h0) * k; wx = p.cx! + Math.cos(q) * p.rr!; wz = p.cz! - Math.sin(q) * p.rr!; }
   else { wx = p.wx0 + (p.wx1 - p.wx0) * k; wz = p.wz0 + (p.wz1 - p.wz0) * k; }
-  const r = m.lead - (m.lead - p.near) * Math.sin(Math.PI * v);
+  const r = m.lead - (m.lead - p.near) * Math.sin(Math.PI * v) ** 2;
   return [wx - Math.cos(h) * r, wz + Math.sin(h) * r, h, r];
 }
 // How far through a movement at f of its time (both 0..1): its pace eased up from a stand over the

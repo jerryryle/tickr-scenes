@@ -10,6 +10,8 @@
 // trailer's swing doors. At a loading dock the truck's rear is against the platform: the driver
 // climbs the dock stairs, works from the platform through the open door, and a tractor-trailer
 // is loaded by a dock worker's forklift. Forklift trips (`forklift` waits) also load flatbeds.
+import { DOOR_TURN } from "./crewmotion.ts";
+import { EASE_T } from "./crewpath.ts";
 import * as THREE from "three@0.187.0";
 import { GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, shipLayout, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
@@ -72,6 +74,8 @@ export interface Chore {
   roundStill?: number;              // (round a crate on its dolly: it stays as it is, the driver stepping round it this far out to its side)
   forklift?: boolean;               // a wait during which the dock worker makes one forklift trip
   mate?: [[number, number], [number, number]];   // a team lift's walk with the load held rigid: the worker's end from and to (x, z), placed from the driver (crew.ts)
+  turnTo?: number;                  // a walk that ends with the driver turning where they stand to face the next chore, for this long (s)
+  turnFor?: number;                 // a walk that starts with the driver turning round where they stand, for this long (s)
   faceYaw?: [number, number];       // a walk faced so from start to end, whichever way it goes (crewpath.ts): turning a load, side-stepping it
   over?: number;                    // a walk climbing over a load this tall (its top above the floor), on hands and knees (crew.ts)
   well?: { x0: number; x1: number; floor: number; wall: number; bench: number; footwell: number };   // an open load's well (cargo.ts CargoShape `well`) runs along the truck from x0 to x1, and is climbed into and out of
@@ -380,14 +384,14 @@ const FACE_FRONT = 0, FACE_BACK = Math.PI;
 // last shove; reach up for the strap, pull it down hand over hand until the door is in reach,
 // pull that down, bend to push it shut), and the walk ramp pulled out and pushed back in, with
 // the driver this far behind its end.
-export const DOOR_OPEN = 3.4, RAMP_MOVE = 3.6, RAMP_HOLD = 0.5;
+export const DOOR_OPEN = 3.4, RAMP_MOVE = 4.4, RAMP_HOLD = 0.5;
 // A pallet jack at a front door goes in and comes out square to it: turned to it (about its
 // middle, 1.7 m ahead of the driver) this far out in front of where the driver stands at it, and
 // drawn straight back out this far, its middle well out of the doorway to turn it.
 const JACK_DOOR_IN = 1.2, JACK_DOOR_OUT = 2.6;
 // The driver turns a pallet jack about its middle no faster than this (rad/s: crew.ts, empty
 // and loaded); a walk with one starts with the time that takes.
-export const JACK_TURN = 1.3, JACK_TURN_LOADED = 1.0;
+export const JACK_TURN = 0.6, JACK_TURN_LOADED = 0.55;
 // The lift gate: where the driver stands on it, in from its end (m); and where they line up for
 // it behind it, and walk on to off it.
 export const GATE_STAND = 0.3, GATE_OFF = 0.6;
@@ -397,7 +401,7 @@ export const GATE_STAND = 0.3, GATE_OFF = 0.6;
 // behind a tall one, so leaning into it keeps the head out of it).
 export const HT_LEAD = 1.15, JACK_LEAD = 1.0, JACK_PIVOT_AT = 0.68;
 // The driver walks round a hand truck's wheels, turning it, this fast (m/s).
-const HT_TURN_V = 0.9;
+const HT_TURN_V = 0.7;
 // And rolls it along no faster than this (m/s), at the most.
 const HT_WALK_V = 1.2;
 // Fetching at a doorway (Chore.flip): how far in the driver goes, out of sight with what they hold
@@ -2442,12 +2446,15 @@ function oddChores(model: TruckModel, stop: Stop, door: PlainDoor, ordinary: (st
 
 // Last touches to a stop's chores, wherever it is: walks in the bed round a pallet jack lying there,
 // and time for turning what's held.
+const STOOP_TIME = 0.5;   // stooping to a load put down or taken up by hand, and up again, takes this much longer (s)
+const TURN_TIME = 0.22;   // turning round before a walk, a radian takes this long (s)
 function finishChores(out: Chore[], L: TruckLayout): Chore[] {
   roundRestingJack(out, L);
   // With a pallet jack in hand, a walk that sets off another way from the driver's facing first
   // turns the jack (about its middle, the driver walking round it): time for that.
   let facing = NaN;
   for (const c of out) {
+    if (c.kind === "stow" && !c.tool && !out[out.indexOf(c) - 1]?.tool && !out[out.indexOf(c) + 1]?.tool) c.len += STOOP_TIME;
     if (c.kind === "walk" && c.a && c.b) {
       if (c.jack) { facing = c.jack.p1.h; continue; }   // (planned, timed as planned)
       const dx = c.b[0] - c.a[0], dz = c.b[2] - c.a[2];
@@ -2456,6 +2463,21 @@ function finishChores(out: Chore[], L: TruckLayout): Chore[] {
       if (c.tool === "palletJack" && !c.noTurn && !c.round && !Number.isNaN(facing)) {
         const turn = Math.abs(Math.atan2(Math.sin(dir - facing), Math.cos(dir - facing)));
         if (turn > 0.3) c.len += turn / (c.item ? JACK_TURN_LOADED : JACK_TURN);
+      }
+      // (With no tool, set off another way than the last chore faced: turned first, where they stand.)
+      const p = out[out.indexOf(c) - 1], faced = p && (/^(door|ramp)/.test(p.kind) ? 0 : /^(stow|tail)/.test(p.kind) ? p.face : undefined);
+      if (!c.tool && !c.noTurn && !c.round && !c.backward && !c.faceYaw && faced !== undefined) {
+        const turn = Math.abs(Math.atan2(Math.sin(dir - faced), Math.cos(dir - faced))) - (/^door/.test(p!.kind) ? DOOR_TURN : 0);
+        if (turn > 0.5) c.len += c.turnFor = TURN_TIME * turn;
+      }
+      // (To the ramp's end: turned to face it before they crouch to it.)
+      const to = out[out.indexOf(c) + 1];
+      if (to && /^ramp/.test(to.kind)) c.len += c.turnTo = 0.2 + 0.3 * Math.abs(Math.atan2(Math.sin(dir - to.face!), Math.cos(dir - to.face!)));
+      // (From a stand, or to one: time to get up to the pace, and to slow, so between them they walk no
+      // faster than on a long way.)
+      if (!c.tool && !c.round) {
+        const n = out[out.indexOf(c) + 1], going = (q?: Chore) => !q || q.kind === "climbDown" || (q.kind === "walk" && !q.round) || (q.kind === "fetch" && !!q.flip);
+        c.len += (Number(!going(p)) + Number(!going(n))) * EASE_T / 2;
       }
       // (With a hand truck, turned on its wheels, the driver walking round them: at the start,
       // the way on (a short way back is rolled backwards, not turned, unless the next chore faces

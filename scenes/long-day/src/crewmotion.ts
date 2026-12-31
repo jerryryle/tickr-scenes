@@ -89,7 +89,7 @@ const doorFor = (th: number) => { const k = THREE.MathUtils.clamp(th / DOOR_SWIN
 // into the seated pose, a lean forward (negative) and a duck (m) and twist of the body, the door,
 // whether the door swings free into this key (slowing, or shut: slamming), each foot's place
 // (null: on the ground under the hips) and each hand's hold (null: free).
-interface ClimbKey { t: number; root: [number, number, number, number]; seat: number; lean: number; duck: number; twist: number; door: number; swing?: boolean;
+interface ClimbKey { t: number; root: [number, number, number, number]; seat: number; lean: number; duck: number; twist: number; door: number; swing?: boolean; go?: [number, number, number];
   lf: CV3 | null; rf: CV3 | null; lh: CabHold | null; rh: CabHold | null }
 const ck = (t: number, root: ClimbKey["root"], o: Partial<ClimbKey> = {}): ClimbKey => ({ t, root, seat: 0, lean: 0, duck: 0, twist: 0, door: 0, lf: null, rf: null, lh: null, rh: null, ...o });
 // The places the climb goes through.
@@ -152,18 +152,30 @@ function climbOutKeys(g: CabGeom, L: TruckLayout): ClimbKey[] {
     ck(2.7, at(S.S1, S.IN), { door: open, lh: ["barF", y + 0.75], rh: ["barR", y + 0.65], rf: S.midR, lf: S.lowL }),
     ck(3.0, at(S.B, S.IN), { door: open, lh: ["barF", y + 0.55], rh: ["barR", y + 0.45] }),
     ck(3.2, at(S.B, S.IN), { door: open }),
-    ck(3.6, r1, { door: open, lh: "in", lean: -0.12 }),
-    ck(4.1, end, { door: doorFor(thG), lh: "in", lean: -0.15 }),
-    ck(4.35, end, { door: doorFor(thG * 0.55), swing: true }),
-    ck(4.55, end, { door: 0, swing: true }),
+    ck(3.8, r1, { door: open, lh: "in", lean: -0.12 }),
+    ck(5.0, end, { door: doorFor(thG), lh: "in", lean: -0.15 }),
+    ck(5.25, end, { door: doorFor(thG * 0.55), swing: true }),
+    ck(5.45, end, { door: 0, swing: true }),
   ];
 }
-// A truck model's climb keys, worked out once.
+// The same, to walk off along the truck: back out round the door's end, and on along the way it
+// swings, turning, the door pushed shut behind; let go of, it swings to as the driver walks away.
+function climbAwayKeys(g: CabGeom, L: TruckLayout): ClimbKey[] {
+  const S = cabSpots(g, L), keys = climbOutKeys(g, L), down = keys.findIndex((k) => k.t === 3.2), open = CLIMB_OPEN;
+  const th1 = DOOR_SWING * ease(open), th2 = 0.62, by = (th: number, yaw: number): ClimbKey["root"] => { const r = S.round(th); return [r[0], r[1], r[2], yaw]; };
+  return [
+    ...keys.slice(0, down + 1),
+    ck(3.95, by(th1, -1.95), { door: open, lh: "in", twist: 0.3, go: [-0.6, 0, -0.9] }),
+    ck(4.65, by(th2, -2.5), { door: doorFor(th2), lh: "in", twist: 0.5, go: [-0.8, 0.5, -0.7] }),
+    ck(5.1, [S.G[0], S.G[1], S.G[2], -2.8], { door: 0, swing: true, go: [-1.3, 0.1, -0.6] }),
+  ];
+}
+// A truck model's climb keys, worked out once. away: down, to walk off along the truck.
 const CLIMB_CACHE = new Map<string, ClimbKey[]>();
-export function climbKeys(model: TruckModel, up: boolean) {
-  const k = model + (up ? "|in" : "|out");
+export function climbKeys(model: TruckModel, up: boolean, away = false) {
+  const k = model + (up ? "|in" : away ? "|away" : "|out");
   let keys = CLIMB_CACHE.get(k);
-  if (!keys) { keys = up ? climbInKeys(cabGeom(model), truckLayout(model)) : climbOutKeys(cabGeom(model), truckLayout(model)); CLIMB_CACHE.set(k, keys); }
+  if (!keys) { keys = (up ? climbInKeys : away ? climbAwayKeys : climbOutKeys)(cabGeom(model), truckLayout(model)); CLIMB_CACHE.set(k, keys); }
   return keys;
 }
 // Where a climb has the driver at u of it (truck frame x, y, z, yaw); and whether both feet are on
@@ -172,15 +184,21 @@ export function climbRoot(keys: ClimbKey[], u: number): ClimbKey["root"] {
   const T = u * keys[keys.length - 1].t;
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
-  const A = keys[i].root, B = keys[i + 1].root, e = ease(THREE.MathUtils.clamp((T - keys[i].t) / (keys[i + 1].t - keys[i].t), 0, 1));
+  const A = keys[i].root, B = keys[i + 1].root, len = keys[i + 1].t - keys[i].t, f = THREE.MathUtils.clamp((T - keys[i].t) / len, 0, 1), e = ease(f);
+  // (Walked through a key, not stopped at: going there as fast as it says, x, z and yaw a second.)
+  const ga = keys[i].go, gb = keys[i + 1].go;
+  if (ga || gb) {
+    const by = (a: number, d: number, j: number) => a + d * e + len * ((ga?.[j] ?? 0) * f * (1 - f) ** 2 - (gb?.[j] ?? 0) * f * f * (1 - f));
+    return [by(A[0], B[0] - A[0], 0), 0, by(A[2], B[2] - A[2], 1), by(A[3], wrapYaw(B[3] - A[3]), 2)];
+  }
   return [A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e, A[3] + wrapYaw(B[3] - A[3]) * e];
 }
 export const onGround = (a: ClimbKey, b: ClimbKey) => !a.lf && !a.rf && !b.lf && !b.rf && !a.seat && !b.seat && a.root[1] === 0 && b.root[1] === 0;
 // The cab door during a climb (the keys' own), for Truck.cabDoor.
 const CLIMB_G = cabGeom("box26"), CLIMB_L = truckLayout("box26");
-const CLIMB_KEYS = { in: climbInKeys(CLIMB_G, CLIMB_L), out: climbOutKeys(CLIMB_G, CLIMB_L) };
-export function climbDoor(t: number, len: number, up: boolean) {
-  const keys = up ? CLIMB_KEYS.in : CLIMB_KEYS.out, T = t * keys[keys.length - 1].t / len;
+const CLIMB_KEYS = { in: climbInKeys(CLIMB_G, CLIMB_L), out: climbOutKeys(CLIMB_G, CLIMB_L), away: climbAwayKeys(CLIMB_G, CLIMB_L) };
+export function climbDoor(t: number, len: number, up: boolean, away = false) {
+  const keys = up ? CLIMB_KEYS.in : away ? CLIMB_KEYS.away : CLIMB_KEYS.out, T = t * keys[keys.length - 1].t / len;
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
   return doorBlend(keys[i], keys[i + 1], THREE.MathUtils.clamp((T - keys[i].t) / (keys[i + 1].t - keys[i].t), 0, 1));
@@ -234,8 +252,8 @@ export function bedClimbAt(L: TruckLayout, c: Chore, u: number): { x: number; y:
   return { x: A.root[0] + (B.root[0] - A.root[0]) * e, y: A.root[1] + (B.root[1] - A.root[1]) * e, z: A.root[2] + (B.root[2] - A.root[2]) * e };
 }
 // Where the climb leaves the driver on the ground (climbDown's end, climbUp's start), facing.
-export function cabGround(model: TruckModel, up: boolean): [number, number, number, number] {
-  const keys = climbKeys(model, up), k = up ? keys[0] : keys[keys.length - 1];
+export function cabGround(model: TruckModel, up: boolean, away = false): [number, number, number, number] {
+  const keys = climbKeys(model, up, away), k = up ? keys[0] : keys[keys.length - 1];
   return k.root;
 }
 
@@ -269,9 +287,9 @@ export function roundAt(L: TruckLayout, c: Chore, u: number) {
 // grab, slide it out, lower its end to the ground, let go. rampIn plays the same backwards.
 export function rampControl(kind: "rampOut" | "rampIn", u: number) {
   const v = kind === "rampOut" ? u : 1 - u;
-  if (v < 0.12) return 0;
-  if (v < 0.72) return 0.65 * THREE.MathUtils.smoothstep(v, 0.12, 0.72);
-  return 0.65 + 0.35 * THREE.MathUtils.smoothstep(v, 0.72, 0.95);
+  if (v < 0.1) return 0;
+  if (v < 0.6) return 0.65 * THREE.MathUtils.smoothstep(v, 0.1, 0.6);
+  return 0.65 + 0.35 * THREE.MathUtils.smoothstep(v, 0.6, 0.83);
 }
 // Where the ramp's end is for a ramp value (truck frame x, y), as Truck lays the ramp out.
 export function rampTip(L: TruckLayout, r: number): [number, number] {
@@ -427,7 +445,7 @@ export function crawlPose(P: BodyPose, phase: number, k: number) {
   // knees, shins back along the top, head up to look ahead.)
   const crawl: BodyPose = { bend: -1.35, twist: 0, lean: 0, headP: 0.9, headY: 0,
     shLP: 1.35 + s, shLR: 0.1, elL: 0.05, shRP: 1.35 - s, shRR: 0.1, elR: 0.05,
-    hipL: 0.15 - s, knL: -1.55, hipR: 0.15 + s, knR: -1.55, sideL: 0, sideR: 0, drop: CRAWL_DROP, hipY: 0, sway: 0 };
+    hipL: 0.15 - s, knL: -1.55, hipR: 0.15 + s, knR: -1.55, sideL: 0, sideR: 0, drop: CRAWL_DROP, list: 0, hipY: 0, sway: 0 };
   blendPose(P, crawl, k, P);
 }
 export function crouchLegs(drop: number): [number, number] {
@@ -596,7 +614,7 @@ function reachPose(dx: number, h: number, P: BodyPose, o: { hR?: number; crouch?
   return P;
 }
 // Stepping up to the roll-up door (and back) takes this long.
-export const DOOR_STEP = 0.35;
+export const DOOR_STEP = 0.35, DOOR_TURN = 1;   // (and turns this far as they step back, rad)
 // One door chore `t` seconds in (of `len`), the driver's feet at (fx, fy) in the truck frame: sets
 // the pose and returns the door's opening.
 // Opening: reach down to the handle, lift it to the chest, push it up overhead, brace, and give it

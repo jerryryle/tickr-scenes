@@ -221,4 +221,5 @@ export function pfgCrewHead(b: Batch, L: PfgCrewLook) {
 export function pfgCrewUpperArm(b: Batch, L: PfgCrewLook) { pfgStripB(b, 0.29, 0.1, L.top, 6); }
 export function pfgCrewForearm(b: Batch, L: PfgCrewLook) { pfgStripB(b, 0.27, 0.095, L.top, 7); pfgCutB(b, kgDisc(mulberry32(8), 0, -0.31, 0.065, 8, 0.02), L.hands, PFG_T + 0.006); }
 export function pfgCrewThigh(b: Batch, L: PfgCrewLook) { pfgStripB(b, 0.43, 0.12, L.trousers, 9); }
-export function pfgCrewShin(b: Batch, L: PfgCrewLook) { pfgStripB(b, 0.41, 0.11, L.trousers, 10); pfgCutB(b, kgRect(mulberry32(11), 0.05, -0.455, 0.27, 0.1, 0.01), L.boots, PFG_T + 0.008); }
+export function pfgCrewShin(b: Batch, L: PfgCrewLook) { pfgStripB(b, 0.41, 0.11, L.trousers, 10); }
+export function pfgCrewBoot(b: Batch, L: PfgCrewLook) { pfgCutB(b, kgRect(mulberry32(11), 0.05, -0.04, 0.27, 0.1, 0.01), L.boots, PFG_T + 0.008); }
