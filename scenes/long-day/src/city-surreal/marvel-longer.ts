@@ -7,7 +7,7 @@
 // The order of drawing makes room for it. The hall comes first, and a lid that has depth and no colour then shuts the opening, so that the green and the house, which come next, leave the hall in
 // sight there. A second lid puts the opening's depth farther off than the hall is long, so the truck, which comes after all of these, is seen in the hall. The walls hide it everywhere else.
 import * as THREE from "three@0.187.0";
-import type { MarvelMaker, MarvelMats } from "./marvel-show.ts";
+import type { MarvelLook, MarvelMaker, MarvelMats } from "./marvel-show.ts";
 import type { MgWalker } from "./marvel-geometry-folk.ts";
 import { shade } from "../colour.ts";
 import { Batch } from "../geom.ts";
@@ -150,12 +150,25 @@ function* longerPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void
 const LONGER_KEYS = [[-4, -54, 16, -3, -12, 2, 0, 50], [0, -30, 11, -18, 2, 4, -0.8, 48], [2.3, -22, 6.2, -8, 3, 4.8, -0.3, 49], [3.6, -16.5, 3.4, -2.8, 4, 5.2, 0, 53], [5.3, -14.5, 2.7, 0.8, 4, 5.3, 0.3, 55], [6.3, -11.5, 3.2, 10, 3, 5.4, 0.6, 54], [7.2, -1.5, 4.4, 21.5, 3, 5.6, 0, 52], [8.1, 11.5, 3.7, 17, 3, 5.4, 0, 53], [9.1, 20.5, 2.9, 5, 2, 5.1, 0, 53], [10.4, 22, 2.9, -1.2, 1, 4.9, 0, 52], [12.1, 23, 3.6, -6, 3, 3.8, 0, 48]];
 const LONGER_TURN = 7.3, LONGER_WALKERS: MgWalker[] = ([["black", -60, 90, 7.8, 1.3, 52], ["wine", 60, -60, 8.2, 1.2, 44], ["grey", 60, -60, -7.9, 1.2, 53], ["slate", -60, 90, -8, 1.2, 30], ["tan", 30, 120, 7.5, 1.2, 12], ["rose", 90, 20, -7.7, 1.1, 30]] as [MgWalker["look"], number, number, number, number, number][]).map(([look, x0, x1, z, pace, from]) => ({ look, way: [[LONGER_X + x0, z], [LONGER_X + x1, z]], pace, from }));   // (LONGER_TURN: s, on the keys' clock: when the camera looks across the street from beside the house, and neither end of the street is in the picture)
 
+const LONGER_WITH = 0.42;   // how much of the truck's speed the camera has as the truck goes by
+const longerAim = new THREE.Vector3();
+// Sets the camera at `time` into `look`, and returns how much of the picture is the marvel's own.
+export function longerFilm(time: number, look: MarvelLook): number {
+  const t = time - LONGER_T0, k = mgKeys(LONGER_KEYS, t), x = longerGone(time) - LONGER_SHIFT, out = mgEase(x, -12, 1), after = mgEase(x, 22, 62); look.eye.set(k[0], k[1], k[2]); look.aim.set(k[3], k[4], k[5]); look.fov = k[6];
+  // It keeps its eye on the truck as it comes out and goes by, and then rises and falls in behind it.
+  if (out > 0) {
+// (It moves off along the road as the truck comes up to it, so that the truck goes by slowly and it need not turn fast, and lets it get 22 m ahead.)
+    const soft = (v: number) => 3 * Math.log(1 + Math.exp(Math.min(v / 3, 30))), ahead = 22 - soft(22 - (x - k[0] - LONGER_WITH * soft(x - 9))), z = mgMix(0, MARVEL_LANE, mgEase(x, 8, 34)); look.eye.set(x - ahead, mgMix(k[1], 13, after), mgMix(k[2], MARVEL_LANE, after));
+    look.aim.lerp(longerAim.set(mgMix(x + 1.5, x + 13, after), mgMix(2.4, 0, after), mgMix(z, 3, after)), out); look.fov = mgMix(k[6], 50, after);
+  }
+  look.eye.x += LONGER_X; look.aim.x += LONGER_X; return mgEase(t, -4.6, -0.6) * (1 - mgEase(time, LONGER_WAY.secs - 4.5, LONGER_WAY.secs - 0.3));
+}
+
 export const marvelLonger: MarvelMaker = function* (mats) {
   const root = new THREE.Group(), view = longerView(), at = { value: 0 }; yield* longerPlace(root, mats);
   const hall = longerHall().build(longerHallMaterial(view))!, lids = [longerLid(false), longerLid(true)], light = longerLight(view, at); hall.name = "longer-hall"; hall.frustumCulled = false; yield;
   const folk = new MgFolk(mats.solid, LONGER_WALKERS, [], (_x, z) => Math.abs(z) < MG_ROAD ? 0 : CURB_H);
   root.traverse((o) => { if (o instanceof THREE.Mesh) o.renderOrder = o.renderOrder > 0 ? LONGER_ORDER.shadow : LONGER_ORDER.green; }); folk.root.traverse((o) => { o.renderOrder = LONGER_ORDER.folk; }); hall.renderOrder = LONGER_ORDER.hall; root.add(folk.root, hall, ...lids, light);
-  const c = new THREE.Vector3();
   return {
     way: LONGER_WAY, root,
     frame(t, truck, eye, sky) {
@@ -165,15 +178,7 @@ export const marvelLonger: MarvelMaker = function* (mats) {
       folk.frame(Math.max(-6, t - LONGER_T0)); mgSky(sky);
     },
     town: (t) => ({ shown: true, past: t > LONGER_T0 + LONGER_TURN }),
-    camera(time, look) {
-      const t = time - LONGER_T0, k = mgKeys(LONGER_KEYS, t), x = longerGone(time) - LONGER_SHIFT, out = mgEase(x, -12, 1), after = mgEase(x, 16, 43); look.eye.set(k[0], k[1], k[2]); look.aim.set(k[3], k[4], k[5]); look.fov = k[6];
-      // It keeps its eye on the truck as it comes out and goes by, and then rises and falls in behind it.
-      if (out > 0) {
-        const late = (x - 22 - k[0]) / 3, z = mgMix(0, MARVEL_LANE, mgEase(x, 8, 34)); look.eye.set(k[0] + 3 * Math.log(1 + Math.exp(Math.min(late, 30))) * after, mgMix(k[1], 13, after), mgMix(k[2], MARVEL_LANE, after));
-        look.aim.lerp(c.set(mgMix(x + 1.5, x + 13, after), mgMix(2.4, 0, after), mgMix(z, 3, after)), out); look.fov = mgMix(k[6], 50, after);
-      }
-      look.eye.x += LONGER_X; look.aim.x += LONGER_X; return mgEase(t, -4.6, -0.6) * (1 - mgEase(time, LONGER_WAY.secs - 4.5, LONGER_WAY.secs - 0.3));
-    },
+    camera: longerFilm,
     dispose() { mgDispose(root); for (const m of [hall, ...lids, light]) (m.material as THREE.Material).dispose(); },
   };
 };

@@ -172,20 +172,22 @@ export const marvelShade: MarvelMaker = function* (mats, seed) {
   const road = mvPath(Array.from({ length: 80 }, (_, i): [number, number] => { const q = shadeRoad(-160 + i * 4); return [q.x, q.z]; })), wide = (a: number) => mvMix(6, SHADE_HALF - 0.24, mvEase(a, -138, -124) - mvEase(a, 67, 88));
   for (const [a, c] of [[SHADE_STREETS[0], SHADE_NEAR + 0.3], [SHADE_FAR - 0.3, SHADE_STREETS[1]]]) S.ready.push([mvStrip(road, a + 160, c + 160, (s) => wide(s - 160), 0.004, "setts"), "setts"]);
   for (const [a, side] of [[80, 7.6], [80, -7.6]]) shadeLamp(S.solid, over.lamps, a, side);
-  S.solid.stamp(sands.take(), 0, 0, 0, 0); const still = S.build(inks, dark); set.add(via.build(deck)!, ground.build(land)!, still); const lights = over.build(inks, dark); set.add(lights); { for (const b of town.values()) set.add(b.build(inks.facade)!); } yield;
+  S.solid.stamp(sands.take(), 0, 0, 0, 0); const still = S.build(inks, dark); set.add(via.build(deck)!, ground.build(land)!, still); const lights = over.build(inks, dark); set.add(lights); const houses = [...town.values()].map((b) => b.build(inks.facade)!); set.add(...houses); yield;
   // The streets, each turned on to its slant: x along the street from the point `a` of the road.
   const turned = (part: MvSet, a: number) => { const q = shadeRoad(a), g = part.build(inks, dark); g.rotation.y = SHADE_TURN; g.position.set(q.x, 0, q.z); set.add(g); return g; }, [j0, j1] = SHADE_ENDS, [s0, s1] = SHADE_STREETS;
   const come = new MvSet(); shadeNear(come); const near = turned(come, SHADE_NEAR); const first = new MvSet(); mvStreet(first, j0 + MARVEL_MOUTH - SHADE_NEAR, s0 - SHADE_NEAR, seed, { ends: ["street", "street"], back: true }); const begin = turned(first, SHADE_NEAR); yield;
   const last = new MvSet(); mvStreet(last, s1 - 120, j1 - MARVEL_MOUTH - 120, seed + 11, { ends: ["street", "street"], lots: 20 }); turned(last, 120); yield;
   const more = new MvSet(); mvStreet(more, j1 + MARVEL_MOUTH - 120, j1 - 30, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, j1 - MARVEL_MOUTH - 120, -60, j1 + MARVEL_MOUTH - 120, 60, 0, MV_INK.road); const beyond = turned(more, 120); yield;
 
+  // Of its houses, those that reach into the town's own streets past the last junction. They go once the town is back.
+  const strays: THREE.Object3D[] = []; { const at = shadePlace(shadeWay.secs), box = new THREE.Box3(), m = new THREE.Matrix4().makeRotationY(at.turn).setPosition(at.x, 0, at.z); for (const h of houses) { h.updateMatrix(); h.geometry.computeBoundingBox(); if (box.copy(h.geometry.boundingBox!).applyMatrix4(m.clone().multiply(h.matrix)).max.x > shadeWay.length - 12) strays.push(h); } }
   const whole = 2.4, end = shadeWay.secs - 3, arrived = (t: number) => t >= end, weight = (t: number) => mvEase(t, 0, whole) * (1 - mvEase(t, end, shadeWay.secs)), clock = (t: number) => t - SHADE_CUT + SHADE_CLOCK;
   return {
     way: shadeWay, root,
     frame(t, _truck, _eye, sky) {
       const at = shadePlace(t), s = shadeRear(t), p = shadeLine.at(s), c = clock(t); set.position.set(at.x, 0, at.z); set.rotation.y = at.turn;
       U.uShadeTruck.value.makeRotationY(p.yaw).setPosition(p.x, 0, p.z).invert(); U.uShadeCast.value = mvEase(s, 76, 94) * (1 - mvEase(c, 12.6, 14.6));
-      near.visible = begin.visible = c < SHADE_CLOCK; beyond.visible = c > 12 && !arrived(t); dark.opacity = mvMix(0.38, 0.1, sky.night);
+      near.visible = begin.visible = c < SHADE_CLOCK; beyond.visible = c > 12 && !arrived(t); for (const m of strays) m.visible = !arrived(t); dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, L) {

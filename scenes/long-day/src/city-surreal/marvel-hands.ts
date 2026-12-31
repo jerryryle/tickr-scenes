@@ -146,7 +146,7 @@ export const marvelHands: MarvelMaker = function* (mats, seed) {
     frame(t, truck, _eye, sky) {
       const c = t - HANDS_LAG; set.position.x = handsAt(t); set.updateWorldMatrix(true, true); dark.opacity = mvMix(0.38, 0.1, sky.night); under.put(truck, handsAt(t), dark.opacity * weight(t)); glow.value = 0.8 * sky.night;
       beyond.visible = outer.visible = !arrived(t);
-      const mineNow = c < T.take, up = mvEase(c, T.lift, T.up), done = mvEase(c, T.take + 0.3, T.take + 1.2); D.root.visible = foot.visible = c > T.out && c < T.in; held.visible = c > T.out;
+      const mineNow = c < T.take, up = mvEase(c, T.lift, T.up), done = mvEase(c, T.take + 0.3, T.take + 1.2); D.root.visible = foot.visible = c > T.out && c < T.in; held.visible = c > T.out && !arrived(t); G.root.visible = !arrived(t);
       if (D.root.visible) foot.position.copy(driver(c, up * (1 - done)));
       // The giant: they lean out with an arm held down, take the parcel, and stand up with it in both hands.
       const got = mvEase(c, T.take + 0.35, T.take + 2), sway = 0.02 * Math.sin(c * 1.3) * (1 - mvEase(c, T.take - 1.5, T.take - 0.5)); handsStand(G, Q, HANDS_FEET, HANDS_FACE, { bend: -1.02 * (1 - got) - 0.06 + sway, headP: -0.05 - 0.15 * got, drop: 0.02 }, 0.13);

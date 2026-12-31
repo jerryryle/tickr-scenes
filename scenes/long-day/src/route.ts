@@ -742,6 +742,7 @@ export class Path {
 // kerb lane (truck swaps park two vehicles nose to tail there).
 export interface Goal { d: number; after: number; straight?: boolean }
 const TURN_COST: Record<Move, number> = { S: 0, R: 14, L: 26 };
+const MARVEL_AGAIN = 6;   // what a metre of it counts as once the visit has seen it, so that the truck drives a long way round to one it has not
 const MARVEL_COST = 0.5, MARVEL_COSTS: Partial<Record<MarvelId, number>> = { bridge: 0.1, plain: 0.4 }, MARVEL_LEAST = 0.1;   // what a metre of a marvel's street counts as while the visit has not seen that marvel yet, the marvels off most routes less, and the least of these
 const SCENIC_COST = 0.5;   // what a metre of a street tagged scenic counts as, so the truck goes a little out of its way to drive it
 
@@ -780,7 +781,7 @@ export function planRoute(G: CityGraph, d: number, before: number, goals: Goal[]
           return { d, before, edges: [...st.edges, mv.to], after: gl.after };
         }
       if (ok && !ok(mv.to)) continue;
-      const on = G.streets[mv.to >> 1], g = st.g + on.len * (on.tags.scenic ? SCENIC_COST : on.marvel && !seen.includes(on.marvel) ? MARVEL_COSTS[on.marvel] ?? MARVEL_COST : 1) + TURN_COST[mv.move];
+      const on = G.streets[mv.to >> 1], g = st.g + on.len * (on.tags.scenic ? SCENIC_COST : on.marvel ? (seen.includes(on.marvel) ? MARVEL_AGAIN : MARVEL_COSTS[on.marvel] ?? MARVEL_COST) : 1) + TURN_COST[mv.move];
       open.push({ d: mv.to, g, f: g + h(mv.to), edges: [...st.edges, mv.to] });
     }
   }

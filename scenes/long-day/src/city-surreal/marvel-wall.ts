@@ -1,7 +1,7 @@
 // The street on the wall: the blank end of a house closes the road, with the street beyond it painted on it, and the truck drives into the painting.
 //
 // The painting is what stands behind the house, drawn on the wall in perspective for one place, the **spot**. It is a picture of the scene itself, taken from the spot through the wall, so from the spot its lines run on
-// from the real street's. The paint is old and yellowed, with a margin of bare brick, so it always shows that it is paint. The spot is where the camera is as it comes in behind the truck. It keeps to the camera while the
+// from the real street's. The paint is a little faded and shows the bricks' courses, with a margin of bare brick, so it always shows that it is paint. The spot is where the camera is as it comes in behind the truck. It keeps to the camera while the
 // truck drives in, which makes the wall a window, and stays where it was when the camera leaves. From then on the painting is flat again, and the truck drives away in it. The camera goes round the house and finds it on the real street.
 import * as THREE from "three@0.187.0";
 import type { MarvelMaker } from "./marvel-show.ts";
@@ -45,7 +45,7 @@ function wallSquare(S: MvSet, at: (x: number, z: number) => Batch) {
 }
 
 // ---- The house and its painting ----
-// The painting's material: the picture `map`, yellowed and a little dull, with the bricks' courses showing in it, and gone in a few patches low down at the sides.
+// The painting's material: the picture `map`, faded a little, with the bricks' courses showing in it, and gone in a few patches low down at the sides.
 const wallPaint = (map: THREE.Texture) => new THREE.ShaderMaterial({
   uniforms: { map: { value: map }, uDay: { value: 1 } }, side: THREE.DoubleSide,
   vertexShader: "attribute float aIn; varying float vIn; varying vec2 vUv; varying vec2 vAt; void main() { vIn = aIn; vUv = uv; vAt = position.zy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -56,7 +56,7 @@ const wallPaint = (map: THREE.Texture) => new THREE.ShaderMaterial({
       vec3 c = texture2D(map, vUv).rgb; float row = floor(vAt.y / 0.34), u = vAt.x / 0.8 + 0.5 * mod(row, 2.0), n = wallNoise(vAt * 0.7) * 0.6 + wallNoise(vAt * 2.3 + 5.0) * 0.4;
       float joint = max(step(fract(vAt.y / 0.34), 0.2), step(fract(u), 0.09)), tone = wallHash(vec2(floor(u), row));
       vec3 brick = mix(vec3(0.235, 0.115, 0.085), vec3(0.30, 0.16, 0.12), tone) * (1.0 - 0.3 * joint) * uDay;
-      vec3 old = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.18) * vec3(1.0, 0.86, 0.62) * (0.9 + 0.12 * tone) * (1.0 - 0.13 * joint) * (0.9 + 0.2 * n);
+      vec3 old = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.12) * vec3(0.97, 0.955, 0.92) * (0.9 + 0.12 * tone) * (1.0 - 0.13 * joint) * (0.9 + 0.2 * n);
       vec2 e = min(vUv, 1.0 - vUv); float bare = max(smoothstep(0.80, 0.83, n + 0.2 * smoothstep(0.14, 0.0, e.x) * smoothstep(0.4, 0.05, vUv.y)), step(vIn, 0.42));
       gl_FragColor = vec4(mix(mix(c, old, 0.95), brick, bare), 1.0);
 #include <colorspace_fragment>

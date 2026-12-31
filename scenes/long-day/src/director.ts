@@ -185,7 +185,7 @@ const BREWERY_SPOTS: [number, number, number][] = [[36, -18, 8], [39, -15, 7], [
 const ROADSIDE_GAP = 20;        // seconds between set-piece shots by the road, at least
 const ROADSIDE_MIN = 6;         // ...and only one that will be on screen this long
 const SWING_LAT = 10.5;         // m: how far to the truck's side a glide may swing where the houses stand close to the street
-const TURN_CLEAR = 14;          // m: how far past a corner the truck is before a glide may begin, where one is held for it
+const TURN_CLEAR = 36;          // m: how far past a corner the truck is before a glide may begin, where one is held for it, so that the camera behind it is round it too
 const GLIDE = 5;                // seconds a camera move from one road setup to the next takes
 const ROAD_MOVING = 2;          // m/s: below this (standing, crawling) the road coverage doesn't change setup on the clock
 // The high camera rides HIGH_BACK m behind the truck and HIGH_UP m up, HIGH_LAT m across from it, and
@@ -1525,7 +1525,7 @@ export class Director {
       const e = this.time - this.roadStart;
       let done = e >= this.roadLen && Math.abs(st.v) > ROAD_MOVING;
       // (In a town with marvels the camera is often high over the roofs as a shot's time runs out, and a glide down round a corner would go through the
-      // houses there: the shot is held till the truck is round it.)
+      // houses there: the shot is held till the camera is round it too.)
       if (done && j.plan.graph.quarters() && this.turnWithin(j, -TURN_CLEAR, Math.max(st.v, 3) * GLIDE + TURN_CLEAR)) done = false;
       if (this.road === "track" && this.turnWithin(j, -4, Math.max(st.v, 3) * 3 + 10)) done = true;
       if (this.marvelAhead(j)) done = this.road !== "high";

@@ -17,7 +17,7 @@
 import * as THREE from "three@0.187.0";
 import type { Built, Subject } from "./subject.ts";
 import { num } from "./subject.ts";
-import type { MarvelMaker, MarvelTown } from "../../src/city-surreal/marvel-show.ts";
+import type { MarvelMaker, MarvelShow, MarvelTown } from "../../src/city-surreal/marvel-show.ts";
 import type { MarvelId } from "../../src/city-surreal/marvels.ts";
 import { MARVEL_MAKERS } from "../../src/city-surreal/marvel-makers.ts";
 import { MARVEL_WAYS, marvelAt, marvelPose } from "../../src/city-surreal/marvel-ways.ts";
@@ -43,6 +43,27 @@ function vwmStreet(x0: number, x1: number, seed: number, cross: number): THREE.G
   return g;
 }
 
+// What a show stands in the streets that its own street runs between, just before it and just after it, while the town there is seen too: how much of it
+// is over half a metre up at the junction that the truck is by, and how far out it reaches.
+const VWM_SEES = 130;   // m: how far from the junction it looks
+function vwmStrays(show: MarvelShow): string[] {
+  const out: string[] = [], W = show.way, P = marvelPose(), eye = new THREE.Vector3(), v = new THREE.Vector3(), m = new THREE.Matrix4(), M = MARVEL_MOUTH;
+  for (const [name, t, end, x0, over] of [["start", -0.5, "first", 0, (x: number) => M - x], ["end", W.secs + 0.5, "last", W.length, (x: number) => x - (W.length - M)]] as const) {
+    if (!show.town(Math.min(W.secs, Math.max(0, t))).shown) continue;
+    marvelAt(W, t, P); show.frame(t, P, eye.set(P.x - 15, 8, P.z), { night: 0, wet: 0, snow: 0 }); show.root.updateMatrixWorld(true);
+    let n = 0, far = 0, z0 = Infinity, z1 = -Infinity;
+    show.root.traverseVisible((o: any) => {
+      const at = o.isMesh && o.geometry.attributes.position; if (!at || at.count > 2e6) return;
+      for (let i = 0, k = o.isInstancedMesh ? o.count : 1; i < k; i++) {
+        m.copy(o.matrixWorld); if (o.isInstancedMesh) { const q = new THREE.Matrix4(); o.getMatrixAt(i, q); m.multiply(q); }
+        for (let j = 0; j < at.count; j++) { v.fromBufferAttribute(at, j).applyMatrix4(m); const d = over(v.x); if (v.y > 0.5 && v.y < 40 && d > 0.6 && Math.hypot(v.x - x0, v.z) < VWM_SEES) { n++; far = Math.max(far, d); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); } }
+      }
+    });
+    if (n) out.push(`at its ${name}, ${n} corners of its set stand in the street at its ${end} junction, up to ${far.toFixed(1)} m out, from ${z0.toFixed(0)} to ${z1.toFixed(0)} m across`);
+  }
+  return out;
+}
+
 const vwmSubject: Subject = {
   about: "a marvel of Otherwise played with the truck: id= (a MarvelId, or example), from= the marvel's clock at the start (s), night= wet= snow= (0 to 1), seed=, streets=0, cam=show|follow|side|above|front|far",
   make(ctx, p): Built {
@@ -55,6 +76,7 @@ const vwmSubject: Subject = {
     ctx.sys.log(`marvel ${id}: ${W.length} m of street, from ${W.from} to ${W.to} m in ${W.secs.toFixed(2)} s; made in ${Date.now() - T0} ms, ${parts + 1} parts, the longest ${longest} ms`);
     for (const f of marvelFaults(W)) ctx.sys.log(`marvel ${id}: FAULT ${f}`);
     if (id !== "example" && MARVEL_WAYS[id as MarvelId] !== W) ctx.sys.log(`marvel ${id}: FAULT its way is not the one in marvel-ways.ts`);
+    for (const f of vwmStrays(show)) ctx.sys.log(`marvel ${id}: FAULT ${f}`);
     setCityStyle(STYLES.victorian, null);
     const root = new THREE.Group(), before = new THREE.Group(), after = new THREE.Group(), kit = new TruckKit(), truck = new Truck(kit, "box16"), rig = new THREE.Group();
     if (p.streets !== "0") { before.add(vwmStreet(-VWM_LONG, 0, 11, 0)); after.add(vwmStreet(W.length, W.length + VWM_LONG, 12, W.length)); }

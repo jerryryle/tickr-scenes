@@ -257,3 +257,9 @@ export function oddShot(chores: readonly Chore[], starts: readonly number[], at:
   }
   return { pos: oddV(P.x - WALL_EYE.back, WALL_EYE.up, P.wall - WALL_EYE.out), look: oddV(P.x, oddLerp(1.5, 3.9, up), P.wall - 1.7), fov: 40 };
 }
+// The room on the pavement round that camera, in the truck's frame, which people keep out of while the truck stands there, or null where the camera stands in the road.
+export function oddRoom(chores: readonly Chore[]): { x: number; z: number; r: number } | null {
+  const P = chores.find((c) => c.fly?.odd)?.fly!.odd!.plan;
+  return !P || P.by === "round" ? null : P.by === "far" ? { x: P.eye.x, z: P.eye.z, r: ODD_ROOM } : { x: P.x - WALL_EYE.back, z: P.wall - WALL_EYE.out, r: ODD_ROOM };
+}
+const ODD_ROOM = 7;   // m

@@ -79,12 +79,17 @@ function sulPlace(v: Vig, c: Ctx, r: () => number, V: Vignettes, W: SulStroll, n
 }
 // Whether a leg must end: the stretch does within the two steps that it takes to stop, or something is in the way within four, since it may be
 // another stroller on their way here.
-const sulMustTurn = (v: Vig, V: Vignettes, W: SulStroll, way: number, more = 0) => { const stop = 2 * sulStride + W.half + 0.4 + more; return (way > 0 ? v.c[1] - v.st[1] : v.st[1] - v.c[0]) < stop || sulTaken(v, V, way, W.half + 0.1, stop + 2 * sulStride, W.n0, W.n1); };
-function sulStep(v: Vig, V: Vignettes, W: SulStroll) {
+const sulMustTurn = (v: Vig, c: Ctx, V: Vignettes, W: SulStroll, way: number, more = 0) => { const stop = 2 * sulStride + W.half + 0.4 + more; return (way > 0 ? v.c[1] - v.st[1] : v.st[1] - v.c[0]) < stop || sulTaken(v, V, way, W.half + 0.1, stop + 2 * sulStride, W.n0, W.n1) || sulBarred(v, c, W, way, stop); };
+// Whether what the truck keeps people clear of (life.ts) lies across the pavement less than `stop` ahead. (With its middle nearer than that they could not stop short of it, and walk on out of it.)
+function sulBarred(v: Vig, c: Ctx, W: SulStroll, way: number, stop: number) {
+  const G = c.plan.graph, f = sideFace(G, v.bx, v.bz, v.side), k = kerbOf(f);
+  return c.truck.some((o) => { const [oa, on] = G.toFace(f, o.x, o.z), n = nk(on, k), d = way * (oa - v.st[1]); return d > stop && d < stop + o.r && n + o.r > W.n0 && n - o.r < W.n1; });
+}
+function sulStep(v: Vig, c: Ctx, V: Vignettes, W: SulStroll) {
   const s = v.st, way = sulWay(s[0]); s[2] += SIM_DT;
   if (Math.abs(s[0]) === 2) { if (s[2] >= SUL_TURN) { s[0] = -way; s[2] = s[3] = 0; s[4] = 1e9; } }
   else {
-    if (s[4] === 1e9 && sulMustTurn(v, V, W, way)) s[4] = (Math.floor(s[3] / sulStride) + 2) * sulStride;
+    if (s[4] === 1e9 && sulMustTurn(v, c, V, W, way)) s[4] = (Math.floor(s[3] / sulStride) + 2) * sulStride;
     const go = Math.min(W.pace * SIM_DT, s[4] - s[3]); s[3] += go; s[1] += way * go;
     if (s[3] >= s[4] - 1e-6) { s[0] = 2 * way; s[2] = 0; }
   }
@@ -104,7 +109,7 @@ const sulLikely = (w: number) => (d: string, c: Ctx) => (surrealTown(c) ? (d ===
 
 const SUL_ONE: SulStroll = { half: 0.65, n0: -1.35, n1: -0.4, pace: 1.05 }, SUL_RAIN: SulStroll = { half: 1.05, n0: -2, n1: -0.1, pace: 0.95 }, SUL_PAIR: SulStroll = { half: 0.8, n0: -1.6, n1: -0.1, pace: 0.95 };
 const sulOne = (look: SurrealLook, w: number): Kind => ({
-  w: sulLikely(w), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_ONE), step: (v, _c, V) => sulStep(v, V, SUL_ONE), foot: sulFoot(SUL_ONE),
+  w: sulLikely(w), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_ONE), step: (v, c, V) => sulStep(v, c, V, SUL_ONE), foot: sulFoot(SUL_ONE),
   draw(v, F, _t, D) { const p = sulPose; sulStroller(v, F, D, p); if (look.carry) { const h = p.hands[1]; h[0] = h[0] * 0.45 + 0.03; h[1] = 0.84; } surrealFigure(F, p, look); },
 });
 const SUL_RAINED = surrealMan(0x4a4038), SUL_HE = surrealMan(0x1c1e24, { head: "cloth" }), SUL_SHE = surrealWoman(0x5a2a28, { head: "cloth" }), SUL_DOORMAN = surrealMan(0x26303a);
@@ -114,13 +119,13 @@ const SUL_RAINED = surrealMan(0x4a4038), SUL_HE = surrealMan(0x1c1e24, { head: "
 // `st[0]` counts what he does: 1 walks, 2 turns, 3 sets it down, 4 opens it, 5 goes through, 6 shuts it and 7 takes it up.
 const SUL_DOOR: SulStroll = { half: 2.2, n0: -2.3, n1: -0.1, pace: 1.05 }, SUL_REACH = 0.86, SUL_THROUGH = 3 * sulStride, SUL_WALK = 6 * sulStride;   // m: from him to the door in his hands; the walk through it; the walk between two doors
 const SUL_BEATS = [0, 0, SUL_TURN, 1.3, 0.9, 0, 0.6, 1.4];   // s: how long each lasts, or 0 where a walk's length says
-function sulDoorStep(v: Vig, V: Vignettes) {
+function sulDoorStep(v: Vig, c: Ctx, V: Vignettes) {
   const s = v.st, way = sulWay(s[0]), k = Math.abs(s[0]), to = (n: number, w = way) => { s[0] = w * n; s[2] = s[3] = 0; s[4] = n === 5 ? SUL_THROUGH : SUL_WALK; }; s[2] += SIM_DT;
   if (k === 1 || k === 5) {
     const go = Math.min((k === 5 ? 0.85 : SUL_DOOR.pace) * SIM_DT, s[4] - s[3]); s[3] += go; s[1] += way * go;
-    if (k === 1 && s[4] === SUL_WALK && sulMustTurn(v, V, SUL_DOOR, way)) s[4] = Math.min(SUL_WALK - 1e-4, (Math.floor(s[3] / sulStride) + 2) * sulStride);
+    if (k === 1 && s[4] === SUL_WALK && sulMustTurn(v, c, V, SUL_DOOR, way)) s[4] = Math.min(SUL_WALK - 1e-4, (Math.floor(s[3] / sulStride) + 2) * sulStride);
     // (Only where there is room to go through it and on. Else he turns round.)
-    if (s[3] >= s[4] - 1e-6) to(k === 5 ? 6 : s[4] === SUL_WALK && !sulMustTurn(v, V, SUL_DOOR, way, SUL_THROUGH) ? 3 : 2);
+    if (s[3] >= s[4] - 1e-6) to(k === 5 ? 6 : s[4] === SUL_WALK && !sulMustTurn(v, c, V, SUL_DOOR, way, SUL_THROUGH) ? 3 : 2);
   } else if (s[2] >= SUL_BEATS[k]) to(k === 2 ? 1 : k === 7 ? 1 : k + 1, k === 2 ? -way : way);
   v.a = s[1];
 }
@@ -153,7 +158,7 @@ export const SURREAL_WALKERS: Record<SurrealWalkVK, Kind> = {
   skyMan: sulOne(surrealMan(0, { sky: true }), 2.6),
   // It rains under his umbrella and nowhere else, whatever the weather. Now and then he puts out a hand to feel whether it has stopped outside.
   rainInside: {
-    w: sulLikely(2.6), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_RAIN, -1.08), step: (v, _c, V) => sulStep(v, V, SUL_RAIN), foot: sulFoot(SUL_RAIN),
+    w: sulLikely(2.6), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_RAIN, -1.08), step: (v, c, V) => sulStep(v, c, V, SUL_RAIN), foot: sulFoot(SUL_RAIN),
     draw(v, F, t, D) {
       const p = sulPose; sulStroller(v, F, D, p, 0, 0.3); const u = t % 12, out = surrealEase((u - 6) / 0.7) * surrealEase((9.4 - u) / 0.8), h = p.hands[1], R = 0.8, rim = 2.3;
       p.hands[0][0] = 0.2; p.hands[0][1] = 1.16; p.hands[0][2] = -0.12; for (const [j, w] of [[0, 0.3], [1, 1.2], [2, 0.5]] as const) h[j] += (w - h[j]) * out;
@@ -164,11 +169,11 @@ export const SURREAL_WALKERS: Record<SurrealWalkVK, Kind> = {
   },
   // A man and a woman arm in arm, a cloth over the head of each.
   veiled: {
-    w: sulLikely(2.6), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_PAIR), step: (v, _c, V) => sulStep(v, V, SUL_PAIR), foot: sulFoot(SUL_PAIR),
+    w: sulLikely(2.6), trigger: 0, place: (v, c, r, V) => sulPlace(v, c, r, V, SUL_PAIR), step: (v, c, V) => sulStep(v, c, V, SUL_PAIR), foot: sulFoot(SUL_PAIR),
     draw(v, F, _t, D) { for (const k of [1, -1]) { const p = sulPose; sulStroller(v, F, D, p, -k * 0.33, 0.3); const h = p.hands[k > 0 ? 1 : 0]; h[0] = 0.24; h[1] = 1.06; h[2] = k * (k > 0 ? 0.16 : 0.4); p.twist = 0; surrealFigure(F, p, k > 0 ? SUL_HE : SUL_SHE); } },
   },
   doorCarrier: {
-    w: sulLikely(2.6), trigger: 0, step: (v, _c, V) => sulDoorStep(v, V), foot: sulFoot(SUL_DOOR), draw: (v, F, _t, D) => sulDoorDraw(v, F, D),
+    w: sulLikely(2.6), trigger: 0, step: (v, c, V) => sulDoorStep(v, c, V), foot: sulFoot(SUL_DOOR), draw: (v, F, _t, D) => sulDoorDraw(v, F, D),
     place(v, c, r, V) { if (!sulPlace(v, c, r, V, SUL_DOOR, -0.9)) return false; v.st[4] = SUL_WALK; v.pst = v.st.slice(); return true; },
   },
 };
