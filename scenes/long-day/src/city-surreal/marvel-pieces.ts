@@ -5,14 +5,14 @@
 // The pieces join into the house from the eye point alone. While the camera is still on its way there the house is drawn whole, at the place it seems to have, and the
 // pieces take its place while the camera stands still, when the two look the same.
 import * as THREE from "three@0.187.0";
-import type { MarvelMaker } from "./marvel-show.ts";
+import type { MarvelMaker, MarvelMats } from "./marvel-show.ts";
 import type { MgHouse, MgPoint } from "./marvel-geometry.ts";
 import type { MgStander, MgWalker } from "./marvel-geometry-folk.ts";
 import { shade } from "../colour.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import { MARVEL_LANE } from "./marvels.ts";
-import { MG_BACK, MG_CAST, MG_MOUTH, MG_WALL, MgGround, MgShade, MgSoft, mgDispose, mgFollow, mgHouse, mgLamp, mgLit, mgRow, mgSky, mgStreet, mgTree } from "./marvel-geometry.ts";
+import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
+import { MG_BACK, MG_CAST, MG_WALL, MgGround, MgShade, MgSoft, mgDispose, mgFollow, mgHouse, mgLamp, mgLit, mgRow, mgRows, mgSky, mgStreet, mgTree, mgWalls } from "./marvel-geometry.ts";
 import { MgFolk } from "./marvel-geometry-folk.ts";
 import { mgClamp, mgEase, mgKeys, mgMix } from "./marvel-geometry-path.ts";
 import { PIECES_LANE, PIECES_T0, PIECES_WAY, PIECES_X0 } from "./marvel-pieces-way.ts";
@@ -139,11 +139,11 @@ function piecesMaterial(base: THREE.Material): THREE.Material {
 // ---- The street and the square ----
 const PIECES_ROW: MgHouse[] = [["plainterrace", "r", 3, 6.6], ["lowhouse", "p", 2, 6], ["orielhouse", "w", 3, 6.8], ["crowstepgable", "u", 2, 6.4], ["plainterrace", "b", 2, 6.6], ["lowhouse", "o", 2, 6], ["leadmansard", "w", 2, 7], ["plainterrace", "u", 3, 6.4], ["lowhouse", "r", 2, 6.2], ["crowstepgable", "p", 2, 6.6], ["plainterrace", "o", 2, 6.4]];
 const PIECES_SIDE = 130, PIECES_SQUARE = 46;   // m from the street's middle: how far the side street runs, and half the square's width
-function* piecesPlace(root: THREE.Group, mats: { solid: THREE.Material; facade: THREE.Material }): Generator<void, void, void> {
-  const X = PIECES_X0, A = MG_MOUTH, L = PIECES_WAY.length - MG_MOUTH, near = X + PIECES_NEAR, on = X + 48, G = new MgGround(), b = new Batch(), lit: number[] = [], D = PIECES_SIDE, Q = PIECES_SQUARE;
+function* piecesPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void, void> {
+  const X = PIECES_X0, A = X - 60, L = X + 128, near = X + PIECES_NEAR, on = X + 48, G = new MgGround(), b = new Batch(), lit: number[] = [], D = PIECES_SIDE, Q = PIECES_SQUARE;
   const zs = (s: number, p: number, q: number): [number, number] => s < 0 ? [-q, -p] : [p, q], floor = [[A, -6, L, 6, 0]]; for (const s of [-1, 1]) { const [p, q] = zs(s, 6, D); floor.push([A, p, X + 3, q, CURB_H], [X + 3, p, X + 15, q, 0], [X + 15, p, L, q, CURB_H]); }
   const sh = new MgShade(floor);
-  mgStreet(G, b, A, X, D); mgStreet(G, b, X + 18, L, 9); G.rect("setts", X, -5.55, X + 18, 5.55, 0);
+  mgStreet(G, A, X, D); mgStreet(G, X + 18, L, 9); G.rect("setts", X, -5.55, X + 18, 5.55, 0);
   for (const s of [-1, 1]) {
     const rect = (x0: number, p: number, x1: number, q: number, y: number, kind: "setts" | "flags" | "earth", o = {}) => { const [c, d] = zs(s, p, q); G.rect(kind, x0, c, x1, d, y, o); }, bar = (x0: number, p: number, x1: number, q: number) => { const [c, d] = zs(s, p, q); b.span(x0, -0.05, c, x1, CURB_H + 0.005, d, 0xc0baa9); };
     // The side street's roadway, gutters, kerbs and pavements, and the corners.
@@ -154,20 +154,20 @@ function* piecesPlace(root: THREE.Group, mats: { solid: THREE.Material; facade: 
     rect(X + 18, Q, X + 82, D, CURB_H - 0.03, "earth"); rect(X + 82, 9, L, D, CURB_H - 0.03, "earth");
   }
   yield;
-  const rows = [new Batch(), new Batch(), new Batch()], [before, across, beyond] = rows;
+  const rows = [new Batch(), new Batch(), new Batch()], [before, across, beyond] = rows; yield* mgRows(G, before, lit, MARVEL_MOUTH, A, 3, ["street", "party"]); yield* mgRows(G, beyond, lit, L, PIECES_WAY.length - MARVEL_MOUTH, 5, ["party", "street"]);
   for (const s of [-1, 1]) {
-    const list = s > 0 ? PIECES_ROW : [...PIECES_ROW.slice(4), ...PIECES_ROW.slice(0, 4)]; mgRow(before, list, X, s * MG_WALL, A, s * MG_WALL, 0, -s); sh.row(A, X - 10.4, s); yield; mgRow(before, MG_BACK, X, s * 34, A, s * 34, 0, -s); yield;
+    const list = s > 0 ? PIECES_ROW : [...PIECES_ROW.slice(4), ...PIECES_ROW.slice(0, 4)]; mgRow(before, list, X, s * MG_WALL, A, s * MG_WALL, 0, -s, { ends: ["gap", "party"] }); sh.row(A, X - 10.4, s); yield; mgRow(before, MG_BACK, X, s * 34, A, s * 34, 0, -s); yield;
     // The two halves of the row that the strange house belongs to. Their ends are cut along lines of sight, so that from the eye point neither end wall shows.
     const g = PIECES_LANE + s * 9, k = (g - PIECES_EYE.z) / (near - PIECES_EYE.x), m = across.mark(); let z = g;
     for (let i = 0; i < 7; i++) { const h = PIECES_ROW[(i * 3 + (s < 0 ? 1 : 5)) % PIECES_ROW.length], first = i ? "party" : "gap"; mgHouse(across, h, near, z + s * h[3] / 2, -1, 0, { ends: s < 0 ? [first, "party"] : ["party", first] }); z += s * h[3]; }
     const { pos } = across.view(); for (let o = m * 3; o < pos.length; o += 3) if (pos[o] > near) pos[o + 2] += (pos[o] - near) * k;
     yield;
-    mgRow(beyond, s > 0 ? PIECES_ROW.slice(3) : PIECES_ROW.slice(1), on, s * MG_WALL, L, s * MG_WALL, 0, -s); sh.row(on, L, s); yield;
-    for (const x of [-32, -52]) { mgTree(b, sh, X + x, s * 6.75); mgLamp(b, sh, lit, X + x + 10.4, s * 6.75); } for (const x of [82, 102, 122]) { mgTree(b, sh, X + x, s * 6.75); mgLamp(b, sh, lit, X + x - 9.6, s * 6.75); }
+    mgRow(beyond, s > 0 ? PIECES_ROW.slice(3) : PIECES_ROW.slice(1), on, s * MG_WALL, L, s * MG_WALL, 0, -s, { ends: ["gap", "party"] }); sh.row(on, L, s); yield;
+    for (const x of [-52, -32, 82, 102, 122]) mgTree(b, sh, X + x, s * 6.75); for (const x of [-41.6, -21.6, 72.4, 92.4, 112.4]) mgLamp(b, sh, lit, X + x, s * 6.75);
     // Lamps and trees among the pieces, to be seen beside them as the camera goes round. From the eye point the house hides them.
     for (const x of [27, 38]) mgLamp(b, sh, lit, X + x, s * 6.75); mgTree(b, sh, X + 42, s > 0 ? 13 : -11);
   }
-  yield; root.add(...G.build(), b.build(mats.solid)!, sh.build()!); for (const r of rows) root.add(r.build(mats.facade)!); mgLit(root, lit);
+  yield; root.add(G.build(), b.build(mats.solid)!, sh.build()!); for (const r of rows) root.add(r.build(mgWalls())!); mgLit(root, lit);
 }
 
 // ---- The people ----
@@ -203,17 +203,18 @@ export const marvelPieces: MarvelMaker = function* (mats) {
       standers.forEach((s, i) => { const k = hung ? PIECES_DEPTH[PIECES_STAND[i][0]] : 1, [x, y, z] = whole[i]; s.x = mgMix(E.x, x, k); s.y = mgMix(E.y, y, k); s.z = mgMix(E.z, z, k); s.size = k; });
       folk.frame(t - PIECES_T0); mgSky(sky);
     },
-    town: (t) => ({ shown: t < 5 || t > 17, past: t > 10 }),
-    camera(t, look) {
-      const q = t - PIECES_T0; PIECES_WAY.pose(t, p); mgFollow(p.x, look);
+    // (The camera looks along the street from the start, so the quarter it leaves is out of sight.)
+    town: (t) => ({ shown: true, past: t > 0.5 }),
+    camera(time, look) {
+      const t = time - PIECES_T0; PIECES_WAY.pose(time, p); mgFollow(p.x, look);
       // It slows down evenly from the truck's speed until it stands at the eye point.
-      if (q < F.part) {
-        const u = mgClamp((q - F.slow) / (F.rest - F.slow)), k = mgEase(q, -1, F.rest); if (q > F.slow) look.eye.x = E.x - 5.2 * (F.rest - F.slow) * (0.5 - u + u * u * u - u * u * u * u / 2);
-        look.eye.y = mgMix(13, E.y, k); look.eye.z = mgMix(MARVEL_LANE, E.z, k); look.aim.lerp(PIECES_AIM, k); look.fov = mgMix(50, F.fov, k); return mgEase(t, 0.3, 3);
+      if (t < F.part) {
+        const u = mgClamp((t - F.slow) / (F.rest - F.slow)), k = mgEase(t, -1, F.rest); if (t > F.slow) look.eye.x = E.x - 5.2 * (F.rest - F.slow) * (0.5 - u + u * u * u - u * u * u * u / 2);
+        look.eye.y = mgMix(13, E.y, k); look.eye.z = mgMix(MARVEL_LANE, E.z, k); look.aim.lerp(PIECES_AIM, k); look.fov = mgMix(50, F.fov, k); return mgEase(time, 0.3, 3);
       }
-      const w = mgEase(q, F.part, F.away), h = mgEase(q, ...F.home), k = mgKeys(PIECES_KEYS, q);
+      const w = mgEase(t, F.part, F.away), h = mgEase(t, ...F.home), k = mgKeys(PIECES_KEYS, t);
       look.eye.copy(E).lerp(v.set(k[0] + PIECES_X0, k[1], k[2]), w).lerp(v.set(p.x - 12.8, 13, p.z), h); look.aim.copy(PIECES_AIM).lerp(v.set(k[3] + PIECES_X0, k[4], k[5]), w).lerp(v.set(p.x + 24, 2, p.z / 2), h); look.fov = mgMix(mgMix(F.fov, k[6], w), 42, h);
-      return 1 - mgEase(t, 19.8, 23);
+      return 1 - mgEase(t, 15.8, 19);
     },
     dispose() { mgDispose(root); skin.dispose(); },
   };
