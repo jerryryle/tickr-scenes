@@ -14,7 +14,7 @@ import { shade } from "../colour.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
-import { MG_BACK, MG_CAST, MG_ROAD, MG_ROW, MgGround, MgShade, mgDispose, mgFollow, mgHouse, mgLamp, mgLit, mgPolar, mgRow, mgRows, mgSky, mgTree, mgWalls } from "./marvel-geometry.ts";
+import { MG_BACK, MG_CAST, MG_ROAD, MG_ROW, MgGround, MgShade, mgDispose, mgFollow, mgHouse, mgHull, mgKerb, mgLamp, mgLit, mgPolar, mgRow, mgRows, mgSky, mgTree, mgWalls } from "./marvel-geometry.ts";
 import { MgFolk } from "./marvel-geometry-folk.ts";
 import { mgClamp, mgEase, mgMix } from "./marvel-geometry-path.ts";
 import { SIDES_MID, SIDES_NARROW, SIDES_TRACK, SIDES_WAY, SIDES_X, sidesGone } from "./marvel-sides-way.ts";
@@ -198,7 +198,7 @@ function* sidesOpening(mats: MarvelMats, way: -1 | 1): Generator<void, { shut: T
   const X = SIDES_WALLS, R = SIDES_ROAD, M = SIDES_MID, a = M - SIDES_FRONT, z = M + SIDES_FRONT, e = M - SIDES_KERB, f = M + SIDES_KERB, J = SIDES_NARROW, turn = (q: number) => 180 - way * 90 + way * q, span = (q0: number, q1: number): [number, number] => way < 0 ? [turn(q1), turn(q0)] : [turn(q0), turn(q1)], Q = span(SIDES_Q0, SIDES_Q1);
   const part = (G: MgGround, kind: "setts" | "flags", r0: number, r1: number, q0: number | ((r: number) => number), q1: number | ((r: number) => number), y: number, dark = 1) => { const at = (q: typeof q0) => typeof q === "number" ? turn(q) : (r: number) => turn(q(r)); G.ring(kind, [0, 0], r0, r1, at(q0), at(q1), y, { round: kind === "flags", shade: dark }); };
   const shut = (() => {
-    const G = sidesGround(), s = new Batch(), b = new Batch(), sh = new MgShade(sidesFloor(0)); sidesArc(s, b, way < 0 ? [SIDES_PALE[0], SIDES_PALE[3], SIDES_PALE[6]] : [SIDES_PALE[7], SIDES_PALE[1], SIDES_PALE[5]], X, ...Q, 3); sidesWedge(b, X, Q[0], way < 0 ? SIDES_NEXT : 2 * SIDES_Q0, (SIDES_Q1 - SIDES_Q0) / 3); sidesKerb(b, ...Q); sidesPosts(b, ...Q);
+    const G = sidesGround(), s = new Batch(), b = new Batch(), sh = new MgShade(sidesFloor(0)); sidesArc(s, b, way < 0 ? [SIDES_PALE[0], SIDES_PALE[3], SIDES_PALE[6]] : [SIDES_PALE[7], SIDES_PALE[1], SIDES_PALE[5]], X, ...Q, 3); sidesWedge(b, X, Q[0], way < 0 ? SIDES_NEXT : 2 * SIDES_Q0, (SIDES_Q1 - SIDES_Q0) / 3); mgKerb(b, SIDES_ROAD, ...Q); sidesPosts(b, ...Q);
     sidesArc(s, b, SIDES_BACK, X + 15, ...span(-8, 50), 6); sidesArc(s, b, SIDES_BACK.slice(3), X + 29, ...span(-6, 34), 6); if (way < 0) sidesCast(sh, ...Q);
     part(G, "setts", R - 0.5, R, SIDES_Q0, SIDES_Q1, 0, 0.72); part(G, "flags", R, X + 2, SIDES_Q0, SIDES_Q1, CURB_H); return sidesGroup(mats, G, s, b, sh, []);
   })(); yield;
@@ -211,7 +211,7 @@ function* sidesOpening(mats: MarvelMats, way: -1 | 1): Generator<void, { shut: T
   for (const [v, k] of [[e, -1], [f, 1]]) { bar(u0(v), v, J, v + k * 0.3); bar(J - 0.3, v, J, v + k * (MG_ROAD - SIDES_KERB + 0.3)); }
   mgRow(s, MG_ROW, way * (X + 9.7), a, way * J, a, 0, 1); mgRow(s, [...MG_ROW].reverse(), way * 20.6, z, way * J, z, 0, -1);
   mgTree(b, sh, way * (X + 10), e - 0.75, 6, 0.62, 0.35, -1); mgLamp(b, sh, lit, way * (X + 19), e - 0.75); mgLamp(b, sh, lit, way * (X + 10), f + 0.75); mgTree(b, sh, way * (X + 19), f + 0.75, 6, 0.62, 0.35, 1);
-  for (const [q0, q1] of [[SIDES_Q0, left(R)], [right(R), SIDES_Q1]]) sidesKerb(b, ...span(q0, q1));
+  for (const [q0, q1] of [[SIDES_Q0, left(R)], [right(R), SIDES_Q1]]) mgKerb(b, SIDES_ROAD, ...span(q0, q1));
   part(G, "setts", R - 0.5, R, SIDES_Q0, left, 0, 0.72); part(G, "setts", R - 0.5, R, left, right, 0); part(G, "setts", R - 0.5, R, right, SIDES_Q1, 0, 0.72); part(G, "flags", R, X + 2, SIDES_Q0, left, CURB_H); part(G, "flags", R, X + 2, right, SIDES_Q1, CURB_H);
   return { shut, open: sidesGroup(mats, G, s, b, sh, lit) };
 }
@@ -223,7 +223,7 @@ function* sidesPlace(mats: MarvelMats): Generator<void, THREE.Group, void> {
   sidesStand(ring, b, ["cornerterrace", "r", 3, 9], X, 270 - Q0, 270 + Q0, ends("gap", "street")); sidesStand(ring, b, ["cornerterrace", "r", 3, 8], X, 270 - Q1 - W, 270 - Q1, { ...ends("street", "gap"), open: true }); yield;
   sidesArc(ring, b, SIDES_PALE, X, 90 + Q1 + W, 270 - Q1 - W, 3); sidesArc(ring, b, SIDES_PALE.slice(2), X, 270 + Q0, 450 - Q0, 11); yield; sidesArc(ring, b, SIDES_BACK, X + 15, 140, 220, 8); sidesArc(ring, b, SIDES_BACK, X + 15, 278, 442, 16); yield; sidesArc(ring, b, SIDES_BACK.slice(4), X + 29, 124, 236, 15); sidesArc(ring, b, SIDES_BACK.slice(2), X + 29, 276, 444, 22); yield;
   ground.ring("setts", [0, 0], I + 0.5, R - 0.5, 0, 360, 0); ground.ring("setts", [0, 0], I - 0.2, I + 0.5, 0, 360, 0, { shade: 0.72 });
-  for (const [a0, a1] of arcs) { ground.ring("setts", [0, 0], R - 0.5, R, a0, a1, 0, { shade: 0.72 }); ground.ring("flags", [0, 0], R, X + 2, a0, a1, G, { round: true }); sidesKerb(b, a0, a1); sidesPosts(b, a0, a1); }
+  for (const [a0, a1] of arcs) { ground.ring("setts", [0, 0], R - 0.5, R, a0, a1, 0, { shade: 0.72 }); ground.ring("flags", [0, 0], R, X + 2, a0, a1, G, { round: true }); mgKerb(b, SIDES_ROAD, a0, a1); sidesPosts(b, a0, a1); }
   for (const a of [150, 170, 190, 210, 292, 314, 338, 2, 26, 50, 74]) mgLamp(b, sh, lit, ...mgPolar(R + 0.8, a)); sidesCast(sh, 180, 270 - Q1); sidesCast(sh, 270 - Q0, 360);
   for (let i = 0; i < 24; i++) { const [x0, z0] = mgPolar(X + 1.5, i * 15), [x1, z1] = mgPolar(X + 1.5, i * 15 + 15), [x2, z2] = mgPolar(130, i * 15 + 15), [x3, z3] = mgPolar(130, i * 15); b.tri(x0, -0.06, z0, x1, -0.06, z1, x2, -0.06, z2, 0x6f695c); b.tri(x0, -0.06, z0, x2, -0.06, z2, x3, -0.06, z3, 0x6f695c); }
   // The green: a kerb, grass, paving under the house, a path to a gate in the middle of each side, a ring of railings, a lamp at each corner of the house and clipped trees in tubs.
@@ -237,20 +237,10 @@ function* sidesPlace(mats: MarvelMats): Generator<void, THREE.Group, void> {
   // What the camera comes back to, at the corner between west and south: a man on a bench and a scarlet letter box.
   const man = new SidesFront(0, true), at = 1.15; man.box(-7, -4.9, 0.42, 0.5, at - 0.3, at + 0.25, 0x7c5f3e); man.box(-7, -4.9, 0.62, 0.95, at - 0.34, at - 0.28, 0x7c5f3e); for (const x of [-6.8, -5.1]) man.box(x - 0.05, x + 0.05, 0, 0.95, at - 0.3, at + 0.2, SIDES_IRON); sidesSitter(man, -5.9, 0.5, at - 0.05, 0x1c1e24, 0x131417); man.b.transformFrom(0, { ox: 0, oz: 0, rot: Math.PI / 2 }); b.stamp(man.b.take(), 0, 0, -1, 0);
   b.cyl(-4.2, G + 0.8, 6.3, 0.36, 1.6, 0xb23a2c, 14); b.cyl(-4.2, G + 1.66, 6.3, 0.44, 0.14, 0xb23a2c, 14); b.cyl(-4.2, G + 0.1, 6.3, 0.42, 0.2, SIDES_IRON, 14);
-  const E = SIDES_EAVE; sh.cast(sidesHull([[SIDES_HALF, 0], [SIDES_HALF + 0.5, E], [1.7, E + 3.4]].flatMap(([r, h]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [i * r + MG_CAST[0] * h, j * r + MG_CAST[1] * h]))).map(([x, z]) => [x, 0, z]));
+  const E = SIDES_EAVE; sh.cast(mgHull([[SIDES_HALF, 0], [SIDES_HALF + 0.5, E], [1.7, E + 3.4]].flatMap(([r, h]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]): MgPoint => [i * r + MG_CAST[0] * h, j * r + MG_CAST[1] * h]))).map(([x, z]) => [x, 0, z]));
   return sidesGroup(mats, ground, ring, b, sh, lit);
 }
-// A kerb round the outer edge of the road, from a0 to a1.
-function sidesKerb(b: Batch, a0: number, a1: number) {
-  const n = Math.ceil((a1 - a0) / 3), G = CURB_H + 0.012, c = 0xc0baa9;
-  for (let i = 0; i < n; i++) { const p = mgMix(a0, a1, i / n), q = mgMix(a0, a1, (i + 1) / n), [ax, az] = mgPolar(SIDES_ROAD, p), [bx, bz] = mgPolar(SIDES_ROAD, q), [cx, cz] = mgPolar(SIDES_ROAD + 0.3, q), [dx, dz] = mgPolar(SIDES_ROAD + 0.3, p), I: [number, number, number] = [-ax, 0, -az]; b.tri(ax, G, az, bx, G, bz, cx, G, cz, c); b.tri(ax, G, az, cx, G, cz, dx, G, dz, c); b.tri(ax, 0, az, bx, 0, bz, bx, G, bz, c, I); b.tri(ax, 0, az, bx, G, bz, ax, G, az, c, I); }
-}
 const sidesPosts = (b: Batch, a0: number, a1: number) => { const n = Math.round((a1 - a0) / 7.2); for (let i = 0; i < n; i++) { const [x, z] = mgPolar(SIDES_ROAD + 0.62, mgMix(a0, a1, (i + 0.5) / n)); b.cyl(x, CURB_H + 0.45, z, 0.1, 0.9, SIDES_IRON, 6); b.ico(x, CURB_H + 0.95, z, 0.14, SIDES_IRON); } };
-// The outline of points on the ground, and the shadow it makes.
-function sidesHull(P: number[][]): number[][] {
-  const S = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L: number[][]) => { const H: number[][] = []; for (const p of L) { while (H.length > 1 && (H[H.length - 1][0] - H[H.length - 2][0]) * (p[1] - H[H.length - 2][1]) - (H[H.length - 1][1] - H[H.length - 2][1]) * (p[0] - H[H.length - 2][0]) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
-  return [...half(S), ...half(S.reverse())];
-}
 
 // ---- The show ----
 const SIDES_WALKERS: [MgLook, a: number, b: number, from: number, pace: number][] = [["black", 440, 270, 6, 1.2], ["wine", 270, 440, 14, 1.1], ["grey", 205, 150, 1, 0.45], ["rose", 285, 440, 2, 0.6], ["tan", 150, 210, 3, 0.4]];

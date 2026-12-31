@@ -55,6 +55,11 @@ export class MgGround {
 }
 // The place r m from the middle at `a` degrees from the north (-z), by the east.
 export const mgPolar = (r: number, a: number): MgPoint => [r * Math.sin(a * Math.PI / 180), -r * Math.cos(a * Math.PI / 180)];
+// A kerb round the outer edge of a road, on the circle r, from the angle a0 to a1.
+export function mgKerb(b: Batch, r: number, a0: number, a1: number) {
+  const n = Math.ceil((a1 - a0) / 3), G = CURB_H + 0.012, c = STREET_INK.kerb;
+  for (let i = 0; i < n; i++) { const p = mgMix(a0, a1, i / n), q = mgMix(a0, a1, (i + 1) / n), [ax, az] = mgPolar(r, p), [bx, bz] = mgPolar(r, q), [cx, cz] = mgPolar(r + 0.3, q), [dx, dz] = mgPolar(r + 0.3, p), I: [number, number, number] = [-ax, 0, -az]; b.tri(ax, G, az, bx, G, bz, cx, G, cz, c); b.tri(ax, G, az, cx, G, cz, dx, G, dz, c); b.tri(ax, 0, az, bx, 0, bz, bx, G, bz, c, I); b.tri(ax, 0, az, bx, G, bz, ax, G, az, c, I); }
+}
 // An ordinary street's ground from x0 to x1, and the ground under its houses `deep` m from its middle on either side.
 export function mgStreet(G: MgGround, x0: number, x1: number, deep = 69) {
   drawRoad(G.batch, x0, x1); for (const s of [-1, 1] as const) { drawPavement({ ground: G.batch }, s, x0, x1); if (deep > WALK_BACK) drawLots(G.batch, s, x0, x1, 30, deep - WALK_BACK); }
@@ -103,6 +108,20 @@ export class MgShade {
     const P = this.pos; for (let i = 0; i < P.length; i += 9) if ((P[i + 3] - P[i]) * (P[i + 8] - P[i + 2]) - (P[i + 6] - P[i]) * (P[i + 5] - P[i + 2]) > 0) for (const k of [0, 2]) { const v = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = v; }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.Mesh(g, MG_SHADE); m.renderOrder = 1; m.name = "marvel-shade"; return m;
   }
+}
+// The outline of points on the ground.
+export function mgHull(P: MgPoint[]): MgPoint[] {
+  const S = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L: MgPoint[]) => { const H: MgPoint[] = []; for (const p of L) { while (H.length > 1 && (H[H.length - 1][0] - H[H.length - 2][0]) * (p[1] - H[H.length - 2][1]) - (H[H.length - 1][1] - H[H.length - 2][1]) * (p[0] - H[H.length - 2][0]) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+  return [...half(S), ...half(S.reverse())];
+}
+// A level face inside the outline of a few points, which may change each frame.
+export class MgHull {
+  readonly mesh: THREE.Mesh; private readonly pos: THREE.BufferAttribute;
+  constructor(mat: THREE.Material, private readonly y: number, most = 24) {
+    const g = new THREE.BufferGeometry(), N = new Float32Array(most * 9); for (let i = 1; i < N.length; i += 3) N[i] = 1;
+    this.pos = new THREE.BufferAttribute(new Float32Array(most * 9), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute("position", this.pos); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
+  }
+  set(P: MgPoint[]) { const H = mgHull(P); let n = 0; for (let i = 1; i + 1 < H.length; i++) for (const q of [H[0], H[i + 1], H[i]]) this.pos.setXYZ(n++, q[0], this.y, q[1]); this.mesh.geometry.setDrawRange(0, n); this.pos.needsUpdate = true; }
 }
 // Flat shadows with soft edges: each has a middle, two half sides along the ground, the width of its soft edge (m), and how dark it is.
 const mgSoftNight = { value: 0 };
