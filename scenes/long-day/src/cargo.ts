@@ -298,6 +298,7 @@ export const CARGO: CargoType[] = [
   cargoType("sewingMachine", "Sewing machines", "uncommon", "carry", ["hardware", "retail"], ["residence", "apartment", "laundromat", "outfitter"], "box16", [2, 5], 0.25),
   cargoType("grandfatherClock", "Grandfather clock", "rare", "teamLift", ["furnitureWh"], ["residence", "hotel", "office"], "box26", [1, 1], 1),
   cargoType("clawBath", "Cast-iron bath", "rare", "teamLift", ["hardware", "plumbingSupply"], ["residence", "hotel"], "box26", [1, 1], 2),
+  cargoType("waterTower", "Water tower, from the skyline", "rare", "carry", ["owSurvey", "owRates", "owStairOffice"], ["owNearHouse", "owFarHouse", "owLowHouse", "owNearFlats", "owFarFlats", "owLowFlats"], "box16", [1, 1], 1),
   cargoType("birdcage", "Birdcage", "rare", "carry", ["petGroomer", "pettingZoo"], ["residence", "hotel", "cafe"], "box16", [1, 1], 0.25),
   cargoType("gramophone", "Gramophone", "rare", "carry", ["musicStore", "electronicsStore"], ["residence", "hotel", "cafe", "bar"], "box16", [1, 2], 0.25),
   cargoType("celloCase", "Cello case", "rare", "carry", ["musicStore"], ["school", "hotel", "museum", "residence"], "box16", [1, 2], 0.25),
@@ -423,7 +424,8 @@ export const SURREAL_FREIGHT_IN = ["squaredPaper", "plainNails", "wholeDays"];
 export const SURREAL_TOWN = new Set(["afternoons", "noons", "flatClocks", "skyLoaves", "jarredDark", "satCloth", "crutches", "umbrellaLoaves", "emptyHats",
   "viewWindows", "oneApple", "thursdays", "hiddenViews", "goodClocks", "indoorRain", "plainKeys", "tuesdayPolicies",
   "stairFlights", "smallHills", "letShadows", "spareFloors", "sameRooms"]);
-export const SURREAL_CARGO = new Set([...SURREAL_TOWN, ...SURREAL_FREIGHT_IN]);
+// The water tower is only fetched from the skyline, at a stop that asks for it (city-surreal/surreal-stops.ts "far"), so no job draws it.
+export const SURREAL_CARGO = new Set([...SURREAL_TOWN, ...SURREAL_FREIGHT_IN, "waterTower"]);
 // Kneadham's goods are likewise drawn only there, and there every job draws from PUTTY_TOWN alone (journey.ts makeJob).
 export const PUTTY_FREIGHT = ["teapots", "doorsteps"];
 export const PUTTY_FREIGHT_IN = ["plasterSacks", "glazeDrums", "eyeCrates"];
@@ -469,6 +471,7 @@ export const CARGO_SHAPES: Record<string, CargoShape> = {
   // ---- common ----
   boxes: { size: [0.55, 0.42, 0.45] },
   parcels: { size: [0.42, 0.3, 0.36] },
+  waterTower: { size: [0.34, 0.78, 0.34] },
   pallets: { size: [1.2, 1.1, 1.0], palletized: true },
   carTires: { size: [0.66, 0.66, 0.22], round: true },
   knitwear: { size: [0.8, 0.8, 1.1], round: true },

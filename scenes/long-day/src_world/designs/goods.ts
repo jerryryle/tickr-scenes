@@ -196,6 +196,15 @@ export const GOODS_SET: Record<string, CargoBuild> = {
   ...SURREAL_GOODS,
   // ---- common ----
   boxes: { build: (b, x, y, z, i) => carton(b, x, y, z, 0.55, 0.42 - (i % 2) * 0.08, 0.45) },
+  // (A steel water tower as it is in the hands. It is drawn on the skyline too, many times as big: src/crewodd.ts.)
+  waterTower: { build: (b, x, y, z) => {
+    const STEEL = 0x5c6f78, TANK = 0xc9cfcb;
+    for (const [i, k] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) b.cyl(x + i * 0.1, y + 0.17, z + k * 0.1, 0.012, 0.35, STEEL, 5, -k * 0.09, i * 0.09);
+    for (const h of [0.11, 0.24]) for (const s of [-1, 1]) { const o = s * (0.12 - h * 0.11), l = 0.22 - h * 0.2; b.box(x + o, y + h, z, 0.011, 0.011, l, STEEL); b.box(x, y + h, z + o, l, 0.011, 0.011, STEEL); }
+    b.cyl(x, y + 0.17, z, 0.018, 0.35, STEEL, 6); b.cyl(x, y + 0.345, z, 0.17, 0.022, STEEL, 14);
+    b.cyl(x, y + 0.475, z, 0.15, 0.25, TANK, 14); b.cyl(x, y + 0.46, z, 0.1525, 0.05, 0x9c3b30, 14);
+    b.cone(x, y + 0.665, z, 0.17, 0.14, 0x7d3a32, 14); b.ico(x, y + 0.745, z, 0.022, STEEL);
+  } },
   parcels: { build: (b, x, y, z, i) => carton(b, x, y, z, 0.42, 0.3, 0.36, vpick([CK.red, CK.blue, CK.yellow], i)) },
   pallets: { build: (b, x, y, z) => {
     pallet(b, x, y, z); b.box(x, y + 0.6, z, 1.12, 0.92, 0.94, 0xd9dcd2);

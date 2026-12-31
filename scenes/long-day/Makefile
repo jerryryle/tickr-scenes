@@ -3,7 +3,9 @@
 #
 #   make stage [STAGE="reefer frozen drop door=0.2" VIEW=quarter FROM=0 SECS=12 SPEED=1]
 #                              one stop staged on its own, its crew filmed from a fixed camera, to
-#                              build/stage/stage.mp4 in seconds (tools/stage.ts)
+#                              build/stage/stage.mp4 in seconds (tools/stage.ts). Otherwise's impossible stops:
+#                              STAGE="box26 waterTower pickup by=far", "box16 parcels drop door=-4.8 by=round" or
+#                              "box26 boxes drop by=wall", with VIEW=odd
 #   make view VIEW='<shots>' [VIDEO=1 SEASON=winter/snow VIEW_OUT=build/view]
 #                              any of Long Day's things on its own, by name: a labelled still of each
 #                              shot in build/view/view.png, or with VIDEO=1 a clip, build/view/view.mp4
