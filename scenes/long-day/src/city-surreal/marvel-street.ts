@@ -5,7 +5,7 @@
 //
 //   const q = streetBatches();
 //   drawStreet(q, { x0: MARVEL_MOUTH, x1: length - MARVEL_MOUTH, seed });     // all of it, or by parts: drawRoad, drawPavement, drawPlanting, drawTerrace, drawBackRows
-//   root.add(...streetMeshes(q));                                             // two draw calls, and its lamps light the street after dark
+//   root.add(...streetMeshes(q));                                             // two draw calls, or three with moving parts, and its lamps light the street after dark
 //
 // A marvel that bends or cuts its street draws the parts into its batches and moves their vertices (Batch.view) before it calls streetMeshes. The stones keep their size there,
 // since they lie by the metres that each vertex carries. It gives `step` so that the ground is cut finely enough to bend.
@@ -18,6 +18,7 @@ import { SURREAL_DOORS, SURREAL_INK, SURREAL_ROOFS } from "../kit/surreal.ts";
 import { hash2, mulberry32 } from "../rng.ts";
 import { drawBuilding } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
+import { surrealMovingMesh } from "./surreal-moving.ts";
 import { SURREAL_FLAGS_LAID, SURREAL_SETTS_LAID, surrealGround, surrealWalls } from "./surreal-walls.ts";
 
 export type StreetSide = -1 | 1;
@@ -40,11 +41,11 @@ export function* streetParts(q: StreetBatches, run: StreetRun): Generator<void> 
   drawRoad(q.ground, run.x0, run.x1, run.step);
   for (const side of run.sides ?? [-1, 1] as const) { drawPavement(q, side, run.x0, run.x1, run.step); drawPlanting(q, side, run.x0, run.x1); drawLots(q.walls, side, run.x0, run.x1, run.step); yield; yield* terraceParts(q.walls, side, run); drawBackRows(q.walls, side, run); yield; }
 }
-// Its meshes: the ground, and what stands on it. The ground lights up under the lamps after dark for as long as it has a parent.
+// Its meshes: the ground, what stands on it, and the moving parts of its buildings where it has any. The ground lights up under the lamps after dark for as long as it has a parent.
 export function streetMeshes(q: StreetBatches): THREE.Mesh[] {
-  const ground = q.ground.build(surrealGround()), walls = q.walls.build(surrealWalls());
+  const moving = surrealMovingMesh(q.walls), ground = q.ground.build(surrealGround()), walls = q.walls.build(surrealWalls());
   if (ground && q.lamps.length) { ground.userData.lampLit = () => { for (let o: THREE.Object3D | null = ground; o; o = o.parent) if (!o.visible) return false; return true; }; LAMP_SITES.set(ground, q.lamps); }
-  return [ground, walls].filter((m) => m !== null);
+  return [ground, walls, moving].filter((m) => m !== null);
 }
 export function disposeStreet(meshes: readonly THREE.Mesh[]) { for (const m of meshes) { LAMP_SITES.delete(m); m.geometry.dispose(); } }
 
