@@ -51,11 +51,11 @@ const HIPS_ASIDE = 0.45;       // the hips turned at most this far from the ches
 const HIPS_ROUND = 1.05;       // and this far into the way they go round what they hold (a hand truck's wheels), to walk round it (rad)
 const HIPS_LAG = 6;            // and following it round a turn over this many samples
 const TOE_OUT = 0.09, HIP_IN = 0.4, HIP_OUT = 0.75;   // a foot points this far out, and is planted no further in or out from the hips than this while it is down (rad)
-const LOOK_AHEAD = 12;         // the head turns to the way they will face this many samples on
+const LOOK_LEAD = 12;         // the head turns to the way they will face this many samples on
 const FEET_APART = 0.15;            // the feet kept at least this far apart across the hips (m)
 const LEG_LONG = 0.838;        // a leg almost straight, hip to ankle (m)
 const QUICKEST = 3.4;          // no more steps a second than this
-const STAND_RATE = 0.12;            // fewer steps a second than this is standing
+const STAND_RATE = 0.35;            // fewer steps a second than this is standing
 const MOVE_GAP = 0.25, MOVE_PAD = 0.15;  // moves this close (s) are one; and a move's steps may start this early and end this late, into a stand
 
 // A box average over r samples either side.
@@ -124,7 +124,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
   const rate = new Float32Array(n), dist = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const v = Math.hypot(along[i], across[i]), ahead = v > 1e-6 ? Math.cos(Math.atan2(across[i], along[i]) + hips[i]) : 1;   // (as the hips face)
-    const len = THREE.MathUtils.clamp(0.68 * Math.pow(v / 1.25, 0.45), 0.3, 0.86) * (ahead > 0 ? 0.42 + 0.58 * ahead : 0.42 - 0.08 * ahead);
+    const len = THREE.MathUtils.clamp(0.68 * Math.pow(v / 1.25, 0.45), 0.3, 0.86) * (ahead > 0 ? 0.42 + 0.58 * ahead : 0.42 - 0.4 * ahead);
     rate[i] = Math.min(QUICKEST, Math.hypot(v / (len * short(i)), tn[i] / STEP_TURN));
     dist[i] = (i ? dist[i - 1] : 0) + v * dt;
   }
@@ -196,7 +196,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
     i = i1 + 1;
   }
   // The trunk: into a start and back from a stop, a little ahead of it, forward with speed, and into a
-  // curve; the head to the way they will be facing LOOK_AHEAD on. (None of it across a jump.)
+  // curve; the head to the way they will be facing LOOK_LEAD on. (None of it across a jump.)
   const pitch = new Float32Array(n), bank = new Float32Array(n), look = new Float32Array(n), end = new Int32Array(n);
   for (let i = n - 1, c = n; i >= 0; i--) { end[i] = c - 1; if (jump[i]) c = i; }
   for (let i = 0, from = 0; i < n; i++) {
@@ -204,7 +204,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
     const a = Math.max(from, i - 2), b = Math.min(end[i], i + 8), acc = b > a ? (fw[b] - fw[a]) / ((b - a) * dt) : 0;
     pitch[i] = clamp(-0.05 * acc, -0.11, 0.07) - 0.025 * Math.max(0, fw[i]);
     bank[i] = clamp(0.07 * fw[i] * tn[i], -0.09, 0.09);
-    look[i] = 0.6 * Math.tanh((face[Math.min(end[i], i + LOOK_AHEAD)] - face[i]) / 0.6);
+    look[i] = 0.6 * Math.tanh((face[Math.min(end[i], i + LOOK_LEAD)] - face[i]) / 0.6);
   }
   const eased = (a: Float32Array) => averaged(averaged(a, 3), 3);
   return { steps, hips, pitch: eased(pitch), bank: eased(bank), look: eased(look) };

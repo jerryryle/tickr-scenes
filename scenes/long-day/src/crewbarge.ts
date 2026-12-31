@@ -53,7 +53,7 @@ export interface BargePlan {
   clerk: CraneWay | null;                      // the clerk's way to the tug's nose
 }
 const BG_V = 3.8, BG_A = 3.2, BG_GAP = 2.1, BG_HIGH = 1.75, BG_LOW = 0.28, BG_OVER = 0.45, BG_LANE = 3.2, BG_QUICK = 1.5;   // m/s, m/s2; m: between robots, a load's height over the walkway and at the door, how far over the loads an empty robot flies in, and how far out their way along the walkway is; and how many times as fast the clerk is
-const BG_NOSE = { pad: 7.7, clerk: 9.0, y: 0.35 };                          // m: where the driver and the clerk meet, ahead of the tug
+const BG_NOSE = { pad: 7.8, clerk: 9.0, y: 0.35 };                          // m: where the driver and the clerk meet, ahead of the tug
 const BG_OUT = PAD.sink + PAD.down, BG_ROUND = 2.6, BG_DOOR = 0.6;                  // s: the driver under the ship, and from there round to its nose; and how long the facility's door takes to open or shut
 // How far something has gone `t` seconds after it sets off, and how long it takes to go `d` and stop there.
 const bgRun = (t: number) => (t <= 0 ? 0 : t < BG_V / BG_A ? 0.5 * BG_A * t * t : BG_V * (t - 0.5 * BG_V / BG_A));

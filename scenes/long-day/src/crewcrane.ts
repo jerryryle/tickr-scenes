@@ -135,7 +135,7 @@ export function craneAt(P: CranePlan, now: number): CraneNow {
   const spot = Math.atan2(-(0 - p.z), TUBE_AT - p.x), going = (homeward > 0) !== P.back ? 0 : Math.PI;
   let wave = 0, look = 0;
   for (const q of P.trips) { wave = Math.max(wave, craneEase(t, q.out - 0.6, q.out) * (1 - craneEase(t, q.set - 0.2, q.set + 0.5))); look = Math.max(look, craneEase(t, q.out, q.set) * (1 - craneEase(t, q.set + 1.5, q.set + 2.5))); }
-  N.driver = { x: p.x, z: p.z, yaw: craneTurn(spot, going, out), gone: way * (homeward > 0 ? long + (long - d) : d), walk: d > 0.01 && d < long - 0.01 ? 1 : 0, wave, look, out: d > 0.01 };
+  N.driver = { x: p.x, z: p.z, yaw: craneTurn(spot, going, out), gone: way * (homeward > 0 ? long + (long - d) : d), walk: craneEase(d, 0, 0.5) * craneEase(long - d, 0, 0.5), wave, look, out: d > 0.01 };
   N.hatch = Math.max(craneEase(t, 0, 0.7) * (1 - craneEase(t, 2.4, 3.2)), craneEase(t, P.long - 3.2, P.long - 2.4) * (1 - craneEase(t, P.long - 0.7, P.long)));
   return N;
 }

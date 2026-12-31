@@ -19,6 +19,8 @@ import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_START, round
 import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, TradeDoor, WallPlan } from "./city-surreal/surreal-stops.ts";
 
 type Side = "L" | "R";
+// A boot: the middle of its sole, the way it points, how far its toe is up, and the slope of the ground under it (rad).
+interface OddBoot { at: OddPt; to: OddPt; pitch: number; slope?: number }
 const ODD_UP = oddV(0, 1, 0), ODD_SIDES: readonly [Side, number][] = [["L", -1], ["R", 1]];
 const BOOT_HEEL = -SOLE_HEEL, BOOT_TOE = SOLE_TOE;
 
@@ -75,11 +77,10 @@ export class OddStops {
   }
   // (The body is posed first: Character.apply puts the arms back where the pose has them.)
   private reach(C: OddCast, side: Side, to: OddPt, w = 1) { C.driver.reach(side, this.world(to), w); }
-  // The driver stood at `at`, each foot where `print` has it.
-  private body(C: OddCast, at: OddPt, F: OddPt, feet: (side: Side, lat: number) => OddPt) {
+  // The driver stood at `at`, each boot flat where `feet` has it, or tipped on its heel or toe.
+  private body(C: OddCast, at: OddPt, F: OddPt, feet: (side: Side, lat: number) => OddBoot) {
     this.stand(C.driver.root, at, F, ODD_UP); C.driver.root.visible = true; C.driver.apply(C.pose);
-    for (const [side, s] of ODD_SIDES) C.driver.step(side, this.world(feet(side, s * 0.1)), C.pose);
-    C.driver.apply(C.pose);
+    for (const [side, s] of ODD_SIDES) { const f = feet(side, s * 0.1); C.driver.stand(side, this.world(f.at), C.truck.heading + Math.atan2(-f.to.z, f.to.x), f.pitch, f.slope); }
   }
   // The body over the feet as it walks: the hips lowest with the legs spread, the free arms swinging.
   private gait(P: BodyPose, a: number, still: number) {
@@ -95,21 +96,23 @@ export class OddStops {
     this.gait(C.pose, a, still);
     this.body(C, at, F, (side, lat) => {
       const o = side === "L" ? 0 : 0.5, n = a / STRIDE_ODD - o, k = Math.round(n), u = n - k, h = STAND_SHARE / 2, print = (j: number) => footing(way, (j + o) * STRIDE_ODD, lat);
-      let foot: OddPt, lift = 0;
+      let foot: OddPt, lift = 0, s = (k + o) * STRIDE_ODD, to = way.dir(s), pitch = u < 0 ? HEEL_ODD * oddEase(-u / h, 0.6, 1) : TOE_ODD * oddEase(u / h, 0.4, 1);
       if (Math.abs(u) <= h) foot = print(k);
-      else { const v = u > 0 ? (u - h) / (1 - 2 * h) : (u + 1 - h) / (1 - 2 * h), j = u > 0 ? k : k - 1; foot = print(j).lerp(print(j + 1), v * v * (3 - 2 * v)); lift = Math.sin(Math.PI * v);
+      else { const v = u > 0 ? (u - h) / (1 - 2 * h) : (u + 1 - h) / (1 - 2 * h), j = u > 0 ? k : k - 1; foot = print(j).lerp(print(j + 1), v * v * (3 - 2 * v)); lift = Math.sin(Math.PI * v); to = oddTurn(way.dir((j + o) * STRIDE_ODD), way.dir((j + 1 + o) * STRIDE_ODD), oddEase(v, 0, 1)); pitch = TOE_ODD * (1 - oddEase(v, 0, 0.6)) + HEEL_ODD * oddEase(v, 0.5, 1);
         // (Clear of a kerb's edge as it goes over.)
-        const s = (j + o + v * v * (3 - 2 * v)) * STRIDE_ODD; foot.y = Math.max(foot.y, way.at(s + BOOT_TOE, lat).y - 0.11 * lift, way.at(s + BOOT_HEEL, lat).y - 0.11 * lift);
+        s = (j + o + v * v * (3 - 2 * v)) * STRIDE_ODD; foot.y = Math.max(foot.y, way.at(s + BOOT_TOE, lat).y - 0.11 * lift, way.at(s + BOOT_HEEL, lat).y - 0.11 * lift);
       }
-      if (still > 0) { foot.lerp(way.at(a, lat), still); lift *= 1 - still; }
-      foot.y += 0.11 * lift; return foot;
+      if (still > 0) { foot.lerp(oddV(at.x - F.z * lat, at.y, at.z + F.x * lat), still); lift *= 1 - still; }
+      // (A boot lies along the ramp as it climbs it. Over a kerb's edge it stays level.)
+      const rise = way.at(s + BOOT_TOE, lat).y - way.at(s + BOOT_HEEL, lat).y, slope = Math.abs(rise) < 0.1 ? Math.atan2(rise, BOOT_TOE - BOOT_HEEL) : 0;
+      foot.y += 0.11 * lift; return { at: foot, to: oddTurn(to, F, still), pitch: pitch * (1 - still), slope };
     });
     return at;
   }
   // The driver standing at `at` and turning on the spot from facing A to facing B, one foot after the other.
   private turnAt(C: OddCast, at: OddPt, A: OddPt, B: OddPt, k: number) {
     const feet: Record<Side, number> = { L: oddEase(k, 0, 0.55), R: oddEase(k, 0.45, 1) };
-    this.body(C, at, oddTurn(A, B, oddEase(k, 0, 1)), (side, lat) => { const f = oddTurn(A, B, feet[side]); return oddV(at.x - f.z * lat, at.y + 0.07 * Math.sin(Math.PI * feet[side]), at.z + f.x * lat); });
+    this.body(C, at, oddTurn(A, B, oddEase(k, 0, 1)), (side, lat) => { const f = oddTurn(A, B, feet[side]); return { at: oddV(at.x - f.z * lat, at.y + 0.07 * Math.sin(Math.PI * feet[side]), at.z + f.x * lat), to: f, pitch: 0 }; });
   }
 
   // The stop's stretch at time `t`. `ground` is only the pavement's and the road's height.
@@ -127,16 +130,16 @@ export class OddStops {
     else if (t < T.stand) at = this.stroll(C, P.come, oddWalked(t - T.turn, P.come.len, T.stand - T.turn, 0.35, 0.5), Math.max(1 - oddEase(t, T.turn, T.turn + 0.3), oddEase(t, T.stand - 0.45, T.stand)));
     else if (t < T.walk) {
       const lift = oddEase(t, T.reach - 0.2, T.take - 0.4) * (1 - oddEase(t, T.near + 0.4, T.down)); at = rest;
-      Object.assign(B, restPose()); B.drop = 0.03; B.bend = 0.05 - 0.1 * lift;
+      Object.assign(B, restPose()); B.drop = 0.03; B.bend = 0.05 - 0.2 * lift;
       B.headP = 0.16 * oddEase(t, T.stand, T.stand + 0.6) * (1 - oddEase(t, T.near + 0.5, T.down)) - 0.12 * oddEase(t, T.near + 0.7, T.down);
       if (t < T.down - 0.5) this.turnAt(C, at, P.come.dir(P.come.len), reachF, Math.min(1, (t - T.stand) / 0.5)); else this.turnAt(C, at, reachF, aside, (t - T.down + 0.5) / (T.walk - T.down + 0.5));
     } else if (t < T.tail) {
       const still = 1 - oddEase(t, T.walk, T.walk + 0.35) * (1 - oddEase(t, T.tail - 0.45, T.tail));
       at = this.stroll(C, P.back, oddWalked(t - T.walk, P.back.len, T.tail - T.walk, 0.4, 0.5), still, aside);
-      if (still > 0) { B.headP = -0.12 * still; D.apply(B); }
+      D.headNode.rotation.z = -0.12 * still;
     } else if (t < T.over) {
       const lean = oddEase(t, T.tail + 0.1, T.set) * (1 - oddEase(t, T.slid + 0.1, T.over)); at = sets;
-      Object.assign(B, restPose()); B.bend = -0.45 * lean; B.drop = 0.03 + 0.06 * lean; B.headP = 0.2 * lean;
+      Object.assign(B, restPose()); B.bend = -0.85 * lean; B.drop = 0.03 + 0.06 * lean; B.headP = 0.2 * lean;
       this.turnAt(C, at, aside, front, (t - T.tail) / (T.set - T.tail));
     } else if (t < T.over + 1.3) {
       // (Turning to face the way they go as they set off.)
@@ -147,7 +150,7 @@ export class OddStops {
     const F = this.facing(D), yaw = Math.atan2(-F.z, F.x);
     this.tower(C, P, t, yaw);
     // The hands: on either side of the tank from the grasp until it is on the bed.
-    const on = oddEase(t, T.reach, T.take) * (1 - oddEase(t, T.slid, T.slid + 0.35));
+    const on = oddEase(t, T.reach, T.take) * (1 - oddEase(t, T.slid - 0.4, T.slid + 0.2));
     if (on > 0) {
       const q = t >= T.near ? this.towerAt(C, P, t).at : P.hold, k = oddEase(t, T.near + 0.43, T.down), across = oddV(0, 0, 1).lerp(oddV(-F.z, 0, F.x), k).normalize();
       const up = oddLerp(0.33, 0.42, k), half = 0.165 + 0.13 * (1 - oddEase(t, T.take - 0.35, T.take + 0.05));
@@ -211,11 +214,11 @@ export class OddStops {
     else if (w < T.turn) {
       // (Beside the door, facing it, the strap drawn down hand and body.)
       const low = shut * (1 - oddEase(w, T.shut, T.turn)); at = P.out.at(stop);
-      Object.assign(B, restPose()); B.bend = -0.5 * low; B.drop = 0.03 + 0.24 * low; B.headP = 0.2 * (1 - shut) - 0.1 * low;
+      Object.assign(B, restPose()); B.bend = -0.6 * low; B.drop = 0.03 + 0.24 * low; B.headP = 0.2 * (1 - shut) - 0.1 * low;
       this.turnAt(C, at, P.out.dir(stop), P.face, (w - T.stand) / (T.face - T.stand));
       const edge = CURB_H + (P.door.way?.rise ?? 0) + shutterEdge(C.front.h, 1 - shut);
-      // (Facing the door, the strap is to the driver's right.)
-      this.reach(C, "R", oddV(X + STRAP_SIDE, THREE.MathUtils.clamp(edge - 0.12, 0.62, 1.8), W + 0.06), oddEase(w, T.pull - 0.3, T.pull) * (1 - oddEase(w, T.shut, T.turn)));
+      // (Facing the door, the strap is to the driver's right from beside it, and to their left from its landing.)
+      this.reach(C, at.x < X + STRAP_SIDE ? "L" : "R", oddV(X + STRAP_SIDE, THREE.MathUtils.clamp(edge - 0.12, 0.8, 1.8), W - 0.25), oddEase(w, T.pull - 0.3, T.pull) * (1 - oddEase(w, T.shut, T.turn)));
     } else if (w < T.go) { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(0); this.turnAt(C, at, P.face, P.toRamp.dir(0), (w - T.turn) / (T.go - T.turn)); }
     else if (w < T.ramp) at = this.stroll(C, P.toRamp, oddWalked(w - T.go, P.toRamp.len, T.ramp - T.go, 0.3, 0.3), Math.max(1 - oddEase(w, T.go, T.go + 0.25), oddEase(w, T.ramp - 0.3, T.ramp)));
     else { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(P.toRamp.len); this.turnAt(C, at, P.toRamp.dir(P.toRamp.len), front, Math.min(1, (w - T.ramp) / (P.long - roundIn(P) - T.ramp))); }
@@ -254,7 +257,7 @@ export class OddStops {
       for (let j = 0; j < m; j++) { const z0 = half * (2 * j / m - 1), z1 = half * (2 * (j + 1) / m - 1); for (const [x, y, z] of [[xa, ya, z0], [xa, ya, z1], [xb, yb, z1], [xa, ya, z0], [xb, yb, z1], [xb, yb, z0]]) { P[o++] = x; P[o++] = y; P[o++] = z; } }
     }
     pos.needsUpdate = true; S.geo.computeVertexNormals(); S.geo.computeBoundingSphere();
-    const edge = f * open, hang = Math.min(edge, 1.1); S.strap.visible = hang > 0.02; S.strap.position.set(-0.04, edge, STRAP_SIDE); S.strap.scale.set(1, Math.max(0.001, hang), 1);
+    const edge = f * open, hang = Math.min(edge, 1.1); S.strap.visible = hang > 0.02; S.strap.position.set(-0.04, edge, -STRAP_SIDE); S.strap.scale.set(1, Math.max(0.001, hang), 1);
   }
 
   // ---- the door up the wall ------------------------------------------------------------------------------------
@@ -388,6 +391,7 @@ export class OddStops {
   }
 }
 const ONE_ODD = oddV(1, 1, 1);
+const HEEL_ODD = 0.3, TOE_ODD = -0.6;   // rad: how far a boot's toe is up as it lands, and down as it leaves
 const STRIDE_ODD = 1.3, STAND_SHARE = 0.58;   // a cycle of two steps covers this many m, and a foot stands for this share of it
 const STRAP_SIDE = 0.3, SLATS = 10, TURN_BACK = 3.5;   // (s: how long the door takes to turn back into the shutter)
 const WALL_OUT_AT = (P: WallPlan) => P.down(P.T.end);

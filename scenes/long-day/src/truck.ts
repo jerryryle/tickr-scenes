@@ -49,7 +49,7 @@ import { BARGE_SPEC, SHIP_SPECS } from "./city-scifi/ship-specs.ts";
 import type { ShipPose } from "./ship.ts";
 import type { ShipSpec } from "./city-scifi/ship-specs.ts";
 import type { LiveryName } from "./livery.ts";
-import { GATE_FLAP, GATE_GAP, GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, SPECS, TRAILER, TRUCK_MODELS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
+import { GATE_CTL_OUT, GATE_CTL_Y, GATE_FLAP, GATE_GAP, GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, SPECS, TRAILER, TRUCK_MODELS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
 import type { CargoSpec, TruckModel, TruckSpec } from "./truckspec.ts";
 
 
@@ -627,7 +627,7 @@ export class Truck {
     if (s.cargo?.kind === "flatbed") this.buildFlatbed(paint, lights, s.cargo);
     if (s.cab === "daycab") this.buildTractorExtras(paint, lights);
     if (s.loader === "ramp" && s.cargo) this.buildRamp(s.cargo);
-    if (s.loader === "liftgate" && s.cargo) this.buildLiftgate(s.cargo);
+    if (s.loader === "liftgate" && s.cargo) this.buildLiftgate(paint, s.cargo);
 
     this.body.add(paint.build(kit.paint)!);
     this.addLights(this.body, lights);
@@ -2635,7 +2635,8 @@ export class Truck {
     this.body.add(this.rampGroup);
   }
 
-  private buildLiftgate(c: CargoSpec) {
+  private buildLiftgate(P: Batch, c: CargoSpec) {
+    for (const z of [-1, 1]) P.span(c.x0 - 0.03, GATE_CTL_Y - 0.1, z * (c.hw - 0.01), c.x0 + 0.05, GATE_CTL_Y + 0.1, z * (c.hw + GATE_CTL_OUT), TC.black);
     const G = new Batch(), len = GATE_LEN - GATE_FLAP - GATE_GAP;
     G.span(-len, -0.085, -c.hw + 0.15, 0, -0.005, c.hw - 0.15, TC.alu);   // (5 mm off the planes of the chassis it folds under)
     for (let x = -len + 0.1; x < -0.05; x += 0.2) G.span(x, 0, -c.hw + 0.18, x + 0.06, 0.01, c.hw - 0.18, TC.hub);

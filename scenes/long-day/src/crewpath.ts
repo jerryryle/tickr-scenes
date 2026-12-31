@@ -19,7 +19,7 @@
 // wasn't planned, rarely: held straight out ahead of the driver.)
 import { BACK_LEN } from "./chores.ts";
 import type { Chore } from "./chores.ts";
-import { jackDriverAt, jackEase, jackFlows, jackMotion, jackPoseAt, jackWheel } from "./jackplan.ts";
+import { jackDriverAt, jackDriverWay, jackEase, jackFlows, jackMotion, jackPoseAt, jackWheel } from "./jackplan.ts";
 import type { CrewSteps } from "./crewsteps.ts";
 
 // What the driver holds during a chore, for turning: how far ahead of the feet its weight is,
@@ -34,12 +34,7 @@ import type { CrewSteps } from "./crewsteps.ts";
 const DRIVER_WAY = new WeakMap<object, Float32Array>();
 function byDriver(m: NonNullable<Chore["jack"]>, u: number): number {
   let cum = DRIVER_WAY.get(m);
-  if (!cum) {
-    const n = 32; cum = new Float32Array(n + 1);
-    let [px, pz] = jackDriverAt(m, 0);
-    for (let i = 1; i <= n; i++) { const [x, z] = jackDriverAt(m, i / n); cum[i] = cum[i - 1] + Math.hypot(x - px, z - pz); px = x; pz = z; }
-    DRIVER_WAY.set(m, cum);
-  }
+  if (!cum) DRIVER_WAY.set(m, cum = jackDriverWay(m, 32));
   const n = cum.length - 1, total = cum[n];
   if (total < 0.05) return u;   // (a pivot about the driver, say: as it is)
   const want = u * total;
@@ -155,7 +150,7 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
     else if (back) { const a = c.a!, b = c.b!; target = Math.atan2(-(b[2] - a[2]), b[0] - a[0]) + Math.PI; }
     else if (c.round) target = nm.yaw;   // (round what's held: facing it)
     else if (c.backward && isWalk(c)) { const f = ahead(ci, u, nm.x, nm.z); if (!Number.isNaN(f)) target = f + Math.PI; }   // (backing along it, facing back the way it comes)
-    else if (c.noTurn) { const a = c.a!, b = c.b!; if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 0.05) target = Math.atan2(-(b[2] - a[2]), b[0] - a[0]); }   // (straight on, not turning early for what comes next; on no way at all, as they are)
+    else if (c.noTurn || c.over) { const a = c.a!, b = c.b!; if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 0.05) target = Math.atan2(-(b[2] - a[2]), b[0] - a[0]); }   // (straight on, not turning early for what comes next; on no way at all, as they are)
     else if (isWalk(c) && Number.isNaN(target)) {
       // (Standing to turn at its end, Chore.turnTo: on past there, from where they are.)
       const a = c.a!, b = c.b!, whole = Math.hypot(b[0] - a[0], b[2] - a[2]);
@@ -204,8 +199,8 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
       nx = q[0]; nz = q[1];
       dy = wrap(q[2] - yaw); yaw = q[2]; v = 0; ex = ez = 0; jack = false;   // (each part eased to a stop: still at its end)
       P.lead[s] = q[3];
-    } else if (c.round && h.wheels && !Number.isNaN(nm.yaw)) {
-      // Round a hand truck: facing its wheels all the way, which stay where they are.
+    } else if (c.round && !c.roundStill && c.tool !== "palletJack" && !Number.isNaN(nm.yaw)) {
+      // Round a hand truck or a rolled load: facing its wheels all the way, which stay where they are.
       nx = nm.x; nz = nm.z;
       dy = wrap(nm.yaw - yaw); yaw += dy; v = dy / dt; ex = ez = 0; jack = false;
     } else if (c.jack) {
@@ -272,7 +267,7 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
     travel += dir * moved;   // (the ground covered alone: what rolls a drum)
     x = nx; z = nz;
     leads[s] = !h.wheels ? 0 : c.round ? Math.hypot((c.a![0] + c.b![0]) / 2 - x, (c.a![2] + c.b![2]) / 2 - z) : Number.isNaN(P.lead[s]) ? h.lead : P.lead[s];
-    held[s] = jack || nm.fixed ? 1 : 0;
+    held[s] = nm.fixed ? 1 : 0;
     P.x[s] = x; P.z[s] = z; P.yaw[s] = yaw; P.steps[s] = steps; P.travel[s] = travel;
   }
   soften(P, leads, held);
@@ -282,17 +277,18 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
 // Rounds off every sudden start, stop and corner of the path over SOFT samples either side, a
 // little under a quarter of a second. With a hand truck in hand (leads: its wheels this far ahead),
 // what is softened is the way its wheels go, its heading and its lead, and the driver is placed from
-// those, so wheels that stand still for a turn stay still. Nothing is softened across a jump (turned
-// round out of sight), a climb, a pallet jack's planned moves (held), or a hand truck being taken up
-// or let go.
+// those, so wheels that stand still for a turn stay still. A pallet jack is softened with the driver.
+// Nothing is softened across a jump (turned round out of sight), a climb (held), or a tool being
+// taken up or let go.
 const SOFT = 7;
 function soften(P: CrewPath, leads: Float32Array, held: Uint8Array) {
-  const n = P.x.length, room = new Int32Array(n), yaw = new Float64Array(n), wx = new Float64Array(n), wz = new Float64Array(n);
-  const cut = (i: number) => held[i] || held[i - 1] || leads[i] > 0 !== leads[i - 1] > 0 || Math.abs(wrap(P.yaw[i] - P.yaw[i - 1])) >= 0.8;   // (between i - 1 and i)
+  const n = P.x.length, room = new Int32Array(n), yaw = new Float64Array(n), wx = new Float64Array(n), wz = new Float64Array(n), jack = [P.jx, P.jz, P.jyaw].map((a) => a.slice());
+  const cut = (i: number) => held[i] || held[i - 1] || leads[i] > 0 !== leads[i - 1] > 0 || Number.isNaN(P.jx[i]) !== Number.isNaN(P.jx[i - 1]) || Math.abs(wrap(P.yaw[i] - P.yaw[i - 1])) >= 0.8;   // (between i - 1 and i)
   for (let i = 0; i < n; i++) {
     const d = i ? wrap(P.yaw[i] - P.yaw[i - 1]) : 0;
     yaw[i] = i ? yaw[i - 1] + d : P.yaw[0];
     room[i] = i && !cut(i) ? Math.min(SOFT, room[i - 1] + 1) : 0;
+    if (room[i]) jack[2][i] = jack[2][i - 1] + wrap(P.jyaw[i] - P.jyaw[i - 1]);
     wx[i] = P.x[i] + Math.cos(yaw[i]) * leads[i]; wz[i] = P.z[i] - Math.sin(yaw[i]) * leads[i];
   }
   for (let i = n - 1, k = 0; i >= 0; i--) { k = i === n - 1 || cut(i + 1) ? 0 : Math.min(SOFT, k + 1); room[i] = Math.min(room[i], k); }
@@ -303,6 +299,7 @@ function soften(P: CrewPath, leads: Float32Array, held: Uint8Array) {
     let sw = 0, x = 0, z = 0, y = 0, l = 0;
     for (let j = -r; j <= r; j++) { const w = r + 1 - Math.abs(j), k = i + j; sw += w; x += wx[k] * w; z += wz[k] * w; y += yaw[k] * w; l += leads[k] * w; }
     y /= sw; l /= sw;
+    [P.jx, P.jz, P.jyaw].forEach((a, q) => { let v = 0; for (let j = -r; j <= r; j++) v += jack[q][i + j] * (r + 1 - Math.abs(j)); a[i] = v / sw; });
     P.x[i] = x / sw - Math.cos(y) * l; P.z[i] = z / sw + Math.sin(y) * l; P.yaw[i] = y; P.near[i] = l;
   }
 }

@@ -552,8 +552,9 @@ export function seatedPose(out: BodyPose, steer = 0): BodyPose {
 export function gesturePose(g: Gesture | "strap" | "reach" | "stow" | "climb", t: number, out: BodyPose): BodyPose {
   idlePose(t, out);
   switch (g) {
-    case "clipboard": out.shLP = 0.9; out.elL = 1.4; out.shRP = 0.6; out.elR = 1.2 + 0.1 * Math.sin(t * 6); out.headP = -0.35; break;
-    case "stretch": { const k = Math.min(1, Math.sin(Math.min(t / 2.5, 1) * Math.PI) * 1.4); out.shLP = out.shRP = 2.9 * k; out.elL = out.elR = 0.1; out.bend = 0.12 * k; break; }
+    // (Writing, and every eight seconds or so looking up from it at the work for a couple of them.)
+    case "clipboard": { const w = 1 - THREE.MathUtils.smoothstep(Math.sin(t * 0.8), 0.3, 0.8); out.shLP = 0.7 + 0.2 * w; out.elL = 1.4; out.shRP = 0.3 + 0.3 * w; out.elR = 0.9 + (0.3 + 0.1 * Math.sin(t * 6)) * w; out.headP = -0.35 * w; break; }
+    case "stretch": { const k = THREE.MathUtils.smoothstep(Math.min(t, 3 - t), 0, 1.1); out.shLP = out.shRP = 2.9 * k; out.elL = out.elR = 0.1 + 6 * k * (1 - k); out.bend = 0.12 * k; break; }
     case "wave": out.shRP = 2.4; out.shRR = 0.35 + 0.35 * Math.sin(t * 9); out.elR = 0.6; break;
     case "coffee": out.shRP = 0.4 + 0.8 * Math.max(0, Math.sin(t * 1.3)); out.elR = 1.6 + 0.6 * Math.max(0, Math.sin(t * 1.3)); out.headP = 0.1 * Math.max(0, Math.sin(t * 1.3)); break;
     case "strap": { const k = Math.min(1, t * 2); out.shLP = out.shRP = 2.6 * k; out.elL = out.elR = 0.3; break; }
