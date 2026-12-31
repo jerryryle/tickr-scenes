@@ -9,7 +9,7 @@ import type { MvInks } from "./marvel-view-kit.ts";
 import { WALL_IN, WALL_OUT, WALL_ROAD, WALL_T0, wallAt, wallLine, wallPlace, wallSlant, wallWay } from "./marvel-wall-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
 import { MV_INK, MV_LAMP_Y, MvSet, mvClamp, mvDispose, mvFlat, mvHouse, mvHull, mvInks, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvStrip, mvTree } from "./marvel-view-kit.ts";
-import { mvEase, mvKeys, mvPath } from "./marvel-view-way.ts";
+import { mvEase, mvKeys, mvPath, mvPlaced } from "./marvel-view-way.ts";
 import { Batch } from "../geom.ts";
 import { hash2 } from "../rng.ts";
 
@@ -133,7 +133,7 @@ export const marvelWall: MarvelMaker = function* (mats, seed) {
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
     camera(t, L) {
-      const p = wallPlace(t), c = Math.cos(p.turn), s = Math.sin(p.turn), out = (v: THREE.Vector3) => v.set(p.x + c * v.x + s * v.z, v.y, p.z - s * v.x + c * v.z);
+      const p = wallPlace(t), out = (v: THREE.Vector3) => { [v.x, v.z] = mvPlaced(p, v.x, v.z); };
       L.fov = wallFilm(t - WALL_T0, L.eye, L.aim); out(L.eye); out(L.aim); L.fog = WALL_FOG; return weight(t);
     },
     dispose() { house.target.dispose(); mvDispose(root, [inks, dark, house.material]); },

@@ -60,3 +60,16 @@ export function mvKeys(K: readonly (readonly number[])[], t: number, j = 1): num
   const rate = (n: number) => (K[n + 1][j] - K[n][j]) / (K[n + 1][0] - K[n][0]), slope = (n: number) => { if (n <= 0 || n >= K.length - 1) return 0; const a = rate(n - 1), b = rate(n); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
   const h = K[i + 1][0] - K[i][0], u = Math.max(0, Math.min(1, (t - K[i][0]) / h)), a = K[i][j], b = K[i + 1][j]; return a + (b - a) * u * u * (3 - 2 * u) + h * u * (1 - u) * ((1 - u) * slope(i) - u * slope(i + 1));
 }
+// How a set's own frame stands along its street: where its origin is, and how far it is turned to the left (rad).
+export interface MvPlace { x: number; z: number; turn: number }
+export const mvPlaced = (p: MvPlace, x: number, z: number): [number, number] => [p.x + Math.cos(p.turn) * x + Math.sin(p.turn) * z, p.z - Math.sin(p.turn) * x + Math.cos(p.turn) * z];
+// A set that a truck comes into on one heading and leaves on another stands at `from` first and at `to` in the end, so that both its ends are in line with the street. While none of the town is seen it is turned under
+// the truck and the camera, from one to the other by `w`, and the truck, which is at (x, z) in the set, goes from where the one puts it to where the other does.
+export function mvBetween(from: MvPlace, to: MvPlace, w: number, x: number, z: number): MvPlace {
+  const turn = from.turn + (to.turn - from.turn) * w, a = mvPlaced(from, x, z), b = mvPlaced(to, x, z), o = mvPlaced({ x: 0, z: 0, turn }, x, z);
+  return { x: a[0] + (b[0] - a[0]) * w - o[0], z: a[1] + (b[1] - a[1]) * w - o[1], turn };
+}
+// `w` in steps of 0.8 degrees of a turn of `turn`. They are too small to show in the set's light, and a few frames apart, because the lamps' light is worked out anew whenever they move.
+export const mvSteps = (w: number, turn: number) => { const n = Math.round(Math.abs(turn) / 0.014); return Math.round(n * w) / n; };
+// The time or the place at which a rising `get` reaches `v`, between `a` and `b`.
+export function mvWhen(get: (t: number) => number, v: number, a: number, b: number): number { for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (get(m) < v) a = m; else b = m; } return (a + b) / 2; }
