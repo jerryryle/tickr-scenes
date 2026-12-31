@@ -60,17 +60,19 @@ ${WAYS_GLSL}`)
   float trackF = fract(uTrackClock * aTrack.y + aTrack.z) * trackHead.y, trackA = floor(trackF), trackB = trackA + 1.0; trackB = trackB < trackHead.y ? trackB : trackHead.z > 0.5 ? 0.0 : trackA;
   float trackFrom = trackHead.x + trackPart * trackHead.y, trackU = trackF - trackA;
   vec4 trackX = mix(trackTexel(trackFrom + trackA, 0), trackTexel(trackFrom + trackB, 0), trackU), trackY = mix(trackTexel(trackFrom + trackA, 1), trackTexel(trackFrom + trackB, 1), trackU), trackZ = mix(trackTexel(trackFrom + trackA, 2), trackTexel(trackFrom + trackB, 2), trackU);
-  // (The part was drawn at the building's origin and turned with the building. It is turned back, put into its frame, and turned again.)
-  mat3 trackOut = mat3(aTrackDir.x, 0.0, aTrackDir.y, 0.0, 1.0, 0.0, -aTrackDir.y, 0.0, aTrackDir.x);
+  // (The part was drawn at the building's origin and turned with the building, and a building that is stretched to its lot has it stretched along its x axis, by
+  // the length of aTrackDir. It is turned back and unstretched, put into its frame, and stretched and turned again.)
+  float trackWide = length(aTrackDir); vec2 trackAlong = aTrackDir / trackWide;
+  mat3 trackOut = mat3(trackAlong.x, 0.0, trackAlong.y, 0.0, 1.0, 0.0, -trackAlong.y, 0.0, trackAlong.x);
   float ballOut = trackHead.w > 0.5 && trackHead.w < 1.5 ? clamp((1.0 - length(vec3(trackX.x, trackY.x, trackZ.x))) / ${partNum(OW_SHRINK)}, 0.0, 1.0) : 0.0;
   { vec3 n = objectNormal * trackOut; if (ballOut > 0.0) n = mix(n, normalize((position - aTrackAt) * trackOut), ballOut); objectNormal = normalize(trackOut * vec3(dot(trackX.xyz, n), dot(trackY.xyz, n), dot(trackZ.xyz, n)) + vec3(0.0, 1e-5, 0.0)); }`)
       .replace("#include <begin_vertex>", `vec3 transformed; vPartAux = aAux; float trackFar = 0.0;
   {
-    vec3 q = (position - aTrackAt) * trackOut, eye = (cameraPosition - (modelMatrix * vec4(aTrackAt, 1.0)).xyz) * trackOut;
+    vec3 q = (position - aTrackAt) * trackOut, eye = (cameraPosition - (modelMatrix * vec4(aTrackAt, 1.0)).xyz) * trackOut; q.x /= trackWide; eye.x /= trackWide;
     if (trackHead.w > ${partUpTo(OW_WAYS.mill - 1)}) q = millPoint(q, aAux, eye, uTrackClock * 3600.0);
     else if (trackHead.w > ${partUpTo(OW_WAYS.gate - 1)}) q = gatePoint(q, aAux.xy, eye, trackFar);
     else { if (ballOut > 0.0) q = mix(q, normalize(q) * aAux.x / (1.0 - ${partNum(OW_SHRINK)} * ballOut), ballOut); vec4 p = vec4(q, 1.0); q = vec3(dot(trackX, p), dot(trackY, p), dot(trackZ, p)); }
-    transformed = aTrackAt + trackOut * q;
+    q.x *= trackWide; transformed = aTrackAt + trackOut * q;
   }`)
       .replace("#include <fog_vertex>", `#include <fog_vertex>
   if (trackFar > 0.0) { vViewPosition *= trackFar / length(vViewPosition);
@@ -90,7 +92,7 @@ ${WAYS_GLSL}`)
   totalEmissiveRadiance += uPartNight * partGlow; if (partTag > -2.5 && partTag < -1.5) totalEmissiveRadiance += uPartLamps * vec3(1.3, 1.12, 0.72);`)
       .replace("#include <opaque_fragment>", `if (partTag < ${partUpTo(SURREAL_SKY)} && partTag > ${partUpTo(SURREAL_SKY - 1)}) outgoingLight = noonSky(normalize(vLampWP - cameraPosition));\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => "surrealmoving-v1";
+  m.customProgramCacheKey = () => "surrealmoving-v2";
   applySurrealLamps(m); applyExactFog(m);
   return m;
 }
@@ -101,10 +103,10 @@ export function surrealMovingMesh(s: Batch): THREE.Mesh | null {
   let o = 0;
   for (const p of parts) {
     // (Its first triangle only carried the place.)
-    pos.set(p.pos.subarray(9), o * 3); nrm.set(p.nrm.subarray(9), o * 3); col.set(p.col.subarray(9), o * 3); aux.set(p.aux.subarray(9), o * 3); const m = p.count - 3, t = T[Math.floor(p.amount / 16)], from = (p.amount % 16) * t.frames; let far = 0;
+    pos.set(p.pos.subarray(9), o * 3); nrm.set(p.nrm.subarray(9), o * 3); col.set(p.col.subarray(9), o * 3); aux.set(p.aux.subarray(9), o * 3); const m = p.count - 3, t = T[Math.floor(p.amount / 16)], from = (p.amount % 16) * t.frames, wide = Math.hypot(p.dir[0], p.dir[2]); let far = 0;
     for (let i = 0; i < m; i++) { at.set(p.at, (o + i) * 3); dir[(o + i) * 2] = p.dir[0]; dir[(o + i) * 2 + 1] = p.dir[2]; how.set([p.amount, p.turns, p.phase], (o + i) * 3); const k = 9 + i * 3; far = Math.max(far, Math.hypot(p.pos[k] - p.at[0], p.pos[k + 1] - p.at[1], p.pos[k + 2] - p.at[2])); }
     // (The room it moves in, for the culling. The two pictures stand in more than their own.)
-    for (let f = 0; f < t.frames; f += 4) { const D = t.data, d = (from + f) * 12, x = D[d + 3], z = D[d + 11], big = far * Math.hypot(D[d], D[d + 4], D[d + 8]) + (t.way === OW_WAYS.gate ? 60 : t.way === OW_WAYS.mill ? 5 : 0); v.set(p.at[0] + p.dir[0] * x - p.dir[2] * z, p.at[1] + D[d + 7], p.at[2] + p.dir[2] * x + p.dir[0] * z); box.expandByPoint(v.addScalar(big)); box.expandByPoint(v.addScalar(-2 * big)); }
+    for (let f = 0; f < t.frames; f += 4) { const D = t.data, d = (from + f) * 12, x = D[d + 3], z = D[d + 11], big = far * Math.hypot(D[d], D[d + 4], D[d + 8]) + (t.way === OW_WAYS.gate ? 60 : t.way === OW_WAYS.mill ? 5 : 0); v.set(p.at[0] + p.dir[0] * x - p.dir[2] / wide * z, p.at[1] + D[d + 7], p.at[2] + p.dir[2] * x + p.dir[0] / wide * z); box.expandByPoint(v.addScalar(big)); box.expandByPoint(v.addScalar(-2 * big)); }
     o += m;
   }
   const g = new THREE.BufferGeometry();
