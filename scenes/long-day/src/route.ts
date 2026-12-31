@@ -27,6 +27,8 @@
 // instead (traffic.ts).
 import type { CityGraph } from "./citygraph.ts";
 import { angleDiff } from "./citygraph.ts";
+import type { MarvelId } from "./city-surreal/marvels.ts";
+import { MARVEL_WAYS } from "./city-surreal/marvel-ways.ts";
 
 export type Move = "S" | "L" | "R";
 export const DIR_X = [1, 0, -1, 0], DIR_Z = [0, -1, 0, 1];
@@ -264,6 +266,8 @@ export class Path {
   // passed (roughly: straight across), and the dedges in and out.
   readonly nodes: { node: number; sLine: number; sOut: number; from: number; to: number; move: Move }[] = [];
   readonly turns: { s: number; dir: -1 | 1; bend?: boolean }[] = [];  // turn starts, for indicators (`bend`: the street's own slight bend, not signalled)
+  // The marvels it goes through (marvels.ts): each one's street, and where the marvel begins and ends on the path. It is in the kerb lane between.
+  readonly marvels: { id: MarvelId; street: number; s0: number; s1: number }[] = [];
   length = 0;
   dockOut = 0;   // (out of a bay: where its turn out joins the kerb lane; else 0)
   garageOut = 0;   // (down out of a garage: where its way out meets the street; else 0)
@@ -421,6 +425,14 @@ export class Path {
       this.pieces.push({ kind: "curve", s0: this.length, len, x0: P.x, z0: P.z, h0: P.h, k, oa, o, tc, vmax: Math.sqrt(CURVE_LAT * (1 + k * o) / Math.abs(k)) });
       this.length += len; lo = o;
     };
+    // Onto a marvel's street: over to the kerb lane by where the marvel begins, and along it to where it ends. The leg on to the junction starts there.
+    const marvel = () => {
+      const st = G.streets[d >> 1], W = st.marvel && MARVEL_WAYS[st.marvel];
+      if (!W) return;
+      const on = (a: number) => { const P = G.facePt(d, a, -st.half); pushLine(along(P.x, P.z), LANE_KERB); lx = P.x; lz = P.z; lh = P.h; legS = this.length; };
+      on(W.from); const s0 = this.length;
+      on(W.to); this.marvels.push({ id: W.id, street: st.id, s0, s1: this.length });
+    };
     for (let ei = 0; ei < route.edges.length; ei++) {
       // At a joint the street runs on in line, and only the leg ends: a straight one in the lane the
       // curve is to be taken in.
@@ -445,7 +457,7 @@ export class Path {
       else if (G.streets[e >> 1].ring && !G.streets[d >> 1].ring) this.yields.push({ node: N, sLine: legS + toNode - node.arms[ai].mouth - STOP_BACK });
       this.nodes.push({ node: N, sLine: legS + toNode - node.arms[ai].mouth - STOP_BACK, sOut: legS + toNode + G.armOut(e).mouth, from: d, to: e, move: m });
       // Straight on along the same line (or near enough): the leg carries on.
-      if (ang < 1e-4) { d = e; continue; }
+      if (ang < 1e-4) { d = e; marvel(); continue; }
       // The turn's lane: the kerb lane for a right (the inner for a wide one), the inner for a
       // left, the lane it is in for a bend; but where the leg is too short to change lanes on
       // (between close turns), the lane it is in. The corner for lane o: where the incoming lane's
@@ -543,6 +555,7 @@ export class Path {
       // The next leg starts on the outgoing street's centre line abreast of the turn's end.
       const ex = cx + fo[0] * T, ez = cz + fo[1] * T;
       lh = hout; lx = ex - Math.sin(hout) * oOut; lz = ez - Math.cos(hout) * oOut;
+      marvel();
     }
     // Final leg to the stop point, `after` metres along the last dedge from the node it leaves.
     const stE = G.streets[d >> 1], PE = G.facePt(d, route.after, -stE.half), onCurve = curved(d);
@@ -729,31 +742,35 @@ export class Path {
 // kerb lane (truck swaps park two vehicles nose to tail there).
 export interface Goal { d: number; after: number; straight?: boolean }
 const TURN_COST: Record<Move, number> = { S: 0, R: 14, L: 26 };
+const MARVEL_AGAIN = 6;   // what a metre of it counts as once the visit has seen it, so that the truck drives a long way round to one it has not
+const MARVEL_COST = 0.5, MARVEL_COSTS: Partial<Record<MarvelId, number>> = { bridge: 0.1, plain: 0.4 }, MARVEL_LEAST = 0.1;   // what a metre of a marvel's street counts as while the visit has not seen that marvel yet, the marvels off most routes less, and the least of these
 const SCENIC_COST = 0.5;   // what a metre of a street tagged scenic counts as, so the truck goes a little out of its way to drive it
 
 // Cheapest route from the start (dedge d, `before` metres short of its end) to any goal: A* over
 // dedges (no U-turns), costed by length and turns. The first move is made at the node being
 // approached, so a goal on the current dedge is reached by going round the block.
 // `ok`: whether a dedge may be driven (the city's streets). `move`: whether the move from one dedge
-// onto the next may be made (a tractor-trailer's: citygraph.ts noTractor).
-export function planRoute(G: CityGraph, d: number, before: number, goals: Goal[], maxExpand = 6000, ok: ((d: number) => boolean) | null = null, move: ((d: number, e: number) => boolean) | null = null): Route | null {
+// onto the next may be made (a tractor-trailer's: citygraph.ts noTractor). `seen`: the marvels this
+// visit has already seen.
+export function planRoute(G: CityGraph, d: number, before: number, goals: Goal[], maxExpand = 6000, ok: ((d: number) => boolean) | null = null, move: ((d: number, e: number) => boolean) | null = null, seen: readonly MarvelId[] = []): Route | null {
   type State = { d: number; g: number; f: number; edges: number[] };
+  const least = G.streets.some((s) => s.marvel) ? MARVEL_LEAST : 1;   // (what the metres still to go cost at the least)
   const goalPts = goals.map((gl) => G.nodes[G.dedgeFrom(gl.d)]);
   const h = (e: number) => {
     const n = G.nodes[G.dedgeTo(e)];
     let best = Infinity;
     for (const p of goalPts) best = Math.min(best, Math.hypot(p.x - n.x, p.z - n.z));
-    return best;
+    return best * least;
   };
   const open: State[] = [{ d, g: before, f: before + h(d), edges: [] }];
-  const seen = new Map<number, number>();
+  const closed = new Map<number, number>();
   let expanded = 0;
   while (open.length && expanded++ < maxExpand) {
     let bi = 0;
     for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
     const st = open[bi]; open[bi] = open[open.length - 1]; open.pop();
-    if ((seen.get(st.d) ?? Infinity) <= st.g) continue;
-    seen.set(st.d, st.g);
+    if ((closed.get(st.d) ?? Infinity) <= st.g) continue;
+    closed.set(st.d, st.g);
     // (Moves in a fixed order, straight on first, then right, then left, as on the old grid.)
     const moves = G.movesFrom(st.d).sort((p, q) => MOVE_ORDER[p.move] - MOVE_ORDER[q.move] || p.turn - q.turn);
     for (const mv of moves) {
@@ -764,7 +781,7 @@ export function planRoute(G: CityGraph, d: number, before: number, goals: Goal[]
           return { d, before, edges: [...st.edges, mv.to], after: gl.after };
         }
       if (ok && !ok(mv.to)) continue;
-      const on = G.streets[mv.to >> 1], g = st.g + on.len * (on.tags.scenic ? SCENIC_COST : 1) + TURN_COST[mv.move];
+      const on = G.streets[mv.to >> 1], g = st.g + on.len * (on.tags.scenic ? SCENIC_COST : on.marvel ? (seen.includes(on.marvel) ? MARVEL_AGAIN : MARVEL_COSTS[on.marvel] ?? MARVEL_COST) : 1) + TURN_COST[mv.move];
       open.push({ d: mv.to, g, f: g + h(mv.to), edges: [...st.edges, mv.to] });
     }
   }

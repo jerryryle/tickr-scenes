@@ -57,12 +57,14 @@ import type { FvgK } from "./city-fair/fair-vignettes.ts";
 import { SKETCH_VIG } from "./city-sketch/sketch-vignettes.ts";
 import { WHIMSY_VIG } from "./city-whimsy/whimsy-vignettes.ts";
 import { VIC_VIG } from "./city-victorian/victorian-vignettes.ts";
+import { SURREAL_VIG } from "./city-surreal/surreal-life-scenes.ts";
+import type { SurrealVK } from "./city-surreal/surreal-life-scenes.ts";
 
 export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "iceCream" | "ticket" | "chalk" |
   "washers" | "foodTruck" | "courier" | "couch" | "hatch" | "guard" | "coffee" | "couple" | "falafel" | "bouncer" |
   "sled" | "shovel" | "snowman" | "hydrant" | "chess" | "taichi" | "frisbee" | "kite" | "knitter" |
   "lamplighter" | "sweep" | "newsboy" | "organ" | "punch" | "crossingSweeper" | "flowers" | "muffin" |
-  "fluffBird" | "stiltPet" | "hatStack" | "painter" | "chalker" | "paperboy" | PvgK | FvgK;
+  "fluffBird" | "stiltPet" | "hatStack" | "painter" | "chalker" | "paperboy" | PvgK | FvgK | SurrealVK;
 
 export interface Vig {
   k: VK; bx: number; bz: number; side: number; a: number; n: number;
@@ -125,7 +127,7 @@ const night = (h: number) => h >= 20 || h < 5;
 // The Victorian city keeps out the vignettes that read modern (MODERN). The whimsy city keeps out
 // those that need a modern street's trades or kit (WHIMSY_OUT). The sketch city keeps only its own
 // and the couple under a streetlight and the snowman (SKETCH_IN), and the pop-up town likewise
-// (POP_IN), and Futura likewise (FAIR_IN). Each has vignettes of its own besides (city-<theme>/<theme>-vignettes.ts).
+// (POP_IN), and Futura (FAIR_IN) and Otherwise (SURREAL_IN) likewise. Each has vignettes of its own besides (city-<theme>/<theme>-vignettes.ts).
 const MODERN = new Set<VK>(["peeSign", "dogPack", "wetPaint", "iceCream", "washers", "foodTruck", "courier", "couch", "hatch", "guard", "coffee", "falafel", "bouncer", "hydrant", "chess", "taichi", "frisbee", "ticket"]);
 const WHIMSY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bouncer", "hatch", "courier", "peeSign"]);
 const SKETCH_IN = new Set<VK>(["painter", "chalker", "paperboy", "couple", "snowman"]);
@@ -133,7 +135,9 @@ const popTown = (c: Ctx) => c.plan.style.theme?.id === "popup";
 const POP_IN = new Set<VK>([...Object.keys(PVG_KINDS) as VK[], "couple", "snowman"]);
 const fairTown = (c: Ctx) => c.plan.style.theme?.id === "fair";
 const FAIR_IN = new Set<VK>([...Object.keys(FVG_KINDS) as VK[], "couple", "snowman"]);
-const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (whimsy(c) && WHIMSY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) || (fairTown(c) && !FAIR_IN.has(k)) ? 0 : K[k].w(d, c));
+const otherwiseTown = (c: Ctx) => c.plan.style.theme?.id === "surreal";
+const SURREAL_IN = new Set<VK>([...Object.keys(SURREAL_VIG) as VK[], "couple"]);
+const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (whimsy(c) && WHIMSY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) || (fairTown(c) && !FAIR_IN.has(k)) || (otherwiseTown(c) && !SURREAL_IN.has(k)) ? 0 : K[k].w(d, c));
 
 // Move the vignette to a block nearby (within two) whose facility is one of `facs`, on a side
 // whose door it can use; false when there is none.
@@ -1380,6 +1384,7 @@ const K: Record<VK, Kind> = {
   ...VIC_VIG,
   ...PVG_KINDS,
   ...FVG_KINDS,
+  ...SURREAL_VIG,
 };
 
 // The pack's bolts: one every 21 s or so, 3.5 s long (0..1, eased in and out).

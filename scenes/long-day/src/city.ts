@@ -65,6 +65,7 @@ import { drawHousePath } from "./housepath.ts";
 import { rectFrom } from "./districts.ts";
 import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
 import { plMovingMesh } from "./city-scifi/moving.ts";
+import { surrealMovingMesh } from "./city-surreal/surreal-moving.ts";
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import "./city-brick/steelton-landmark-blast-furnace.ts";
@@ -161,7 +162,9 @@ function* tileParts(plan: CityPlan, cx: number, cz: number, takeSlot: TakeSlot |
   if (plan.shore.length) buildShore(ground, solid, plan, ox, oz);
   // (Outside the town's land, or where its edge crosses the tile: its land is inside the town's
   // outer edge, citygraph.ts outer, and off the sea.)
-  const O = plan.outline, outer = plan.graph.outer, inLand = (x: number, z: number) => !!outer && inPoly(outer, x, z) && !O.inSea(x, z);
+  const O = plan.outline, outer = plan.graph.outer, inLand = (x: number, z: number) => !!outer && inPoly(outer, x, z) && !O.inSea(x, z) && !openLand(x, z);
+  // (Open land shut in by streets, as Otherwise's plain is, is the countryside's too: a block that is neither the town's nor water.)
+  function openLand(x: number, z: number) { const b = G.blockAt(x, z); return !!b && !b.inCity && !b.water; }
   if (!insideCity(cx, cz) || ![[1, 1], [BLOCK - 1, 1], [1, BLOCK - 1], [BLOCK - 1, BLOCK - 1], [BLOCK / 2, BLOCK / 2]].every(([x, z]) => inLand(ox + x, oz + z))) buildOutskirts(ground, solid, plan, cx, cz, rnd);
   waterTanks(solid);
   return { ground, solid, lamps, stalls, district, site };
@@ -1286,7 +1289,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // (A themed city's blocks and signs move, so it keeps its undersides.)
     const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     const toPack: THREE.BufferGeometry[] = [];
-    const moving = plMovingMesh(solid); if (moving) group.add(moving);   // (Overpost's buildings' moving parts: city-scifi/moving.ts)
+    const moving = plan.style.theme?.id === "surreal" ? surrealMovingMesh(solid) : plMovingMesh(solid); if (moving) group.add(moving);   // (the moving parts of Otherwise's buildings and of Overpost's: city-surreal/surreal-moving.ts, city-scifi/moving.ts)
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) { group.add(mesh); toPack.push(mesh.geometry); }

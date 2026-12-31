@@ -3,7 +3,9 @@
 #
 #   make stage [STAGE="reefer frozen drop door=0.2" VIEW=quarter FROM=0 SECS=12 SPEED=1]
 #                              one stop staged on its own, its crew filmed from a fixed camera, to
-#                              build/stage/stage.mp4 in seconds (tools/stage.ts)
+#                              build/stage/stage.mp4 in seconds (tools/stage.ts). Otherwise's impossible stops:
+#                              STAGE="box26 waterTower pickup by=far", "box16 parcels drop door=-4.8 by=round" or
+#                              "box26 boxes drop by=wall", with VIEW=odd
 #   make view VIEW='<shots>' [VIDEO=1 SEASON=winter/snow VIEW_OUT=build/view]
 #                              any of Long Day's things on its own, by name: a labelled still of each
 #                              shot in build/view/view.png, or with VIDEO=1 a clip, build/view/view.mp4
@@ -85,7 +87,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: buildings scifisheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads streets storybrooklots restyle kneadplan kneadtown clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
+.PHONY: buildings scifisheet when clearsigns dress glance parkedcull view stage shot replay capture citymap cityseeds citytriangles draft same draftworld draftroads otherwisetown streets storybrooklots restyle kneadplan kneadtown clearstops tractorturns housepaths vicjunctions maps fizztown overposttown
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -179,6 +181,11 @@ streets: | prebuild $(DEPS)
 storybrooklots: | prebuild $(DEPS)
 	@$(call node-program,tools/storybrooklots.ts,build/storybrooklots)
 	@node build/storybrooklots/storybrooklots.mjs
+
+# Otherwise laid out by its history (tools/otherwisetown.ts).
+otherwisetown: | prebuild $(DEPS)
+	@$(call node-program,tools/otherwisetown.ts,build/otherwisetown)
+	@node build/otherwisetown/otherwisetown.mjs
 
 # Overpost laid out by its history (tools/overposttown.ts).
 overposttown: | prebuild $(DEPS)

@@ -18,7 +18,7 @@ import { worldHeads } from "../src/worlddata.ts";
 
 const proc = (globalThis as any).process, load = (m: string) => proc.getBuiltinModule(m);
 const { execFile } = load("node:child_process"), fs = load("node:fs"), os = load("node:os"), zlib = load("node:zlib");
-const DIR = "build/test/rows", EACH = 20, SNOWY = ["metro-empire-point", "metro-grand-central", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
+const DIR = "build/test/rows", EACH = 20, SNOWY = ["metro-empire-point", "metro-midtown", "metro-new-harbor-city", "port-puget-point", "port-ferryport"];
 const WHOLE = ["whimsy-fizzlebury", "victorian-ravensgate", "fair-futura", "popup-storybrook", "sketch-inkwell", "metro-new-harbor-city", "port-puget-point"];
 let failed = false;
 const fail = (s: string) => { failed = true; console.error(s); };

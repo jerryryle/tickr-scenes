@@ -351,7 +351,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     for (let slack = 0; !list.length && slack < 60; slack += 6) for (const [type, weight] of Object.entries(only ? { [only]: 1 } : mix)) {
       const K = BUILDING_TYPES[type];
       if (!K || (corner && K.corner === "never") || (!corner && K.corner === "only")) continue;
-      if (L.year < K.years[0] - slack || L.year > K.years[1] + slack || w < K.width[0] - 0.3 - slack / 20 || w > K.width[1] + 0.6 + slack / 6 || K.depth[0] > setbackMax - 0.4 + slack / 10 + (type === "cinema" || type === "market" || type === "gardencourt" ? 4 : (type === "church" || type === "hall") && F.ends[0] === "street" ? 8 : 0) || K.floors[0] > limit + slack / 20) continue;
+      if (L.year < K.years[0] - slack || L.year > K.years[1] + slack || w < K.width[0] - 0.3 - slack / 20 || w > K.width[1] + 0.6 + slack / 6 || K.depth[0] > setbackMax - 0.4 + slack / 10 + (type === "cinema" || type === "market" ? 4 : (type === "church" || type === "hall") && F.ends[0] === "street" ? 8 : 0) || K.floors[0] > limit + slack / 20) continue;
       // (A picture house or a bank stands once in a while on a street, not twice on a block, and no builder repeats one along it.)
       if (HY_ONCE.includes(type) && (stood.has(T.often?.includes(type) ? type + F.side : type) || run)) continue;
       if (type === "church" && hash2(B.kx, B.kz, plan.seed, 842) > 0.35) continue;   // (a parish has several blocks)
@@ -405,10 +405,6 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     if (!got) { b.door = was; return; }
     b.door = got.c.door; b.entry = got.c.entry; b.d = hyCm(b.d - (got.c.n0 - n0)); b.n0 = got.c.n0;
   }
-  function spotOf(b: Building): Recipe {
-    const E = entryOf(b)!, w = E.way;
-    return { k: "doorSpot", side: b.side, a: b.door, n: hyCm(E.n), h: E.h, half: E.half, look: E.look, panel: b.accent, frame: b.trim, ...(w ? { way: [w.run, w.rise, w.land, w.tread, w.steps, w.half].map(hyCm) } : {}) };
-  }
   function matOf(admits: Material[], year: number, zone: HyZone): Material {
     const mats = admits.includes("shingle") ? [...admits.filter((m) => m !== "shingle"), ...admits.filter((m) => m !== "shingle"), ...admits] : admits;   // (painted board is commoner than shingles)
     if (zone === "houses" || zone === "flats") if (mats.includes("brick") && mats.includes("stone") && rnd() < (T.masonry ?? 0.8)) return "brick";   // (and brick than stone, on a house)
@@ -459,4 +455,10 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
 // The type a facility's trade would have taken, by the lot its deliveries come to.
 function hyFacType(f: string): string {
   return ({ theater: "cinema", concertHall: "cinema", autoShop: "garageshop", dealership: "garageshop", grocery: "market", bigBox: "market", electronicsStore: "decoshop", hotel: "officeblock", gym: "loft", hardware: "brickshop", bar: "brickshop", cornerStore: "falsefront", arcade: "taxpayer", laundromat: "taxpayer" } as Record<string, string>)[f] ?? "";
+}
+
+// The front door of a building with an entrance (streetdoors.ts entryOf), as its block's recipe.
+export function spotOf(b: Building): Recipe {
+  const E = entryOf(b)!, w = E.way;
+  return { k: "doorSpot", side: b.side, a: b.door, n: hyCm(E.n), h: E.h, half: E.half, look: E.look, panel: b.accent, frame: b.trim, ...(w ? { way: [w.run, w.rise, w.land, w.tread, w.steps, w.half].map(hyCm) } : {}) };
 }

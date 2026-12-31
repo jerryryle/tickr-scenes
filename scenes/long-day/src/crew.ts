@@ -17,6 +17,8 @@ import { PO_LOOK } from "./city-scifi/scifi-palette.ts";
 import { CRANE, craneAt } from "./crewcrane.ts";
 import { HOVER } from "./flight.ts";
 import type { CraneNow } from "./crewcrane.ts";
+import { OddStops } from "./crewodd.ts";
+import type { OddFront } from "./crewodd.ts";
 import { FLY_HIDE, LOCK, flyAhead, flyAt, flyLean, lockAt, lockLoad, lockRoot } from "./crewfly.ts";
 import { GATE_LEN, LEAF_OPEN, SPECS, irisOut, petalTurn, shipLayout, tailLong, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
@@ -26,7 +28,7 @@ import type { DoorWay } from "./doorway.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
-import { BODY_R, needsPlank, PETAL_HW, rideKnees, TUBE, mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, LONG_TINES, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STYLE, toolStore, tripCount, tripGroups, tripUnits, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
+import { BODY_R, needsPlank, PETAL_HW, rideKnees, TUBE, mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, LONG_TINES, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STYLE, toolStore, tripCount, tripGroups, tripUnits, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH, rampY } from "./chores.ts";
 import { buildCrewPath, EASE_T, EMPTY_HOLD, flipHandTruck, jackIntoDoor, samplePath } from "./crewpath.ts";
 import type { CrewPath, Hold, Nominal } from "./crewpath.ts";
 import type { Chore, StackGeom, Tail, ToolRest } from "./chores.ts";
@@ -38,16 +40,19 @@ import type { CarriedLoad } from "./loads.ts";
 import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
-import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, rampY, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
+import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
 
 
+// The impossible stop that the truck is on its way to: its chores, where the truck will stand for it, and the front door there.
+export interface OddAhead { chores: Chore[]; pose: { x: number; z: number; h: number }; y: number; front: OddFront }
+const oddFront = (j: Journey): OddFront => ({ h: j.kerbDoor?.h ?? 2.3, panel: j.kerbDoor?.panel ?? 0x2f4a3c });
 const LOAD_TALL = 2.4;   // m (Crew.onTheMove)
 // A load on the forklift, on its way (Crew.forkAt).
 type ForkAt = { x: number; y: number; z: number; h: number } | "down" | null;
 
 // A load on the move at a stop: which of the stop's trips it is, its middle, and its longest side (m).
 export interface CargoNow { trip: number; x: number; y: number; z: number; size: number }
-type CrewSave = { f: Record<string, unknown> };
+type CrewSave = { f: Record<string, unknown>; odd?: Record<string, unknown> };
 // A chore that moves one trip's load into or out of the bed: a stow (by hand) or a forklift's wait.
 // The hover jack: how high it floats, its step's top over its underside, its grips over that, and how far behind its handle's foot its rider stands (m).
 const LEVER_TIP = 1.1;   // rad: how far the airlock's lever swings
@@ -70,7 +75,7 @@ export class Crew {
   private duckGeo: THREE.BufferGeometry;
   private ducks: THREE.Mesh[] = [];           // spilled rubber ducks, until the stop ends
   private duckMarks = new Set<string>();
-  private scene: THREE.Scene; private material: THREE.MeshLambertMaterial;
+  private scene: THREE.Object3D; private material: THREE.MeshLambertMaterial;
   // The loads on the move this frame, whoever or whatever carries them (for the camera's close-ups).
   cargo: CargoNow[] = [];
   // Adds a load to them: its group, how big it is, and how far up it its middle is. (No taller than LOAD_TALL: a sailboat's size has its mast up.)
@@ -105,6 +110,7 @@ export class Crew {
   private pad: THREE.Group; private padRing: THREE.Mesh; private padGap: THREE.Mesh; private padNow: PadNow | null = null; private seatDrop = 0; private seatOf: Truck | null = null;
   // The robots of a barge drop, and their clerk with its form.
   private bots: THREE.InstancedMesh; private clerk: THREE.Group; private sheets: THREE.Object3D[] = []; private bargeNow: BargeNow | null = null;
+  private odd: OddStops;   // Otherwise's impossible stops
   private flyShare: number | null = null;   // (how much of the ship's motion the hover jack has: ride)
   // The stop's planned way round the truck (crewpath.ts), for the plan it was worked out for.
   private path: CrewPath | null = null; private pathPlan: Chore[] | null = null; private pathKey = "";
@@ -129,12 +135,12 @@ export class Crew {
   private kerbM = new THREE.Matrix4(); private kerbV = new THREE.Vector3();   // (feetOnKerb)
   private v3 = new THREE.Vector3(); private v4 = new THREE.Vector3(); private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, material: THREE.MeshLambertMaterial) {
+  constructor(scene: THREE.Object3D, material: THREE.MeshLambertMaterial) {
     this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, WHIMSY_DRIVER, SK_DRIVER, PFG_DRIVER);
     this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, WHIMSY_MATE, SK_MATE, PFG_MATE);
     this.helper.root.visible = false;
     scene.add(this.driver.root, this.helper.root);
-    this.scene = scene; this.material = material;
+    this.scene = scene; this.material = material; this.odd = new OddStops(scene, material);
     this.bed = new BedLoad(material);
     const build = (f: (b: Batch) => void) => { const g = new THREE.Group(); const b = new Batch(); f(b); g.add(b.build(material)!); g.visible = false; scene.add(g); return g; };
     const STEEL = 0x8d9296, BLACK = 0x1c1c1c;
@@ -330,9 +336,10 @@ export class Crew {
   saveState(into?: CrewSave): CrewSave {
     const s = into ?? { f: {} };
     s.f = saveFields(this, Crew.SAVED, [], s.f);
+    s.odd = saveFields(this.odd, ["left"], [], s.odd);
     return s;
   }
-  loadState(s: CrewSave) { loadFields(this, s.f); }
+  loadState(s: CrewSave) { loadFields(this, s.f); if (s.odd) loadFields(this.odd, s.odd); }
   update(dt: number, j: Journey, truck: Truck, other: Truck | null, cam: THREE.Camera) {
     this.inSeat = false; this.indoors = false;
     this.time = j.clockTime + j.frac;   // the city's clock: idle motion is the same after a scrub, and wherever the visit comes
@@ -344,7 +351,7 @@ export class Crew {
     this.crossing.length = 0;
     for (const o of this.stagedShown) o.visible = false;
     this.stagedShown.length = 0;
-    this.herd?.hide();
+    this.herd?.hide(); this.odd.begin();
     this.tools.handTruck.visible = this.tools.palletJack.visible = this.hoverJack.visible = this.collar.visible = this.lever.visible = false; this.flyShare = null; this.locked = 0; this.craneNow = null; this.pad.visible = this.padRing.visible = this.padGap.visible = this.bots.visible = this.clerk.visible = false; this.padNow = null; this.bargeNow = null; this.seatDrop = 0; this.seatOf = null; this.driver.liftCap(0);
     this.arch.visible = this.beam.visible = this.podDoor.visible = false;
     { const [modern, sack] = this.tools.handTruck.children, vic = j.plan?.style.theme?.id === "victorian"; modern.visible = !vic; sack.visible = vic; }
@@ -375,6 +382,7 @@ export class Crew {
     if (!doors) this.worker(j, truck, stop);
     this.yardProps(j, truck);
     this.pavementProps(j, truck);
+    this.oddProps(j, truck, cam);
     this.disc.visible = false; if (this.stage) this.stage.mesh.visible = false;
     this.material.color.setScalar(1);
 
@@ -416,6 +424,7 @@ export class Crew {
       else if (c.fly?.on === "lock") this.lockWork(c, u, truck, stop);
       else if (c.fly?.on === "crane") this.craneWork(c, u, truck, stop);
       else if (c.fly?.on === "barge") this.bargeWork(c, u, truck, stop);
+      else if (c.fly?.odd) this.oddWork(c, ph.ct, truck, stop, j);
       else if (c.fly?.on === "pad") { if (other) this.padWork(ph, truck, other); }
       else if (c.fly) this.flyWork(c, u, truck, stop);
       else this.work(c, ph.ct, u, truck, dt, stop);
@@ -1178,6 +1187,29 @@ export class Crew {
     if (load?.group.visible) this.onTheMove(this.carriedTrip(stop, c), load.group, load.size);
   }
 
+  // At one of Otherwise's impossible stops (crewodd.ts): the driver, the hand truck and the load are where its plan has them.
+  private oddWork(c: Chore, ct: number, truck: Truck, stop: Stop, j: Journey) {
+    const { plan, t0 } = c.fly!.odd!, load = this.load;
+    this.wL = this.wR = 0; this.gripMate = null; this.onBack = this.wellOn = false; this.mate.attached = false;
+    this.toolHeld = plan.by === "wall" ? "handTruck" : null;
+    const N = this.odd.work({ driver: this.driver, truck, pose: this.pose, handTruck: this.tools.handTruck, load, front: oddFront(j) }, plan, t0 + ct);
+    this.drv[0] = N.at.x; this.drv[1] = this.feetY = N.at.y; this.drv[2] = N.at.z; this.drv[3] = this.yaw = N.yaw; this.yawV = 0;
+    this.indoors = N.indoors;
+    if (load?.group.visible && N.carried) this.onTheMove(this.carriedTrip(stop, c), load.group, load.size);
+  }
+  // What those stops leave in the street: at the stop ahead, at this one, and at those just made.
+  private oddProps(j: Journey, truck: Truck, cam: THREE.Camera) {
+    const st = j.st, stop = st.stops[0], ph = st.mode === "dwell" && j.chores.some((c) => c.fly?.odd) ? j.dwellPhase() : null, p = truck.root.position;
+    const next = ph || !stop || st.mode !== "drive" ? null : j.oddAhead();
+    const at = next ? { x: next.pose.x, y: next.y, z: next.pose.z, h: next.pose.h } : { x: p.x, y: p.y, z: p.z, h: truck.heading }, chores = ph ? j.chores : next?.chores ?? null;
+    const last = chores ? chores.findLastIndex((c) => c.fly?.odd) : -1, i = ph?.chore ? j.chores.indexOf(ph.chore) : -1;
+    this.odd.street({
+      city: st.city, key: stop ? Crew.paveKey(stop) : "", ahead: chores, at, truck, camera: cam, front: next?.front ?? oddFront(j),
+      now: ph && (ph.phase === "startup" || i > last ? "over" : i >= j.chores.findIndex((c) => c.fly?.odd) ? "on" : "coming"), stopped: st.mode === "dwell", shut: ph?.phase === "startup" || ph?.phase === "enter",
+      tower: (key) => { const load = this.loadFor(stop.cargo, 1, 0, key); this.stagedShown.push(load.group); return load; },
+    });
+  }
+
   // At a sky crane's stop (crewcrane.ts): everyone and everything is where its timeline has them.
   private craneWork(c: Chore, u: number, truck: Truck, stop: Stop) {
     const f = c.fly!.crane!, N = this.craneNow = craneAt(f.plan, f.t0 + u * c.len), L = layoutOf(truck), P = this.pose, hp = this.helper, w = N.worker, q = N.driver, deck = f.plan.deck;
@@ -1659,6 +1691,7 @@ export class Crew {
       flowing.set(c, [fl?.[0] ?? false, true, fl?.[2], slope(c, pace(n))]);
     });
     const nominal = (c: Chore, u: number): Nominal => {
+      if (c.fly?.on === "odd") { const q = u < 0.5 ? c.fly.a : c.fly.b; return { x: q.x, z: q.z, yaw: q.h, exact: true, snap: true }; }   // (its own way is its plan's: crewodd.ts)
       if (c.fly?.on === "lock" || c.fly?.on === "crane") return { x: c.fly.a.x, z: c.fly.a.z, yaw: c.fly.a.h, exact: true };
       if (c.fly) { const q = flyAt(c.fly, u, c.len); return { x: q.x - Math.cos(q.h) * HJ_STAND, z: q.z + Math.sin(q.h) * HJ_STAND, yaw: q.h, exact: true }; }
       if (c.kind === "walk" && c.round) { const r = roundAt(L, c, u); return { x: r.x, z: r.z, yaw: r.yaw, exact: false }; }
@@ -2203,7 +2236,9 @@ export class Crew {
     const ph = j.dwellPhase();
     const steps = j.chores.filter(isTrip);
     let done = 0;
-    if (ph.phase === "close" || ph.phase === "enter" || ph.phase === "startup") done = steps.length;
+    // (A water tower is put in by the truck's door, where oddProps has it until that is shut.)
+    if (j.chores.some((c) => c.fly?.odd?.plan.by === "far") && ph.phase !== "startup" && ph.phase !== "enter") done = 0;
+    else if (ph.phase === "close" || ph.phase === "enter" || ph.phase === "startup") done = steps.length;
     else if (ph.chore) {
       const idx = j.chores.indexOf(ph.chore);
       // A load lands in the bed when it is set down (pickup) and leaves it as it is lifted (drop):

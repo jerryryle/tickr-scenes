@@ -58,6 +58,7 @@ import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
 import type { CargoNow, Crew } from "./crew.ts";
 import { flyAt } from "./crewfly.ts";
+import { oddShot } from "./city-surreal/surreal-stops.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import type { OccluderBox } from "./occlusion.ts";
 import { loadFields, saveFields } from "./snap.ts";
@@ -183,12 +184,15 @@ const WORKS_SPOTS: [number, number, number][] = [[34, -20, 9], [30, -26, 14], [2
 const BREWERY_SPOTS: [number, number, number][] = [[36, -18, 8], [39, -15, 7], [32, -20, 10], [41, -13, 6]];   // (the brewery's, looking up at its height)
 const ROADSIDE_GAP = 20;        // seconds between set-piece shots by the road, at least
 const ROADSIDE_MIN = 6;         // ...and only one that will be on screen this long
+const SWING_LAT = 10.5;         // m: how far to the truck's side a glide may swing where the houses stand close to the street
+const TURN_CLEAR = 36;          // m: how far past a corner the truck is before a glide may begin, where one is held for it, so that the camera behind it is round it too
 const GLIDE = 5;                // seconds a camera move from one road setup to the next takes
 const ROAD_MOVING = 2;          // m/s: below this (standing, crawling) the road coverage doesn't change setup on the clock
 // The high camera rides HIGH_BACK m behind the truck and HIGH_UP m up, HIGH_LAT m across from it, and
 // side tracking in town TRACK_LAT m across (a negative distance is to the truck's left). Neither is started where something hanging
 // over the street would spoil it (hungAhead) within HUNG_S s of driving, taken at HUNG_V m/s at
 // least, since the truck may be pulling away.
+const MARVEL_NEAR = 110;   // m: how far ahead of a marvel the camera is behind the truck and over it (time enough for a glide there)
 const HIGH_BACK = 11, HIGH_LAT = -3.5, HIGH_UP = 13, TRACK_LAT = -11.5, HUNG_S = 12, HUNG_V = 8;
 const DEPART_HOLD = 3;          // seconds the stop's camera watches the truck pull away before moving off with it
 // A jam (journey.ts jamT): the shot of it is cut to once the truck has stood held JAM_SHOT s
@@ -1263,6 +1267,7 @@ export class Director {
     const s = j.countryS;
     return !!r.tunnelAt(s + Math.max(j.st.v, 8) * 8, CUT_RUN + 20) || !!r.tunnelAt(s, 25);
   }
+  private marvelAhead(j: Journey) { return j.marvelWithin(MARVEL_NEAR); }
   // The setups that can be used from here, with the truck where it is and the road ahead as it is.
   private roadOptions(inp: DirectorInput): RoadShot[] {
     const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model);
@@ -1276,6 +1281,8 @@ export class Director {
       // Side tracking wants a straight run.
       if (!this.turnWithin(j, -8, v * 10 + 20) && st.v > 3 && !this.hungAhead(j, "track", HUNG_S)) out.push("track");
     } else if (j.country) out.push("lead", "track", "aerial");
+    // Up to a marvel and through it: the follow from above, which its own camera takes over from and gives back to (marvel-show.ts).
+    if (this.marvelAhead(j)) return ["high"];
     // Into a tunnel: only the rigs that ride low on the road go in with the truck.
     if (this.tunnelAhead(j)) return out.filter((o) => o === "chase" || o === "lead");
     // On and off a freeway: from above, so the ramps and the merge read; but from behind, low,
@@ -1517,7 +1524,11 @@ export class Director {
     else {
       const e = this.time - this.roadStart;
       let done = e >= this.roadLen && Math.abs(st.v) > ROAD_MOVING;
+      // (In a town with marvels the camera is often high over the roofs as a shot's time runs out, and a glide down round a corner would go through the
+      // houses there: the shot is held till the camera is round it too.)
+      if (done && j.plan.graph.quarters() && this.turnWithin(j, -TURN_CLEAR, Math.max(st.v, 3) * GLIDE + TURN_CLEAR)) done = false;
       if (this.road === "track" && this.turnWithin(j, -4, Math.max(st.v, 3) * 3 + 10)) done = true;
+      if (this.marvelAhead(j)) done = this.road !== "high";
       if (this.road !== "chase" && this.road !== "lead" && this.tunnelAhead(j)) done = true;
       const fw = this.freewayPhase(j);
       if ((fw === "up" && this.road !== "high" && this.road !== "aerial") || (fw === "under" && this.road !== "chase")) done = true;
@@ -1589,7 +1600,11 @@ export class Director {
       const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
       const a = a0 + (a1 - a0) * k, r = r0 + (r1 - r0) * k, y = b.y + (to.y - b.y) * k;
       // (In a hill town a swing over raised ground cuts to the rig instead, as one into what hangs does: spoiled.)
-      this.atRef(this.v5, ex.center, Math.cos(a) * r, y, Math.sin(a) * r);
+      // (In a town with marvels the swing keeps between the house fronts: SWING_LAT.)
+      let lat = Math.sin(a) * r;
+      const free = Math.max(0.6 * SWING_LAT, Math.abs(b.z), Math.abs(to.z)), over = Math.abs(lat) - free;
+      if (over > 0 && free < SWING_LAT && st.mode === "drive" && !this.air && j.plan.graph.quarters()) lat = Math.sign(lat) * (free + (SWING_LAT - free) * Math.tanh(over / (SWING_LAT - free)));
+      this.atRef(this.v5, ex.center, Math.cos(a) * r, y, lat);
       if (this.spoiled(j, this.v5, ex, this.pos)) { this.blendLen = 0; s.cut = true; return s; }
       s.pos.copy(this.v5);
       const lt = rel(s.look, this.v1b);
@@ -1717,6 +1732,13 @@ export class Director {
     const truck = inp.truck, ex = this.ext(truck.model);
     let key = this.loadAltDone ? this.loadAlt : this.loadMaster;
     if (inp.journey.plan.flown && !this.atDock && this.townStop(inp.journey)) return this.townWork(inp, ph, s);
+    // (One of Otherwise's impossible stops has a camera of its own from when the truck is opened until the driver is back in the cab.)
+    const odd = ph.phase === "startup" || ph.phase === "enter" ? null : oddShot(inp.journey.chores, inp.journey.choreStart, inp.journey.st.modeTime - DWELL.park);
+    if (odd) {
+      this.at(s.pos, odd.pos.x, odd.pos.y, odd.pos.z); this.at(s.look, odd.look.x, odd.look.y, odd.look.z);
+      s.fov = odd.fov; s.pan = 8; s.cutaway = false; s.cut = this.loadShot !== "odd"; this.loadShot = this.variant = "odd"; this.anchorPos.copy(s.pos);
+      return s;
+    }
     if (ph.phase === "load" && !this.loadAltDone && this.loadAlt && this.close === "none" && ph.len > LOAD_ALT_AFTER) {
       const ci = ph.chore ? inp.journey.chores.indexOf(ph.chore) : -1;
       if (this.loadSegChore >= 0 && ci !== this.loadSegChore && (ph.chore?.kind === "walk" || ph.chore?.kind === "fetch") && ph.t > ph.len * 0.45 && ph.len - ph.t > 12) { this.loadAltDone = true; key = this.loadAlt; }
@@ -1773,6 +1795,7 @@ export class Director {
   private planClose(j: Journey) {
     const st = j.st, stop = st.stops[0], n = this.stopNo(j), c = stop && CARGO_BY_ID.get(stop.cargo);
     this.closeOn = this.closeOff = -1; this.closeW = 0; this.closeTry = 0;
+    if (j.chores.some((q) => q.fly?.odd)) { this.closeTrip = -1; this.close = "none"; return; }
     if (!c || this.atDock) { this.closeTrip = -1; this.close = c && st.doors !== "close" && !j.plan.flown && hash3(n, 14, st.city, this.visitSeed, 0xc10) < DOCK_NEAR ? "dock" : "none"; return; }
     this.close = this.pick("load", c.tier === "humorous" ? CLOSE_UPS.filter((k) => k !== "none") : CLOSE_UPS, n, 5);
     const count = (is: (c: Chore) => boolean | undefined) => j.chores.filter(is).length, f = j.chores.find((q) => q.fly)?.fly;

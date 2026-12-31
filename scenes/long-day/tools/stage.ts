@@ -5,7 +5,7 @@
 //     -> build/stage/stage.mp4
 // STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [stoop | recess | porch] [look=n] [vic (in the
 // Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [whimsy (in the
-// whimsy city: the truck a cartoon, the crew in whimsy dress, the building's door the city's round-topped one with its portholes)]; VIEW: quarter (from behind, by the street), side (along the
+// whimsy city: the truck a cartoon, the crew in whimsy dress, the building's door the city's round-topped one with its portholes)]; VIEW: odd (with by=far, by=round or by=wall: the stop's own camera), quarter (from behind, by the street), side (along the
 // truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), corner (fixed on its back from the street side), door (fixed on the building's door), roof (fixed, it looks down on the cab's roof and door), into (fixed, in through its back), climb (fixed, side on to its back, close); FROM: seconds into the stop.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
@@ -17,6 +17,8 @@ import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
 import { doorWindow, kerbDoorLeaves } from "../src/doors.ts";
+import { DWELL } from "../src/sim.ts";
+import { oddShot } from "../src/city-surreal/surreal-stops.ts";
 import { FIG_STYLE } from "../src/bodies.ts";
 import { whimsyKerbDoor } from "../src_world/designs/themes/whimsy-buildings-town.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
@@ -53,7 +55,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       const b = new Batch(), W = S.wallZ, d = S.kerbDoor;
       b.box(0, -0.05, 0, 80, 0.1, 30, STREET);
       b.box(0, CURB_H / 2, (S.kerbZ + W + 8) / 2, 80, CURB_H, W + 8 - S.kerbZ, PAVE);
-      const x0 = -40, x1 = 40, dx0 = d ? d.x - d.half : 0, dx1 = d ? d.x + d.half : 0, H = 6, T = 6;
+      const x0 = -40, x1 = 40, dx0 = d ? d.x - d.half : 0, dx1 = d ? d.x + d.half : 0, H = spec.by === "wall" ? 11 : 6, T = 6;
       if (d) {
         b.box((x0 + dx0) / 2, H / 2, W + T / 2, dx0 - x0, H, T, WALL);
         b.box((dx1 + x1) / 2, H / 2, W + T / 2, x1 - dx1, H, T, WALL);
@@ -112,7 +114,10 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       const p = crew.driver.root.getWorldPosition(new THREE.Vector3());
       // (Along the truck no further back than a little behind its tail: a trailer's is 15 m back.)
       const R = truckLayout(model).bedRear, fx = THREE.MathUtils.clamp(p.x, Math.min(-12, R - 4), 4), fz = THREE.MathUtils.clamp(p.z, -1, S.wallZ);
-      if (STAGE_VIEW === "top") { cam.position.set(fx, 16, fz + 0.01); cam.lookAt(fx, 0, fz); cam.fov = 40; }
+      // (An impossible stop from its own camera once the truck is opened, and from the quarter before and after.)
+      const ph = S.journey.dwellPhase(), shot = STAGE_VIEW === "odd" ? oddShot(S.chores, (S.journey as any).choreStart, t - DWELL.park) : null;
+      if (shot && ph.phase !== "enter" && ph.phase !== "startup") { cam.position.copy(shot.pos); cam.lookAt(shot.look); cam.fov = shot.fov; }
+      else if (STAGE_VIEW === "top") { cam.position.set(fx, 16, fz + 0.01); cam.lookAt(fx, 0, fz); cam.fov = 40; }
       else if (STAGE_VIEW === "side") { cam.position.set(fx - 7, 2.2, S.kerbZ + 1.2); cam.lookAt(fx, 1.0, fz); cam.fov = 48; }
       else if (STAGE_VIEW === "rear") { cam.position.set(R - 9, 3.2, 1.5); cam.lookAt(fx, 1.0, fz); cam.fov = 34; }
       else if (STAGE_VIEW === "cab") { const xf = SPECS[model].cabFront; cam.position.set(xf + 0.6, 2.4, -4.6); cam.lookAt(xf - 0.2, 1.4, -0.6); cam.fov = 40; }   // (fixed, on the cab and the team from the street side)

@@ -20,6 +20,8 @@ export interface StreetProbes {
 // parkedObstacles), which its walks there go round.
 export interface DriverProbes extends StreetProbes {
   parked(plan: CityPlan, bx: number, bz: number): { x: number; z: number; hx: number; hz: number }[];
+  // Otherwise's walls that the driver can walk up (city-surreal/surreal-climb.ts climbWall).
+  climb?(plan: CityPlan, bx: number, bz: number, side: number, a: number): number | null;
 }
 // These return a block's front doors by side and what stands on its pavement, or none without probes.
 export function cityDoors(P: StreetProbes | null, plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] { return P?.doors(plan, bx, bz) ?? []; }

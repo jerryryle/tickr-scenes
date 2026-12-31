@@ -90,7 +90,9 @@ export class PuffSystem {
     this.clay.setColorAt(0, new THREE.Color(1, 1, 1));
     parent.add(this.mesh, this.clouds, this.clay);
   }
+  from: THREE.Matrix4 | null = null;   // what moves each puff as it leaves, where a marvel draws the truck elsewhere than it stands (marvel-runner.ts)
   emit(at: THREE.Vector3, vel: THREE.Vector3, color: number, size = 0.35, life = 1.6, look: PuffLook = "cube", turn = 0) {
+    if (this.from) { const k = this.from.getMaxScaleOnAxis(), v = vel.length(); at.applyMatrix4(this.from); vel.transformDirection(this.from).multiplyScalar(k * v); size *= k; }
     if (this.puffs.length >= this.max) this.puffs.shift();
     this.puffs.push({ x: at.x, y: at.y, z: at.z, vx: vel.x, vy: vel.y, vz: vel.z, age: 0, life, size, color: new THREE.Color(color), look, turn });
   }

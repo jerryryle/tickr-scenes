@@ -22,7 +22,7 @@ export const PANEL_W = 256, PANEL_H = 152, PANEL_COLS = 4, PANEL_ROWS = 5, PANEL
 export const PANEL_TOP = FACADE_TILE_ROWS * FACADE_TILE + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H;   // px from the atlas's top
 export const PANEL_CITIES = [
   "metro-midtown",
-  "metro-grand-central",
+  "surreal-otherwise",
   "metro-empire-point",
   "metro-metropolis-heights",
   "metro-new-harbor-city",

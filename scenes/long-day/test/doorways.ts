@@ -5,6 +5,7 @@
 // And no building's own walls, bays or posts stand across its entrance, whether crews use it or not.
 // And every door stands in a wall, so that none is left on its own on a lawn or a pavement: it fails when the wall behind it
 // is more than 0.3 m back at any of the probe's three rays across its width (tools/doorprobe.ts doorWalls).
+// (A building's moving parts are left out, since a batch holds each in a frame of its own and not where it stands: geom.ts takeMoving.)
 // An optional argument, part of a city's id, limits the check to the cities whose ids contain it. A second, "all", takes in the
 // doors flush with their wall as well as those with a way in.
 import * as THREE from "three@0.187.0";
@@ -40,7 +41,7 @@ function covered(city: string, block: number, r: Recipe) {
   const b = { shop: 0, done: [], ...r } as unknown as Building, E = entryOf(b); if (!E || E.kind === ENTRY.side) return;
   entrances++;
   const s = new Batch(); drawDesign(b, new Batch(), s, mulberry32(seedOf(r)));
-  const P = s.view().pos, N = s.mark() * 3, [ox, oz] = frontPt(b.side, 0, 0), [ax, az] = frontPt(b.side, 1, 0), [nx, nz] = frontPt(b.side, 0, 1);
+  s.takeMoving(); const P = s.view().pos, N = s.mark() * 3, [ox, oz] = frontPt(b.side, 0, 0), [ax, az] = frontPt(b.side, 1, 0), [nx, nz] = frontPt(b.side, 0, 1);
   const at = (i: number) => { const x = P[i] - ox, z = P[i + 2] - oz; return [x * (ax - ox) + z * (az - oz), P[i + 1], x * (nx - ox) + z * (nz - oz)]; };   // (along the front, up, and in from the pavement)
   for (let i = 0; i < N; i += 9) {
     const [A, B, D] = [at(i), at(i + 3), at(i + 6)], den = (B[1] - D[1]) * (A[0] - D[0]) + (D[0] - B[0]) * (A[1] - D[1]); if (Math.abs(den) < 1e-9) continue;

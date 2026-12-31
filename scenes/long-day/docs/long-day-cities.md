@@ -54,12 +54,13 @@ Three alternatives lost.
 
 ## The catalogue
 
-The catalogue holds 35 cities: four coastal ones, five for each of the other real styles (metro, desert, brick,
-mainstreet and port), one whimsy town, and five towns of a style of their own. Overpost, the one flown town, took the
+The catalogue holds 35 cities: four coastal and four metro ones, five for each of the other real styles (desert, brick,
+mainstreet and port), one whimsy town, and six towns of a style of their own. Overpost, the one flown town, took the
 fifth coastal town's place on its roads. Ravensgate,
 the one Victorian town, took the fifth whimsy town's place on its roads. Inkwell, the one
 sketch town, took Tumbledown Tuft's, Storybrook, the one pop-up town, took Wumbleton's, and
-Futura, the one fair town, took Higgle-on-the-Wobble's. The visit planner treats
+Futura, the one fair town, took Higgle-on-the-Wobble's. Otherwise, the one surreal town, took the fifth metro
+town's place on its roads. The visit planner treats
 every city alike, whatever its style. A city's id is `<style>-<slug>`, where the slug is
 its name in lower-case kebab form, so "Golden Hollow" is `coastal-golden-hollow`.
 A city is in the catalogue once its folder is in `src_world/city-<style>/` and `src/world.ts` lists its id.
@@ -144,6 +145,7 @@ src/
     fair-theme.ts                        the atomic truck's reach, and its night
     fair-searchlights.ts                 the searchlights over the fair
   city-scifi/                            Overpost's ("Overpost, the flown town" lists what each file holds)
+  city-surreal/                          Otherwise's ("Otherwise, the surreal town")
 src_world/
   designs/
     themes/                              what the themed cities draw (building-tables.md, "Where things are")
@@ -153,9 +155,9 @@ src_world/
   art/attsigns.ts                        a painting of the 2D art: the attraction signs
   art/panel-metro-midtown.ts             Midtown's painted panel
   city-metro/
-    grand-central/
-      grand-central.ts                   a city file
-      grand-central-contents.ts          its contents file
+    midtown/
+      midtown.ts                         a city file
+      midtown-contents.ts                its contents file
   city-whimsy/
     fizzlebury/
       fizzlebury.ts
@@ -170,11 +172,11 @@ A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset 
 is `<slug>-<asset type>-<asset name>.ts` in its style's folder in `src/`, and an asset a style
 shares is `<style>-<asset type>-<asset name>.ts` in the same folder. The asset type is a word such as
 `vehicle`, `vignette`, `landmark` or `buildings`. A style's own definition is `<style>-style.ts`,
-and `src/styles.ts` holds the shared `CityStyle` type and the list of the twelve styles. Assets every
+and `src/styles.ts` holds the shared `CityStyle` type and the list of the thirteen styles. Assets every
 style uses, such as `cars.ts` and `boats.ts`, sit in `src/` itself.
 
-Every file exports a uniquely named constant, such as `CITY_METRO_GRAND_CENTRAL` or
-`CONTENTS_METRO_GRAND_CENTRAL`, because the flattener (`scripts/flatten.ts`) joins every module
+Every file exports a uniquely named constant, such as `CITY_METRO_MIDTOWN` or
+`CONTENTS_METRO_MIDTOWN`, because the flattener (`scripts/flatten.ts`) joins every module
 into one scope and accepts no default imports.
 
 ## The city file
@@ -183,22 +185,22 @@ A city file holds a city's layout explicitly, so no code change can move it. Its
 `CityFile` in `src/cityfile.ts`, which also reads it into the city's street graph.
 
 ```ts
-export const CITY_METRO_GRAND_CENTRAL: CityFile = {
-  format: 1, id: "metro-grand-central", name: "Grand Central", style: "metro", key: 1071104322,
-  layout: "grid", outline: { scale: 1 },
+export const CITY_METRO_NEW_HARBOR_CITY: CityFile = {
+  format: 1, id: "metro-new-harbor-city", name: "New Harbor City", style: "metro", key: 1620757656,
+  layout: "warp", outline: { scale: 1 },
   sea: null,
-  freeway: { gate: { ix: 12, iz: 7, dir: 0 }, merge: false },
+  freeway: { gate: { ix: 12, iz: -7, dir: 0 }, merge: true, exit: "slip" },
   nodes: [
-    { id: 0, x: -711, z: -711, k: [-12, -12], control: "none" },
-    { id: 1, x: -651, z: -711, k: [-11, -12], poles: [[0, -641.5, -703.4, 1.5708, 9.5], /* ... */] },
+    { id: 0, x: 249, z: -711, k: [4, -12], control: "none" },
+    { id: 1, x: 309, z: -711, k: [5, -12], poles: [[0, 318.5, -703.4, 1.5708, 9.5], /* ... */] },
   ],
   streets: [
-    { id: 0, a: 0, b: 1, name: "37th St", furniture: [["trash", "r", 17.59], ["hydrant", "r", 27.02]] },
+    { id: 0, a: 0, b: 1, name: "37th St", furniture: [["trash", "r", 18.97], ["mailbox", "l", 22.59], /* ... */] },
   ],
   gates: [/* the way in first, then the ways out */],
   blocks: [
-    { at: [-681, -681], k: [-12, -12], district: "residential", facility: "residence",
-      doors: [{ side: 0, a: 21.62, n: 0.6, frame: 15921128, panel: 5981750, half: 0.55, h: 2.52 }] },
+    { at: [279, -681], k: [4, -12], district: "residential", facility: "residence",
+      doors: [{ side: 0, a: 30.41, n: 1, frame: 4166792, panel: 2068362, half: 0.85, h: 2.35, look: 4 }, /* ... */] },
   ],
 };
 ```
@@ -224,7 +226,10 @@ The file holds these parts.
 6. The town's **sea**, if it has one, gives its side and its shore's depth every 5 m, and its
    **freeway**, if it has one, gives the gate it runs out along, whether the truck comes in on it,
    the kind of exit and, in an organic town, its curve.
-7. A flown town's **flown** gives the height of its lanes, the steepest its ships climb, each block's deck, its tubes and
+7. A street that crosses the plain between two quarters of Otherwise has a **marvel**, the id of the wonder on it
+   (`src/city-surreal/marvels.ts`), as "Otherwise, the surreal town" describes. The tag `service` marks a road for
+   tractor-trailers.
+8. A flown town's **flown** gives the height of its lanes, the steepest its ships climb, each block's deck, its tubes and
    what hangs over its streets, as "Overpost, the flown town" describes.
 
 The file follows these conventions.
@@ -309,11 +314,11 @@ carries a seed. As objects with their field names, the recipes made the files tw
 the type checker ran out of memory.
 
 ```ts
-export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
+export const CONTENTS_METRO_NEW_HARBOR_CITY: CityFileContents = {
   blocks: {
     0: [
-      ["asphalt", [-720, -720, 0], 0],
-      ["rowHouse", [-720, -720, 0], 0, 0, 9.4, 14.94, 0.6, 10709580, 3, 11],
+      ["asphalt", [240, -720, 0], 0],
+      ["paving", [240, -720, 0], 0, [18, 18, 60, 60], "grass"],
     ],
   },
   streets: { /* by street id */ },
@@ -335,8 +340,7 @@ recipe as it draws it.
 ### A city's own dressing
 
 A city can have a look, recipes, movers, landmarks and painted panels that no other city has.
-Twenty cities have a place for them: every metro, desert, coastal, main street and port city, and
-Ironworks and Steelton. A dressing changes what a city looks like and leaves its layout, districts, sites, routes
+`OWN_CITIES` in `src/citylooks.ts` lists the cities that have a place for them. A dressing changes what a city looks like and leaves its layout, districts, sites, routes
 and traffic as its style and its city file make them, and a city whose dressing is empty is drawn
 exactly as its style draws it.
 
@@ -1136,35 +1140,6 @@ The grand buildings' piers are laid out round the doors, so the dressing script 
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
 
-#### Grand Central
-
-Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
-so its landmarks, its roofs and its lamps stand out. `src_world/designs/dress/metro-grand-central.ts` draws all of it.
-
-1. **The station** fills a block (`gctStation`), in place of four shops and across the street from a park. It is a stone
-   hall with three arched windows on every side, under a copper vault, with a clock tower 79 m high on one corner. Its tile
-   draws the ground floor. The rest is a landmark (`gctHall`), so it shows over the roofs. The dressing script puts it on
-   the block that the most visits drove past, 21 of 40.
-2. **The skyline** is two lines of hazy hills and the low roofs of the town's far side (`CityDress.backdrop`).
-3. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
-   running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
-   its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
-4. **Buildings** come from the city's history ("Streets with a history"). `src_world/designs/rail/houses.ts` draws its houses and flats,
-   `src_world/designs/rail/shops.ts` its shops, warehouses and freight houses, and `src_world/designs/rail/towers.ts` its offices, hotels and
-   towers. `tools/streetclocks.ts` hangs one or two pieces on a front that has room for them (`gctSign`): a picture in a brass frame, a
-   painted train, a copper canopy, a clock on a bracket, or a pair of globes. A side wall over a lower roof may have a
-   poster (`gctPoster`).
-5. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
-   or a large picture on one wall of a works.
-6. **Clocks** are few. The script's `clockAt` keeps the clocks on landmarks, on lawn posts and in junctions 180 m or more
-   apart, and `tools/streetclocks.ts` keeps the brackets' clocks away from those.
-7. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
-
-The station's piers are laid out round its doors, so the dressing script lists each door where the stock wall
-had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets
-(`CityDress.marksFog`). Fringes, frames and the shallow sides of slabs are marked fine, so a chunk over 110 m away is
-drawn without them (`Batch.fineFrom`).
-
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
@@ -1216,7 +1191,7 @@ about 16k triangles, 7.3k to each of its two street chunks, and no draw call, ob
 
 ### Streets with a history
 
-The houses, shops and offices of Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
+The houses, shops and offices of Ironworks, Midtown, Metropolis Heights, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor, Ferryport and Inkwell are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1235,17 +1210,16 @@ on the streets.
    paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
    works. Midtown's lots were cut narrow and high buildings were allowed from the start (`plots`, `high`). Each boom joined the lots
    it could buy, so its towers stand next to old buildings whose owners never sold. Metropolis Heights has two parts with builders of their own: the blocks round Lantern Street (`quarter`) and the
-   streets beside the works (`beside`). Grand Central's quarter was leased in large plots from a set year (`quarter.from`,
-   `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
+   streets beside the works (`beside`). In Empire Point each landowner bought from one of three
    palettes of brick (`kilns`). New Harbor City's old harbor has one mix of types on its shopping streets and another on its
    streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
    pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa and Red Rock few of the first builders put up two houses alike (`lone`). In Dry Gulch, as in Red Rock, each house on a slope has a kind that its near neighbours do not (`tools/dress/hillhouses.ts`). Ravensgate lays out its own fronts (`Town.front`, `tools/ravenstown.ts`), because its rows were built three to eight houses at a time. A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, the kinds that went with the old buildings (`Town.gone`), and a piece standing on the ground that a new building now covers. Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
+   hangs the signs (`Town.signs`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in
@@ -2524,6 +2498,112 @@ make view VIEW=scifihover                                  # its traffic (tools/
 4. `test/scififeet.ts` checks that everybody on foot stands on a deck, and `test/scificargo.ts` that only Overpost's goods
    move there.
 5. `make camcheck ARGS="<logs>"` reads renders made with `camlog` and counts the frames whose camera has no town round it.
+
+## Otherwise, the surreal town
+
+Otherwise (`surreal-otherwise`) is a town of five quarters with bare sand between them, joined by streets on each of which
+something impossible happens. Its other streets, its trucks and its crew are ordinary, and so are most of its deliveries. Its history is in
+`docs/histories/otherwise.md`. It took Grand Central's place in the catalogue, with that town's five roads (r2, r24, r43, r53
+and r68). It has 304 blocks, no freeway, no elevated line and no sea.
+
+### How it is laid out
+
+`tools/otherwisetown.ts` (`make otherwisetown`) lays the town out and writes its city file and its contents file. It draws the
+same town every time, and it fails when the plan breaks one of the rules here. Its tables at the top hold the quarters, the marvel
+streets, the gates and the trades.
+
+1. **The quarters** are square grids of 60 m blocks. Three are quarters of the Rows, with houses and shops: the Near Rows in the
+   north-west, the Far Rows in the north-east and the Low Rows in the south-east, each of 72 blocks. The Slackworks, in the
+   south-west, have 72 blocks of works. The Returns, in the middle, have 16 blocks of offices of five to nine storeys.
+2. **A marvel street** joins two quarters that lie next to each other. It is one-way, and the same two quarters are joined by another
+   that goes the other way. Eight of them, those of the Returns, are 240 m long, and the other ten are 360 m. Nothing but plain lies within
+   40 m of them. Each of the 17 marvels has one street, except `plain`, which has two.
+3. **The plain** is open land in the city file, so it is drawn with the ground of the town's outskirts (`src/city.ts` `openLand`).
+4. **The carriers' roads** are ordinary two-way streets with the tag `service`, well away from the marvel streets. A
+   tractor-trailer goes between quarters by these alone, and `make tractorturns ARGS=surreal-otherwise` reports whether it can reach
+   every stop and gate.
+5. **The gates** are one each in the Near Rows' north and west, two in the Far Rows and one in the Low Rows.
+
+A marvel street has no furniture, trees, signals or stops in the files. What stands along it is drawn by its marvel.
+
+A visit makes 6.7 stops, drives 5.6 marvel streets and lasts 30 minutes. These are the means of 60 simulated visits, 12 from each
+gate, in which every marvel came up at least ten times.
+
+### Its buildings
+
+`tools/otherwiselots.ts` fills every block's lots. Its table, `OTHERWISE_TYPES`, gives each building type its quarter, its share, the
+widths and depths of its lot and its storeys. The types are described in `docs/surreal-buildings.md`.
+
+1. Almost every side of a block in the Rows and the Slackworks has an impossible building, with ordinary ones beside it, and some long
+   sides in the Rows have a second at a corner. The generator puts no street tree before one. About a third of the fronts of the Returns are impossible. A street called Ordinary Street has ordinary buildings alone.
+2. The kinds are chosen for the whole town at once (`otherwiseKinds`), so that two of one kind stand far apart in one street. The
+   generator prints how near the nearest two are. The kinds with the most triangles are marked `heavy`, and they are kept apart so that
+   a street shows at most two or three of them. The most striking kinds go by the gates and the ends of the marvel streets.
+3. The Returns rise towards their middle.
+4. The crew deliver to an impossible building when its design has an entrance.
+5. One design has no lot. The boulder with a house on it (`hangingboulder`) floats about 3.5 m over the street beside its corner house,
+   which is lower than the trucks are tall, and trucks drive down every street of the town.
+
+After the generator, run `make clearsigns ARGS=surreal-otherwise`, `make clearstops ARGS=surreal-otherwise`, the same with `DOORS=1`,
+and then `make tractorturns ARGS=surreal-otherwise`, since the generator writes both files afresh. Without the first, some signs' posts
+stand before doors (`test/doorways.ts`).
+
+### Its theme, trades and goods
+
+1. `src/city-surreal/surreal-style.ts` holds its colours. Sky blue, cloud white and apple green are kept for what is impossible.
+2. `src/city-surreal/surreal-city.ts` holds its trades and goods. No sign says what the shop sells, by the Sign Law of its history. Its goods
+   are ordinary boxes with odd contents and labels, and every other city takes them (`test/trade.ts`).
+3. `src/city-surreal/surreal-theme.ts` and `src_world/designs/themes/surreal-build.ts` are its theme's hooks.
+4. The courts' notice boards stand in its parks (`otwNotice`, `src_world/designs/dress/surreal-otherwise.ts`), and show the notices of its
+   panel (`src_world/art/panel-surreal-otherwise.ts`).
+
+### Its marvels
+
+A **marvel** is the impossible thing that the truck drives through on the way from one quarter to another, and a **marvel street** is
+the one-way street that belongs to it. The city file gives such a street its `marvel`, an id from `MARVEL_IDS`. The code is in
+`src/city-surreal/`, in two parts.
+
+1. **The way** (`MarvelWay` in `marvels.ts`) says where the truck is at each second of the marvel. `along` is its place on the street,
+   which the journey and the map go by, and `pose` is where it is drawn, with its turn, its tilt and its size. The two agree at both
+   ends of the marvel. A way draws nothing, because the journey is planned without any drawing code (`make headless`).
+2. **The show** (`MarvelShow` in `marvel-show.ts`) is what is seen. It poses its models, moves the camera and says whether the town round
+   it is shown. All of it is a pure function of the marvel's clock, so scrubbing shows the same picture.
+
+To add a marvel, add its id to `MARVEL_IDS`, write its way and its show, and give it a street in the `OT_MARVELS` table of
+`tools/otherwisetown.ts`. The street is straight and as long as the way's `length`. The show comes from a `MarvelMaker`, which yields
+between parts so that the work can be spread over many frames, and draws with the materials it is given (`MarvelMats`).
+
+### Its odd stops
+
+An **odd stop** is a kerb stop with one impossible stretch in the middle of its chores. The truck, the driver and the goods are the
+ordinary ones. `src/city-surreal/surreal-stops.ts` plans the three kinds and holds their camera (`oddShot`), and `src/crewodd.ts` draws what the
+ordinary crew has no part for.
+
+1. **`far`** is a pickup of something on the skyline: a water tower, a lighthouse, a belfry or a windmill (`FAR_GOODS`). The driver reaches out, takes it between two
+   hands at the size it looks, and puts it in the truck.
+2. **`round`** is a drop whose last load goes round. The driver carries it in at the front door and walks out of the back of the truck with
+   it, until the truck and the house have each other's doors.
+3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
+
+About one kerb stop in three is an odd one, and no two running are of one kind. `chooseOdd` in `src/journey.ts` settles it as the truck sets
+off for the stop. It tries each kind but the last one, moves the truck's stopping place along the kerb to where the front door suits, or to
+where no lamp post hides a `far` stop from its camera,
+and writes the kind it finds room for in the stop's `by`. A visit's spec may set `by` itself. A driver never fetches one of `FAR_GOODS` the
+ordinary way, because no job draws one where its pickup would follow another `far` stop.
+
+`oddChores` in `src/chores.ts` says whether a stop has room for a kind:
+
+1. All three need a truck without a trailer or a flat bed. `round` and `wall` also need a truck with a ramp.
+2. `round` needs a load that is carried by hand and is at most 0.65 m long and wide. The front door is near the foot of the ramp, up two steps
+   at most. The driver shuts it from the pavement beside it, or from its landing where it is further back.
+3. `wall` needs a load that goes on the hand truck, and a wall that the driver can walk up. `climbWall` in
+   `src/city-surreal/surreal-climb.ts` finds one by building the houses there and feeling their fronts. The wall has to be one building's, tall enough
+   for the house up there, flat to within 0.4 m, and in plain view of the stop's camera. Up to nine places along the front are tried, going
+   away from the truck.
+
+`make stage` plays one with `by=far`, `by=round` or `by=wall` among its words, and `VIEW=odd` gives it the stop's own camera
+(the Makefile has a command for each). `test/surrealstops.ts` checks that feet, hands and loads line up and that nothing passes through
+anything.
 
 ## Tractor-trailers' turns
 

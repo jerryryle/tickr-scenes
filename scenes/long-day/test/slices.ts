@@ -12,7 +12,7 @@ import { citySeedOf } from "../src/country.ts";
   const sig = (P: CityPlan) => {
     const G = P.graph;
     return JSON.stringify([G.nodes.map((n) => [n.x, n.z, n.kx, n.kz, n.control, n.phases, n.phaseOf, n.sigKey ?? null, n.arms]),
-      G.streets.map((s) => [s.n0, s.n1, s.len, s.k, s.h0, s.half, s.name, s.oneway, s.ring ?? null, s.gate, s.inCity, s.tags]),
+      G.streets.map((s) => [s.n0, s.n1, s.len, s.k, s.h0, s.half, s.name, s.oneway, s.ring ?? null, s.gate, s.inCity, s.tags, s.marvel ?? null]),
       G.blocks.map((b) => [b.kx, b.kz, b.area, b.water, b.park, b.inCity, b.square, b.anchor, b.faces]), G.gates, P.outline.sea, P.layout]);
   };
   const errs: string[] = [];

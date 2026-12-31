@@ -307,9 +307,8 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   // The name sign: across the dock wall above the doors, or on the store front.
   if (uv) {
     const d = FRONT_NODE[side][2], ox = -RIGHT[d][0], oz = -RIGHT[d][1], S = dockSign(L, DC.fac);   // (ox, oz: out towards the street)
-    if (L.deep) {
-      fspan(s, side, S.a - 5, S.a + 5, S.y - 0.72, S.y + 0.72, L.wall - 0.12, L.wall - 0.012, C.dark);   // (off the wall's plane, and the ribs')
-    } else fspan(s, side, S.a - 4.8, S.a + 4.8, S.y - 0.65, S.y + 0.65, 1.88, 1.995, C.dark);
+    const rim = L.deep ? 0.12 : 0.075, back = L.deep ? 0.118 : 0.125;   // (the board behind the lettering, off the wall's plane and the ribs')
+    fspan(s, side, S.a - S.w / 2 - 0.2, S.a + S.w / 2 + 0.2, S.y - S.h / 2 - rim, S.y + S.h / 2 + rim, S.n + 0.01, S.n + back, C.dark);
     signQuad(quads, uv, side, S.a, S.n, S.y, S.w, S.h, ox, oz);
   }
 }

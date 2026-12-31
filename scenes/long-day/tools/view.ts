@@ -16,6 +16,7 @@ import { LAMPS_ON, NIGHT_GLOW } from "../src/nightlight.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
+import { surrealFacades } from "../src/city-surreal/surreal-walls.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { useClay } from "../src/clay.ts";
@@ -38,6 +39,7 @@ import { SUBJECTS_SCIFI } from "./view/scifi.ts";
 import { SUBJECTS_FLUMMOX } from "./view/flummox.ts";
 import { SUBJECTS_CREST } from "./view/crest.ts";
 import { SUBJECTS_GOODS } from "./view/goods.ts";
+import { SUBJECTS_MARVEL } from "./view/marvel.ts";
 import { SUBJECTS_POPUPCAST } from "./view/popupcast.ts";
 import { SUBJECTS_SKETCH } from "./view/sketch.ts";
 import { SK, Sketch, sketchDrawing } from "../src/sketch.ts";
@@ -47,7 +49,7 @@ const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
 const VIEW_SEASON: string = "";   // "season/weather", such as "winter/snow" (make view SEASON=): the drives' cities in it
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
-const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_SCIFI, ...SUBJECTS_FLUMMOX, ...SUBJECTS_CREST, ...SUBJECTS_GOODS, ...SUBJECTS_POPUPCAST, ...SUBJECTS_SKETCH };
+const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS, ...SUBJECTS_STREET, ...SUBJECTS_FIZZ, ...SUBJECTS_SCIFI, ...SUBJECTS_FLUMMOX, ...SUBJECTS_CREST, ...SUBJECTS_GOODS, ...SUBJECTS_POPUPCAST, ...SUBJECTS_SKETCH, ...SUBJECTS_MARVEL };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
@@ -100,7 +102,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
     },
     render(c2d, f) {
       captureCanvasClass(c2d); signAtlas.bake(Infinity); plateAtlas.bake(Infinity);
-      if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); if (facade) setFacadeAtlas([facade], atlas); }
+      if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); setFacadeAtlas([...(facade ? [facade] : []), ...surrealFacades()], atlas); }
       let i = 0; while (i + 1 < shots.length && starts[i + 1] <= f.t) i++;
       const s = shots[i], b = subjectOf(s), p = s.params, t = VIEW_VIDEO ? f.t - starts[i] : num(p, "t", 0);
       if (i !== logged) { console.log(`view: shot ${i} ${s.label}`); logged = i; }

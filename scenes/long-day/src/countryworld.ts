@@ -377,7 +377,7 @@ export class CountryWorld {
     for (const m of [this.lightMat, this.boatMat, this.boatTopMat, this.animMat, prdMaterial()]) keepWarm(scene, box, m);
     for (const m of [this.mats.solid, this.lightMat]) keepWarm(scene, box, m, "plain");
   }
-  private base: THREE.Mesh;
+  base: THREE.Mesh;
 
   lastBuildMs = 0; maxBuildMs = 0;
   // Exact (for a timeline that scrubs): the segments in the scene are a pure function of where the

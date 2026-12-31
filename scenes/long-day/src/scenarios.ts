@@ -6,13 +6,13 @@ import type { VisitSpec } from "./visits.ts";
 import type { Scenario } from "./scenario.ts";
 import { PINNED } from "./pinned.ts";
 
-// A box truck in Grand Central on a snowy winter evening: two mattresses from the Lakeview
+// A box truck in Midtown on a snowy winter evening: two mattresses from the Hayes Valley
 // furniture warehouse, a team lift through each front door.
-const grandCentralMattresses: VisitSpec = {
-  city: "metro-grand-central", arriveBy: "r53", truck: "box26", season: "winter", weather: "snow", snow: true, hour: 17.5, freight: "none",
+const midtownMattresses: VisitSpec = {
+  city: "metro-midtown", arriveBy: "r16", truck: "box26", season: "winter", weather: "snow", snow: true, hour: 17.5, freight: "none",
   stops: [{ stops: [
-    { kind: "pickup", at: "Lakeview Furniture Warehouse", cargo: "mattresses", units: 2 },
-    { kind: "drop", at: "236 Pine Ave", cargo: "mattresses", units: 2 },
+    { kind: "pickup", at: "Hayes Valley Furniture Warehouse", cargo: "mattresses", units: 2 },
+    { kind: "drop", at: "400 Birch Ave", cargo: "mattresses", units: 2 },
   ] }],
 };
 
@@ -102,13 +102,13 @@ const millbrookClowns = { ...millbrook, truck: "box26", freight: "none",
 // unspecified visit's season follow the date.
 const AUTUMN_NOON = "2026-10-14T12:00:00-07:00 America/Los_Angeles", SUMMER_AFTERNOON = "2026-07-15T13:00:00-07:00 America/Los_Angeles";
 export const SCENARIOS: Record<string, Scenario> = {
-  "mattress-dock-pickup": { note: "mattresses taken up at a furniture warehouse's loading dock, team lift", visits: { 0: grandCentralMattresses }, start: { stop: 0 } },
-  "mattress-drop": { note: "mattresses into an apartment's front door from along the pavement, team lift", visits: { 0: grandCentralMattresses }, start: { stop: 1 } },
+  "mattress-dock-pickup": { note: "mattresses taken up at a furniture warehouse's loading dock, team lift", visits: { 0: midtownMattresses }, start: { stop: 0 } },
+  "mattress-drop": { note: "mattresses into an apartment's front door from along the pavement, team lift", visits: { 0: midtownMattresses }, start: { stop: 1 } },
   "mattress-door-pickup": { note: "mattresses out of a furniture warehouse's front door, team lift", visits: { 0: saguaroMattresses }, start: { stop: 0 } },
   "mattress-curve-in": { note: "mattresses into a house's front door, the team lift curving in round from along the pavement", visits: { 0: seacliffMattresses }, start: { stop: 2 } },
-  "mattress-drop-dusk": { note: "the mattress drop as the lamps come on: the hour at the start set by the scenario", visits: { 0: { ...grandCentralMattresses, hour: undefined } }, hour: 18.25, start: { stop: 1 } },
-  "jam": { note: "a car cast to stand on the truck's way along 38th St, holding it up till the clowns carry it off (view=jam films it)", visits: { 0: { ...grandCentralMattresses, cast: [{ car: "sedan", at: "38th St & Octavia Ave", from: "38th St & Fillmore Ave", stand: true }] } }, start: { at: 95 } },
-  "hydrant": { note: "an open fire hydrant across the street from the block where the mattresses go in (a cast vignette: view=vignette watches it)", visits: { 0: { ...grandCentralMattresses, season: "summer", weather: "clear", snow: false, hour: 13, cast: [{ vignette: "hydrant", at: "2,-9", side: 2 }] } }, start: { stop: 1 } },
+  "mattress-drop-dusk": { note: "the mattress drop as the lamps come on: the hour at the start set by the scenario", visits: { 0: { ...midtownMattresses, hour: undefined } }, hour: 18.25, start: { stop: 1 } },
+  "jam": { note: "a car cast to stand on the truck's way along 47th St, holding it up till the clowns carry it off (view=jam films it)", visits: { 0: { ...midtownMattresses, cast: [{ car: "sedan", at: "47th St & Cedar Ave", from: "47th St & Birch Ave", stand: true }] } }, start: { at: 95 } },
+  "hydrant": { note: "an open fire hydrant across the street from the block where the mattresses go in (a cast vignette: view=vignette watches it)", visits: { 0: { ...midtownMattresses, season: "summer", weather: "clear", snow: false, hour: 13, cast: [{ vignette: "hydrant", at: "4,2", side: 2 }] } }, start: { stop: 1 } },
   // Millbrook, the hill town: a stop on each kind of ground it has, and tractor-trailers on its climbs.
   "hillKerb": { note: "a hand truck down the ramp at a kerb stop on Third Terrace, 22 m up (Millbrook)", visits: { 0: millbrookBeverages }, hour: 11, start: { stop: 1 } },
   "hillGate": { note: "a reefer's lift gate at a kerb stop on First Terrace, 7 m up (Millbrook)", visits: { 0: millbrookFrozen }, hour: 11, start: { stop: 0 } },

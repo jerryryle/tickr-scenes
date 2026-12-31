@@ -25,6 +25,8 @@ import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
+import { surrealFacades, surrealGround } from "./city-surreal/surreal-walls.ts";
+import { surrealMovingSample } from "./city-surreal/surreal-moving.ts";
 import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps.ts";
 import { weatherMix } from "./climate.ts";
@@ -35,6 +37,8 @@ import { plMovingSample } from "./city-scifi/moving.ts";
 import { scifiMaterials } from "./city-scifi/scifi-walls.ts";
 import { Ambushes } from "./city-scifi/ambush.ts";
 import { Skirmishes } from "./city-scifi/skirmish.ts";
+import { MarvelRunner } from "./city-surreal/marvel-runner.ts";
+import { climbWall } from "./city-surreal/surreal-climb.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
@@ -153,7 +157,7 @@ export interface TestHooks {
 // A test camera (tools/run/views.ts). `frame` places the camera and returns true when it takes the
 // frame, after the director has updated; `streams` says whether it streams the city round its own
 // view this tick; `drawn` is called after the street life is drawn.
-export interface TestCamera { frame(dt: number): boolean; streams(): boolean; drawn?(): void }
+export interface TestCamera { frame(dt: number): boolean; streams(): boolean; drawn?(): void }   // (frame: true when it has placed the camera itself)
 // The road the country world draws, and how far along it the truck is (pickRoad).
 export type RoadPick = { road: CountryRoad; u: number; s: number; dx: number; dz: number };
 
@@ -178,7 +182,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     get director() { return director; }, get tick() { return presK; }, get fogClear() { return fogClear; },
   };
   const testCam = T?.camera?.(parts) ?? null;
-  let sea: TownSea, ambushes: Ambushes, skirmishes: Skirmishes, routeScenes: RouteScenes;
+  let sea: TownSea, ambushes: Ambushes, skirmishes: Skirmishes, routeScenes: RouteScenes, marvels: MarvelRunner;
   let roadShown: CountryRoad | null = null;
   const skyTmp = new THREE.Color(), skyTmp2 = new THREE.Color();
   const headSpots = new HeadSpots();   // (the headlight slots' candidates, reused every frame)
@@ -186,6 +190,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   let lastMode: Mode | "" = "";
   const focus = new THREE.Vector3(), aheadDir = { x: 0, z: 0 };
   const pose: Pose = { x: 0, z: 0, h: 0, k: 0 };
+  let testFilmed = false;   // (a test render's camera has the last step's picture)
+  const drawnAt = new THREE.Vector3();   // (where the truck is drawn, which a marvel may move)
   const spotSeat = new THREE.Vector3(), spotChest = new THREE.Vector3();
   let base = 0;          // journey time at scene time 0
   let lastX = NaN, lastZ = 0;   // the truck's last rendered position, for wheel travel
@@ -223,6 +229,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
     ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : id === "popup" ? buildingPaper : []).map((m) => materialSpeck(m)),
     ...(id === "scifi" ? [...truck.shipMeshes, ...crew.flownMeshes, ...TubeView.samples(), ...ParcelBalloon.samples(), plMovingSample(), ...Object.values(scifiMaterials()).map((m) => materialSpeck(m)), ...ambushes.warm()] : []),
+    ...(id === "surreal" ? [surrealMovingSample(), ...surrealFacades().map((m) => materialSpeck(m)), materialSpeck(surrealGround())] : []),
     ...(id === "popup" ? [materialSpeck(buildingPaper[0], "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
@@ -254,6 +261,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     forgetRows();   // (the last city's designs)
     sea.build(journey.plan);
     seaLife.build(journey.plan);
+    marvels.city(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
     const look = { ...parkedLook(journey.plan.style), ship: !!journey.plan.flown };
     if (trafficView) trafficView.ryder = look;
@@ -361,10 +369,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const p = journey.renderPose(pose);
     const moved = jumped || Number.isNaN(lastX) ? 0 : Math.hypot(p.x - lastX, p.z - lastZ) * (journey.st.mode === "reverse" ? -1 : 1);
     lastX = p.x; lastZ = p.z;
-    truck.follow(p.x, p.z, p.h, p.k, moved);
+    const wheels = marvels.wheels(journey);   // (in a marvel they turn as it says: marvel-runner.ts)
+    truck.follow(p.x, p.z, p.h, p.k, wheels ? wheels.v * dt : moved);
     const m = journey.st.mode, pr = m === "country" || m === "inbound" ? pickRoad0() : null;
     const aboard = journey.countryAboard;
     truck.speed = aboard ? 0 : journey.st.v; truck.accel = aboard ? 0 : journey.accel;
+    if (wheels) { truck.speed = wheels.v; truck.accel = wheels.a; }
     // Reversing into a bay, the trailer's axles follow the bay path (journey.ts reversePose);
     // blended over the first metres back from however the hitch left it on the way in.
     const ty = journey.trailerYaw();
@@ -408,7 +418,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
   function newTruck(model: TruckModel) {
     const t = new Truck(kit, model, puffs);
-    engine.scene.add(t.root);
+    marvels.rig.add(t.root);
     freshTruck.set(t, t.save());
     return t;
   }
@@ -514,7 +524,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     director.update({ journey, truck, other, dt, cargo: crew.cargo, way: crew.wayAt, fork: crew.forkAt, driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
     // (While an ambush has the camera it is outside the ship, though the director's own shot may be the driver's view.)
     const filmed = ambushes.camera(engine.camera), inside = director.interior && !filmed;
-    if (testCam?.frame(dt)) return;   // (a test render's camera: tools/run/views.ts)
+    if (testFilmed = !!testCam?.frame(dt)) return;   // (a test render's camera: tools/run/views.ts)
     const cam = engine.camera;
     truck.interiorView = inside;
     focus.copy(truck.root.position);
@@ -765,7 +775,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     updateTablet();
     crew.update(dt, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
     for (const th of THEMES) th.looks?.(parts);   // (the trucks' looks: theme.ts)
+    puffs.from = marvels.puffsFrom(journey, truck);
     truck.update(dt, time); crew.ride(truck);
+    puffs.from = null;
     truck.honk(journey.honking);   // (out of a gridlock: journey.ts JAM_HONK)
     // (A second truck new to a themed city waits out of sight while lookAhead makes its look, a few
     // steps a frame, rather than having update make it in one: at a jump, or in the preview, at once. So does a spare ship.)
@@ -803,7 +815,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const st = journey.st;
     if (st.mode === "dwell" && lastMode !== "dwell") truck.hiss();
     lastMode = st.mode;
-    truck.engineOn = journey.switches.engine;
+    truck.engineOn = journey.switches.engine && (marvels.wheels(journey)?.v ?? 1) > 0.02;   // (off while the truck stands in a marvel)
     truck.hazards = truck.engineOn && (st.mode === "dwell" || st.mode === "reverse" || journey.countryStopped);
     truck.signal = journey.indicator; truck.reversing = st.mode === "reverse";
   }
@@ -832,7 +844,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.backdrop = backdrop;
       ATLAS_UPLOAD.renderer = engine.renderer;   // (the sign and plate atlases upload just what they draw)
       hud = new Hud();
-      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
+      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles, climb: climbWall };
       base = o.base;
       // (Given visits, from the start: the first frame seeks to `base` and plays the first visit up
       // to it with its street life, however long the visit ran past its planned slot. Else at base's
@@ -844,6 +856,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       puffs = new PuffSystem(engine.scene);
       kit = new TruckKit();
       fleet = new FleetBaker(kit);
+      {
+        const solid = new THREE.MeshLambertMaterial({ vertexColors: true }); applyLampLight(solid);
+        marvels = new MarvelRunner(engine, { solid, glow: pbkGlowMat, get facade() { return mats.solid; } }, solid);
+      }
       truck = newTruck(journey.st.truck);
       keepStrapsWarm(engine.scene);
       ambushes = new Ambushes(engine.scene); skirmishes = new Skirmishes(engine.scene);
@@ -897,7 +913,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       clayShade = new ClayShade(engine.renderer, engine.scene);
       const crewMat = engine.mats.ground.clone(); applyLampLight(crewMat);   // streetlight falls on the driver and the load
       // The crew material (driver, worker, loads and tools) never thins out in the driver spotlight.
-      crew = new Crew(engine.scene, crewMat);
+      crew = new Crew(marvels.rig, crewMat);
       dockFx = new DockFx(engine.scene); frontDoor = new FrontDoorFx(engine.scene);
       // Cars and anything else big enough to stand between the camera and the driver get the
       // driver spotlight, the vignettes' big props (a food truck, a couch) included. Passers-by (the
@@ -1023,7 +1039,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         captureCanvasClass(ctx);
         // Canvases exist now: paint the facade atlas (the city's buildings have none until then;
         // a failure throws, every frame).
-        setFacadeAtlas([mats.solid, buildingFree], paintFacadeAtlas());
+        setFacadeAtlas([mats.solid, buildingFree, ...surrealFacades()], paintFacadeAtlas());
         kit.paintLiveries();
         // (What only comes into view later, sent and compiled now, at the start: geom.ts keepWarm.)
         kit.warm(engine.renderer, engine.scene);
@@ -1068,13 +1084,17 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // The moment the frame shows: its own, or the last tick's when there was no part-tick (the
       // street life is drawn there too, so it stays with the truck).
       const shown = held ? target : presK / TICK_HZ;
+      // A marvel has the truck and the camera from here until the frame is drawn (marvel-runner.ts).
+      marvels.prepare(journey, PREVIEW);
+      marvels.take(journey, truck, !testFilmed);
+      if (marvels.filming) updateCutaway(engine.camera, truck.cutBoxes, false);
       const pr = lastRoad, inCity = journey.st.mode !== "country", alpha = journey.alphaAt(shown);
       const road = journey.st.mode === "country" ? journey.exitRoad : null;
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.lanes, CULL_HIDDEN ? engine.camera : null, inCity || journey.countryS <= TOWN_BEHIND ? journey.plan : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
-      plSetClock(shown);   // (Overpost's people and its buildings' moving parts: city-scifi/clock.ts)
+      plSetClock(shown);   // (Overpost's people, and the moving parts of its buildings and of Otherwise's: city-scifi/clock.ts)
       const drawPeople = () => { crowd.draw(crowdView, alpha, shown, journey.hourAt(shown)); routeScenes.draw(journey, engine.camera); };   // (routeScenes: Overpost's, in place of the crowd's vignettes: city-scifi/life.ts)
       if (!journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = 0; drawPeople(); }
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
@@ -1089,7 +1109,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         const bd = backdropState(pr);
         const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed, snow: journey.climate.snowCover } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city), snow: journey.exitRoad!.inp.toClimate.snowCover };
         backdrop.build(bc.style, bc.seed, bc.snow);
-        backdrop.setPresence(bd.p); inTown = bd.city === journey.st.city ? bd.p : 0;
+        backdrop.setPresence(marvels.townShown ? bd.p : 0); inTown = bd.city === journey.st.city ? bd.p : 0;
       }
       // (The preview draws every sign before the frame, so a scrubbed frame shows the same signs.)
       if (PREVIEW) { signAtlas.bake(Infinity); plateAtlas.bake(Infinity); } else { signAtlas.bake(); plateAtlas.bake(); }
@@ -1115,6 +1135,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the whimsy's and the modern cities' too)
       const dark = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
       truck.headlights = dark && journey.switches.lights;
+      marvels.work(truck, crew.driver.root);
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
       for (const t of [truck, other]) if (t) t.nightLights = LAMPS_ON.value;
       if (journey.plan.flown) fleet.nightLights = LAMPS_ON.value;
@@ -1125,19 +1146,19 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       ambushes.draw(engine.camera, truck, LAMPS_ON.value, shown, truckOutside() ? null : journey.plan, (x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
       skirmishes.draw(engine.camera, LAMPS_ON.value, shown, truckOutside() ? null : journey.plan, trafficView.flyers, trafficView.flying, truck.root.position, ambushes.busy, (x, y, z, w) => SHIP_FLOODS.push(x, y, z, w));
       routeScenes.lamps(journey);
-      updateLampLights(truck.root.position);
+      updateLampLights(marvels.litRound(drawnAt), marvels.townShown ? null : marvels.showing);
       // (Overpost's people are coloured by the windows and lamps about them, so they are drawn once this frame's are lit.)
       if (journey.plan.flown) { crowdView.people.lift = crowdView.vig.lift = NIGHT_GLOW.value; drawPeople(); }
       // The headlights' light on the road ahead (applyLampLight).
       {
         // (A carriage's oil lamps throw only a faint, short glow round its team.)
-        const h = truck.heading, ahead = truck.frontX + 7.5 - 5 * truck.carriage, patches = dark && atmosphere.night > 0.15, on = patches && truck.headlights;
-        HEAD_LIGHTS.value[0].set(truck.root.position.x + Math.cos(h) * ahead, truck.root.position.z - Math.sin(h) * ahead, h, on ? (1 - 0.85 * truck.carriage) * (1 + (truck.flame ** 2.2 - 1) * truck.carriage) : 0);
+        const h = marvels.place.h, ahead = (truck.frontX + 7.5 - 5 * truck.carriage) * marvels.place.scale, patches = dark && atmosphere.night > 0.15, on = patches && truck.headlights;
+        HEAD_LIGHTS.value[0].set(marvels.place.x + Math.cos(h) * ahead, marvels.place.z - Math.sin(h) * ahead, h, on ? marvels.place.scale * (1 - 0.85 * truck.carriage) * (1 + (truck.flame ** 2.2 - 1) * truck.carriage) : 0);
         // The patch is held at the truck's own height (up on a freeway or a garage roof) plus the
         // hill town's rise from the truck to the patch, which lies 13 to 16 m ahead of the axle.
-        const gr = journey.plan.ground, V = HEAD_LIGHTS.value[0], P = truck.root.position;
+        const gr = journey.plan.ground, V = HEAD_LIGHTS.value[0], P = marvels.place;
         HEAD_Y.value[0] = P.y + (gr.flat ? 0 : gr.at(V.x, V.y) - gr.at(P.x, P.z));
-        if (!patches) for (let k = 1; k < HEAD_LIGHTS.value.length; k++) HEAD_LIGHTS.value[k].w = 0;   // the other vehicles' too
+        if (!patches || !marvels.townShown) for (let k = 1; k < HEAD_LIGHTS.value.length; k++) HEAD_LIGHTS.value[k].w = 0;   // the other vehicles' too, which a marvel may hide with the town
         else {
           if (roadShown && journey.st.mode === "country" && journey.countryS > 400) countryWorld.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
           else trafficView.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
@@ -1160,11 +1181,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // the gap beside its door.
       updateHeadDirs();
       const lit = LAMPS_ON.value > 0, cab = other && other.cabDoor > 0 ? other : truck;
-      truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
+      truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0 && !marvels.working);   // (a marvel that opens the back lights it itself)
       cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
       atmosphere.applyFog(engine); cityMovers.setFog(weather.fog);
+      marvels.dress(journey, { night: LAMPS_ON.value, wet: weather.rain, snow: journey.climate.snowCover ? 1 : 0 }, streamer, [puffs.mesh, puffs.clouds, ...atmosphere.falling], countryWorld.base);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
-      engine.followSun(focus);
+      engine.followSun(marvels.filming ? drawnAt : focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();
       chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN, journey.plan.ground.flat ? engine.fog.far : Infinity);
@@ -1178,6 +1200,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         clayShade.update(engine.camera, streamer.chunks.values(), engine.sunDir, engine.fog, CLAY_REACH.value, THREE.MathUtils.smoothstep(atmosphere.elevation, 0.04, 0.2) * (1 - weather.cloud), M);
       }
       engine.draw(ctx);
+      marvels.leave();
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
       if ((!PREVIEW || T?.holdSecs !== undefined) && director.beat === "roadside" && director.variant === "sign" && journey.st.mode === "country") {

@@ -178,7 +178,7 @@ export class Herd {
   readonly id: string;
   // `reversed`: animal i is coloured as the bed's unit count - 1 - i (a drop's: the rearmost, the
   // last, led out first, crew.ts walkHerd).
-  constructor(id: string, count: number, material: THREE.Material, scene: THREE.Scene, readonly reversed = false) {
+  constructor(id: string, count: number, material: THREE.Material, scene: THREE.Object3D, readonly reversed = false) {
     this.id = id;
     const m = CARGO_MODELS[id], L = m.legs!;
     for (let a = 0; a < count; a++) {

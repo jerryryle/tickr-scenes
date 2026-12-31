@@ -88,13 +88,13 @@ export function cityContentsOf(plan: CityPlan): CityContents {
 }
 
 // Node N's moves a tractor never takes (citygraph.ts noTractor), as its city file lists them: each
-// [street in, street out], in order.
+// [street in, street out], in order. (No tractor drives onto a marvel's street, and the file does not say so.)
 function tractorBansAt(G: CityPlan["graph"], N: CityPlan["graph"]["nodes"][number]): [number, number][] {
   const out: [number, number][] = [];
   for (const a of N.arms) for (const b of N.arms) {
     if (a === b) continue;
     const din = a.street * 2 + (a.end ^ 1), dout = b.street * 2 + b.end;
-    if (!G.tractorMove(din, dout)) out.push([a.street, b.street]);
+    if (!G.tractorMove(din, dout) && !G.streets[b.street].marvel) out.push([a.street, b.street]);
   }
   return out.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
 }
@@ -184,10 +184,11 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     }
     if (st.half !== STREET_HALF) out.half = toCm(st.half);
     if (st.kerb !== STREET_KERB) out.kerb = toCm(st.kerb);
-    if (!st.inCity) out.outside = true;
+    if (!st.inCity && !st.marvel) out.outside = true;
     if (st.oneway) out.oneway = true;
+    if (st.marvel) out.marvel = st.marvel;
     if (st.ring) out.ring = true;
-    const tags = (["elevated", "cable", "freeway", "monorail", "scenic", "lane"] as StreetTag[]).filter((t) => st.tags[t]);
+    const tags = (["elevated", "cable", "freeway", "monorail", "scenic", "lane", "service"] as StreetTag[]).filter((t) => st.tags[t]);
     if (tags.length) out.tags = tags;
     const f = furniture.get(st.id);
     if (f?.length) out.furniture = f.sort((p, q) => p[2] - q[2] || (p[1] < q[1] ? -1 : 1));

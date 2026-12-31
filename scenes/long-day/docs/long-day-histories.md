@@ -5,7 +5,7 @@ The history decides what stands on every lot, so two neighbours differ, or match
 says why its zones lie where they do, why each building law says what it says, and why what breaks the rules still stands.
 
 The rules that carry the histories out are `TOWNS` in `tools/streettowns.ts`, which holds every number except Overpost's
-(`tools/overposttown.ts` has those) and Kneadham's (`tools/kneadtown.ts`), and "Streets with a history" in
+(`tools/overposttown.ts` has those), Kneadham's (`tools/kneadtown.ts`) and Otherwise's (`tools/otherwiselots.ts`), and "Streets with a history" in
 `docs/long-day-cities.md` explains how the streets are built from them. A new city gets its history here first, and its rules follow it.
 The counts are of the buildings in the city files, and a change to a city's rules changes them. What a history calls for and the streets
 do not show yet is listed in `docs/long-day-city-changes.md`.
@@ -38,7 +38,7 @@ A lot passes through the same steps in every city.
 2. [Ironworks](histories/ironworks.md). Ironworks is a brick mill town that has built little since its mills stopped growing.
 3. [Midtown](histories/midtown.md). Midtown is a dense city of narrow lots, whose towers follow two zoning laws and stand beside old buildings whose owners never sold.
 4. [Metropolis Heights](histories/metropolis-heights.md). Metropolis Heights is an uptown district that the towers never reached, because its residents capped its height in 1924.
-5. [Grand Central](histories/grand-central.md). Grand Central is a town that four railways built, each round a terminus of its own, before they joined in one station.
+5. [Otherwise](histories/otherwise.md). Otherwise is a town where a court took a surveyor's drawing for a finding of fact, and every wonder since is a judgment that was carried out.
 6. [Empire Point](histories/empire-point.md). Empire Point is a brickmakers' town that held a fair of electric light and has competed over lit crowns ever since.
 7. [New Harbor City](histories/new-harbor-city.md). New Harbor City is a fishing village that lost its harbour to silt, dug another, and later made its builders pay for land in leaves.
 8. [Palm Vista](histories/palm-vista.md). Palm Vista is a date-growers' halt in the desert that film people turned into a resort, and a law about low roofs made its owners compete in the shapes of them.

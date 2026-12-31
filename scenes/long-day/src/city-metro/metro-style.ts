@@ -4,7 +4,7 @@ import type { CityStyle } from "../styles.ts";
 import { FACADE } from "../facadetiles.ts";
 
 export const STYLE_METRO: CityStyle = {
-  id: "metro", layouts: { grid: 0.5, warp: 0.4, organic: 0.1 }, names: ["Metropolis Heights", "New Harbor City", "Grand Central", "Midtown", "Empire Point"],
+  id: "metro", layouts: { grid: 0.5, warp: 0.4, organic: 0.1 }, names: ["Metropolis Heights", "New Harbor City", "Midtown", "Empire Point"],
   walls: {
     downtown: [0x7d8a96, 0x5f7f99, 0x9aa7b0, 0x3f5568, 0xd8d2c4, 0x8fa3b5, 0x2f4a62],
     commercial: [0xb5553c, 0x8f4a3a, 0xc0c4b8, 0x6d8f8a, 0xd9c7a0, 0x9b6fa0],

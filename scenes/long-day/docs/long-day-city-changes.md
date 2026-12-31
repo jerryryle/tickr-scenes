@@ -24,9 +24,9 @@ Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place for one
 ## Cities whose quarter is not protected
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
-Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
+Millbrook, Metropolis Heights, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
 Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race, Willow Creek's Millrace, Rainier Bay's Slips, Puget Point's Clearing, North Harbor's Hythe and Ferryport's Pilots' Landing set it. A quarter
-that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
+that is a later development, such as Sun Mesa's Strip, may need no protection.
 
 ## City by city
 
@@ -58,14 +58,6 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 2. The 1924 limit of six storeys for flats and back streets rests on water pressure. The roofs' water tanks fit the
    buildings over that height. The tanks are hung on other roofs as well, and could be kept to those of more than six
    storeys (`tools/streetsigns.ts`).
-
-### Grand Central
-
-1. The history expects one old terminus to survive in each downtown, or its site to show. Only the grand station is
-   drawn. The change would be a landmark of a small train shed in one or two downtowns.
-2. No `freighthouse` row is left beside the works: one building stands in the whole town. The type needs a front of 12
-   to 30 m, and the change would be wider lots on the streets beside the works.
-3. No `ziggurat`, `postmodern` or `greenglass` stands, although the mix has them.
 
 ### Empire Point
 

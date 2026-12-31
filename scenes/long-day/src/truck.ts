@@ -33,6 +33,7 @@ import type { Ground } from "./ground.ts";
 import { PuffSystem } from "./puffs.ts";
 import { faceNormals, regionAt, toonCuts, toonRound, toonSlice } from "./toontruck.ts";
 import type { ToonRegion } from "./toontruck.ts";
+import { sunLights } from "./city-surreal/marvel-sun-light.ts";
 import { CC, HorseTeam, drayParts, rearLamp, seatParts, spokedWheel, teamGear, vanTrim } from "./carriage.ts";
 import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
@@ -194,6 +195,7 @@ export class TruckKit {
     this.slatInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
     for (const m of [this.paint, this.paintInstanced, this.doorInside, ...Object.values(this.livery)]) { applyDriverSpot(m); applyLampLight(m); }   // cutaway.ts, atmosphere.ts
     applyDriverSpot(this.slatInside);
+    for (const m of [this.paint, this.paintInstanced, this.doorInside, this.slatInside, ...Object.values(this.livery)]) sunLights(m);   // (the sun that the driver takes in Otherwise: city-surreal/marvel-sun-light.ts)
     for (const m of [this.paint, this.paintInstanced, this.doorInside, this.slatInside, ...Object.values(this.livery)]) { applySketchTone(m); applyCraftPaper(m); if (m !== this.paintInstanced) applyWipe(m, WIPE_TRUCK, m === this.paint); }   // (the wheels, which the ship has too, are never cut) (in the sketch city: sketch.ts; in the pop-up town: city-popup/popup-craft.ts)
     // Unit wheel (radius 1, real width), axis along z; scaled per truck by the instance matrix.
     const w = new Batch();
@@ -1044,8 +1046,7 @@ export class Truck {
     this.applyLights(dt);
 
     // Moving parts.
-    this.driverDoor.rotation.y = -1.25 * ease(this.cabDoor);
-    if (this.slats && (Math.abs(this.slats.last - this.rearDoor) > 1e-4 || this.slats.lastToon !== K || this.slats.lastAtomic !== this.atomic)) this.layoutSlats(this.rearDoor);
+    this.poseDoors();
     if (this.rampGroup && s.cargo) {
       const a = THREE.MathUtils.clamp(this.ramp / 0.65, 0, 1), b = THREE.MathUtils.clamp((this.ramp - 0.65) / 0.35, 0, 1);
       const len = this.rampGroup.userData.len as number, pivotY = s.cargo.floor - 0.16;
@@ -2495,6 +2496,12 @@ export class Truck {
   doorGeom(): DoorGeom | null {
     const S = this.slats;
     return S ? { x: S.x, floor: S.floor, open: S.open, lv: S.track - S.floor, strap: S.strapLen } : null;
+  }
+
+  // The cab's door and the roll-up door where `cabDoor` and `rearDoor` have them.
+  poseDoors() {
+    this.driverDoor.rotation.y = -1.25 * ease(this.cabDoor);
+    if (this.slats && (Math.abs(this.slats.last - this.rearDoor) > 1e-4 || this.slats.lastToon !== this.toon || this.slats.lastAtomic !== this.atomic)) this.layoutSlats(this.rearDoor);
   }
 
   // Roll-up door: slats ride a track up the door opening, then forward under the roof. In the

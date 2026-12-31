@@ -206,7 +206,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
 // The triangles of tile (tx, tz) that are solid: its solid batch's, and its clay models' in Kneadham, which are meshes of their own
 // (clay.ts).
 export function solidTriangles(plan: CityPlan, tx: number, tz: number): Float32Array {
-  const solid = cityBatches(plan, tx, tz, null).solid.view().pos; if (!CLAY.items.length) return solid;
+  const b = cityBatches(plan, tx, tz, null).solid; b.takeMoving(); const solid = b.view().pos; if (!CLAY.items.length) return solid;
   const out = new Float32Array(solid.length + CLAY.items.reduce((n, i) => n + i.lods[0].tris * 9, 0)); out.set(solid);
   let o = solid.length;
   for (const i of CLAY.items) {

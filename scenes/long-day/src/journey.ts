@@ -59,6 +59,9 @@ import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import { rampAt, rampLens } from "./doorway.ts";
+import { FAR_GOODS, farHides, oddDoorX, oddStop, wallHides } from "./city-surreal/surreal-stops.ts";
+import type { OddStop } from "./city-surreal/surreal-stops.ts";
+import type { OddAhead } from "./crew.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { RampPose } from "./doorway.ts";
 import type { DriverProbes } from "./cityprobes.ts";
@@ -67,6 +70,8 @@ import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockSign, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
+import type { MarvelId } from "./city-surreal/marvels.ts";
+import { MARVEL_WAYS, marvelSpeed } from "./city-surreal/marvel-ways.ts";
 import { LANE_KERB, Path, planRoute, setLaneGap, smooth, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
 import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.ts";
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freewaygeom.ts";
@@ -139,6 +144,11 @@ const FLY_PIECES = 24;   // pieces a step of the flight to the next stop in a fl
 // The goals on faces long enough to stop along (CityGraph.hasFrontage), or all of them if none is.
 const fronted = (G: CityGraph, all: Goal[]) => { const f = all.filter((g) => G.hasFrontage(g.d)); return f.length ? f : all; };
 
+// The truck's run through a marvel (marvels.ts): its street, the marvel's clock (s), which runs on after the marvel, and how fast the clock runs against the
+// journey's. The truck may come to the marvel slower than the marvel moves it, and the rate rises to 1 from there as fast as a truck pulls away.
+interface MarvelRun { id: MarvelId; street: number; t: number; rate: number }
+// A marvel to draw: its street, and the time on its clock, which is before 0 while the truck is still on its way there.
+export interface MarvelNow { id: MarvelId; street: number; t: number }
 interface JourneyState {
   city: number; citySeed: number; cityTime: number; simTime: number;
   cityStart: number; step: number;  // the city's slot start, and steps simulated in it
@@ -161,12 +171,16 @@ interface JourneyState {
   garageExit?: GarageGeom | null;                  // up on a garage's roof: the next route starts down its ramp
   spare: TruckModel | null; parked: ParkedTruck | null;
   hover?: number;   // (in a flown town, how far over its deck the truck stops at the stop its last route went to: flight.ts HOVER, at a tube stop)
+  marvel?: MarvelRun;     // the marvel it is in, or was last in (driveMarvel)
+  marvels?: MarvelId[];   // the marvels this visit has seen
   ambush?: AmbushPlan | null; ambushes?: AmbushCount;   // (in a flown town, the billboard ambush on this route, and how many this visit has had: city-scifi/ambush-plan.ts)
   levels?: Record<number, number>;   // (in a flown town, how many stops this visit has planned at each level: levelsLeast)
   level?: number;   // (in a flown town, over its land, the height its last route ended at, or its route now ends at: flight.ts)
   stops: Stop[]; aboard: Aboard[]; loaded: number; unloaded: number;
   jobCounter: number; batch: number; swapAt: number; jobsSinceSwap: number; noSwap: boolean; intercity: boolean; committed: string; stopGo: string; redWait: number; preempt: SignalPreempt[]; hitchYaw?: number; hitchFrom?: number; holdS?: number; holdT?: number; countryD?: number; jamT?: number; jamGo?: number; jamMoved?: number; jamHeld?: boolean; acc?: number; lim?: number;   // acc, lim: its acceleration and speed limit last step (easing between them)   // hold: where street life last had it stop, for how much longer   // jam: how long street life has held it standing (its own light not red, or held by what waits on it: life.ts heldByWaiter), how far it has gone since last held and in all since the director's shot of it (JAM_SHOT), and whether it is held now   // stopGo: the all-way stop it has stood at and goes on from (apart from committed, which the lights write)
   stopsDone: number; events: string[];
+  oddAsked?: number;                    // (in Otherwise, the stop last asked whether it is an impossible one: chooseOdd)
+  odd?: { city: number; by: OddStop };   // (and the last one there was)
 }
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
@@ -195,6 +209,10 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 // How fast its acceleration may change (m/s^3): pulling away and easing off gently; braking harder
 // comes on quicker, as a driver's foot does. (Without it, a limit that comes and goes from one step
 // to the next, a car ahead seen and then not, had it surge and shudder.)
+const LEAD_M = 160, LEAD_STEP = 2;   // m: how far ahead of a marvel its clock is worked out from the speed the truck will have, and how finely (marvelLead)
+// The impossible stops of Otherwise (city-surreal/surreal-stops.ts). No load suits two of them, so their order says nothing.
+const ODD_KINDS: readonly OddStop[] = ["far", "round", "wall"], FAR_SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7];   // (m along the kerb)
+const MARVEL_SEEN = 230;     // m: how near the truck is to a marvel's street for as long as the marvel behind it may still be seen (marvelNear)
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
 // HOLD_KEEP (s): how long, moving, it keeps a hold street life stops seeing (one passing close).
@@ -211,6 +229,7 @@ export const JAM_SHOT = 8;   // (director.ts: its shot of the jam, from this far
 const JAM_CLEAR = 15, JAM_CREEP = 3, HONK_EVERY = 6;
 const SEARCH = 12;           // blocks searched around a point for facilities
 const LOT_SEARCH = 40;
+const ACROSS = 24;           // blocks searched for a drop in another quarter (acrossTown)
 const SWAP_SEARCH = 14;      // blocks searched for a source of another truck's cargo when a swap is due
 export const siteKey = (s: Site) => `${s.bx},${s.bz}`;
 // Where a truck stops along face d of a site at the kerb: its rear axle's distance along the face,
@@ -370,7 +389,7 @@ export class Journey {
   private dockCache: { stop: Stop; model: TruckModel; plan: DockPlan | null; bed: string } | null = null;
   private tmpPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   chores: Chore[] = [];   // the current stop's chores (dwell only)
-  private choreStart: number[] = [];
+  choreStart: number[] = [];
 
   // Rendering: the pose before the last step (poses are interpolated between steps), and how
   // far the render time is past the last step (negative or zero: the state is just ahead of it).
@@ -646,7 +665,7 @@ export class Journey {
   private prevHitch = 0;
   private settlePrev() {
     const p = this.prevPose, q = this.pose;
-    p.x = q.x; p.z = q.z; p.h = q.h; p.k = q.k; this.prevHitch = this.st.hitchYaw ?? 0;
+    p.x = q.x; p.z = q.z; p.h = q.h; p.k = q.k; this.prevHitch = this.st.hitchYaw ?? 0; this.prevMarvels = this.marvelsNow();
   }
   // The trailer's yaw at render time, between the last two steps' as renderPose is.
   renderHitchYaw(): number {
@@ -716,6 +735,15 @@ export class Journey {
     if (!this.plan.flown || !sites.length) return sites;
     const count = (x: Site) => (this.st.levels![this.blockLevel(x)] ?? 0) + also.filter((y) => this.blockLevel(y) === this.blockLevel(x)).length, least = Math.min(...sites.map(count));
     return sites.filter((x) => count(x) === least);
+  }
+  // In a town whose quarters only marvels join (marvels.ts), the sites of `types` in another quarter, nearest to `from` first, so that a job's first drop takes
+  // the truck through a marvel. The job draws the quarter, so that every marvel is on some visits' way. It is null in any other town, and where there is none.
+  private acrossTown(types: FacilityId[], from: Site, avoid: Set<string>, truck: TruckModel): Site[] | null {
+    const Q = this.plan.graph.quarters(), of = (s: Site) => Q![this.plan.blockOf(s.bx, s.bz)!.id];
+    const out = Q ? this.findNear(types, from.bx, from.bz, ACROSS, avoid, 1, truck).filter((s) => of(s) !== of(from)) : [];
+    if (!out.length) return null;
+    const quarters = [...new Set(out.map(of))], to = quarters[Math.floor(this.rand(0xac) * quarters.length)];
+    return out.filter((s) => of(s) === to);
   }
   private blockLevel(at: { bx: number; bz: number }) { return this.plan.decks.blockBase(this.plan.blockOf(at.bx, at.bz)!.id); }
   // The city's blocks a stop may be at, by key, north to south and west to east (findNear's order
@@ -1018,7 +1046,10 @@ export class Journey {
     // carry it) that has a source within reach. Most of it comes from few kinds of facility,
     // which many cities lack, so drawing it blind mostly misses.
     // (In a themed city, only its own goods: citytheme.ts CityTheme.cargo.)
-    const here = new Set([`${bx},${bz}`]), own = this.plan.style.theme?.cargo;
+    // (In Otherwise, what stands on the skyline is fetched only from there, so none is drawn where its pickup would come straight after another
+    // like it: chooseOdd.)
+    const goods = this.plan.style.theme?.cargo, nearGoods = secondary || (st.odd?.city === st.city && st.odd.by === "far");
+    const here = new Set([`${bx},${bz}`]), own = goods && nearGoods ? new Set([...goods].filter((id) => !FAR_GOODS.has(id))) : goods;
     // (A visit spec's cargo: every job the visit draws carries it.)
     const forceId = this.visit.spec?.cargo, forced = forceId ? CARGO_BY_ID.get(forceId) : undefined;
     if (forceId && !forced) throw new Error(`visit spec: no cargo ${forceId} (cargo.ts)`);
@@ -1100,7 +1131,7 @@ export class Journey {
       const drops: Stop[] = [];
       let cur = src, left = units;
       for (let i = 0; i < nDrops; i++) {
-        const cands = this.levelsLeast(room(this.findNear(c.to, cur.bx, cur.bz, Math.max(reach / 2, change ? 10 : wide ? (near ? 6 : 10) : near ? 4 : 6), avoid, 1, truck)), [src, ...drops.map((x) => x.site!)]);
+        const cands = (i === 0 && this.acrossTown(c.to, cur, avoid, truck)) || this.levelsLeast(room(this.findNear(c.to, cur.bx, cur.bz, Math.max(reach / 2, change ? 10 : wide ? (near ? 6 : 10) : near ? 4 : 6), avoid, 1, truck)), [src, ...drops.map((x) => x.site!)]);
         if (!cands.length) break;
         const dst = cands[Math.floor(this.rand(10 + i) * Math.min(3, cands.length))];
         avoid.add(siteKey(dst));
@@ -1191,12 +1222,12 @@ export class Journey {
       // (A tractor-trailer never takes a move that would drag its trailer across a corner: citygraph.ts noTractor.)
       // (Coming in at a flown town's gate it goes straight on over the first junction, which leaves the ambush there its room: ambush-plan.ts gateAmbush.)
       const may = this.movesFor(st.truck), gate = this.plan.flown && this.atGate(st.at) ? st.at.d : -1, over = (d: number, e: number) => (d !== gate || G.movesFrom(d).some((m) => m.to === e && m.move === "S")) && (!may || may(d, e));
-      const moveOk = moves = gate >= 0 && planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, over) ? over : may;
-      st.route = noRight === undefined ? null : planRoute(G, st.at.d, st.at.before, goals, 6000, (d) => d !== noRight && this.drivable(d), moveOk);
-      st.route ??= planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, moveOk);
+      const moveOk = moves = gate >= 0 && planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, over, st.marvels) ? over : may;
+      st.route = noRight === undefined ? null : planRoute(G, st.at.d, st.at.before, goals, 6000, (d) => d !== noRight && this.drivable(d), moveOk, st.marvels);
+      st.route ??= planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, moveOk, st.marvels);
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
-      if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, flying = goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk);
-      if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk);
+      if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, flying = goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk, st.marvels);
+      if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk, st.marvels);
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
       if (this.garageStop(stop)) { st.route.garageIn = true; this.log(`up onto the roof of ${stop.site!.name}`); }
@@ -1430,7 +1461,7 @@ export class Journey {
   // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver
   // steps into the back) until it is closed again, at a stop with a door to open; never in the cab.
   get driverSpotOn(): boolean {
-    if (this.st.mode !== "dwell" || !this.chores.length) return false;
+    if (this.st.mode !== "dwell" || !this.chores.length || this.dwellPhase().chore?.fly?.odd) return false;   // (one of Otherwise's impossible stops has a camera that sees the driver)
     const tc = this.st.modeTime - DWELL.park;
     let on = -1, off = -1;
     for (let i = 0; i < this.chores.length; i++) {
@@ -1650,8 +1681,16 @@ export class Journey {
     const dp = this.dockPlan(stop);
     let door: DoorFrame | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
+    // (Where the wall beside a door is, for a way up it: in the truck's frame too, at x along it.)
+    const climb = this.probes?.climb, climbs = climb && ((d: KerbDoor, x: number) => {
+      const G = this.plan.graph, f = this.plan.blockOf(stop.site!.bx, stop.site!.bz)!.sides[d.side], ahead = (d.x - pose.x) * fx + (d.z - pose.z) * fz, n = climb(this.plan, stop.site!.bx, stop.site!.bz, d.side, d.a + x - ahead);
+      if (n === null) return null;
+      const P = G.facePt(f, d.a + x - ahead, n), z = (P.x - pose.x) * rx + (P.z - pose.z) * rz;
+      // (Nor is one with a lamp post or a tree in the stop's camera's way.)
+      return this.probes!.pavement(this.plan, stop.site!.bx, stop.site!.bz).some((o) => wallHides(x, z, (o.x - pose.x) * fx + (o.z - pose.z) * fz, (o.x - pose.x) * rx + (o.z - pose.z) * rz)) ? null : z;
+    });
     // In the truck's frame: half a metre out from a door, or from the mouth of the way in to it, facing it.
-    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep }; };
+    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep, way: d.way ?? null, climb: climbs && ((x: number) => climbs(d, x)) }; };
     if (kd && !dp) door = frame(kd);
     // At a dock, the vehicles parked in the yard and the truck itself (walks round its nose
     // to steps on the far side), as boxes in its frame.
@@ -1742,6 +1781,44 @@ export class Journey {
     st.dwellTotal = DWELL.park + t + DWELL.startup;
   }
 
+  // Makes the stop that the path now leads to one of Otherwise's impossible ones (city-surreal/surreal-stops.ts), where there is room for one of another kind
+  // than the last. It is settled as the truck sets off (prefetch, once the probes it asks are ready), so that what is only far away stands on the skyline before the truck arrives, and the
+  // truck stops where the trick needs it to. A stop whose `by` says how it is made is made so, wherever there is room for it.
+  private chooseOdd(stop: Stop) {
+    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : null, by = ODD_KINDS.find((k) => (stop.by ? k === stop.by : k !== last) && this.standFor({ ...stop, by: k }));
+    st.oddAsked = st.stopsDone;
+    if (by) { stop.by = by; st.odd = { city: st.city, by }; }
+  }
+  // Has the path end where the stop can be made the way its `by` says, and says whether there is such a place on the side of the block it goes to.
+  private standFor(stop: Stop): boolean {
+    const R = this.st.route!, G = this.plan.graph, d = R.edges[R.edges.length - 1] ?? R.d, { bx, bz } = stop.site!, end = this.path!.peek(this.path!.length, { x: 0, z: 0, h: 0, k: 0 });
+    const door = stop.by === "far" ? null : this.probes?.doors(this.plan, bx, bz)[this.plan.blockOf(bx, bz)!.sides.indexOf(d)];
+    let after = R.after;
+    const low = Math.min(R.after, G.faceA0(d) + kerbStopBack(this.st.truck, hitched(this.plan.style))), high = Math.max(R.after, G.faceA1(d) - NOSE_BACK - truckExtents(this.st.truck).front);
+    if (stop.by === "far") {
+      // (Where no lamp post or tree stands in the camera's way, if there is such a place within a few metres.)
+      const L = truckLayout(this.st.truck), fx = Math.cos(end.h), fz = -Math.sin(end.h), posts = this.probes!.pavement(this.plan, bx, bz).map((o) => [(o.x - end.x) * fx + (o.z - end.z) * fz, (o.z - end.z) * fx - (o.x - end.x) * fz]);
+      after = FAR_SHIFTS.map((k) => R.after + k).find((a) => a >= low && a <= high && !posts.some(([x, z]) => farHides(L, x - (a - R.after), z))) ?? after;
+    }
+    if (door) after = Math.max(low, Math.min(high, G.toFace(d, door.x, door.z)[0] - oddDoorX(truckLayout(this.st.truck))));
+    const on = after - R.after, pose: Pose = { ...end, x: end.x + on * Math.cos(end.h), z: end.z - on * Math.sin(end.h) };
+    if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd)) return false;
+    if (on) { R.after = after; this.path = new Path(G, R); this.st.stopS = this.st.backS = this.path.length; }
+    return true;
+  }
+  // The impossible stop ahead, as the truck nears it: its chores, where the truck will stand, and the front door's height and colour (crewodd.ts).
+  private oddKept: { key: string; ahead: OddAhead | null } | null = null;
+  oddAhead(): OddAhead | null {
+    const st = this.st, stop = st.stops[0];
+    if (!stop || !oddStop(stop.by) || st.mode !== "drive" || !this.path || this.path.length - st.s > 150 || this.dockPlan(stop)) return null;
+    const pose = this.path.peek(this.path.length, this.tmpPose), key = this.pickKey(stop, pose);
+    if (this.oddKept?.key === key) return this.oddKept.ahead;
+    const kd = this.findKerbDoor(stop, pose), chores = this.kerbChores(stop, kd, pose, true, 0, true);
+    const ahead = chores.some((c) => c.fly?.odd) ? { chores, pose: { ...pose }, y: this.path.yAt(this.path.length), front: { h: kd?.h ?? 2.3, panel: kd?.panel ?? 0x2f4a3c } } : null;
+    this.oddKept = { key, ahead };
+    return ahead;
+  }
+
   private placePose() {
     if (this.st.mode === "country" || this.st.mode === "inbound") { this.countryPose(); return; }
     if (this.path) { if (this.st.mode === "reverse") this.reversePose(this.st.s, this.pose); else this.path.eval(this.st.s, this.pose); return; }
@@ -1815,7 +1892,7 @@ export class Journey {
     if (key !== this.prefetchKey) { this.prefetchKey = key; this.prefetchStage = 0; }
     if (this.prefetchStage === 0) this.probes?.doors(this.plan, stop.site.bx, stop.site.bz);
     else if (this.prefetchStage === 1) this.probes?.pavement(this.plan, stop.site.bx, stop.site.bz);
-    else return;
+    else { if (this.plan.style.id === "surreal" && st.route && this.path && st.oddAsked !== st.stopsDone && !this.dockPlan(stop)) this.chooseOdd(stop); return; }
     this.prefetchStage++;
   }
   private stepJourney() {
@@ -1840,6 +1917,7 @@ export class Journey {
     st.step++;
     st.cityTime = st.step * SIM_DT; st.simTime = st.cityStart + st.cityTime; st.modeTime += dt;
     this.lastStep = 0; this.accel = 0;
+    if (st.marvel && st.marvel.t >= MARVEL_WAYS[st.marvel.id]!.secs) st.marvel.t += dt;   // (what is still in sight behind the truck lives on)
     this.deadline();
     if (st.mode === "country") { this.countryStep(dt); return; }
     if (st.mode === "inbound") { this.inboundStep(); return; }
@@ -1899,10 +1977,69 @@ export class Journey {
     this.placePose();
   }
 
+  // Through a marvel: its clock is stepped, and the truck is where the marvel has it on its street. Nothing else is on that street (citygraph.ts CStreet).
+  // It comes out at the speed the marvel leaves it with, and drives on from there.
+  private driveMarvel(dt: number) {
+    const st = this.st, M = st.marvel!, W = MARVEL_WAYS[M.id]!, leg = this.path!.marvels.find((m) => m.street === M.street)!, dr = ACCEL * dt / marvelSpeed(W, M.t);
+    M.rate += THREE.MathUtils.clamp(1 - M.rate, -dr, dr);
+    M.t += M.rate * dt;
+    const s = leg.s0 + W.along(Math.min(M.t, W.secs)) - W.from + Math.max(0, M.t - W.secs) * marvelSpeed(W, W.secs), v = marvelSpeed(W, M.t) * M.rate;
+    this.lastStep = s - st.s; this.accel = (v - st.v) / dt;
+    st.s = s; st.v = v; st.acc = THREE.MathUtils.clamp(this.accel, -BRAKE, ACCEL); st.lim = undefined; st.redWait = 0;
+    this.lightAhead = "-";
+    this.path!.eval(st.s, this.pose);
+  }
+  // Seconds to go until marvel leg `m` of the path, at the speed the truck is expected to drive the last of the way there: what the marvel's clock shows before it begins.
+  private leads = new WeakMap<Path["marvels"][number], Float64Array>();
+  private marvelLead(p: Path, m: Path["marvels"][number]): number {
+    let T = this.leads.get(m);
+    const n = LEAD_M / LEAD_STEP, from = m.s0 - LEAD_M;
+    if (!T) {
+      const v0 = marvelSpeed(MARVEL_WAYS[m.id]!, 0), V = new Float64Array(n + 1);
+      for (let i = 0; i <= n; i++) {
+        const s = Math.max(0, from + i * LEAD_STEP), lim = Math.min(VMAX, p.speedLimit(s, BRAKE), Math.sqrt(v0 * v0 + 2 * BRAKE * (m.s0 - s)));
+        V[i] = Math.max(1, i ? Math.min(lim, Math.sqrt(V[i - 1] ** 2 + 2 * ACCEL * LEAD_STEP)) : lim);
+      }
+      T = new Float64Array(n + 1);
+      for (let i = n - 1; i >= 0; i--) T[i] = T[i + 1] + 2 * LEAD_STEP / (V[i] + V[i + 1]);
+      this.leads.set(m, T);
+    }
+    const u = (this.st.s - from) / LEAD_STEP, i = Math.min(n - 1, Math.floor(u));
+    return u <= 0 ? T[0] - u * LEAD_STEP / VMAX : T[i] + (T[i + 1] - T[i]) * (u - i);
+  }
+  // Whether a marvel has the truck, or will within `m` metres of its way (director.ts: the camera follows from behind there).
+  marvelWithin(m: number): boolean {
+    const st = this.st;
+    return st.mode === "drive" && ((!!st.marvel && st.marvel.t <= MARVEL_WAYS[st.marvel.id]!.secs + 1) || !!this.path?.marvels.some((x) => x.s0 > st.s && x.s0 - st.s < m));
+  }
+  // Whether a marvel's street is near enough to the truck to be seen.
+  private marvelNear(street: number): boolean {
+    const G = this.plan.graph, [a, o] = G.toStreet(street, this.pose.x, this.pose.z), len = G.streets[street].len;
+    return Math.hypot(a - Math.min(len, Math.max(0, a)), o) < MARVEL_SEEN;
+  }
+  // The marvels in sight or on the way: the one it is in or was last in, and the next one on its path.
+  private marvelsNow(): MarvelNow[] {
+    const st = this.st, M = st.marvel, out: MarvelNow[] = M && this.marvelNear(M.street) ? [{ id: M.id, street: M.street, t: M.t }] : [];
+    const next = st.mode === "drive" ? this.path?.marvels.find((m) => m.s0 > st.s) : undefined;
+    if (next) out.push({ id: next.id, street: next.street, t: -this.marvelLead(this.path!, next) });
+    return out;
+  }
+  // The same at render time, between the last two steps, as renderPose is.
+  private prevMarvels: MarvelNow[] = [];
+  renderMarvels(): MarvelNow[] {
+    const a = this.alpha, now = this.marvelsNow();
+    for (const m of now) { const p = this.prevMarvels.find((q) => q.street === m.street && q.t <= m.t && m.t - q.t < 1); if (p) m.t = p.t + (m.t - p.t) * a; }
+    return now;
+  }
+
   private drive(dt: number) {
     const st = this.st, p = this.path!;
+    if (st.mode === "drive" && st.marvel && st.marvel.t < MARVEL_WAYS[st.marvel.id]!.secs) { this.driveMarvel(dt); return; }
+    const marvel = p.marvels.find((m) => m.s0 > st.s), way = marvel && MARVEL_WAYS[marvel.id];
     const front = this.frontX;
     let limit = Math.min(VMAX, p.speedLimit(st.s, BRAKE));
+    // (Down to the speed at which the marvel ahead begins.)
+    if (way) limit = Math.min(limit, Math.sqrt(marvelSpeed(way, 0) ** 2 + 2 * BRAKE * (marvel.s0 - st.s)));
     let hardStop = Infinity; // rear-axle s the truck must not pass this frame
     // Signals (not in the country stub).
     this.lightAhead = "-";
@@ -1913,11 +2050,13 @@ export class Journey {
         const key = `${sg.node},${sg.sLine.toFixed(1)}`;
         if (st.s > target + 0.5) continue;           // already past this one
         const seed = this.plan.seed, dist = target - st.s;
+        // (Every light at the start of a marvel's street changes for it, so that it comes to the marvel without a stop.)
+        const sure = mail || (!!marvel && marvel.s0 > sg.sLine && marvel.s0 - sg.sLine < 90);
         let state = signalState(N, sg.phase, this.clockTime, seed, st.preempt);
         // Ask for priority: most of the time the light changes for the truck.
         st.preempt = st.preempt.filter((p) => this.clockTime < p.p1 + 3);
         if (state === "red" && dist < 90 && st.preempt.length < PREEMPT_MAX && !st.preempt.some((p) => p.node === sg.node)
-            && (mail || (signalWait(N, sg.phase, this.clockTime, seed) > 4
+            && (sure || (signalWait(N, sg.phase, this.clockTime, seed) > 4
             && hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e1) < PREEMPT_CHANCE))) {
           st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + PREEMPT_CLEAR + Math.max(6, dist / 5 + 6),
             from: this.liveOther(N, sg.phase, seed) });
@@ -1926,7 +2065,7 @@ export class Journey {
         if (state === "green" && dist < 90 && st.preempt.length < PREEMPT_MAX && !st.preempt.some((p) => p.node === sg.node)) {
           const eta = dist / Math.max(st.v, 4);
           if (signalGreenLeft(N, sg.phase, this.clockTime, seed) < eta + 2
-              && (mail || hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e2) < PREEMPT_CHANCE))
+              && (sure || hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e2) < PREEMPT_CHANCE))
             st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + eta + 5, ext: true });
         }
         this.lightAhead = mail ? "-" : state;
@@ -2019,6 +2158,12 @@ export class Journey {
     if (st.s + ds > hardStop) { ds = Math.max(0, hardStop - st.s); st.v = 0; st.acc = 0; st.lim = undefined; }
     this.accel = dt > 0 ? (st.v - v0) / dt : 0;
     st.s += ds; this.lastStep = ds;
+    if (way && st.s >= marvel.s0) {
+      const v = marvelSpeed(way, 0);
+      st.marvel = { id: marvel.id, street: marvel.street, t: (st.s - marvel.s0) / v, rate: st.v / v };
+      if (!st.marvels?.includes(marvel.id)) (st.marvels ??= []).push(marvel.id);
+      this.log(`into the marvel "${marvel.id}"`);
+    }
     st.redWait = st.v < 0.05 ? st.redWait + dt : 0;
     if (st.stopS >= THROUGH && st.s >= p.length) { this.leave(st.s - p.length); return; }   // through the gate
     p.eval(st.s, this.pose);
@@ -2301,7 +2446,7 @@ export class Journey {
     const st = this.st, at = this.pathEnd(), G = this.plan.graph, i = this.leaveOf(st.city).out, gt = G.gates[i];
     if (!gt) return null;
     const gst = G.streets[gt.street];
-    const route = planRoute(G, at.d, at.before, [{ d: gst.id * 2 + (gt.out === 1 ? 0 : 1), after: gst.len - GATE_TRIM }], 6000, this.drivable, this.movesFor(st.truck));
+    const route = planRoute(G, at.d, at.before, [{ d: gst.id * 2 + (gt.out === 1 ? 0 : 1), after: gst.len - GATE_TRIM }], 6000, this.drivable, this.movesFor(st.truck), st.marvels);
     if (!route) return null;
     if (at.lane !== undefined) route.lane = at.lane;
     route.wide = st.truck === "tractor" || undefined;
@@ -2310,8 +2455,8 @@ export class Journey {
   }
   // Where the next route starts from: the current edge.
   private pathEnd() { return this.st.at; }
-  // The streets the truck may drive through (city streets: gate streets only as a goal).
-  private readonly drivable = (d: number) => this.plan.graph.streets[d >> 1].inCity;
+  // The streets the truck may drive through (city streets and marvels': gate streets only as a goal).
+  private readonly drivable = (d: number) => this.plan.graph.truckDrives(d, this.st.truck === "tractor");
   // A swap's Ryder lot is driven to in one truck and away from in the other. Where either is a
   // tractor-trailer, the lot has to be one the tractor reaches (deliverable).
   private lotTruck(want: TruckModel): TruckModel { return want === "tractor" || this.st.truck === "tractor" ? "tractor" : this.st.truck; }
