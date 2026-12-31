@@ -44,6 +44,7 @@ export interface PlainScene {
   sky: MarvelSky; look: LensLight; sun: THREE.Vector3;   // (`sun` is the direction its light comes from)
   disc: THREE.Vector3; discK: number; stars: number; tone: number;   // where the sun is seen and how strongly, how bright the stars are, and how light the things are against it
   deep: number;   // how dark the shadows are
+  also: THREE.Color; truckShade: boolean;   // light on the ground that they do not stop; whether the truck has one
 }
 export class PlainStage {
   // The street and the sky are in the marvel's frame. What stands on the plain is in `far`, whose x is the drive's, and which slides back as the drive outruns the street.
@@ -60,7 +61,7 @@ export class PlainStage {
     };
     // (The plain's road is a sheet that comes in over the street's and goes again.)
     const over = { transparent: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }; this.sand = new THREE.MeshLambertMaterial(); this.tar = new THREE.MeshLambertMaterial(over); this.edge = new THREE.MeshLambertMaterial(over);
-    this.ground = [lay([[-900, -250], [-250, -60], [-60, -6], [6, 60], [60, 250], [250, 900]], this.sand, -0.04), lay([[-PLAIN_ROAD, PLAIN_ROAD]], this.tar, 0.03), lay([[-6, -PLAIN_ROAD], [PLAIN_ROAD, 6]], this.edge, 0.03)];
+    this.ground = [lay([[-900, -250], [-250, -60], [-60, -6], [6, 60], [60, 250], [250, 900]], this.sand, -0.04), lay([[-PLAIN_ROAD, PLAIN_ROAD]], this.tar, 0.03), lay([[-7, -PLAIN_ROAD], [PLAIN_ROAD, 7]], this.edge, 0.03)];
     const walks: ElephantWalk[] = PLAIN_ELEPHANTS.map(([x, z, dir, kind, late]) => ({ x: pass.drive(late ? pass.shut : pass.open) + x, dir, kind: (kind + seed) % 3, z0: z - (late && dir > 0 ? pass.aside : 0) - dir * ELEPHANT_SPEED * (late ? pass.shut : pass.open) }));
     this.herd = new ElephantHerd(cast, walks); this.tenants = plainTenants(cast, seed, places);
     this.shades = [0, 1].map(() => cast.add("truckbox", (b) => b.box(0, 0.5, 0, 1, 1, 1, 0), "shadow")); cast.build(this.far);
@@ -84,7 +85,7 @@ export class PlainStage {
     const { snow, wet } = P.sky, c = this.ink, sand = this.sandInk.setHex(PLAIN_SAND).lerp(c.setHex(0xeef1f3), 0.72 * snow).multiplyScalar(1 - 0.16 * wet), tar = this.tarInk.setHex(PLAIN_TAR).lerp(c.setHex(0xb9bdc0), 0.5 * snow).multiplyScalar(1 - 0.14 * wet);
     this.sand.color.copy(sand); this.edge.color.copy(sand); this.tar.color.copy(tar); this.tar.opacity = this.edge.opacity = k; cast.tint.setScalar(P.tone);
     if (k <= 0.02) return;
-    if (air) cast.light(air.sun, air.hemi, P.deep * (move === "leave" ? lensUnit((k - 0.55) / 0.45) : move === "return" ? 1 - lensUnit((u - 0.8) / 0.18) : 1), sand, tar);
+    if (air) cast.light(air.sun, air.hemi, P.deep * (move === "leave" ? lensUnit((k - 0.55) / 0.45) : move === "return" ? 1 - lensUnit((u - 0.8) / 0.18) : 1), sand, tar, P.also); cast.dark.visible = P.look.sunK > 0.004;
     // A thing is drawn only as far as the upright line through the end of the nearer row, as if the row's end wall reached up into the sky.
     let left = 1e9, right = 1e9;
     if (press && move === "leave") for (let a = 0; a <= LENS_REACH; a += 2) { const [x, z] = lensLeft(press, a, 9.4); if (x > 0.1) { left = Math.min(left, Math.abs(-z - eye.z) / x); right = Math.min(right, Math.abs(z - eye.z) / x); } }
@@ -101,7 +102,7 @@ export class PlainStage {
     });
     // (A tenant is gone once the front of the returning rows has passed it.)
     for (const q of this.tenants) { const on = q.x > eye.x - 40 && !(press && move === "return" && q.x > eye.x + press.near - 6); for (const id of q.ids) cast.show(id, on); if (on) q.frame(t); }
-    this.shades.forEach((id, i) => cast.put(id, i ? M.makeScale(1.8, 2.3, 2.1).setPosition(pose.x + gone + 4.2, 0.45, pose.z) : M.makeScale(4.9, 2.4, 2.3).setPosition(pose.x + gone + 0.75, 0.85, pose.z)));
+    this.shades.forEach((id, i) => { cast.show(id, P.truckShade); cast.put(id, i ? M.makeScale(1.8, 2.3, 2.1).setPosition(pose.x + gone + 4.2, 0.45, pose.z) : M.makeScale(4.9, 2.4, 2.3).setPosition(pose.x + gone + 0.75, 0.85, pose.z)); });
   }
   dispose() { lensStreetGone(this.street); this.lens.dispose(); this.dome.dispose(); this.cast.dispose(); for (const m of this.ground) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }
 }
@@ -109,7 +110,7 @@ export class PlainStage {
 const PLAIN_PASS: PlainPass = { open: PLAIN_OPEN, shut: PLAIN_SHUT, drive: plainDrive, aside: 0 };
 export const plainShow: MarvelMaker = function* (mats, seed) {
   const s = seed % 2 ? 1 : -1, stage = yield* PlainStage.make(mats, seed, plainWay, PLAIN_PASS, [[152, -27 * s], [216, 33 * s], [352, -50 * s]]);
-  const scene: PlainScene = { sky: { night: 0, wet: 0, snow: 0 }, look: new LensLight(), sun: PLAIN_SUN, disc: PLAIN_SUN, discK: 1, stars: 0, tone: 1, deep: 1 };
+  const scene: PlainScene = { sky: { night: 0, wet: 0, snow: 0 }, look: new LensLight(), sun: PLAIN_SUN, disc: PLAIN_SUN, discK: 1, stars: 0, tone: 1, deep: 1, also: new THREE.Color(0), truckShade: true };
   return {
     way: plainWay, root: stage.root,
     // (By night the moon stands where the sun does by day. Neither shows through rain or snow.)

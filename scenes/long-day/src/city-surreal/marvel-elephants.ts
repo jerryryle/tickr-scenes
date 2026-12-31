@@ -63,9 +63,10 @@ export class PlainCast {
     for (const s of this.shapes.values()) s.g.dispose();
   }
   // Shadows fall away from the sun, and are as dark as `deep` (0 to 1), on sand of the colour `sand` and a road of the colour `road`.
-  light(sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight, deep: number, sand: THREE.Color, road: THREE.Color) {
+  // `also` is light on the ground that these shadows do not stop.
+  light(sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight, deep: number, sand: THREE.Color, road: THREE.Color, also: THREE.Color) {
     const L = this.to.copy(sun.position).sub(sun.target.position).normalize(); this.flat.set(1, -L.x / L.y, 0, 0, 0, 0, 0, 0.07, 0, -L.z / L.y, 1, 0, 0, 0, 0, 1);
-    const low = this.low.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI), lit = this.lit.copy(sun.color).multiplyScalar(sun.intensity * L.y / Math.PI).add(low);
+    const low = this.low.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI).add(also), lit = this.lit.copy(sun.color).multiplyScalar(sun.intensity * L.y / Math.PI).add(low);
     this.sandLit.value.copy(sand).multiply(lit); this.roadLit.value.copy(road).multiply(lit); lit.lerp(low, deep); this.sandDark.value.copy(sand).multiply(lit); this.roadDark.value.copy(road).multiply(lit);
   }
   // Nothing is drawn farther from the line ahead of the eye than `left` and `right` m for each metre ahead of it.
