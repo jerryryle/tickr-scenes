@@ -13,7 +13,7 @@ import { HT_LEAD } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import type { CarriedLoad } from "./loads.ts";
 import type { Truck } from "./truck.ts";
-import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_FACE, ROUND_START, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, STOP_WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
+import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_START, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, STOP_WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
 import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, WallPlan } from "./city-surreal/surreal-stops.ts";
 
 type Side = "L" | "R";
@@ -53,7 +53,7 @@ export class OddStops {
   private shutter: { root: THREE.Group; geo: THREE.BufferGeometry; strap: THREE.Mesh } | null = null;
   private leaves: { root: THREE.Group; hinge: THREE.Group[]; panel: number } | null = null;
   private band: { mesh: THREE.Mesh; size: string } | null = null;
-  constructor(private scene: THREE.Scene, private material: THREE.MeshLambertMaterial) {}
+  constructor(private scene: THREE.Object3D, private material: THREE.MeshLambertMaterial) {}
 
   // At the start of every frame: nothing of any stop shows, and the driver has their own boots on.
   begin() {
@@ -178,7 +178,9 @@ export class OddStops {
   // The load's paint with `k` of the haze that it had `d` m off. The fog is mixed in after the light is turned to the screen's
   // colours, so the paint's own colour and glow are fitted to it at two brightnesses, black and a light grey.
   private haze(load: CarriedLoad, d: number, k: number) {
-    const mesh = load.group.children[0] as THREE.Mesh, fog = this.scene.fog as THREE.Fog | null;
+    let world = this.scene;   // (The crew may stand in a group of the scene. The fog is the scene's own.)
+    while (world.parent) world = world.parent;
+    const mesh = load.group.children[0] as THREE.Mesh, fog = (world as THREE.Scene).fog as THREE.Fog | null;
     this.plain ??= mesh.material as THREE.Material;
     const s = fog ? THREE.MathUtils.smoothstep(d, fog.near, fog.far) * k : 0;
     if (!fog || s < 0.004) { mesh.material = this.plain; return; }
@@ -207,28 +209,29 @@ export class OddStops {
       // (Beside the door, facing it, the strap drawn down hand and body.)
       const low = shut * (1 - oddEase(w, T.shut, T.turn)); at = P.out.at(stop);
       Object.assign(B, restPose()); B.bend = -0.5 * low; B.drop = 0.03 + 0.24 * low; B.headP = 0.2 * (1 - shut) - 0.1 * low;
-      this.turnAt(C, at, P.out.dir(stop), ROUND_FACE, Math.min(1, (w - T.stand) / 0.3));
+      this.turnAt(C, at, P.out.dir(stop), P.face, (w - T.stand) / (T.face - T.stand));
       const edge = CURB_H + (P.door.way?.rise ?? 0) + shutterEdge(C.front.h, 1 - shut);
       // (Facing the door, the strap is to the driver's right.)
       this.reach(C, "R", oddV(X + STRAP_SIDE, THREE.MathUtils.clamp(edge - 0.12, 0.62, 1.8), W + 0.06), oddEase(w, T.pull - 0.3, T.pull) * (1 - oddEase(w, T.shut, T.turn)));
-    } else if (w < T.go) { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(0); this.turnAt(C, at, ROUND_FACE, P.toRamp.dir(0), (w - T.turn) / (T.go - T.turn)); }
+    } else if (w < T.go) { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(0); this.turnAt(C, at, P.face, P.toRamp.dir(0), (w - T.turn) / (T.go - T.turn)); }
     else if (w < T.ramp) at = this.stroll(C, P.toRamp, oddWalked(w - T.go, P.toRamp.len, T.ramp - T.go, 0.3, 0.3), Math.max(1 - oddEase(w, T.go, T.go + 0.25), oddEase(w, T.ramp - 0.3, T.ramp)));
     else { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(P.toRamp.len); this.turnAt(C, at, P.toRamp.dir(P.toRamp.len), front, Math.min(1, (w - T.ramp) / (P.long - P.ends[2] - T.ramp))); }
     D.root.visible = w > 0.15;   // (still behind the wall till then)
     return { at, yaw: this.yawOf(D), indoors: w < 0.6, carried: false };
   }
   private yawOf(D: Character) { const F = this.facing(D); return Math.atan2(-F.z, F.x); }
-  // A load in front of the chest, as crew.ts carryLoad holds one between the hands, with a red band round it, so that it is plainly the same one each time.
+  // A load in front of the chest, as crew.ts carryLoad holds one between the hands, with a red band round a box, so that it is plainly the same one each time.
+  // (What came off the skyline is too tall for a box, and is plainly itself.)
   private carry(C: OddCast, load: CarriedLoad) {
     const [l, h, w] = load.size, D = C.driver, bottom = Math.max(0.15, Math.min(1.1 - h / 2, CARRY_TOP - h)) - C.pose.drop;
     D.root.updateMatrixWorld(true); load.group.position.copy(D.root.localToWorld(oddV(0.22 + l / 2, bottom, 0))); load.group.quaternion.copy(D.root.quaternion); load.group.scale.setScalar(1); load.group.visible = true;
-    const key = load.size.join();
-    if (this.band?.size !== key) {
+    const key = load.size.join(), boxed = h < 0.7;
+    if (boxed && this.band?.size !== key) {
       const b = new Batch(); b.box(0, h / 2, 0, 0.23 * l, h + 0.015, w + 0.015, 0xc8281e); b.box(0, h / 2, 0, l + 0.015, h + 0.015, 0.22 * w, 0xc8281e);
       this.band?.mesh.geometry.dispose(); this.band?.mesh.removeFromParent();
       this.band = { mesh: b.build(this.material)!, size: key }; this.scene.add(this.band.mesh);
     }
-    const m = this.band.mesh; m.visible = true; m.position.copy(load.group.position); m.quaternion.copy(load.group.quaternion);
+    if (boxed) { const m = this.band!.mesh; m.visible = true; m.position.copy(load.group.position); m.quaternion.copy(load.group.quaternion); }
     const up = Math.max(bottom + Math.min(h / 2, 0.3), Math.min(CARRY_HANDS, bottom + h - 0.12));
     for (const [side, s] of ODD_SIDES) C.driver.reach(side, D.root.localToWorld(oddV(0.22 + Math.min(0.15, l / 2), up, s * (w / 2 + GLOVE))), C.pose);
     D.apply(C.pose);
@@ -530,7 +533,7 @@ function cornerFoot(K: Corner, a: number, side: Side): CornerStep {
 
 // ---- the front door on the third floor ------------------------------------------------------------------------
 // A little house front that stands out from the wall, with a path of flags up to it. x is along the street, y out from the wall, z up it.
-function buildHouse(scene: THREE.Scene, material: THREE.Material): { root: THREE.Group; leaf: THREE.Group } {
+function buildHouse(scene: THREE.Object3D, material: THREE.Material): { root: THREE.Group; leaf: THREE.Group } {
   const root = new THREE.Group(), h = new Batch(), lit = new Batch(), D0 = WALL_DOOR, HW = 0.68, DH = 2.15, BW = 1.35, DEEP = 3.0, TOP = 2.75, F = STOP_WALL_STEP, GLASS = 0x2c3742, CREAM = 0xf0ece0, STONE = 0xcfc6b2;
   // (The path of flags up to it, a joint at each, and the pavement's own flags leading to its foot. Each flag is let into the wall.)
   for (let i = 0; i < 5; i++) h.span(-0.68, -0.05, 0.02 + i * 0.77, 0.68, WALL_FLAG, 0.75 + i * 0.77, i % 2 ? 0xb3afa2 : 0xc4c0b2);
