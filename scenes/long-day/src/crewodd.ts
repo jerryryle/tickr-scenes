@@ -25,7 +25,7 @@ const BOOT_HEEL = -0.08, BOOT_TOE = 0.17;   // m: the boot's ends from the ankle
 export interface OddLeft {
   key: string; by: OddPlan["by"]; city: number; x: number; y: number; z: number; h: number; done: boolean;
   foot: [number, number, number]; far: number;                                    // far: the tower's foot, and how many times bigger than held it is there
-  door: { x: number; wall: number; half: number; h: number; panel: number }; swapped: boolean;   // round: the house's front door
+  door: RoundPlan["door"] & { h: number; panel: number }; swapped: boolean;   // round: the house's front door
   wall: { x: number; z: number };                                                 // wall: where the path goes up
 }
 // Who and what the stop is made with. `front` is how high the house's front door is, and the colour of its leaves.
@@ -208,7 +208,7 @@ export class OddStops {
       const low = shut * (1 - oddEase(w, T.shut, T.turn)); at = P.out.at(stop);
       Object.assign(B, restPose()); B.bend = -0.5 * low; B.drop = 0.03 + 0.24 * low; B.headP = 0.2 * (1 - shut) - 0.1 * low;
       this.turnAt(C, at, P.out.dir(stop), ROUND_FACE, Math.min(1, (w - T.stand) / 0.3));
-      const edge = CURB_H + shutterEdge(C.front.h, 1 - shut);
+      const edge = CURB_H + (P.door.way?.rise ?? 0) + shutterEdge(C.front.h, 1 - shut);
       // (Facing the door, the strap is to the driver's right.)
       this.reach(C, "R", oddV(X + STRAP_SIDE, THREE.MathUtils.clamp(edge - 0.12, 0.62, 1.8), W + 0.06), oddEase(w, T.pull - 0.3, T.pull) * (1 - oddEase(w, T.shut, T.turn)));
     } else if (w < T.go) { Object.assign(B, restPose()); B.drop = 0.03; at = P.toRamp.at(0); this.turnAt(C, at, ROUND_FACE, P.toRamp.dir(0), (w - T.turn) / (T.go - T.turn)); }
@@ -248,7 +248,7 @@ export class OddStops {
       root.add(strap); this.scene.add(root); this.shutter = { root, geo, strap };
     }
     const S = this.shutter; S.root.visible = shut > 0.001;
-    this.stand(S.root, oddV(door.x, CURB_H, door.wall - 0.18), oddV(0, 0, 1), ODD_UP);
+    this.stand(S.root, oddV(door.x, CURB_H + (door.way?.rise ?? 0), door.wall - 0.18), oddV(0, 0, 1), ODD_UP);
     // (Its slats come down out of the wall over the door, where they run back as they do under a truck's roof. x is into the wall.)
     const pos = S.geo.attributes.position as THREE.BufferAttribute, P = pos.array as Float32Array, n = SLATS, m = P.length / 18 / n, H = door.h * 1.08, open = H * 0.94, half = door.half + 0.05, f = 1 - shut;
     const pt = (s: number): [number, number] => (s <= H ? [0, s] : [s - H, H]); let o = 0;

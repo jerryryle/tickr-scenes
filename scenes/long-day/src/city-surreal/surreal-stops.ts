@@ -10,6 +10,8 @@
 // and after it are planChores's own, and the stretch begins and ends exactly where they leave the driver.
 // crewodd.ts draws it. Everything here is in the truck's frame (x forward, y up, z to the right) and
 // follows from the plan and the stretch's own time alone. This module holds no meshes, since the journey plans with it.
+import { wayHeight } from "../doorway.ts";
+import type { DoorWay } from "../doorway.ts";
 import * as THREE from "three@0.187.0";
 import { CURB_H } from "../grid.ts";
 import type { Chore } from "../chores.ts";
@@ -70,6 +72,9 @@ export function oddWay(pts: [number, number][], ground: OddGround): OddWay {
 }
 const WAY_CUTS = 60;
 
+// How far along from the truck's rear axle (m, forward) the front door is best for going round and up the wall: by the ramp's foot.
+export const oddDoorX = (L: TruckLayout) => L.bedRear - L.rampRun - 0.4;
+
 // ---- the load that was only far away ------------------------------------------------------------------
 // The tower on the skyline and the one in the driver's hands are one model. It stands `far` times as far from the
 // camera's eye as the hands will be, and is `far` times as big, so it has the same picture there as in the hands, and
@@ -82,15 +87,16 @@ export interface FarPlan {
   T: { turn: number; stand: number; reach: number; take: number; near: number; down: number; walk: number; tail: number; set: number; slid: number; over: number };
 }
 // How tall the tower is in the hands (m), and how far off it stands (m).
-export const FAR_TALL = 0.78, FAR_AWAY = 150;
+export const FAR_TALL = 0.78, FAR_AWAY = 110;
 export const FAR_CARGO = "waterTower";   // the one load that was only far away (cargo.ts)
 const FAR_DIST = 5.52;
-// `rise` and `aside` are how far the tower's foot is up and to the right of the eye, per metre ahead (farPlace finds them).
-export interface FarSight { rise: number; aside: number }
-export const FAR_SIGHT: FarSight = { rise: 0.03, aside: -0.009 };
-function farPlan(S: OddSite, at: [number, number, number], sight: FarSight): FarPlan {
-  const { L, kerb } = S, R = L.bedRear, g = oddGround(S, false), stand: [number, number] = [R - 2.6, kerb + 1.2], sets: [number, number] = [R - 0.5, 0.86];
-  const eye = oddV(R - 7.8, 1.2, kerb + 0.75), hold = oddV(eye.x + FAR_DIST, eye.y + FAR_DIST * sight.rise, eye.z + FAR_DIST * sight.aside);
+// How far the tower's foot is up from the eye, and half the tower's width, per metre ahead; and how far in from the kerb the eye is (m). The tower is seen just
+// past the truck's side, where the sky over the street is clear of the pavement's lamps and trees.
+const FAR_RISE = 0.03, FAR_HALF = 0.031, FAR_IN = 1.3;
+function farPlan(S: OddSite, at: [number, number, number]): FarPlan {
+  const { L, kerb } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.5, 0.86];
+  const eye = oddV(R - 7.8, 1.2, kerb + FAR_IN);
+  const aside = FAR_HALF - (eye.z - L.hw + 0.05) / (L.front - eye.x), hold = oddV(eye.x + FAR_DIST, eye.y + FAR_DIST * FAR_RISE, eye.z + FAR_DIST * aside), stand: [number, number] = [R - 2.6, hold.z + 0.5];
   const come = oddWay([[at[0], at[2]], [R - 1.5, 0.1], [R - 2.6, 0.75], [R - 3.4, kerb + 0.1], [R - 3.4, kerb + 0.95], stand], g);
   const back = oddWay([stand, [R - 2.3, 2.1], [R - 1.4, 1.45], sets], g), over = oddWay([sets, [R - 0.8, 0.45], [at[0], at[2]]], g);
   const turn = 0.55, s = turn + 0.35 + come.len / 1.55, o = s - 2.3, T = { turn, stand: s, reach: 3.2 + o, take: 4.5 + o, near: 4.62 + o, down: 6.3 + o, walk: 6.7 + o, tail: 9 + o, set: 10.1 + o, slid: 10.9 + o, over: 11.45 + o };
@@ -103,7 +109,7 @@ export const farFoot = (P: FarPlan) => P.hold.clone().sub(P.eye).multiplyScalar(
 export interface RoundPlan {
   by: "round"; long: number;
   first: OddWay; again: OddWay; out: OddWay; toRamp: OddWay;   // in at the door from the bed the first time and each time after, out of the door to beside it, and to the ramp's foot
-  door: { x: number; wall: number; half: number };
+  door: { x: number; wall: number; half: number; way?: DoorWay | null };   // (way: the step up to it)
   ends: [number, number, number];     // when each trip goes out of sight in at the door, the last of which they come back from
   T: { stand: number; pull: number; shut: number; turn: number; go: number; ramp: number };   // seconds after that
 }
@@ -112,7 +118,8 @@ const ROUND_HID = 0.85;               // m: how much of the way in is out of sig
 const ROUND_AGAIN = 0.2;              // s from going out of sight to setting off again
 export const ROUND_FACE = oddV(-0.25, 0, 1).normalize();   // the way the driver faces beside the door
 function roundPlan(S: OddSite, at: [number, number, number], foot: [number, number, number], door: RoundPlan["door"]): RoundPlan {
-  const { L } = S, R = L.bedRear, F = R - L.rampRun, W = S.wall, X = door.x, g = oddGround(S, true);
+  const { L } = S, R = L.bedRear, F = R - L.rampRun, W = S.wall, X = door.x, flat = oddGround(S, true), step = door.way;
+  const g: OddGround = (x, z) => flat(x, z) + (step && z > S.kerb && Math.abs(x - X) < step.half ? wayHeight(step, W - z, false) : 0);
   const rest: [number, number][] = [[R - 0.5, -0.05], [F + 0.42, 0.1], [F - 0.58, 1.1], [X, W - 1.7], [X, W + 0.4], [X - 0.35, W + 1.1], [X - 1.2, W + 1.5]];
   const first = oddWay([[at[0], at[2]], [(at[0] + R) / 2, -0.05], ...rest], g), again = oddWay([[R + 1.6, -0.62], [R + 0.6, -0.35], ...rest], g);
   const out = oddWay([[X - 1.2, W + 1.5], [X - 0.2, W + 1.1], [X, W + 0.3], [X + 0.15, W - 0.45], [X + 0.8, W - 0.62]], g);
@@ -184,8 +191,8 @@ const oddChore = (kind: Chore["kind"], group: Chore["group"], plan: OddPlan, t0:
 });
 // The far load's: to the truck's back on the ground, the door opened, the load fetched, and the door shut.
 // `open` and `close` are how long the door takes.
-export function farChores(S: OddSite, from: Chore[], to: Chore[], at: At, open: number, close: number, sight: FarSight = FAR_SIGHT): Chore[] {
-  const P = farPlan(S, at, sight);
+export function farChores(S: OddSite, from: Chore[], to: Chore[], at: At, open: number, close: number): Chore[] {
+  const P = farPlan(S, at);
   return [...from, { kind: "doorOpen", group: "load", len: open, face: ODD_FRONT },
     oddChore("wait", "load", P, 0, P.T.tail, at, ODD_FRONT, at, ODD_FRONT), oddChore("stow", "load", P, P.T.tail, P.long, at, ODD_FRONT, at, ODD_FRONT),
     { kind: "doorClose", group: "close", len: close, face: ODD_FRONT }, ...to];
@@ -219,7 +226,7 @@ export function oddShot(chores: readonly Chore[], starts: readonly number[], at:
   const i = chores.findIndex((c) => c.fly?.odd), open = chores.findIndex((c) => c.kind === "rampOut" || c.kind === "doorOpen");
   if (i < 0 || at < starts[open]) return null;
   const P = chores[i].fly!.odd!.plan;
-  if (P.by === "far") return { pos: P.eye, look: oddV(P.eye.x + 9.5, P.eye.y + 0.22, P.eye.z - 0.6), fov: 29 };
+  if (P.by === "far") return { pos: P.eye, look: oddV(P.eye.x + 9.5, P.eye.y + 0.22, P.eye.z + (P.hold.z - P.eye.z) * 1.72 - 0.51), fov: 29 };
   if (P.by === "round") {
     // (Square to the line from the ramp to the door, from the street side.)
     const x = P.door.x;
