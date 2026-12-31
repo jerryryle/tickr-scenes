@@ -32,6 +32,13 @@ export interface MvKey { t: number; off: readonly [number, number, number]; at: 
 export const mvKeyed = (keys: readonly MvKey[], t: number, what: "off" | "at", out: THREE.Vector3) =>
   out.set(mvThrough(keys, t, (k) => k[what][0]), mvThrough(keys, t, (k) => k[what][1]), mvThrough(keys, t, (k) => k[what][2]));
 
+// The values of keys [t, ...values] at `t`, on a smooth curve through them.
+export function mvCurve(keys: readonly (readonly number[])[], t: number): number[] {
+  let i = 0; while (i + 2 < keys.length && t > keys[i + 1][0]) i++;
+  const p = keys[i], q = keys[i + 1], h = q[0] - p[0], u = mvClamp((t - p[0]) / h), a = keys[Math.max(0, i - 1)], c = keys[Math.min(keys.length - 1, i + 2)], U = u * u, V = U * u;
+  return p.slice(1).map((v, j) => { const w = q[j + 1], m0 = (w - a[j + 1]) / (q[0] - a[0]) * h, m1 = (c[j + 1] - v) / (c[0] - p[0]) * h; return (2 * V - 3 * U + 1) * v + (V - 2 * U + u) * m0 + (3 * U - 2 * V) * w + (V - U) * m1; });
+}
+
 // ---- Colour ----
 const mvSnowy = () => !!DC.plan?.climate?.snowCover;
 // The colour of a level surface that snow lies on. (Roads are cleared of it.)
@@ -94,12 +101,14 @@ export const MV_ROW: readonly MvHouse[] = [
   ["lowhouse", "b", 2, 6.8], ["crowstepgable", "u", 3, 6.4], ["plainterrace", "w", 3, 6.2], ["leadmansard", "p", 3, 7.2], ["lowhouse", "o", 2, 6.6], ["plainterrace", "u", 3, 6],
 ];
 export const MV_HOUSE_D = 9.6;   // m: how deep a house is
-// Draws a house whose front has its middle at (x, z) and faces the way (nx, nz). `pick` chooses its model, its door and its roof.
-export function mvHouse(s: Batch, [type, wall, floors, w]: MvHouse, x: number, z: number, nx: number, nz: number, pick: number, ends: Building["flank"] = ["party", "party"], d = MV_HOUSE_D) {
-  const from = s.mark(), h = (q: number) => hash2(pick, 5, 13, q), model = Math.floor(h(2) * 1000), back = type === "backrow", rot = Math.atan2(-nx, -nz), c = Math.cos(rot), k = Math.sin(rot);
+// What a house may be given besides: its depth, how far its door is along its front, and its model with its door's and its roof's colours, which `pick` chooses otherwise.
+export interface MvDetail { d?: number; door?: number; design?: readonly [model: number, accent: number, roof: number] }
+// Draws a house whose front has its middle at (x, z) and faces the way (nx, nz).
+export function mvHouse(s: Batch, [type, wall, floors, w]: MvHouse, x: number, z: number, nx: number, nz: number, pick: number, ends: Building["flank"] = ["party", "party"], { d = MV_HOUSE_D, door = 0.25, design }: MvDetail = {}) {
+  const from = s.mark(), h = (q: number) => hash2(pick, 5, 13, q), model = design?.[0] ?? Math.floor(h(2) * 1000), back = type === "backrow", rot = Math.atan2(-nx, -nz), c = Math.cos(rot), k = Math.sin(rot);
   const b: Building = {
-    side: 0, a0: -w / 2, a1: w / 2, n0: 0, d, type, year: 1910, floors, model, mat: wall === "r" || wall === "u" ? "brick" : "stucco", wall: MV_WALLS[wall], trim: 0xe0d9c8, accent: MV_DOORS[Math.floor(h(3) * 3)],
-    roof: mvLevel(MV_ROOFS[Math.floor(h(4) * 3)]), door: w * 0.25, flank: ends, shop: 0, done: back ? ["far"] : [], entry: back ? undefined : h(5) < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35],
+    side: 0, a0: -w / 2, a1: w / 2, n0: 0, d, type, year: 1910, floors, model, mat: wall === "r" || wall === "u" ? "brick" : "stucco", wall: MV_WALLS[wall], trim: 0xe0d9c8, accent: design?.[1] ?? MV_DOORS[Math.floor(h(3) * 3)],
+    roof: mvLevel(design?.[2] ?? MV_ROOFS[Math.floor(h(4) * 3)]), door: w * door, flank: ends, shop: 0, done: back ? ["far"] : [], entry: back ? undefined : h(5) < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35],
   };
   // (A house is drawn in the Rows' own style, whatever the city that is being built is.)
   const style = CS, build = CT; setCityStyle(STYLES.victorian, null); drawDesign(b, new Batch(), s, mulberry32(model)); setCityStyle(style, build);
@@ -197,6 +206,40 @@ export function mvPerson(b: Batch, coat = 0x2f333a) {
   b.box(0, 0.75, 0, 0.46, 0.5, 0.3, coat); b.box(0, y + 0.34, 0, 0.46, 0.62, 0.28, coat); b.box(0, y + 0.5, 0.145, 0.12, 0.28, 0.02, 0xe8e2d4);
   for (const k of [-1, 1]) b.box(k * 0.29, y + 0.36, 0, 0.13, 0.56, 0.17, coat);
   b.cyl(0, y + 0.7, 0, 0.07, 0.12, skin, 8); b.ico(0, y + 0.86, 0, 0.15, skin, 1.15); b.cyl(0, y + 0.97, 0, 0.24, 0.03, 0x22242a, 14); b.cyl(0, y + 1.05, 0, 0.15, 0.16, 0x22242a, 14);
+}
+// People who walk along lines on the ground, `d0` metres on at time 0 and at `pace` m/s. Each is seen only while they are between the two ends of their line, so a line's ends lie out of sight.
+export interface MvWalker { way: readonly (readonly [number, number])[]; d0: number; pace: number; coat: number }
+const MV_PERSON = 1.17, MV_STEP = 1.5;   // a person's size against mvPerson's, and how far two paces take them (m)
+export class MvWalkers {
+  readonly root = new THREE.Group(); private body: THREE.InstancedMesh; private coat: THREE.InstancedMesh; private arm: THREE.InstancedMesh; private leg: THREE.InstancedMesh;
+  private o = new THREE.Object3D(); private limb = new THREE.Object3D(); private m = new THREE.Matrix4();
+  constructor(private walkers: readonly MvWalker[], material: THREE.Material, private floor: (x: number, z: number) => number) {
+    const n = walkers.length, ink = new THREE.Color(), many = (draw: (b: Batch) => void, k: number, tint: boolean) => {
+      const b = new Batch(); draw(b); const m = new THREE.InstancedMesh(b.build(material)!.geometry, material, n * k); m.frustumCulled = false;
+      for (let i = 0; i < n * k; i++) m.setColorAt(i, ink.set(tint ? walkers[Math.floor(i / k)].coat : 0xffffff)); this.root.add(m); return m;
+    };
+    this.o.add(this.limb);
+    this.body = many((b) => { b.box(0, 1.32, 0.145, 0.12, 0.28, 0.02, 0xe8e2d4); b.cyl(0, 1.52, 0, 0.07, 0.12, 0xc9a58a, 8); b.ico(0, 1.68, 0, 0.15, 0xc9a58a, 1.15); b.cyl(0, 1.79, 0, 0.24, 0.03, 0x22242a, 12); b.cyl(0, 1.87, 0, 0.15, 0.16, 0x22242a, 12); }, 1, false);
+    this.coat = many((b) => { b.box(0, 0.78, 0, 0.44, 0.46, 0.3, 0xffffff); b.box(0, 1.16, 0, 0.46, 0.62, 0.28, 0xffffff); }, 1, true);
+    this.arm = many((b) => b.box(0, -0.26, 0, 0.13, 0.56, 0.17, 0xffffff), 2, true);
+    this.leg = many((b) => { b.box(0, -0.42, 0, 0.17, 0.84, 0.19, 0x3b3a3d); b.box(0, -0.79, 0.06, 0.14, 0.1, 0.3, 0x1d1c1e); }, 2, false);
+  }
+  frame(t: number) {
+    const { o, limb, m } = this;
+    this.walkers.forEach(({ way, d0, pace }, i) => {
+      let q = d0 + pace * t, j = 0, x = way[0][0], z = way[0][1], yaw = 0, seen = q >= 0; const swing = Math.sin(q / MV_STEP * Math.PI * 2);
+      for (; j + 1 < way.length; j++) { const [a, b] = way[j], [c, e] = way[j + 1], l = Math.hypot(c - a, e - b); x = a + (c - a) * Math.min(1, Math.max(0, q / l)); z = b + (e - b) * Math.min(1, Math.max(0, q / l)); yaw = Math.atan2(c - a, e - b); if (q <= l) break; q -= l; }
+      if (j + 1 >= way.length) seen = false;
+      o.position.set(x, this.floor(x, z) + 0.03 * (1 - Math.abs(swing)), z); o.rotation.y = yaw; o.scale.setScalar(seen ? MV_PERSON : 0); limb.position.set(0, 0, 0); limb.rotation.x = 0; o.updateMatrixWorld(true);
+      this.body.setMatrixAt(i, o.matrixWorld); this.coat.setMatrixAt(i, o.matrixWorld);
+      for (const k of [0, 1]) {
+        const s = k ? 1 : -1;
+        limb.position.set(s * 0.29, 1.44, 0); limb.rotation.x = s * swing * 0.4; limb.updateMatrixWorld(); this.arm.setMatrixAt(i * 2 + k, m.copy(limb.matrixWorld));
+        limb.position.set(s * 0.1, 0.84, 0); limb.rotation.x = -s * swing * 0.42; limb.updateMatrixWorld(); this.leg.setMatrixAt(i * 2 + k, m.copy(limb.matrixWorld));
+      }
+    });
+    for (const p of [this.body, this.coat, this.arm, this.leg]) p.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // ---- A part of a set ----

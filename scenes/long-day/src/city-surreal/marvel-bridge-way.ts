@@ -5,7 +5,7 @@ import { MV_TRUCK_MID, mvDrive, mvEase, mvOnLine } from "./marvel-view-way.ts";
 
 export const BRIDGE_BAY = 16;   // m: the length of one of the viaduct's arches
 // Where the street gives way to the viaduct and the viaduct to the street, and where the viaduct's three pieces meet, along the street (m).
-export const BRIDGE_AT = { gate0: 48, join1: 112, join2: 176, gate1: 272, end: 372 };
+export const BRIDGE_AT = { gate0: 48, join1: 112, join2: 176, gate1: 272, end: 360 };
 const BRIDGE_FROM = 12, BRIDGE_TO = BRIDGE_AT.end - 12, BRIDGE_LANE = 1.75;   // m. BRIDGE_LANE: the truck's line on the viaduct
 export const BRIDGE_V = 9;      // m/s: the truck's speed on the viaduct's middle
 const bridgeDrive = mvDrive(BRIDGE_FROM, [{ t: 0, v: 10.5 }, { t: 3, v: BRIDGE_V }, { t: 21, v: BRIDGE_V }, { t: 24, v: 10.5 }]);

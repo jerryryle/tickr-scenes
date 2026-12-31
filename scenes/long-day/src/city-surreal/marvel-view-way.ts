@@ -30,3 +30,9 @@ export function mvOnLine(out: MarvelPose, x: number, side: (x: number) => number
 }
 // How far `v` has come from `a` to `b`, from 0 to 1, starting and stopping gently.
 export const mvEase = (v: number, a = 0, b = 1) => { const c = Math.max(0, Math.min(1, (v - a) / (b - a))); return c * c * c * (c * (6 * c - 15) + 10); };
+// Where the journey holds a truck to be when its drive in the picture is `extra` metres longer than its street. It is where the truck is drawn until `t0` and `extra` metres short of that from
+// `t1` on, and it goes gently from one to the other between them. The whole set is moved back by `extra` metres, with the truck and the camera, at some moment in between when none of the town is seen.
+export function mvShorter(at: (t: number) => number, extra: number, t0: number, t1: number): (t: number) => number {
+  const r = 0.12, top = 1 / (1 - r), part = (u: number) => u <= 0 ? 0 : u >= 1 ? 1 : u < r ? top * u * u / (2 * r) : u > 1 - r ? 1 - top * (1 - u) * (1 - u) / (2 * r) : top * (u - r / 2);
+  return (t) => at(t) - extra * part((t - t0) / (t1 - t0));
+}
