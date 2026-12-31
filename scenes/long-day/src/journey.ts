@@ -59,7 +59,7 @@ import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import { rampAt, rampLens } from "./doorway.ts";
-import { FAR_GOODS, farHides, oddDoorX, oddStop, wallHides } from "./city-surreal/surreal-stops.ts";
+import { FAR_GOODS, oddDoorX, oddStop, wallHides } from "./city-surreal/surreal-stops.ts";
 import type { OddStop } from "./city-surreal/surreal-stops.ts";
 import type { OddAhead } from "./crew.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -211,7 +211,7 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 // to the next, a car ahead seen and then not, had it surge and shudder.)
 const LEAD_M = 160, LEAD_STEP = 2;   // m: how far ahead of a marvel its clock is worked out from the speed the truck will have, and how finely (marvelLead)
 // The impossible stops of Otherwise (city-surreal/surreal-stops.ts). No load suits two of them, so their order says nothing.
-const ODD_KINDS: readonly OddStop[] = ["far", "round", "wall"], FAR_SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7];   // (m along the kerb)
+const ODD_KINDS: readonly OddStop[] = ["far", "round", "wall"];
 const MARVEL_SEEN = 230;     // m: how near the truck is to a marvel's street for as long as the marvel behind it may still be seen (marvelNear)
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
@@ -1795,11 +1795,6 @@ export class Journey {
     const door = stop.by === "far" ? null : this.probes?.doors(this.plan, bx, bz)[this.plan.blockOf(bx, bz)!.sides.indexOf(d)];
     let after = R.after;
     const low = Math.min(R.after, G.faceA0(d) + kerbStopBack(this.st.truck, hitched(this.plan.style))), high = Math.max(R.after, G.faceA1(d) - NOSE_BACK - truckExtents(this.st.truck).front);
-    if (stop.by === "far") {
-      // (Where no lamp post or tree stands in the camera's way, if there is such a place within a few metres.)
-      const L = truckLayout(this.st.truck), fx = Math.cos(end.h), fz = -Math.sin(end.h), posts = this.probes!.pavement(this.plan, bx, bz).map((o) => [(o.x - end.x) * fx + (o.z - end.z) * fz, (o.z - end.z) * fx - (o.x - end.x) * fz]);
-      after = FAR_SHIFTS.map((k) => R.after + k).find((a) => a >= low && a <= high && !posts.some(([x, z]) => farHides(L, x - (a - R.after), z))) ?? after;
-    }
     if (door) after = Math.max(low, Math.min(high, G.toFace(d, door.x, door.z)[0] - oddDoorX(truckLayout(this.st.truck))));
     const on = after - R.after, pose: Pose = { ...end, x: end.x + on * Math.cos(end.h), z: end.z - on * Math.sin(end.h) };
     if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd)) return false;

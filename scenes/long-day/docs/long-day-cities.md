@@ -2552,7 +2552,7 @@ stand before doors (`test/doorways.ts`).
 2. `src/city-surreal/surreal-city.ts` holds its trades and goods. No sign says what the shop sells, by the Sign Law of its history. Its goods
    are ordinary boxes with odd contents and labels, and every other city takes them (`test/trade.ts`).
 3. `src/city-surreal/surreal-theme.ts` and `src_world/designs/themes/surreal-build.ts` are its theme's hooks.
-4. The courts' notice boards stand in its parks (`otwNotice`, `src_world/designs/dress/surreal-otherwise.ts`), and show the notices of its
+4. The courts' notice boards stand on the grass of its parks (`otwNotice`, `src_world/designs/dress/surreal-otherwise.ts`), and show the notices of its
    panel (`src_world/art/panel-surreal-otherwise.ts`).
 
 ### Its marvels
@@ -2578,14 +2578,16 @@ ordinary ones. `src/city-surreal/surreal-stops.ts` plans the three kinds and hol
 ordinary crew has no part for.
 
 1. **`far`** is a pickup of something on the skyline: a water tower, a lighthouse, a belfry or a windmill (`FAR_GOODS`). The driver reaches out, takes it between two
-   hands at the size it looks, and puts it in the truck.
+   hands at the size it looks, and puts it in the truck. The camera looks past the truck's
+   street side, over the open road, and traffic waits behind it until the load is in. The haze clears off the load as the driver brings it down. The camera then moves in on the truck's back
+   to see it put in, and the piers it stood on, in the road ahead, are gone by the time the camera moves out again,
+   to straight behind the truck and clear of the traffic that then goes by.
 2. **`round`** is a drop of two loads or more. The driver carries a load in at the front door and walks out of the back of the truck with
    the next, until every load is in and the truck and the house have each other's doors.
 3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
 
 About one kerb stop in three is an odd one, and no two running are of one kind. `chooseOdd` in `src/journey.ts` settles it as the truck sets
-off for the stop. It tries each kind but the last one, moves the truck's stopping place along the kerb to where the front door suits, or to
-where no lamp post hides a `far` stop from its camera,
+off for the stop. It tries each kind but the last one, moves the truck's stopping place along the kerb to where the front door suits,
 and writes the kind it finds room for in the stop's `by`. A visit's spec may set `by` itself. A driver never fetches one of `FAR_GOODS` the
 ordinary way, because no job draws one where its pickup would follow another `far` stop.
 

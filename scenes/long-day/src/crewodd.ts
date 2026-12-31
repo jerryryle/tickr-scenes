@@ -118,7 +118,7 @@ export class OddStops {
   // ---- the load that was only far away -------------------------------------------------------------------
   private far(C: OddCast, P: FarPlan, t: number): OddResult {
     const D = C.driver, B = C.pose, T = P.T, rest = P.come.at(P.come.len), sets = P.back.at(P.back.len), end = P.over.at(P.over.len);
-    const reachF = oddV(0.8, 0, -0.6), aside = oddV(0.45, 0, -0.9).normalize(), sill = oddV(0.72, 0, -0.69), front = oddV(1, 0, 0);
+    const reachF = oddV(0.8, 0, -0.6), aside = oddV(0.9, 0, 0.44).normalize(), front = oddV(1, 0, 0);
     let at: OddPt;
     if (t < T.turn) { Object.assign(B, restPose()); B.drop = 0.03; at = P.come.at(0); this.turnAt(C, at, front, P.come.dir(0), t / T.turn); }
     else if (t < T.stand) at = this.stroll(C, P.come, oddWalked(t - T.turn, P.come.len, T.stand - T.turn, 0.35, 0.5), Math.max(1 - oddEase(t, T.turn, T.turn + 0.3), oddEase(t, T.stand - 0.45, T.stand)));
@@ -128,18 +128,17 @@ export class OddStops {
       B.headP = 0.16 * oddEase(t, T.stand, T.stand + 0.6) * (1 - oddEase(t, T.near + 0.5, T.down)) - 0.12 * oddEase(t, T.near + 0.7, T.down);
       if (t < T.down - 0.5) this.turnAt(C, at, P.come.dir(P.come.len), reachF, Math.min(1, (t - T.stand) / 0.5)); else this.turnAt(C, at, reachF, aside, (t - T.down + 0.5) / (T.walk - T.down + 0.5));
     } else if (t < T.tail) {
-      // (Turned a little to the street as they walk, so the tower goes before them in plain sight.)
       const still = 1 - oddEase(t, T.walk, T.walk + 0.35) * (1 - oddEase(t, T.tail - 0.45, T.tail));
       at = this.stroll(C, P.back, oddWalked(t - T.walk, P.back.len, T.tail - T.walk, 0.4, 0.5), still, aside);
       if (still > 0) { B.headP = -0.12 * still; D.apply(B); }
     } else if (t < T.over) {
       const lean = oddEase(t, T.tail + 0.1, T.set) * (1 - oddEase(t, T.slid + 0.1, T.over)); at = sets;
       Object.assign(B, restPose()); B.bend = -0.45 * lean; B.drop = 0.03 + 0.06 * lean; B.headP = 0.2 * lean;
-      this.turnAt(C, at, aside, sill, (t - T.tail) / (T.set - T.tail));
+      this.turnAt(C, at, aside, front, (t - T.tail) / (T.set - T.tail));
     } else if (t < T.over + 1.3) {
       // (Turning to face the way they go as they set off.)
       const w = t - T.over, a = oddWalked(w, P.over.len, 1.3, 0.4, 0.3);
-      at = this.stroll(C, P.over, a, Math.max(1 - oddEase(w, 0.05, 0.4), oddEase(w, 0.95, 1.3)), oddTurn(sill, P.over.dir(a), oddEase(w, 0, 0.6)));
+      at = this.stroll(C, P.over, a, Math.max(1 - oddEase(w, 0.05, 0.4), oddEase(w, 0.95, 1.3)), oddTurn(front, P.over.dir(a), oddEase(w, 0, 0.6)));
     }
     else { Object.assign(B, restPose()); B.drop = 0.03; at = end; this.turnAt(C, at, P.over.dir(P.over.len), front, (t - T.over - 1.3) / (P.long - T.over - 1.3)); }
     const F = this.facing(D), yaw = Math.atan2(-F.z, F.x);
@@ -163,30 +162,32 @@ export class OddStops {
     if (t < T.set) at.y += 0.16 * Math.sin(Math.PI * s);
     return { at, turn: 1 - s };
   }
-  // Until it is taken it stands on the skyline (street, below). From then on the haze it stood in clears off it.
+  // Until it is taken it stands on the skyline (street, below). From then on the haze it stood in clears off it as it is brought down. What it
+  // stood on is gone once the camera is close on the truck's back (oddShot), before the truck drives down that road.
   private tower(C: OddCast, P: FarPlan, t: number, yaw: number) {
     const load = C.load; if (!load) return;
     if (t < P.T.near) { this.skyline(load, farFoot(P), P.far); return; }
     const q = this.towerAt(C, P, t);
+    if (t < P.T.set) this.standPiers(farFoot(P), P.far);
     this.stand(load.group, q.at, oddV(Math.cos(yaw * q.turn), 0, -Math.sin(yaw * q.turn)), ODD_UP); load.group.scale.setScalar(1); load.group.visible = true;
-    this.haze(load, P.far * (P.hold.x - P.eye.x), 1 - oddEase(t, P.T.near, P.T.down - 0.4));
+    this.haze(load, P.far * (P.hold.x - P.eye.x), 1 - oddEase(t, P.T.near + 0.43, P.T.down));
   }
   private skyline(load: CarriedLoad, foot: OddPt, far: number) {
     this.stand(load.group, foot, oddV(1, 0, 0), ODD_UP); load.group.scale.setScalar(far); load.group.visible = true; this.haze(load, 0, 0);
+    this.standPiers(foot, far);
   }
-  // The load's paint with `k` of the haze that it had `d` m off. The fog is mixed in after the light is turned to the screen's
-  // colours, so the paint's own colour and glow are fitted to it at two brightnesses, black and a light grey.
+  // The load's paint with `k` of the haze that it had `d` m off. A frame is drawn in linear light (engine.ts), and the fog is mixed in there, so the
+  // haze's share of the picture is a glow of the haze's colour and the paint has the rest. It is worked out as the load is drawn, when the frame's weather has settled the fog.
   private haze(load: CarriedLoad, d: number, k: number) {
-    let world = this.scene;   // (The crew may stand in a group of the scene. The fog is the scene's own.)
-    while (world.parent) world = world.parent;
-    const mesh = load.group.children[0] as THREE.Mesh, fog = (world as THREE.Scene).fog as THREE.Fog | null;
+    const mesh = load.group.children[0] as THREE.Mesh, own = this.material;
     this.plain ??= mesh.material as THREE.Material;
-    const s = fog ? THREE.MathUtils.smoothstep(d, fog.near, fog.far) * k : 0;
-    if (!fog || s < 0.004) { mesh.material = this.plain; return; }
-    if (!this.hazed) { const m = this.hazed = this.material.clone(); m.onBeforeCompile = this.material.onBeforeCompile; m.customProgramCacheKey = this.material.customProgramCacheKey; }
-    const m = mesh.material = this.hazed, C = THREE.MathUtils, LIT = 0.45, far = fog.color.clone().convertLinearToSRGB(), lit = 1.055 * LIT ** (1 / 2.4) - 0.055;
-    const lin = (q: number) => (q <= 0.04045 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4), glow = [far.r, far.g, far.b].map((c) => lin(c * s)), top = [far.r, far.g, far.b].map((c) => lin(C.lerp(lit, c, s)));
-    m.emissive.setRGB(glow[0], glow[1], glow[2]); m.color.setRGB((top[0] - glow[0]) / LIT, (top[1] - glow[1]) / LIT, (top[2] - glow[2]) / LIT).multiplyScalar(this.material.color.r);
+    if (!k) { mesh.material = this.plain; return; }
+    const m = this.hazed ??= Object.assign(own.clone(), { onBeforeCompile: own.onBeforeCompile, customProgramCacheKey: own.customProgramCacheKey });
+    mesh.material = m;
+    mesh.onBeforeRender = (_r, scene) => {
+      const fog = scene.fog as THREE.Fog | null, s = fog ? THREE.MathUtils.smoothstep(d, fog.near, fog.far) * k : 0;
+      m.color.copy(own.color).multiplyScalar(1 - s); if (fog) m.emissive.copy(fog.color).multiplyScalar(s);
+    };
   }
 
   // ---- the delivery that goes round ------------------------------------------------------------------------
@@ -371,8 +372,7 @@ export class OddStops {
       this.M.compose(oddV(e.x, e.y, e.z), this.Q.setFromAxisAngle(ODD_UP, e.h), ONE_ODD);
       if (plan?.by === "far" && own && e.done && !o.shut) { const load = o.tower(e.key); this.stand(load.group, plan.stowed, oddV(1, 0, 0), ODD_UP); load.group.scale.setScalar(1); load.group.visible = true; this.haze(load, 0, 0); }
       if (e.by === "far") {
-        const foot = oddV(...e.foot); this.standPiers(foot, e.far);
-        if (!e.done && !(own && o.now === "on")) this.skyline(o.tower(e.key), foot, e.far);
+        if (!e.done && !(own && o.now === "on")) this.skyline(o.tower(e.key), oddV(...e.foot), e.far);
       } else if (e.by === "wall") this.standHouse(e.wall.x, e.wall.z);
       else if (e.done) {
         this.hangShutter(o.truck, e.door, 1);
@@ -384,7 +384,7 @@ export class OddStops {
       }
     }
   }
-  // The four stone piers that a tower stood on, and the stub of its pipe.
+  // The four stone piers that a tower stands on, and the stub of its pipe.
   private standPiers(foot: OddPt, far: number) {
     if (!this.piers) {
       const b = new Batch();

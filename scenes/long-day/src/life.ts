@@ -251,14 +251,18 @@ export class StreetLife implements LifeHook {
       if (!otherAway) this.traffic.dropInside(j.plan.graph, obs, n0, obs.length, key !== this.setDown, p);
       this.setDown = key;
     } else this.setDown = "";
-    // (At one of Otherwise's impossible stops people stop short of the camera on the pavement, and turn back.)
-    const room = st.mode === "dwell" ? oddRoom(j.chores) : null;
-    if (room) { const fx = Math.cos(p.h), fz = -Math.sin(p.h); obs.push({ x: p.x + fx * room.x - fz * room.z, z: p.z + fz * room.x + fx * room.z, r: room.r, still: true }); }
+    // (At one of Otherwise's impossible stops people stop short of the camera on the pavement, and turn back, and traffic waits behind a camera in the road
+    // until the load is in, so that it has gone by before the truck pulls out.)
+    const odd = st.mode === "dwell" ? oddRoom(j.chores) : null, ph = odd?.road ? j.dwellPhase().phase : "", room = ph === "close" || ph === "enter" || ph === "startup" ? null : odd;
+    if (room) {
+      const fx = Math.cos(p.h), fz = -Math.sin(p.h), o: Obstacle = { x: p.x + fx * room.x - fz * room.z, z: p.z + fz * room.x + fx * room.z, r: room.r, still: true };
+      obs.push(o); if (room.road) lanes.push(o);
+    }
     const prs = st.preempt ?? [];
     // For the vignettes: the truck parked at a kerb stop (its cab), and the blocks it is to stop at.
     let parkedAt: KerbParked | null = null;
     const stop0 = st.stops[0];
-    if (st.mode === "dwell" && stop0 && stop0.kind !== "swap" && stop0.site && !j.isDockStop(stop0) && !room) {   // (nor does an officer come by that camera to write a ticket)
+    if (st.mode === "dwell" && stop0 && stop0.kind !== "swap" && stop0.site && !j.isDockStop(stop0) && !odd) {   // (nor does an officer come by that camera to write a ticket)
       const fx = Math.cos(p.h), fz = -Math.sin(p.h);
       let best = -Infinity;
       for (let k = 0; k < truckN; k++) { const o = obs[k], al = (o.x - p.x) * fx + (o.z - p.z) * fz; if (al > best) { best = al; parkedAt = { x: p.x, z: p.z, h: p.h, cabX: o.x, cabZ: o.z }; } }

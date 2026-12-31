@@ -91,22 +91,18 @@ export const FAR_TALL = 0.78, FAR_AWAY = 110;
 // The loads that were only far away (cargo.ts). Each stands on four legs or a base no wider than the tower's piers, and is as wide where the hands take it.
 export const FAR_GOODS: ReadonlySet<string> = new Set(["waterTower", "farLighthouse", "farBelfry", "farWindmill"]);
 const FAR_DIST = 5.52;
-// How far the tower's foot is up from the eye, and half the tower's width, per metre ahead; and how far in from the kerb the eye is (m). The tower is seen just
-// past the truck's side, where the sky over the street is clear of the pavement's lamps and trees.
-const FAR_RISE = 0.03, FAR_HALF = 0.031, FAR_IN = 1.3, FAR_BACK = 7.8;
-// Whether a lamp post or a tree at (x, z) in the truck's frame stands between the stop's camera and the back of the truck or the driver.
-export function farHides(L: TruckLayout, x: number, z: number): boolean {
-  const on = x - (L.bedRear - FAR_BACK), aside = z - (L.hw + 0.45 + FAR_IN);
-  return on > 0.4 && on < FAR_BACK - 1 && aside < 0.12 * on && aside > -0.95 * on;
-}
+// How far the tower's foot is up from the eye and how far it is towards the middle of the street, per metre ahead; and where the eye is, how far
+// behind the truck's bed and how far out from its side (m). The tower is seen past the truck's street side, over the open road, where the pavement's trees, lamps and people are not before it,
+// and in the gap between the traffic lights that hang over the two lanes of the next junction.
+const FAR_RISE = 0.03, FAR_ASIDE = 0.065, FAR_BACK = 7.8, FAR_OUT = 0.1;
 function farPlan(S: OddSite, at: [number, number, number]): FarPlan {
-  const { L, kerb } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.5, 0.86];
-  const eye = oddV(R - FAR_BACK, 1.2, kerb + FAR_IN);
-  const aside = FAR_HALF - (eye.z - L.hw + 0.05) / (L.front - eye.x), hold = oddV(eye.x + FAR_DIST, eye.y + FAR_DIST * FAR_RISE, eye.z + FAR_DIST * aside), stand: [number, number] = [R - 2.6, hold.z + 0.5];
-  const come = oddWay([[at[0], at[2]], [R - 1.5, 0.1], [R - 2.6, 0.75], [R - 3.4, kerb + 0.1], [R - 3.4, kerb + 0.95], stand], g);
-  const back = oddWay([stand, [R - 2.3, 2.1], [R - 1.4, 1.45], sets], g), over = oddWay([sets, [R - 0.8, 0.45], [at[0], at[2]]], g);
-  const turn = 0.55, s = turn + 0.35 + come.len / 1.55, o = s - 2.3, T = { turn, stand: s, reach: 3.2 + o, take: 4.5 + o, near: 4.62 + o, down: 6.3 + o, walk: 6.7 + o, tail: 9 + o, set: 10.1 + o, slid: 10.9 + o, over: 11.45 + o };
-  return { by: "far", long: T.over + 1.85, eye, hold, far: FAR_AWAY / FAR_DIST, come, back, over, sill: oddV(R + 0.16, L.floor, 0.34), stowed: oddV(R + 0.28, L.floor, 0.28), T };
+  const { L } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.75, 0];
+  const eye = oddV(R - FAR_BACK, 1.2, -L.hw - FAR_OUT);
+  const hold = oddV(eye.x + FAR_DIST, eye.y + FAR_DIST * FAR_RISE, eye.z - FAR_DIST * FAR_ASIDE), stand: [number, number] = [R - 2.6, hold.z + 0.5];
+  const come = oddWay([[at[0], at[2]], [R - 1.7, -0.75], stand], g);
+  const back = oddWay([stand, [R - 1.5, -0.45], sets], g), over = oddWay([sets, [at[0], at[2]]], g);
+  const turn = 0.55, s = turn + 0.35 + come.len / 1.55, o = s - 2.3, tail = 7.1 + o + back.len / 1.4, T = { turn, stand: s, reach: 3.2 + o, take: 4.5 + o, near: 4.62 + o, down: 6.3 + o, walk: 6.7 + o, tail, set: tail + 1.1, slid: tail + 1.9, over: tail + 2.45 };
+  return { by: "far", long: T.over + 1.85, eye, hold, far: FAR_AWAY / FAR_DIST, come, back, over, sill: oddV(R + 0.16, L.floor, 0), stowed: oddV(R + 0.28, L.floor, 0), T };
 }
 // Where the tower stands until it is taken: its foot, in the truck's frame.
 export const farFoot = (P: FarPlan) => P.hold.clone().sub(P.eye).multiplyScalar(P.far).add(P.eye);
@@ -242,14 +238,22 @@ export function wallChores(S: OddSite, chores: Chore[], x: number): Chore[] {
 }
 
 // ---- the camera --------------------------------------------------------------------------------------
-// Each impossible stop is filmed from one place from the moment the driver opens the truck, since the trick is plain only
+// Each impossible stop is filmed in one unbroken shot from the moment the driver opens the truck, since the trick is plain only
 // if nobody looks away. `at` is seconds into the stop's chores. It gives null before then, and at any other stop.
 export interface OddShot { pos: OddPt; look: OddPt; fov: number }
 export function oddShot(chores: readonly Chore[], starts: readonly number[], at: number): OddShot | null {
   const i = chores.findIndex((c) => c.fly?.odd), open = chores.findIndex((c) => c.kind === "rampOut" || c.kind === "doorOpen");
   if (i < 0 || at < starts[open]) return null;
   const P = chores[i].fly!.odd!.plan;
-  if (P.by === "far") return { pos: P.eye, look: oddV(P.eye.x + 9.5, P.eye.y + 0.22, P.eye.z + (P.hold.z - P.eye.z) * 1.72 - 0.51), fov: 29 };
+  if (P.by === "far") {
+    // (It moves in on the truck's back as the driver carries the tower there. Close to, it looks towards the pavement, so the road ahead is out of the picture.
+    // As the door is shut it moves out to straight behind the truck, clear of the traffic that then goes by.)
+    const t = at - starts[i], T = P.T, near = oddEase(t, T.down, T.tail), out = oddEase(t, T.over + 0.6, T.over + 3), R = P.sill.x - 0.16;
+    return {
+      pos: P.eye.clone().lerp(oddV(R - 2.5, 1.95, P.eye.z - 0.75), near).lerp(oddV(R - 6.5, 1.6, 0), out),
+      look: oddV(P.eye.x + 9.5, P.eye.y + 0.3, P.eye.z + 0.35).lerp(oddV(R + 0.15, 1.35, 0), near).lerp(oddV(R, 1.6, -0.9), out), fov: oddLerp(29, 27, near * (1 - out)),
+    };
+  }
   if (P.by === "round") {
     // (Square to the line from the ramp to the door, from the street side.)
     const x = P.door.x;
@@ -263,9 +267,9 @@ export function oddShot(chores: readonly Chore[], starts: readonly number[], at:
   }
   return { pos: oddV(P.x - WALL_EYE.back, WALL_EYE.up, P.wall - WALL_EYE.out), look: oddV(P.x, oddLerp(1.5, 3.9, up), P.wall - 1.7), fov: 40 };
 }
-// The room on the pavement round that camera, in the truck's frame, which people keep out of while the truck stands there, or null where the camera stands in the road.
-export function oddRoom(chores: readonly Chore[]): { x: number; z: number; r: number } | null {
+// The room round that camera, in the truck's frame, which people and traffic keep out of while the truck stands there. A `far` stop's is both lanes behind the truck. It is null for a `round` stop.
+export function oddRoom(chores: readonly Chore[]): { x: number; z: number; r: number; road: boolean } | null {
   const P = chores.find((c) => c.fly?.odd)?.fly!.odd!.plan;
-  return !P || P.by === "round" ? null : P.by === "far" ? { x: P.eye.x, z: P.eye.z, r: ODD_ROOM } : { x: P.x - WALL_EYE.back, z: P.wall - WALL_EYE.out, r: ODD_ROOM };
+  return !P || P.by === "round" ? null : P.by === "far" ? { x: P.eye.x, z: P.eye.z, r: 3, road: true } : { x: P.x - WALL_EYE.back, z: P.wall - WALL_EYE.out, r: ODD_ROOM, road: false };
 }
 const ODD_ROOM = 7;   // m
