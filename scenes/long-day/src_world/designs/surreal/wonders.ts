@@ -150,22 +150,6 @@ export const wonderSmoke: SbDraw = (b, g, s, rnd) => {
     for (let i = 0; i < N; i++) owPart(s, T, 0, 9, on + i / N, () => owTag(s, OW_CLOUD, () => s.box(0, 0, 0, 1, 1, 1, SURREAL_INK.cloud)));
   }));
 };
-// A corner house beside which a boulder hangs over the crossing street, with a house of the town on its flat top.
-function wonderRock(s: Batch) {
-  const I = SURREAL_INK, rows = 11, cols = 16, at = (i: number, k: number): OwP => {
-    const a = Math.PI * i / rows, o = 2 * Math.PI * owMod(k, cols) / cols, x = Math.sin(a) * Math.cos(o), y = -Math.cos(a), z = Math.sin(a) * Math.sin(o), n = 1 + 0.13 * Math.sin(x * 3.1 + y * 2.3 + 1) + 0.1 * Math.sin(z * 4.3 - y * 3.7) + 0.05 * Math.sin(x * 8 + z * 7 + y * 6), q = y > 0.42 ? 0.42 + (y - 0.42) * 0.15 : y;   // (its top is worn flat)
-    return [x * n * 3.9 * (y < 0 ? 1 + y * 0.35 : 1), q * n * 2.5, z * n * 3.4];
-  };
-  for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++) { const [p, q, r, t] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)], face: OwP = [p[0] + r[0], p[1] + r[1], p[2] + r[2]], c = (e: number) => hash2(i, k, e, 3) < 0.5 ? 0x8f8a7e : 0x857f73; if (i) s.tri(...p, ...q, ...r, c(1), face, true); if (i < rows - 1) s.tri(...p, ...r, ...t, c(2), face, true); }
-  const y = 1.0, w = 2.5, d = 2.3, h = 2.7; s.box(0, y + h / 2, 0, w, h, d, I.rose); s.prism(0, y + h + 0.6, 0, w + 0.24, 1.2, d + 0.3, I.slate); s.box(0, y + h, 0, w + 0.12, 0.14, d + 0.2, I.chalk); s.box(0.75, y + h + 1.15, 0, 0.5, 1.3, 0.6, I.rose); for (const k of [-0.15, 0.15]) s.cyl(0.75, y + h + 1.95, k, 0.1, 0.35, I.pot, 6);
-  s.box(0.68, y + 0.75, d / 2, 0.72, 1.5, 0.12, I.chalk); s.box(0.68, y + 0.7, d / 2 + 0.03, 0.52, 1.3, 0.12, I.green);
-  for (const [u, v] of [[-0.55, 0.85], [-0.55, 2], [0.6, 2.05]]) { s.box(u, y + v, d / 2, 0.76, 0.96, 0.1, I.chalk); owTag(s, OW_WINDOW, () => s.box(u, y + v, d / 2 + 0.03, 0.54, 0.74, 0.1, I.pane)); }
-  for (const k of [-1, 1]) for (const [u, v] of [[-0.5, 0.85], [0.5, 0.85], [-0.5, 2], [0.5, 2]]) { s.box(k * w / 2, y + v, u, 0.1, 0.96, 0.72, I.chalk); owTag(s, OW_WINDOW, () => s.box(k * (w / 2 + 0.03), y + v, u, 0.1, 0.74, 0.5, I.pane)); }
-}
-export const wonderBoulder: SbDraw = (b, g, s, rnd) => {
-  const W = b.a1 - b.a0, out = 9 + b.n0; rowsCorner(b, g, s, rnd);
-  owLot(b, s, W, () => owIn(s, owShift(owEnds(b)[1] === "street" ? W + out : -out, 7.3, -6), () => owMove(s, "boulder", 18, 54, (u) => { const t = u * 2 * Math.PI; return owMul(owShift(0, 0.6 * Math.sin(2 * t), 0), owTurn("y", 0.25 * Math.sin(t)), owTurn("x", 0.03 * Math.sin(2 * t + 1))); }, () => wonderRock(s), wonderPhase(b))));
-};
 
 // ---- the fireplace ---------------------------------------------------------------------------------------
 // The locomotive faces +z, its buffers at z = 0.

@@ -395,7 +395,6 @@ These stand one at a time between them.
 | A house's roof lifts to whoever passes. | 1847 | The Front Law was held to include manners. |
 | A house has a front of stage curtains. | 1872 | It provides a view, twice a day, under the View Law. |
 | Chimneys smoke in cubes. | 1840 | The smoke was drawn with a ruler, and has kept to the drawing. |
-| A boulder with a house on it hangs over a crossing. | 1903 | The house was insured and had to be weighed. It had no standing either. |
 | A low hall has the endless stair round its roof. | 1888 | The stair is serving its sentence there. |
 | An arch opens on a lane that draws away as it is approached. | 1874 | The lane is part of the distance, and is restrained from coming any nearer. |
 
