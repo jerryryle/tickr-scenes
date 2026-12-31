@@ -2,7 +2,7 @@
 // marvel-shade.ts and marvel-hands.ts): houses and streets of the Rows, planting, people, paving, shadows on level ground, camera moves through keys,
 // and materials whose haze goes by a distance other than their own.
 import * as THREE from "three@0.187.0";
-import type { MarvelMats, MarvelSky } from "./marvel-show.ts";
+import type { MarvelLook, MarvelMats, MarvelSky } from "./marvel-show.ts";
 import type { Building } from "../streetbuild.ts";
 import type { MarvelPose } from "./marvels.ts";
 import type { MvPath } from "./marvel-view-way.ts";
@@ -19,7 +19,7 @@ import { drawDesign } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
 import { STYLES } from "../styles.ts";
 import { drawBackRows, drawLots, drawPavement, drawPlanting, drawRoad, drawTerrace } from "./marvel-street.ts";
-import { mvKeys } from "./marvel-view-way.ts";
+import { mvKeys, mvPlaced } from "./marvel-view-way.ts";
 import { surrealGround } from "./surreal-walls.ts";
 
 // ---- Movement ----
@@ -53,12 +53,14 @@ export const MV_INK = { road: 0x6b6b69, gutter: 0x535351, flag: 0xb0ab9b, kerb: 
 
 // ---- Materials ----
 // A material like `from`, whose haze goes by a pixel's distance divided by `haze.value`. A part of a set that is drawn at another scale is hazed by it as
-// it would be at its plain scale, so its haze does not tell how far off it is. All of them share one program for each material they are made from.
+// it would be at its plain scale, so its haze does not tell how far off it is. The lamps' light fades out over a few metres above them,
+// as on the Rows' walls (surreal-walls.ts), and leaves no line across a house. All of them share one program for each material they are made from.
 export function mvHazed(from: THREE.Material, haze: { value: number }): THREE.Material {
   const m = from.clone();
   m.onBeforeCompile = (sh, r) => {
     from.onBeforeCompile(sh, r); sh.uniforms.uMvHaze = haze;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "uniform float uMvHaze;\n#include <common>").replace(/\}\s*$/, "#ifdef USE_FOG\nvFogDepth /= uMvHaze;\n#endif\n}");
+    sh.fragmentShader = sh.fragmentShader.replace("step(y, m.g)", "(1.0 - smoothstep(m.g - 2.5 / uLampMapY.y, m.g + 2.0 / uLampMapY.y, y))");
   };
   m.customProgramCacheKey = () => from.customProgramCacheKey() + "|mvhaze";
   return m;
@@ -78,6 +80,8 @@ export function mvInks(mats: MarvelMats): MvInks {
 
 // Shadows on level ground, thrown the way the sun of the marvels stands: a point y over the ground throws its shadow this far along x and z for each metre of y.
 export const MV_CAST = [1.3, -0.27] as const;
+// Has the sun shine the way those shadows are thrown, by `k` from 0 to 1, in a set that is turned by `turn`.
+export function mvSun(L: MarvelLook, k: number, turn = 0, cast: readonly [number, number] = MV_CAST) { const [x, z] = mvPlaced({ x: 0, z: 0, turn }, -cast[0], -cast[1]); L.sun.set(x, 1, z).setLength(Math.max(1e-6, k)); }
 export const mvShadeMaterial = () => new THREE.MeshBasicMaterial({ color: 0x1c2430, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function mvHull(P: readonly (readonly number[])[]): (readonly number[])[] {
   const S = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o: readonly number[], a: readonly number[], b: readonly number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -110,10 +114,6 @@ export class MvTruckShade {
 const MV_WALLS: Record<string, number> = { r: 0x8d6a5e, w: 0xb0a898, p: 0xcfc4ac, b: 0x7f8a94, o: 0xb59a68, u: 0x63504a }, MV_DOORS = [0x26362f, 0x5a2a28, 0x2f333a], MV_ROOFS = [0x43484f, 0x4b5057, 0x3e4147];
 // A house by its type (src_world/designs/), its wall (a letter of MV_WALLS), its storeys and its width (m).
 export type MvHouse = readonly [type: string, wall: string, floors: number, w: number];
-export const MV_ROW: readonly MvHouse[] = [
-  ["plainterrace", "r", 3, 6.2], ["lowhouse", "w", 2, 7], ["crowstepgable", "p", 3, 6.4], ["leadmansard", "b", 3, 7.4], ["plainterrace", "o", 3, 6], ["orielhouse", "r", 3, 6.6],
-  ["lowhouse", "b", 2, 6.8], ["crowstepgable", "u", 3, 6.4], ["plainterrace", "w", 3, 6.2], ["leadmansard", "p", 3, 7.2], ["lowhouse", "o", 2, 6.6], ["plainterrace", "u", 3, 6],
-];
 export const MV_HOUSE_D = 9.6;   // m: how deep a house is
 // What a house may be given besides: its depth, how far its door is along its front, and its model with its door's and its roof's colours, which `pick` chooses otherwise.
 export interface MvDetail { d?: number; door?: number; design?: readonly [model: number, accent: number, roof: number] }
@@ -138,11 +138,6 @@ export function mvFarHouse(s: Batch, x: number, y: number, z: number, wall: stri
     quad(at(k * w / 2, 0, -d / 2), at(k * w / 2, 0, d / 2), at(k * w / 2, h, d / 2), at(k * w / 2, h, -d / 2), ink, out(k, 0, 0)); const [a, b, c] = [at(k * w / 2, h, -d / 2), at(k * w / 2, h, d / 2), at(k * w / 2, h + r, 0)]; s.tri(...a, ...b, ...c, ink, out(k, 0, 0));
   }
   const [cx, , cz] = at(w / 2 - 0.5, 0, 0); s.boxTop(cx, y + h + r, cz, 0.9, 1.6, 0.9, 0x7a5548);
-}
-// A row of houses along x from x0 to x1, their fronts at z and facing the way `face` (1 or -1) along z. The last one's width is what is left.
-export function mvRow(s: Batch, x0: number, x1: number, z: number, face: number, seed: number, list: readonly MvHouse[] = MV_ROW) {
-  const n = Math.max(1, Math.round((x1 - x0) / 6.6)), rows = Array.from({ length: n }, (_, i) => list[Math.floor(hash2(seed, i >> 1, 71) * list.length + i * 5) % list.length]), k = (x1 - x0) / rows.reduce((a, h) => a + h[3], 0);
-  let x = x0; rows.forEach(([type, wall, floors, w], i) => { const W = w * k; mvHouse(s, [type, wall, floors, W], x + W / 2, z, 0, face, seed * 97 + i, [i ? "party" : "gap", i < n - 1 ? "party" : "gap"]); x += W; });
 }
 
 // ---- The ground ----

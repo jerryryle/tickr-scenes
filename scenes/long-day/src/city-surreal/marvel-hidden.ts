@@ -7,7 +7,7 @@ import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvWalker } from "./marvel-view-kit.ts";
 import { HIDDEN_ENDS, HIDDEN_LAG, hiddenAt, hiddenWay, hiddenX } from "./marvel-hidden-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
-import { MV_CAST, MV_INK, MV_LAMP_Y, MvSet, MvShades, MvWalkers, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvTree } from "./marvel-view-kit.ts";
+import { MV_CAST, MV_INK, MV_LAMP_Y, MvSet, MvShades, MvWalkers, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvSun, mvTree } from "./marvel-view-kit.ts";
 import { mvEase, mvKeys } from "./marvel-view-way.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
@@ -33,14 +33,12 @@ function hiddenThing(b: Batch, kind: HiddenThing["kind"], x: number): number[][]
   return P.flatMap(([q, y]) => Array.from({ length: 16 }, (_, i) => [x + Math.cos(i / 8 * Math.PI) * q * r, y * h, Math.sin(i / 8 * Math.PI) * q * r]));
 }
 // A material like `from` that draws only what lies on the side of the upright plane `cut` (x, z and a distance, in the marvel's frame) where its value is above 0.
-// The lamps' light fades out over a few metres above them, as on the Rows' walls (surreal-walls.ts), and leaves no line across the thing.
 function hiddenCut(from: THREE.Material, cut: { value: THREE.Vector3 }, at: { value: number }): THREE.Material {
   const m = from.clone();
   m.onBeforeCompile = (sh, r) => {
     from.onBeforeCompile(sh, r); sh.uniforms.uHiddenCut = cut; sh.uniforms.uHiddenAt = at;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vHidden;\nuniform float uHiddenAt;").replace("#include <project_vertex>", "#include <project_vertex>\nvHidden = vec2(transformed.x + uHiddenAt, transformed.z);");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vHidden;\nuniform vec3 uHiddenCut;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (dot(uHiddenCut.xy, vHidden) + uHiddenCut.z < 0.0) discard;")
-      .replace("step(y, m.g)", "(1.0 - smoothstep(m.g - 2.5 / uLampMapY.y, m.g + 2.0 / uLampMapY.y, y))");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vHidden;\nuniform vec3 uHiddenCut;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (dot(uHiddenCut.xy, vHidden) + uHiddenCut.z < 0.0) discard;");
   };
   m.customProgramCacheKey = () => from.customProgramCacheKey() + "|hidden";
   return m;
@@ -108,7 +106,7 @@ export const marvelHidden: MarvelMaker = function* (mats, seed) {
       }
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
-    camera(t, L) { L.fov = hiddenFilm(t, L.eye, L.aim); L.eye.x += hiddenAt(t); L.aim.x += hiddenAt(t); L.fog = HIDDEN_FOG; return weight(t); },
+    camera(t, L) { L.fov = hiddenFilm(t, L.eye, L.aim); L.eye.x += hiddenAt(t); L.aim.x += hiddenAt(t); L.fog = HIDDEN_FOG; mvSun(L, weight(t)); return weight(t); },
     dispose() { mvDispose(root, [inks, dark, ...things.flatMap((q) => [q.body, q.shade])]); },
   };
 };

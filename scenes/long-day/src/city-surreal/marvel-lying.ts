@@ -8,7 +8,7 @@ import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvHouse, MvWalker } from "./marvel-view-kit.ts";
 import { LYING_CLOCK, LYING_EXTRA, LYING_MOVED, LYING_X, lyingAt, lyingWay } from "./marvel-lying-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
-import { MV_INK, MV_LAMP_Y, MvSet, MvWalkers, mvCurve, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvShadeMaterial, mvStreet, mvTree } from "./marvel-view-kit.ts";
+import { MV_INK, MV_LAMP_Y, MvSet, MvWalkers, mvCurve, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvShadeMaterial, mvStreet, mvSun, mvTree } from "./marvel-view-kit.ts";
 import { mvEase } from "./marvel-view-way.ts";
 import { shade } from "../colour.ts";
 import { Batch } from "../geom.ts";
@@ -113,7 +113,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
       lie.value = c >= laid ? 1 : 0; picture.renderOrder = lie.value ? -6 : 0; people.frame(c); beyond.visible = !arrived(t); dark.opacity = mvMix(0.38, 0.1, sky.night);
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
-    camera(t, L) { L.fov = film(t - LYING_CLOCK); L.eye.copy(near); L.aim.copy(look); L.eye.x += shift(t); L.aim.x += shift(t); return weight(t); },
+    camera(t, L) { L.fov = film(t - LYING_CLOCK); L.eye.copy(near); L.aim.copy(look); L.eye.x += shift(t); L.aim.x += shift(t); mvSun(L, weight(t)); return weight(t); },
     dispose() { mvDispose(root, [inks, ink, dark]); },
   };
 };

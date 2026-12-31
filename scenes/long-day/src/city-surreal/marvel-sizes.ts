@@ -8,7 +8,7 @@ import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvHouse, MvKey } from "./marvel-view-kit.ts";
 import { SIZES_AT, SIZES_CLOCK, SIZES_EYE, SIZES_LANE, SIZES_PULL, SIZES_THERE, SIZES_TOP, sizesAcross, sizesGround, sizesOn, sizesWay, sizesYaw } from "./marvel-sizes-way.ts";
 import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
-import { MV_INK, MV_LAMP_Y, MvPeople, MvSet, mvClamp, mvDispose, mvFlat, mvHouse, mvInks, mvKeyed, mvLamp, mvLevel, mvMix, mvPaved, mvShadeMaterial, mvStreet, mvThrough, mvTree } from "./marvel-view-kit.ts";
+import { MV_INK, MV_LAMP_Y, MvPeople, MvSet, mvClamp, mvDispose, mvFlat, mvHouse, mvInks, mvKeyed, mvLamp, mvLevel, mvMix, mvPaved, mvShadeMaterial, mvStreet, mvSun, mvThrough, mvTree } from "./marvel-view-kit.ts";
 import { mvEase } from "./marvel-view-way.ts";
 import { drawRoad } from "./marvel-street.ts";
 import { Batch } from "../geom.ts";
@@ -31,6 +31,17 @@ function sizesMaterial(base: THREE.Material, on: { value: number }): THREE.Mater
     vec4 at = modelViewMatrix * vec4(E * q + v, q); gl_Position = projectionMatrix * at; mvPosition = vec4(at.xyz / max(q, 1.0), 1.0); }`);
   };
   mat.customProgramCacheKey = () => base.customProgramCacheKey() + "|sizes";
+  return mat;
+}
+// The people's material. Once the square is drawn out they stand far from the lamps, which are where they seem to be, so the lamps light them at the place where they seem to stand.
+function sizesFolkMaterial(base: THREE.Material, on: { value: number }): THREE.Material {
+  const mat = base.clone();
+  mat.onBeforeCompile = (sh, r) => {
+    base.onBeforeCompile(sh, r); sh.uniforms.uSizesOn = on;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uSizesOn;").replace("vLampWP = (modelMatrix * lw).xyz;", `vec3 E = vec3(${SIZES_EYE.map((v) => v.toFixed(3)).join(", ")});
+    lw.xyz = E + (lw.xyz - E) / (1.0 - ${SIZES_PULL} * lw.z * uSizesOn); vLampWP = (modelMatrix * lw).xyz;`);
+  };
+  mat.customProgramCacheKey = () => base.customProgramCacheKey() + "|sizesfolk";
   return mat;
 }
 
@@ -138,7 +149,7 @@ export const marvelSizes: MarvelMaker = function* (mats, seed) {
   after.add(leave.build(inks, dark)); after.position.x = SIZES_AT; yield;
   const more = new MvSet(); mvStreet(more, U[1] + MARVEL_MOUTH, U[1] + 60, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, U[1] - MARVEL_MOUTH, -60, U[1] + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = more.build(inks, dark); after.add(beyond); yield;
 
-  const people = new MvPeople([...SIZES_FOLK.map((p) => p[4]), SIZES_STAR.coat], inks.solid), E = v3().fromArray(SIZES_EYE); square.add(people.root);
+  const folk = sizesFolkMaterial(inks.solid, on), people = new MvPeople([...SIZES_FOLK.map((p) => p[4]), SIZES_STAR.coat], folk), E = v3().fromArray(SIZES_EYE); square.add(people.root);
   // (The road's seeming x is one all along it.)
   const floor = (x: number, z: number) => { const seems = x / (1 - SIZES_PULL * z); return sizesGround(z)[0] + (seems > SIZES_ROAD[0] && seems < SIZES_ROAD[1] ? 0.02 : CURB_H); };
   // Puts somebody at a real place, or where that seems to be while the square is not drawn out: as much larger or smaller as the place is farther or nearer than it seems.
@@ -157,6 +168,7 @@ export const marvelSizes: MarvelMaker = function* (mats, seed) {
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
     camera(t, L) {
+      mvSun(L, weight(t), -SIZES_YAW);
       if (t < SIZES_THERE) {
         // From behind the truck it flies ahead of it to the eye, and turns to look across the square.
         const x = sizesWay.along(0) + sizesOn(t) - sizesOn(0), e = mvEase(t, 0.8, SIZES_THERE - 0.6), turn = mvEase(t, 2.8, SIZES_THERE - 0.05), yaw = -SIZES_YAW * turn, down = mvMix(Math.atan2(13, 36.8), Math.atan2(2.1, 32), mvEase(t, 1.5, SIZES_THERE - 0.05));
@@ -167,6 +179,6 @@ export const marvelSizes: MarvelMaker = function* (mats, seed) {
       out(mvKeyed(SIZES_MOVE, c, "off", L.eye), t).lerp(spot.set(x - 26, 13, MARVEL_LANE), k); out(mvKeyed(SIZES_MOVE, c, "at", L.aim), t).lerp(spot.set(x + 8, 2, MARVEL_LANE), k); L.fov = mvMix(mvThrough(SIZES_MOVE, c, (q) => q.fov), 44, k);
       return weight(t);
     },
-    dispose() { mvDispose(root, [inks, drawn, dark]); },
+    dispose() { mvDispose(root, [inks, drawn, dark, folk]); },
   };
 };

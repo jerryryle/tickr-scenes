@@ -10,7 +10,7 @@ import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvInks } from "./marvel-view-kit.ts";
 import { SHORT_CLIFF, SHORT_CUT, SHORT_FAR, SHORT_IN, SHORT_LANE, SHORT_NEAR, SHORT_TURN, SHORT_V, shortAlong, shortArc, shortMiddle, shortPlace, shortWay } from "./marvel-short-way.ts";
 import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
-import { MV_INK, MV_LAMP_Y, MvPools, MvSet, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvStrip, mvTree } from "./marvel-view-kit.ts";
+import { MV_INK, MV_LAMP_Y, MvPools, MvSet, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvStrip, mvSun, mvTree } from "./marvel-view-kit.ts";
 import { mvEase, mvKeys, mvPath, mvPlaced } from "./marvel-view-way.ts";
 import { Batch } from "../geom.ts";
 import { hash2 } from "../rng.ts";
@@ -154,7 +154,7 @@ export const marvelShort: MarvelMaker = function* (mats, seed) {
     camera(t, L) {
       const p = shortPlace(t); L.fov = shortFilm(clock(t), shortMiddle(t), L.eye, L.aim); L.near = 0.6;
       for (const v of [L.eye, L.aim]) { if (over(t)) v.sub(O).divideScalar(K).add(O); [v.x, v.z] = mvPlaced(p, v.x, v.z); }
-      L.fog = clear(t) * counted(t); return weight(t);
+      L.fog = clear(t) * counted(t); mvSun(L, weight(t), p.turn); return weight(t);
     },
     dispose() { mvDispose(root, [here, there, dark, pools.material]); },
   };

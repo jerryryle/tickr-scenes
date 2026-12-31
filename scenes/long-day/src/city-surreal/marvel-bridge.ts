@@ -13,7 +13,7 @@ import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvKey } from "./marvel-view-kit.ts";
 import { BRIDGE_AT, BRIDGE_BAY, BRIDGE_EXTRA, BRIDGE_MOVED, BRIDGE_T1, BRIDGE_T2, bridgeAt, bridgeWay } from "./marvel-bridge-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
-import { MV_CAST, MV_INK, MvPools, MvSet, MvTruckShade, mvDispose, mvFarHouse, mvFlat, mvHouse, mvInks, mvKeyed, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvThrough, mvTree } from "./marvel-view-kit.ts";
+import { MV_CAST, MV_INK, MvPools, MvSet, MvTruckShade, mvDispose, mvFarHouse, mvFlat, mvHouse, mvInks, mvKeyed, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvSun, mvThrough, mvTree } from "./marvel-view-kit.ts";
 import { mvEase } from "./marvel-view-way.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H, LOT_TOP } from "../grid.ts";
@@ -226,7 +226,7 @@ export const marvelBridge: MarvelMaker = function* (mats, seed) {
     town: (t) => { const past = arrived(t); return { shown: past || !gone(t), past }; },
     camera(t, look) {
       bridgeKeyed(t, "off", look.eye); bridgeKeyed(t, "at", look.aim); look.fov = mvThrough(BRIDGE_MOVE, t - BRIDGE_CLOCK, (k) => k.fov); look.fog = clear(t) * counted(t);
-      look.eye.x += back(t); look.aim.x += back(t);
+      look.eye.x += back(t); look.aim.x += back(t); mvSun(look, weight(t));
       return weight(t);
     },
     dispose() { mvDispose(root, [near.inks, middle.inks, far.inks, low.inks, shade, thrown.material, pools.material]); },

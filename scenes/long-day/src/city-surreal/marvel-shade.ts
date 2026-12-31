@@ -11,7 +11,7 @@ import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvKey } from "./marvel-view-kit.ts";
 import { SHADE_CUT, SHADE_ENDS, SHADE_FAR, SHADE_GAP, SHADE_LANE, SHADE_NEAR, SHADE_STREETS, SHADE_TURN, shadeLine, shadeMiddle, shadePlace, shadeRear, shadeRoad, shadeWay } from "./marvel-shade-way.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
-import { MV_INK, MvSet, mvDispose, mvFlat, mvHouse, mvInks, mvKeyed, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvStrip, mvThrough } from "./marvel-view-kit.ts";
+import { MV_INK, MvSet, mvDispose, mvFlat, mvHouse, mvInks, mvKeyed, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvStrip, mvSun, mvThrough } from "./marvel-view-kit.ts";
 import { mvEase, mvPath, mvPlaced } from "./marvel-view-way.ts";
 import { shade } from "../colour.ts";
 import { Batch } from "../geom.ts";
@@ -19,6 +19,7 @@ import { hash2 } from "../rng.ts";
 
 const SHADE_H = 10, SHADE_HALF = 3.7, SHADE_DEEP = 3.2;       // m: the road above the sands, half the viaduct's width, and its girder's depth
 const SHADE_SUN = [5.5, -1] as const;                         // how far the light goes along x and z for each metre that it falls
+const SHADE_LIGHT = [1.7, -0.31] as const;                    // the same for the light on what stands there, which is higher, since a light as low as that would leave the sands dark
 const SHADE_BANK = 58;                                        // m: the x of the far bank's wall, whose top is the road's height
 const SHADE_INK = { stone: 0xa9a294, dark: 0x8d877a, cap: 0xbdb6a6, road: 0x7b7672, cut: 0x59544f, sand: 0xe0cfa9, wet: 0xc2b89c, stream: 0x8d9794, rail: 0x2f3337, lamp: 0x2b3034 };
 const SHADE_FOG = 2.4;                                        // how many times as far as in the town one sees over the sands
@@ -189,7 +190,7 @@ export const marvelShade: MarvelMaker = function* (mats, seed) {
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t) }),
     camera(t, L) {
       const c = clock(t), q = shadeMiddle(t), at = shadePlace(t); mvKeyed(SHADE_TAKE, c, "off", L.eye); mvKeyed(SHADE_TAKE, c, "at", L.aim); for (const v of [L.eye, L.aim]) [v.x, v.z] = mvPlaced(at, v.x + q.x, v.z + q.z);
-      L.fov = mvThrough(SHADE_TAKE, c, (k) => k.fov); L.fog = SHADE_FOG; return weight(t);
+      L.fov = mvThrough(SHADE_TAKE, c, (k) => k.fov); L.fog = SHADE_FOG; mvSun(L, weight(t), at.turn, SHADE_LIGHT); return weight(t);
     },
     dispose() { U.uShadeMap.value?.dispose(); mvDispose(root, [inks, dark, land, deck]); },
   };
