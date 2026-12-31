@@ -2532,8 +2532,8 @@ A marvel street has no furniture, trees, signals or stops in the files. What sta
 widths and depths of its lot and its storeys. A type whose design does not exist yet is left out, and designs of other towns stand in for
 a district that has no ordinary type of its own.
 
-1. Every side of a block in the Rows has an impossible building, with ordinary ones beside it, and some long sides have a second at a
-   corner. About a third of the fronts of the Returns are impossible. A street called Ordinary Street has ordinary buildings alone.
+1. Almost every side of a block in the Rows and the Slackworks has an impossible building, with ordinary ones beside it, and some long
+   sides in the Rows have a second at a corner. About a third of the fronts of the Returns are impossible. A street called Ordinary Street has ordinary buildings alone.
 2. The kinds are chosen for the whole town at once (`otherwiseKinds`), so that two of one kind stand far apart in one street. The
    generator prints how near the nearest two are. The most striking kinds go by the gates and the ends of the marvel streets.
 3. The Returns rise towards their middle.

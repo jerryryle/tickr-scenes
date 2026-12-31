@@ -42,7 +42,7 @@ const SG_CRATED: string[] = ["afternoons", "wholeDays", "oneApple", "crutches", 
 function sgLabel(b: Batch, L: SgLabel, x: number, y: number, z: number, w: number, s: number) {
   b.box(x, y, z + s * 0.004, w, w, 0.008, L.ground);
   // (Each part lies a little over the ones before it, so that none flickers against another.)
-  L.parts.forEach(([u, v, pw, ph, c], i) => b.box(x + s * (u + pw / 2 - 0.5) * w, y + (v + ph / 2 - 0.5) * w, z + s * (0.009 + 0.0007 * i), pw * w, ph * w, 0.004, c));
+  L.parts.forEach(([u, v, pw, ph, c], i) => b.box(x + s * (u + pw / 2 - 0.5) * w, y + (v + ph / 2 - 0.5) * w, z + s * (0.009 + 0.0013 * i), pw * w, ph * w, 0.004, c));
 }
 function sgBox(b: Batch, id: string, x: number, y: number, z: number) {
   const [w, h, d] = CARGO_SHAPES[id].size, crate = SG_CRATED.includes(id), side = Math.min(w, h) * (crate ? 0.62 : 0.72), e = 0.03;

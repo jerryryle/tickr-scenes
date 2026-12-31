@@ -59,7 +59,7 @@ export const otherwiseInStreet = (p: OtherwiseOdd, q: OtherwiseOdd) => p.way ===
 export const otherwiseApart = (p: OtherwiseOdd, q: OtherwiseOdd) => Math.hypot(p.x - q.x, p.z - q.z) * (otherwiseInStreet(p, q) ? 1 : OL_CORNER);
 const OL_BEST = new Set(["cloudglass", "combhouse", "shavingbrush", "enginehouse", "skygap", "curtainhouse", "loafbakery", "clothstore", "egggasholder", "wornhouse", "limpworks"]);   // (the ones for the ends of the marvel streets and the gates)
 const OL_SECOND = 0.4;   // (the share of long sides in the Rows that get a second one at a corner, where none like it is in sight)
-const OL_STAIRS = 420, OL_OFFICES = 0.7;   // m between two endless stairs, whose halls leave no room on the block's short sides, and the share of the Returns' sides with an impossible office
+const OL_NEAR = 170, OL_STAIRS = 420, OL_OFFICES = 0.7;   // m: the least between two of a kind in one street, and between two endless stairs, whose halls leave no room on the block's short sides, and the share of the Returns' sides with an impossible office
 const otherwiseSpot = (k: [number, number], type: string, side: number): OtherwiseOdd => ({ type, x: k[0] * 60 + [30, 30, 0, 60][side], z: k[1] * 60 + [0, 60, 30, 30][side], way: side < 2 ? "x" : "z" });
 
 // Which impossible building is meant for each side of every block, for the whole town at once, so that like stands far from like. `best` says which sides a gate or the
@@ -71,7 +71,7 @@ export function otherwiseKinds(blocks: (Pick<OtherwiseBlock, "k" | "quarter" | "
     const hall = out[i].full.find((side) => b.quarter === "rows" && b.best[side] && !b.plainOnly[side] && has.some((t) => t.type === "stairhall") && stairs.every((o) => { const p = otherwiseSpot(b.k, "", side); return Math.hypot(o.x - p.x, o.z - p.z) > OL_STAIRS; }));
     if (hall !== undefined) { out[i].wish[hall] = "stairhall"; stairs.push(otherwiseSpot(b.k, "stairhall", hall)); }
     for (let side = 0; side < 4; side++) {
-      const long = out[i].full.includes(side), room = b.quarter === "rows" ? 8.8 : long ? 31 : b.quarter === "returns" ? 14 : 13.5;
+      const long = out[i].full.includes(side), room = b.quarter === "rows" ? 8.8 : long ? 31 : b.quarter === "returns" ? 14 : 11.7;
       if (b.plainOnly[side] || side === hall || (hall !== undefined && !long) || (b.quarter === "returns" && hash2(b.k[0], b.k[1] + 100 * side, key, 0x6c09) > OL_OFFICES)) continue;
       const can = has.filter((t) => t.in === b.quarter && t.type !== "stairhall" && t.w[0] <= room && (long || t.d[0] <= 13));
       if (can.length) slots.push({ i, side, can, best: b.best[side], o: otherwiseSpot(b.k, "", side), near: [] });
@@ -84,7 +84,9 @@ export function otherwiseKinds(blocks: (Pick<OtherwiseBlock, "k" | "quarter" | "
     const heat = round < 60 ? 0.12 * (1 - round / 60) : 0, cost = (t: OlType) => s.near.reduce((c, [j, w]) => c + (now[j].type === t.type ? w : 0), 0) + 0.002 * (count.get(t.type) ?? 0) / t.share + (s.best && !OL_BEST.has(t.type) ? 0.15 : 0) + heat * hash2(i, round, key, 0x6c0b + s.can.indexOf(t));
     now[i] = s.can.map((t): [number, OlType] => [cost(t), t]).reduce((p, q) => (q[0] < p[0] ? q : p))[1]; many(now[i].type, 1);
   });
-  slots.forEach((s, i) => { out[s.i].wish[s.side] = now[i].type; });
+  // (Few kinds fit the narrow sides of the Slackworks, and one whose like stands too near in the same street is left out.)
+  const kept: OtherwiseOdd[] = [];
+  slots.forEach((s, i) => { const o = { ...s.o, type: now[i].type }; if (kept.some((p) => p.type === o.type && otherwiseInStreet(p, o) && otherwiseApart(p, o) < OL_NEAR)) return; kept.push(o); out[s.i].wish[s.side] = o.type; });
   return out;
 }
 
