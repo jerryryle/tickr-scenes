@@ -24,11 +24,12 @@ import { cityStyleOf } from "../src/citylooks.ts";
 import type { FacilityId } from "../src/facilities.ts";
 import { hash2 } from "../src/rng.ts";
 import { BLOCK, STREET } from "../src/grid.ts";
+import { frontPt } from "../src/shapes.ts";
 import { MARVEL_IDS } from "../src/city-surreal/marvels.ts";
 import type { MarvelId } from "../src/city-surreal/marvels.ts";
-import { FIELDS, rowOf } from "../src/contents.ts";
+import { FIELDS, recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
-import { otherwiseApart, otherwiseInStreet, otherwiseKinds, otherwiseLots, type OtherwiseOdd } from "./otherwiselots.ts";
+import { otherwiseApart, otherwiseInStreet, otherwiseKinds, otherwiseLots, OTHERWISE_TYPES, type OtherwiseOdd } from "./otherwiselots.ts";
 import { fileDoorsOf, cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf } from "./cityfiles.ts";
 
 const OT_ID = "surreal-otherwise", OT_NAME = "Otherwise", OT_KEY = 1839, OT_CELLS = 24, OT_GATE_RUN = 60;   // (a gate street runs OT_GATE_RUN metres out of the town)
@@ -96,6 +97,7 @@ const OT_CREASES: [number, number][] = [[2, 4], [19, 2], [22, 10], [20, 6], [14,
 const OT_GATEWAYS: [number, number][] = [[11, 10], [11, 13]];   // (the blocks of the Returns with the lodge of a gateway, which spans the street east of it)
 const OT_SHOP_NEAR = 0.62, OT_SHOP_ELSEWHERE = 0.1, OT_STOP_SIGNS = 0.6;   // (the share of blocks in the Rows with shops, beside a marvel street's or a gate's line and elsewhere, and of their quiet junctions with stop signs)
 
+const OT_TREE = 4;   // m: how near a street tree is to a front that it stands before
 const cm = (v: number) => Math.round(v * 100) / 100;
 const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: number, z: number) => `${x},${z}`;
 
@@ -205,9 +207,21 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
     const Q = OT_QUARTERS[l], x = b.k[0] - CITY_LO, z = b.k[1] - CITY_LO, w = Q.x1 - Q.x0, h = Q.z1 - Q.z0;
     const quarter = lots.quarter, middle = Math.min(1, (Math.min(x - Q.x0, Q.x1 - 1 - x, z - Q.z0, Q.z1 - 1 - z) + u(x, z, 5) * 0.7) / (Math.min(w, h) / 2 - 0.5));
     const kept = (contents.blocks[i] ?? []).filter((r) => !CLEARED.includes(r[0] as string)), at: [number, number, number] = [b.k[0] * BLOCK, b.k[1] * BLOCK, 0];
-    const yard = quarter !== "rows" ? [] : Array.from({ length: 2 + Math.floor(u(x, z, 6) * 3) }, (_, q): Recipe => ({ k: "tree", at, x: cm(33 + u(x + 100 * q, z, 7) * 12), z: cm(33 + u(x, z + 100 * q, 8) * 12), h: cm(5.4 + u(x + 100 * q, z, 9) * 2), r: cm(1.5 + u(x + 100 * q, z, 10) * 0.4), kind: 1, g: q % 3 }));
+    const yard = quarter !== "rows" ? [] : [{ k: "tree", at, x: cm(33 + u(x, z, 7) * 12), z: cm(33 + u(x, z, 8) * 12), h: cm(5.4 + u(x, z, 9) * 2), r: cm(1.5 + u(x, z, 10) * 0.4), kind: 1, g: Math.floor(u(x, z, 6) * 3) } as Recipe];
     contents.blocks[i] = [...kept, ...[...otherwiseLots({ ...lots, key: OT_KEY, district: b.district, facility: f, middle }, stood), ...yard, { k: "bladeSigns", at } as Recipe].map((r) => rowOf(r))];
   });
+  // (No street tree stands before an impossible building, which is to be seen.)
+  const odd = new Set(OTHERWISE_TYPES.filter((t) => t.odd).map((t) => t.type)), hidden = new Map<string, number[][]>();   // (the ground before their fronts, x0, z0, x1 and z1, by the tiles it lies in)
+  F.blocks.forEach((b, i) => { for (const row of contents.blocks[i] ?? []) {
+    const r = recipeOf(row) as any; if (r.k !== "bldg" || !odd.has(r.type)) continue;
+    const [p, q] = [r.a0, r.a1].map((a) => { const [x, z] = frontPt(r.side, a, 0); return [b.k[0] * BLOCK + x, b.k[1] * BLOCK + z]; }), box = [Math.min(p[0], q[0]) - OT_TREE, Math.min(p[1], q[1]) - OT_TREE, Math.max(p[0], q[0]) + OT_TREE, Math.max(p[1], q[1]) + OT_TREE];
+    for (const c of new Set([[0, 1], [0, 3], [2, 1], [2, 3]].map(([n, m]) => otKey(Math.floor(box[n] / BLOCK), Math.floor(box[m] / BLOCK))))) hidden.set(c, [...(hidden.get(c) ?? []), box]);
+  } });
+  for (const l of Object.values(contents.streets)) for (let n = l!.length - 1; n >= 0; n--) {
+    const r = recipeOf(l![n]) as any; if (r.k !== "tree") continue;
+    const x = r.t[0] * BLOCK + r.x, z = r.t[1] * BLOCK + r.z;
+    if (hidden.get(otKey(Math.floor(x / BLOCK), Math.floor(z / BLOCK)))?.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) l!.splice(n, 1);
+  }
   const done = planOf({ ...F, blocks: F.blocks.map(({ doors: _d, ...b }) => b), contents: () => contents });
   for (const b of F.blocks) if (b.facility) { const ds = fileDoorsOf(done, b.k[0], b.k[1]); if (ds) b.doors = ds; else delete b.doors; }
   fs.mkdirSync(cityPath(F).replace(/\/[^/]*$/, ""), { recursive: true });
@@ -234,6 +248,8 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
   // (How far off the nearest like it is in the same street, for each impossible building.)
   const nearest = stood.map((o) => Math.min(...stood.filter((p) => p !== o && p.type === o.type && otherwiseInStreet(o, p)).map((p) => otherwiseApart(o, p)))).sort((p, q) => p - q);
   console.log(`${stood.length} impossible buildings of ${new Set(stood.map((o) => o.type)).size} kinds; ${nearest.filter((d) => d < 240).length} have one like them within 240 m in their own street, the nearest at ${Math.round(nearest[0])} m`);
+  const heavy = stood.filter((o) => OTHERWISE_TYPES.some((t) => t.type === o.type && t.heavy)), crowd = heavy.map((o) => heavy.filter((p) => otherwiseInStreet(o, p) && otherwiseApart(o, p) < 260).length);
+  console.log(`${heavy.length} heavy ones, and at most ${Math.max(...crowd)} of them within 260 m of each other in one street`);
   for (const p of problems) console.log(`PROBLEM ${p}`);
   if (problems.length) (globalThis as any).process.exit(1);
 })();

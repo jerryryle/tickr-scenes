@@ -2529,15 +2529,17 @@ A marvel street has no furniture, trees, signals or stops in the files. What sta
 ### Its buildings
 
 `tools/otherwiselots.ts` fills every block's lots. Its table, `OTHERWISE_TYPES`, gives each building type its quarter, its share, the
-widths and depths of its lot and its storeys. A type whose design does not exist yet is left out, and designs of other towns stand in for
-a district that has no ordinary type of its own.
+widths and depths of its lot and its storeys. The types are described in `docs/surreal-buildings.md`.
 
 1. Almost every side of a block in the Rows and the Slackworks has an impossible building, with ordinary ones beside it, and some long
-   sides in the Rows have a second at a corner. About a third of the fronts of the Returns are impossible. A street called Ordinary Street has ordinary buildings alone.
+   sides in the Rows have a second at a corner. The generator puts no street tree before one. About a third of the fronts of the Returns are impossible. A street called Ordinary Street has ordinary buildings alone.
 2. The kinds are chosen for the whole town at once (`otherwiseKinds`), so that two of one kind stand far apart in one street. The
-   generator prints how near the nearest two are. The most striking kinds go by the gates and the ends of the marvel streets.
+   generator prints how near the nearest two are. The kinds with the most triangles are marked `heavy`, and they are kept apart so that
+   a street shows at most two or three of them. The most striking kinds go by the gates and the ends of the marvel streets.
 3. The Returns rise towards their middle.
 4. The crew deliver to an impossible building when its design has an entrance.
+5. One design has no lot. The boulder with a house on it (`hangingboulder`) floats about 3.5 m over the street beside its corner house,
+   which is lower than the trucks are tall, and trucks drive down every street of the town.
 
 After the generator, run `make clearstops ARGS=surreal-otherwise`, the same with `DOORS=1`, and then
 `make tractorturns ARGS=surreal-otherwise`, since the generator writes both files afresh.
