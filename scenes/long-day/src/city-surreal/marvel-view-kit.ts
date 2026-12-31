@@ -294,14 +294,16 @@ export function mvDispose(root: THREE.Object3D, materials: readonly (THREE.Mater
 }
 
 // ---- A street of the Rows ----
-export interface MvStreetLook { ends: readonly [Flank, Flank]; back?: boolean | -1 | 1; lots?: number; plant?: readonly [number, number] }
+export interface MvStreetLook { ends: readonly [Flank, Flank]; back?: boolean | -1 | 1; lots?: number; plant?: readonly [number, number]; sides?: readonly (-1 | 1)[] }
 // An ordinary street of the Rows along x from x0 to x1, as the town's own are (marvel-street.ts). `ends` says what stands at each end of its rows ("street" by a junction), `back` adds the plain
-// rows behind them (on one side alone if it is a side), `lots` is how far the ground behind the fronts runs (m), and trees and lamps stand between the two places of `plant`.
-export function mvStreet(S: MvSet, x0: number, x1: number, seed: number, { ends, back = false, lots = 60, plant = [x0, x1] }: MvStreetLook) {
+// rows behind them (on one side alone if it is a side), `lots` is how far the ground behind the fronts runs (m), trees and lamps stand between the two places of `plant`,
+// and `sides` says on which sides houses stand, where the other has its pavement alone.
+export function mvStreet(S: MvSet, x0: number, x1: number, seed: number, { ends, back = false, lots = 60, plant = [x0, x1], sides = [-1, 1] }: MvStreetLook) {
   const q = { ground: S.ground, walls: S.facade, lamps: S.lamps }, run = { x0, x1, seed, ends }, laid = S.ground.mark(), built = S.facade.mark();
   drawRoad(q.ground, x0, x1);
   for (const side of [-1, 1] as const) {
-    drawPavement(q, side, x0, x1); drawPlanting(q, side, plant[0], plant[1]); drawLots(q.walls, side, x0, x1, 30, lots); drawTerrace(q.walls, side, run); if (back === true || back === side) drawBackRows(q.walls, side, run);
+    drawPavement(q, side, x0, x1); if (!sides.includes(side)) continue;
+    drawPlanting(q, side, plant[0], plant[1]); drawLots(q.walls, side, x0, x1, 30, lots); drawTerrace(q.walls, side, run); if (back === true || back === side) drawBackRows(q.walls, side, run);
   }
   mvSnowOn(S.ground, laid, 0.05); mvSnowOn(S.facade, built, 0.05);
 }
