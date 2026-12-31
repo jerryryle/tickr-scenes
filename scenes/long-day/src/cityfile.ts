@@ -28,6 +28,7 @@ import type { SeaData } from "./outline.ts";
 import type { FwCurve } from "./freewaygeom.ts";
 import type { ExitKind } from "./route.ts";
 import type { FlownTown } from "./flight.ts";
+import type { MarvelId } from "./city-surreal/marvels.ts";
 
 export interface CityFile {
   format: 1 | 2;
@@ -85,6 +86,7 @@ export interface CityFileStreet {
   oneway?: true;                  // (Traffic drives it only from a to b.)
   ring?: true;                    // (It is part of a roundabout's ring.)
   tags?: StreetTag[];
+  marvel?: MarvelId;              // (It is the street of a marvel, marvels.ts: straight, one-way, as long as the marvel's way, and driven by the truck alone.)
   furniture?: [string, "l" | "r", number][];   // (Its pavements' furniture: each [kind, the side it stands on looking from a to b, metres along from a].)
 }
 export interface CityFileGate {
@@ -138,6 +140,7 @@ export function arcOf(ax: number, az: number, bx: number, bz: number, bend: numb
 // and labels do not pair one to one.
 export function* graphOfFile(F: CityFile): Steps<CityGraph> {
   if (F.format === 2 && (F.freeway || F.streets.some((s) => s.tags?.some((t) => t !== "cable" && t !== "scenic")))) throw new Error(`${F.id}: a hill town (format 2) has no freeway, and no tagged street but a cable car's or a scenic one`);
+  for (const s of F.streets) if (s.marvel && (!s.oneway || s.bend || s.outside || s.tags)) throw new Error(`${F.id}: street ${s.id}, of the marvel ${s.marvel}, is not a plain straight one-way street`);
   const G = new CityGraph(), node = new Map<number, number>(), street = new Map<number, number>();
   for (const n of F.nodes) node.set(n.id, G.addNode(n.x, n.z, n.k[0], n.k[1], F.format === 2 ? n.y ?? 0 : 0));
   for (const s of F.streets) {
@@ -146,7 +149,7 @@ export function* graphOfFile(F: CityFile): Steps<CityGraph> {
     const tags: CityGraph["streets"][number]["tags"] = {};
     for (const t of s.tags ?? []) tags[t] = true;
     street.set(s.id, G.addStreet(a, b, { ...arc, name: s.name ?? "", half: s.half ?? STREET_HALF, kerb: s.kerb ?? STREET_KERB,
-      inCity: !s.outside, oneway: !!s.oneway, ring: !!s.ring, tags }));
+      inCity: !s.outside, oneway: !!s.oneway, ring: !!s.ring, tags, marvel: s.marvel }));
   }
   // (Each junction's signal poles and stop signs' posts, as the file lists them.)
   const poles = new Map<number, SignalPole[]>(), stops = new Map<number, Map<number, [number, number]>>();

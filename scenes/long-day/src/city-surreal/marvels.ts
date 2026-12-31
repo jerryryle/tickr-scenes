@@ -27,6 +27,8 @@ export interface MarvelWay {
 
 export const MARVEL_LANE = 4.5;   // m: the kerb lane of a street (route.ts LANE_KERB)
 export const MARVEL_MOUTH = 9;    // m: how far a junction's own ground reaches along the streets that leave it
+export const MARVEL_BEFORE = 40;  // m: the least that `from` may be. The truck comes round a corner into the street, and is in the kerb lane by then
+export const MARVEL_AFTER = 55;   // m: the least that may be left of the street after `to`. The truck can then stop for a light at the end, or change lane for a turn
 export const MARVEL_V = 11;       // m/s: the most that along(t) may rise by at either end (journey.ts VMAX)
 
 export const MARVEL_IDS = [

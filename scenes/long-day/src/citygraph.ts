@@ -24,6 +24,7 @@
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import type { Ground } from "./ground.ts";
+import type { MarvelId } from "./city-surreal/marvels.ts";
 
 export const TILE = 60;
 const JOINT_TURN = 0.01;   // rad: the most two streets turn where they meet at a joint (CNode.joint), which a file's rounding to the centimetre stays under
@@ -58,6 +59,9 @@ export interface CStreet {
   gate: number;                 // index into gates, or -1
   oneway: boolean;              // driven only from n0 to n1 (a roundabout's ring, or a one-way street downtown)
   ring?: boolean;               // a roundabout's ring (one-way, and round it is straight on)
+  // The marvel it is the street of (marvels.ts). The truck alone drives it, so it is no city street (inCity), and it is on no tile: the town draws
+  // nothing along it, and the marvel's runner draws it (marvel-runner.ts).
+  marvel?: MarvelId;
   tags: { elevated?: boolean; cable?: boolean; freeway?: boolean; monorail?: boolean; scenic?: boolean; lane?: boolean };
 }
 export interface CBlock {
@@ -96,7 +100,18 @@ export class CityGraph {
   // (tractorMove): its trailer, swung in behind it, would cut across a corner's sidewalk and through
   // what stands there. A city file lists them (cityfile.ts CityFileNode noTractor).
   readonly noTractor = new Set<number>();
-  tractorMove(d: number, e: number) { return !this.noTractor.has(d * 65536 + e); }
+  tractorMove(d: number, e: number) { return !this.noTractor.has(d * 65536 + e) && !this.streets[e >> 1].marvel; }   // (nor onto a marvel's street, which is made for a truck in one piece)
+  // The quarter each block is in, in a town whose quarters only marvels' streets join: the blocks whose streets are joined by the town's own. It is null in any other town.
+  private quarterOf: Int32Array | null | undefined;
+  quarters(): Int32Array | null {
+    if (this.quarterOf !== undefined) return this.quarterOf;
+    if (!this.streets.some((s) => s.marvel)) return (this.quarterOf = null);
+    const of = this.nodes.map((n) => n.id), root = (n: number): number => (of[n] === n ? n : (of[n] = root(of[n])));
+    for (const s of this.streets) if (s.inCity) of[root(s.n0)] = root(s.n1);
+    return (this.quarterOf = Int32Array.from(this.blocks, (b) => root(this.dedgeFrom(b.faces[0]))));
+  }
+  // Whether the truck may drive dedge d on its way through the town: a city street or a marvel's.
+  truckDrives(d: number) { const st = this.streets[d >> 1]; return st.inCity || !!st.marvel; }
   // The dedges a tractor-trailer can drive, keeping to its moves. It must reach each in by every
   // gate it can drive in by, since a visit may come in by any, and leave town from it by a gate's
   // way out. Job planning asks it of every block, so it is worked out once.
@@ -142,11 +157,11 @@ export class CityGraph {
   }
   // A straight street from node a to node b (k = 0), or an arc leaving a on heading h0 with
   // curvature k that ends at b (the caller makes sure it does).
-  addStreet(a: number, b: number, opts: Partial<Pick<CStreet, "half" | "kerb" | "name" | "inCity" | "tags" | "oneway" | "ring">> & { k?: number; h0?: number; len?: number } = {}): number {
+  addStreet(a: number, b: number, opts: Partial<Pick<CStreet, "half" | "kerb" | "name" | "inCity" | "tags" | "oneway" | "ring" | "marvel">> & { k?: number; h0?: number; len?: number } = {}): number {
     const A = this.nodes[a], B = this.nodes[b], id = this.streets.length;
     let h0 = opts.h0 ?? Math.atan2(-(B.z - A.z), B.x - A.x), k = opts.k ?? 0, len = opts.len ?? Math.hypot(B.x - A.x, B.z - A.z);
     if (k === 0) { h0 = Math.atan2(-(B.z - A.z), B.x - A.x); len = Math.hypot(B.x - A.x, B.z - A.z); }
-    this.streets.push({ id, n0: a, n1: b, x0: A.x, z0: A.z, h0, k, len, half: opts.half ?? 9, kerb: opts.kerb ?? 3, name: opts.name ?? "", inCity: opts.inCity ?? true, gate: -1, oneway: opts.oneway ?? false, ring: opts.ring || undefined, tags: opts.tags ?? {} });
+    this.streets.push({ id, n0: a, n1: b, x0: A.x, z0: A.z, h0, k, len, half: opts.half ?? 9, kerb: opts.kerb ?? 3, name: opts.name ?? "", inCity: (opts.inCity ?? true) && !opts.marvel, marvel: opts.marvel, gate: -1, oneway: opts.oneway ?? false, ring: opts.ring || undefined, tags: opts.tags ?? {} });
     return id;
   }
   // Once every node and street is in: arms, mouths, blocks, faces, signal phases, tiles.
@@ -320,7 +335,7 @@ export class CityGraph {
     const tile = (x: number, z: number) => { const k = tileKey(Math.floor(x / TILE), Math.floor(z / TILE)); let t = this.tiles.get(k); if (!t) this.tiles.set(k, t = { nodes: [], streets: [], blocks: [] }); return t; };
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const n of this.nodes) { tile(n.x, n.z).nodes.push(n.id); x0 = Math.min(x0, n.x); z0 = Math.min(z0, n.z); x1 = Math.max(x1, n.x); z1 = Math.max(z1, n.z); }
-    for (const s of this.streets) { const p = this.streetPt(s.id, s.len / 2, 0); tile(p.x, p.z).streets.push(s.id); }
+    for (const s of this.streets) { if (s.marvel) continue; const p = this.streetPt(s.id, s.len / 2, 0); tile(p.x, p.z).streets.push(s.id); }
     for (const b of this.blocks) {
       tile(b.cx, b.cz).blocks.push(b.id);
       let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
@@ -541,7 +556,7 @@ export class CityGraph {
       done[v] = 1;
       for (const a of this.nodes[v].arms) {
         const st = this.streets[a.street];
-        if (!st.inCity || (st.oneway && a.end === 1)) continue;
+        if (!(st.inCity || st.marvel) || (st.oneway && a.end === 1)) continue;
         const w = a.end === 0 ? st.n1 : st.n0, dw = d + st.len;
         if (dw < dist[w]) { dist[w] = dw; push(dw, w); }
       }
@@ -551,8 +566,8 @@ export class CityGraph {
     return dist;
   }
   // Whether face f's kerb can be driven along (its dedge isn't the wrong way up a one-way street):
-  // where a stop on that side can be.
-  drivable(f: number) { const st = this.streets[f >> 1]; return !st.oneway || (f & 1) === 0; }
+  // where a stop on that side can be. None can be on a marvel's street.
+  drivable(f: number) { const st = this.streets[f >> 1]; return !st.marvel && (!st.oneway || (f & 1) === 0); }
   prevFace(f: number) {
     const b = this.faceBlock[f];
     if (b < 0) return f;

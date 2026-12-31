@@ -8,8 +8,8 @@ import { Batch } from "../../src/geom.ts";
 import { CURB_H } from "../../src/grid.ts";
 
 // ---- marvel-<id>-way.ts ----
-const VWE_LEN = 120, VWE_FROM = 15, VWE_TO = 105, VWE_V = 9;
-const vweUp = (x: number) => { const u = Math.min(1, Math.max(0, (x - 25) / 70)); return 7 * Math.sin(Math.PI * u) ** 2; };
+const VWE_LEN = 185, VWE_FROM = 40, VWE_TO = 130, VWE_V = 9;
+const vweUp = (x: number) => { const u = Math.min(1, Math.max(0, (x - 50) / 70)); return 7 * Math.sin(Math.PI * u) ** 2; };
 const vweWay: MarvelWay = {
   id: "plain", length: VWE_LEN, from: VWE_FROM, to: VWE_TO, secs: (VWE_TO - VWE_FROM) / VWE_V,
   along: (t) => VWE_FROM + VWE_V * t,

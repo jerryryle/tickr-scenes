@@ -1,11 +1,13 @@
 // What is wrong with a marvel's way (marvels.ts MarvelWay), in words, for the tests (test/marvels.ts) and the viewer (tools/view/marvel.ts). It is empty when nothing is.
 import type { MarvelWay } from "./marvels.ts";
-import { MARVEL_LANE, MARVEL_V } from "./marvels.ts";
+import { MARVEL_AFTER, MARVEL_BEFORE, MARVEL_LANE, MARVEL_V } from "./marvels.ts";
 import { marvelPose, marvelSpeed } from "./marvel-ways.ts";
 
 export function marvelFaults(W: MarvelWay): string[] {
   const out: string[] = [], say = (ok: boolean, s: string) => { if (!ok) out.push(s); }, near = (a: number, b: number, e: number) => Math.abs(a - b) <= e, P = marvelPose();
-  say(W.from >= 0 && W.to > W.from && W.length >= W.to, `its places are out of order: from ${W.from}, to ${W.to}, length ${W.length}`);
+  say(W.to > W.from, `it ends at ${W.to}, before it begins at ${W.from}`);
+  say(W.from >= MARVEL_BEFORE, `it begins at ${W.from}, less than ${MARVEL_BEFORE} m into its street`);
+  say(W.length - W.to >= MARVEL_AFTER, `it leaves ${(W.length - W.to).toFixed(1)} m of its street after it, less than ${MARVEL_AFTER}`);
   say(near(W.along(0), W.from, 0.01), `along(0) is ${W.along(0).toFixed(3)} and not ${W.from}`);
   say(near(W.along(W.secs), W.to, 0.01), `along(${W.secs}) is ${W.along(W.secs).toFixed(3)} and not ${W.to}`);
   let slow = Infinity, at = 0;
