@@ -9,6 +9,7 @@ import { marvelPieces } from "./marvel-pieces.ts";
 import { marvelLying } from "./marvel-lying.ts";
 import { sunShow } from "./marvel-sun.ts";
 import { rollingShow } from "./marvel-rolling.ts";
+import { marvelSizes } from "./marvel-sizes.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   // arch
@@ -17,7 +18,7 @@ export const MARVEL_MAKERS: MarvelMakers = {
   // turning
   lying: marvelLying,
   // longer
-  // sizes
+  sizes: marvelSizes,
   bridge: marvelBridge,
   // wall
   // short
