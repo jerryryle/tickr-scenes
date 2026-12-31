@@ -40,7 +40,7 @@ export const POPUP_BUILD: ThemeBuild = {
   furniture: "bare",
   kerbDoor() { return true; },
   // (Green paper, its fields paper panels.)
-  outskirtCell(ground, x, z, wx, wz, seed) { ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, PP_PAGE.table); ppOutskirtCell(ground, x, z, wx, wz, seed); },
+  outskirtCell(ground, x, z, wx, wz, seed) { ground.boxTop(x + 6, -0.16, z + 6, 12, 0.1, 12, PP_PAGE.table); ppOutskirtCell(ground, x, z, wx, wz, seed); },
   draws: {
     // ---- its own kinds of recipe, which the shared builders place by name ----
     // A block's panel and everything on it (city-popup/popup-buildings-town.ts ppBlock), on `rect` in
