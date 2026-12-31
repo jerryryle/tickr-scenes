@@ -2573,20 +2573,27 @@ An **odd stop** is a kerb stop with one impossible stretch in the middle of its 
 ordinary ones. `src/city-surreal/surreal-stops.ts` plans the three kinds and holds their camera (`oddShot`), and `src/crewodd.ts` draws what the
 ordinary crew has no part for.
 
-1. **`far`** is a pickup of a water tower on the skyline (`waterTower` in `src/cargo.ts`). The driver reaches out, takes it between two
+1. **`far`** is a pickup of something on the skyline: a water tower, a lighthouse, a belfry or a windmill (`FAR_GOODS`). The driver reaches out, takes it between two
    hands at the size it looks, and puts it in the truck.
 2. **`round`** is a drop whose last load goes round. The driver carries it in at the front door and walks out of the back of the truck with
    it, until the truck and the house have each other's doors.
 3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
 
-A stop is an odd one when its `by` says so (`StopBy` in `src/visits.ts`), and only a visit's spec sets that today. A stop that the journey
-draws for itself is made the ordinary way. `oddChores` in `src/chores.ts` then checks that the stop has room, and has it made the ordinary
-way when it does not.
+About one kerb stop in three is an odd one, and no two running are of one kind. `chooseOdd` in `src/journey.ts` settles it as the truck sets
+off for the stop. It tries each kind but the last one, moves the truck's stopping place along the kerb to where the front door suits, or to
+where no lamp post hides a `far` stop from its camera,
+and writes the kind it finds room for in the stop's `by`. A visit's spec may set `by` itself. A driver never fetches one of `FAR_GOODS` the
+ordinary way, because no job draws one where its pickup would follow another `far` stop.
+
+`oddChores` in `src/chores.ts` says whether a stop has room for a kind:
 
 1. All three need a truck without a trailer or a flat bed. `round` and `wall` also need a truck with a ramp.
-2. `round` needs a load that is carried by hand and is at most 0.65 m long and wide. The front door stands near the foot of the ramp, flush or up one step.
-3. `wall` needs a load that goes on the hand truck, and a door that is flush or up a stoop. Nothing checks how high the wall is, so the
-   spec has to name a tall building.
+2. `round` needs a load that is carried by hand and is at most 0.65 m long and wide. The front door is near the foot of the ramp, up two steps
+   at most. The driver shuts it from the pavement beside it, or from its landing where it is further back.
+3. `wall` needs a load that goes on the hand truck, and a wall that the driver can walk up. `climbWall` in
+   `src/city-surreal/surreal-climb.ts` finds one by building the houses there and feeling their fronts. The wall has to be one building's, tall enough
+   for the house up there, flat to within 0.4 m, and in plain view of the stop's camera. Up to nine places along the front are tried, going
+   away from the truck.
 
 `make stage` plays one with `by=far`, `by=round` or `by=wall` among its words, and `VIEW=odd` gives it the stop's own camera
 (the Makefile has a command for each). `test/surrealstops.ts` checks that feet, hands and loads line up and that nothing passes through

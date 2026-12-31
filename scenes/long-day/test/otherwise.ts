@@ -9,6 +9,7 @@ import { catalogue } from "../src/world.ts";
 import { MARVEL_WAYS } from "../src/city-surreal/marvel-ways.ts";
 import type { MarvelId } from "../src/city-surreal/marvels.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
+import { climbWall } from "../src/city-surreal/surreal-climb.ts";
 import { waysFrom } from "../src/visits.ts";
 import "../tools/ruleblocks.ts";
 {
@@ -18,7 +19,7 @@ import "../tools/ruleblocks.ts";
   else {
     const roads = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === town)).filter((_, i) => only === undefined || i === Number(only)), driven = new Set<MarvelId>();
     for (const w of roads) for (let n = 0; n < each; n++) {
-      const seed = seed0 + n, j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { 0: { city: town.id, arriveBy: w.road.id } }, probes: { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles } } as any), runs: string[] = [], odd: string[] = [], name = `${w.road.id} seed ${seed}`;
+      const seed = seed0 + n, j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { 0: { city: town.id, arriveBy: w.road.id } }, probes: { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles, climb: climbWall } } as any), runs: string[] = [], odd: string[] = [], name = `${w.road.id} seed ${seed}`;
       let was = "", still = 0, mins = 0, stops = 0, kerb = 0, dwelt = -1;
       for (let k = 0; k < 90 * 600 && j.st.city === 0; k++) {
         mins = j.st.step / 600; stops = j.st.stopsDone; j.step();

@@ -58,6 +58,7 @@ import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
 import type { CargoNow, Crew } from "./crew.ts";
 import { flyAt } from "./crewfly.ts";
+import { oddShot } from "./city-surreal/surreal-stops.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import type { OccluderBox } from "./occlusion.ts";
 import { loadFields, saveFields } from "./snap.ts";
@@ -1722,6 +1723,13 @@ export class Director {
     const truck = inp.truck, ex = this.ext(truck.model);
     let key = this.loadAltDone ? this.loadAlt : this.loadMaster;
     if (inp.journey.plan.flown && !this.atDock && this.townStop(inp.journey)) return this.townWork(inp, ph, s);
+    // (One of Otherwise's impossible stops has a camera of its own from when the truck is opened until the driver is back in the cab.)
+    const odd = ph.phase === "startup" || ph.phase === "enter" ? null : oddShot(inp.journey.chores, inp.journey.choreStart, inp.journey.st.modeTime - DWELL.park);
+    if (odd) {
+      this.at(s.pos, odd.pos.x, odd.pos.y, odd.pos.z); this.at(s.look, odd.look.x, odd.look.y, odd.look.z);
+      s.fov = odd.fov; s.pan = 8; s.cutaway = false; s.cut = this.loadShot !== "odd"; this.loadShot = this.variant = "odd"; this.anchorPos.copy(s.pos);
+      return s;
+    }
     if (ph.phase === "load" && !this.loadAltDone && this.loadAlt && this.close === "none" && ph.len > LOAD_ALT_AFTER) {
       const ci = ph.chore ? inp.journey.chores.indexOf(ph.chore) : -1;
       if (this.loadSegChore >= 0 && ci !== this.loadSegChore && (ph.chore?.kind === "walk" || ph.chore?.kind === "fetch") && ph.t > ph.len * 0.45 && ph.len - ph.t > 12) { this.loadAltDone = true; key = this.loadAlt; }
@@ -1778,6 +1786,7 @@ export class Director {
   private planClose(j: Journey) {
     const st = j.st, stop = st.stops[0], n = this.stopNo(j), c = stop && CARGO_BY_ID.get(stop.cargo);
     this.closeOn = this.closeOff = -1; this.closeW = 0; this.closeTry = 0;
+    if (j.chores.some((q) => q.fly?.odd)) { this.closeTrip = -1; this.close = "none"; return; }
     if (!c || this.atDock) { this.closeTrip = -1; this.close = c && st.doors !== "close" && !j.plan.flown && hash3(n, 14, st.city, this.visitSeed, 0xc10) < DOCK_NEAR ? "dock" : "none"; return; }
     this.close = this.pick("load", c.tier === "humorous" ? CLOSE_UPS.filter((k) => k !== "none") : CLOSE_UPS, n, 5);
     const count = (is: (c: Chore) => boolean | undefined) => j.chores.filter(is).length, f = j.chores.find((q) => q.fly)?.fly;

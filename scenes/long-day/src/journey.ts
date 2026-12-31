@@ -59,6 +59,9 @@ import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import { rampAt, rampLens } from "./doorway.ts";
+import { FAR_GOODS, farHides, oddDoorX, oddStop } from "./city-surreal/surreal-stops.ts";
+import type { OddStop } from "./city-surreal/surreal-stops.ts";
+import type { OddAhead } from "./crew.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { RampPose } from "./doorway.ts";
 import type { DriverProbes } from "./cityprobes.ts";
@@ -176,8 +179,8 @@ interface JourneyState {
   stops: Stop[]; aboard: Aboard[]; loaded: number; unloaded: number;
   jobCounter: number; batch: number; swapAt: number; jobsSinceSwap: number; noSwap: boolean; intercity: boolean; committed: string; stopGo: string; redWait: number; preempt: SignalPreempt[]; hitchYaw?: number; hitchFrom?: number; holdS?: number; holdT?: number; countryD?: number; jamT?: number; jamGo?: number; jamMoved?: number; jamHeld?: boolean; acc?: number; lim?: number;   // acc, lim: its acceleration and speed limit last step (easing between them)   // hold: where street life last had it stop, for how much longer   // jam: how long street life has held it standing (its own light not red, or held by what waits on it: life.ts heldByWaiter), how far it has gone since last held and in all since the director's shot of it (JAM_SHOT), and whether it is held now   // stopGo: the all-way stop it has stood at and goes on from (apart from committed, which the lights write)
   stopsDone: number; events: string[];
-  oddAsked?: number;                    // (in Otherwise, the stop last asked whether it is an impossible one: oddDwell)
-  odd?: { city: number; by: StopBy };   // (and the last one there was)
+  oddAsked?: number;                    // (in Otherwise, the stop last asked whether it is an impossible one: chooseOdd)
+  odd?: { city: number; by: OddStop };   // (and the last one there was)
 }
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
@@ -207,8 +210,8 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 // comes on quicker, as a driver's foot does. (Without it, a limit that comes and goes from one step
 // to the next, a car ahead seen and then not, had it surge and shudder.)
 const LEAD_M = 160, LEAD_STEP = 2;   // m: how far ahead of a marvel its clock is worked out from the speed the truck will have, and how finely (marvelLead)
-// The impossible stops of Otherwise (city-surreal/surreal-stops.ts OddStop).
-const ODD_KINDS = ["far", "round", "wall"] as string[] as StopBy[];
+// The impossible stops of Otherwise (city-surreal/surreal-stops.ts). No load suits two of them, so their order says nothing.
+const ODD_KINDS: readonly OddStop[] = ["far", "round", "wall"], FAR_SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7];   // (m along the kerb)
 const MARVEL_SEEN = 230;     // m: how near the truck is to a marvel's street for as long as the marvel behind it may still be seen (marvelNear)
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
@@ -386,7 +389,7 @@ export class Journey {
   private dockCache: { stop: Stop; model: TruckModel; plan: DockPlan | null; bed: string } | null = null;
   private tmpPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   chores: Chore[] = [];   // the current stop's chores (dwell only)
-  private choreStart: number[] = [];
+  choreStart: number[] = [];
 
   // Rendering: the pose before the last step (poses are interpolated between steps), and how
   // far the render time is past the last step (negative or zero: the state is just ahead of it).
@@ -1041,7 +1044,10 @@ export class Journey {
     // carry it) that has a source within reach. Most of it comes from few kinds of facility,
     // which many cities lack, so drawing it blind mostly misses.
     // (In a themed city, only its own goods: citytheme.ts CityTheme.cargo.)
-    const here = new Set([`${bx},${bz}`]), own = this.plan.style.theme?.cargo;
+    // (In Otherwise, what stands on the skyline is fetched only from there, so none is drawn where its pickup would come straight after another
+    // like it: chooseOdd.)
+    const goods = this.plan.style.theme?.cargo, nearGoods = secondary || (st.odd?.city === st.city && st.odd.by === "far");
+    const here = new Set([`${bx},${bz}`]), own = goods && nearGoods ? new Set([...goods].filter((id) => !FAR_GOODS.has(id))) : goods;
     // (A visit spec's cargo: every job the visit draws carries it.)
     const forceId = this.visit.spec?.cargo, forced = forceId ? CARGO_BY_ID.get(forceId) : undefined;
     if (forceId && !forced) throw new Error(`visit spec: no cargo ${forceId} (cargo.ts)`);
@@ -1453,7 +1459,7 @@ export class Journey {
   // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver
   // steps into the back) until it is closed again, at a stop with a door to open; never in the cab.
   get driverSpotOn(): boolean {
-    if (this.st.mode !== "dwell" || !this.chores.length) return false;
+    if (this.st.mode !== "dwell" || !this.chores.length || this.dwellPhase().chore?.fly?.odd) return false;   // (one of Otherwise's impossible stops has a camera that sees the driver)
     const tc = this.st.modeTime - DWELL.park;
     let on = -1, off = -1;
     for (let i = 0; i < this.chores.length; i++) {
@@ -1673,8 +1679,14 @@ export class Journey {
     const dp = this.dockPlan(stop);
     let door: DoorFrame | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
+    // (Where the wall beside a door is, for a way up it: in the truck's frame too, at x along it.)
+    const climb = this.probes?.climb, climbs = climb && ((d: KerbDoor, x: number) => {
+      const G = this.plan.graph, f = this.plan.blockOf(stop.site!.bx, stop.site!.bz)!.sides[d.side], ahead = (d.x - pose.x) * fx + (d.z - pose.z) * fz, n = climb(this.plan, stop.site!.bx, stop.site!.bz, d.side, d.a + x - ahead);
+      if (n === null) return null;
+      const P = G.facePt(f, d.a + x - ahead, n); return (P.x - pose.x) * rx + (P.z - pose.z) * rz;
+    });
     // In the truck's frame: half a metre out from a door, or from the mouth of the way in to it, facing it.
-    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep, way: d.way }; };
+    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep, way: d.way ?? null, climb: climbs && ((x: number) => climbs(d, x)) }; };
     if (kd && !dp) door = frame(kd);
     // At a dock, the vehicles parked in the yard and the truck itself (walks round its nose
     // to steps on the far side), as boxes in its frame.
@@ -1757,7 +1769,7 @@ export class Journey {
       this.stackMode = this.kerbDoor ? this.stackKind(stop) : null;
       const pick = this.doorPick.get(this.pickKey(stop, this.pose));
       this.doorPick.clear();   // (asked again only for stops still to come)
-      this.chores = (dp ? null : this.oddDwell(stop)) ?? pick?.chores ?? this.kerbChores(stop, this.kerbDoor, this.pose, false, pick?.pave ?? 0);
+      this.chores = pick?.chores ?? this.kerbChores(stop, this.kerbDoor, this.pose, false, pick?.pave ?? 0);
     }
     this.choreStart = [];
     let t = 0;
@@ -1765,18 +1777,42 @@ export class Journey {
     st.dwellTotal = DWELL.park + t + DWELL.startup;
   }
 
-  // The chores of a kerb stop in Otherwise that is one of its impossible stops, or null for one made the ordinary way. A stop is one where there is room for
-  // it (chores.ts oddChores) and the visit's last one was of another kind. It is decided once, as the truck stops, and kept in the stop's `by`.
-  private oddDwell(stop: Stop): Chore[] | null {
-    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : undefined;
-    if ((this.plan.style.id as string) !== "surreal" || stop.by || st.oddAsked === st.stopsDone) return null;
+  // Makes the stop that the path now leads to one of Otherwise's impossible ones (city-surreal/surreal-stops.ts), where there is room for one of another kind
+  // than the last. It is settled as the truck sets off (prefetch, once the probes it asks are ready), so that what is only far away stands on the skyline before the truck arrives, and the
+  // truck stops where the trick needs it to. A stop whose `by` says how it is made is made so, wherever there is room for it.
+  private chooseOdd(stop: Stop) {
+    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : null, by = ODD_KINDS.find((k) => (stop.by ? k === stop.by : k !== last) && this.standFor({ ...stop, by: k }));
     st.oddAsked = st.stopsDone;
-    const first = Math.floor(hash3(this.visit.index, st.stopsDone, this.cfg.seed, 0x0dd) * ODD_KINDS.length);
-    for (let i = 0; i < ODD_KINDS.length; i++) {
-      const by = ODD_KINDS[(first + i) % ODD_KINDS.length], chores = by === last ? [] : this.kerbChores({ ...stop, by }, this.kerbDoor, this.pose, false);
-      if (chores.some((c) => c.fly && "odd" in c.fly)) { stop.by = by; st.odd = { city: st.city, by }; return chores; }
+    if (by) { stop.by = by; st.odd = { city: st.city, by }; }
+  }
+  // Has the path end where the stop can be made the way its `by` says, and says whether there is such a place on the side of the block it goes to.
+  private standFor(stop: Stop): boolean {
+    const R = this.st.route!, G = this.plan.graph, d = R.edges[R.edges.length - 1] ?? R.d, { bx, bz } = stop.site!, end = this.path!.peek(this.path!.length, { x: 0, z: 0, h: 0, k: 0 });
+    const door = stop.by === "far" ? null : this.probes?.doors(this.plan, bx, bz)[this.plan.blockOf(bx, bz)!.sides.indexOf(d)];
+    let after = R.after;
+    const low = Math.min(R.after, G.faceA0(d) + kerbStopBack(this.st.truck, hitched(this.plan.style))), high = Math.max(R.after, G.faceA1(d) - NOSE_BACK - truckExtents(this.st.truck).front);
+    if (stop.by === "far") {
+      // (Where no lamp post or tree stands in the camera's way, if there is such a place within a few metres.)
+      const L = truckLayout(this.st.truck), fx = Math.cos(end.h), fz = -Math.sin(end.h), posts = this.probes!.pavement(this.plan, bx, bz).map((o) => [(o.x - end.x) * fx + (o.z - end.z) * fz, (o.z - end.z) * fx - (o.x - end.x) * fz]);
+      after = FAR_SHIFTS.map((k) => R.after + k).find((a) => a >= low && a <= high && !posts.some(([x, z]) => farHides(L, x - (a - R.after), z))) ?? after;
     }
-    return null;
+    if (door) after = Math.max(low, Math.min(high, G.toFace(d, door.x, door.z)[0] - oddDoorX(truckLayout(this.st.truck))));
+    const on = after - R.after, pose: Pose = { ...end, x: end.x + on * Math.cos(end.h), z: end.z - on * Math.sin(end.h) };
+    if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd)) return false;
+    if (on) { R.after = after; this.path = new Path(G, R); this.st.stopS = this.st.backS = this.path.length; }
+    return true;
+  }
+  // The impossible stop ahead, as the truck nears it: its chores, where the truck will stand, and the front door's height and colour (crewodd.ts).
+  private oddKept: { key: string; ahead: OddAhead | null } | null = null;
+  oddAhead(): OddAhead | null {
+    const st = this.st, stop = st.stops[0];
+    if (!stop || !oddStop(stop.by) || st.mode !== "drive" || !this.path || this.path.length - st.s > 150 || this.dockPlan(stop)) return null;
+    const pose = this.path.peek(this.path.length, this.tmpPose), key = this.pickKey(stop, pose);
+    if (this.oddKept?.key === key) return this.oddKept.ahead;
+    const kd = this.findKerbDoor(stop, pose), chores = this.kerbChores(stop, kd, pose, true, 0, true);
+    const ahead = chores.some((c) => c.fly?.odd) ? { chores, pose: { ...pose }, y: this.path.yAt(this.path.length), front: { h: kd?.h ?? 2.3, panel: kd?.panel ?? 0x2f4a3c } } : null;
+    this.oddKept = { key, ahead };
+    return ahead;
   }
 
   private placePose() {
@@ -1852,7 +1888,7 @@ export class Journey {
     if (key !== this.prefetchKey) { this.prefetchKey = key; this.prefetchStage = 0; }
     if (this.prefetchStage === 0) this.probes?.doors(this.plan, stop.site.bx, stop.site.bz);
     else if (this.prefetchStage === 1) this.probes?.pavement(this.plan, stop.site.bx, stop.site.bz);
-    else return;
+    else { if (this.plan.style.id === "surreal" && st.route && this.path && st.oddAsked !== st.stopsDone && !this.dockPlan(stop)) this.chooseOdd(stop); return; }
     this.prefetchStage++;
   }
   private stepJourney() {

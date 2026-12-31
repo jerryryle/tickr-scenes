@@ -38,6 +38,7 @@ import { scifiMaterials } from "./city-scifi/scifi-walls.ts";
 import { Ambushes } from "./city-scifi/ambush.ts";
 import { Skirmishes } from "./city-scifi/skirmish.ts";
 import { MarvelRunner } from "./city-surreal/marvel-runner.ts";
+import { climbWall } from "./city-surreal/surreal-climb.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper, PCF, pcfGate } from "./city-popup/popup-craft.ts";
@@ -843,7 +844,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.backdrop = backdrop;
       ATLAS_UPLOAD.renderer = engine.renderer;   // (the sign and plate atlases upload just what they draw)
       hud = new Hud();
-      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
+      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles, climb: climbWall };
       base = o.base;
       // (Given visits, from the start: the first frame seeks to `base` and plays the first visit up
       // to it with its street life, however long the visit ran past its planned slot. Else at base's

@@ -205,6 +205,32 @@ export const GOODS_SET: Record<string, CargoBuild> = {
     b.cyl(x, y + 0.475, z, 0.15, 0.25, TANK, 14); b.cyl(x, y + 0.46, z, 0.1525, 0.05, 0x9c3b30, 14);
     b.cone(x, y + 0.665, z, 0.17, 0.14, 0x7d3a32, 14); b.ico(x, y + 0.745, z, 0.022, STEEL);
   } },
+  // (The other things on the skyline. Each is 0.3 to 0.34 m wide from 0.3 to 0.5 m up, where the hands take it.)
+  farLighthouse: { build: (b, x, y, z) => {
+    const WHITE = 0xe4e2d8, RED = 0x9c3b30, IRON = 0x3c4248;
+    for (let i = 0; i < 5; i++) b.cyl(x, y + 0.055 + i * 0.1, z, 0.168 - i * 0.007, 0.11, i % 2 ? RED : WHITE, 14);
+    b.cyl(x, y + 0.52, z, 0.168, 0.022, IRON, 14); b.cyl(x, y + 0.585, z, 0.085, 0.11, 0xf2dc9a, 10);
+    for (let i = 0; i < 6; i++) b.cyl(x + 0.088 * Math.cos(i * Math.PI / 3), y + 0.585, z + 0.088 * Math.sin(i * Math.PI / 3), 0.006, 0.11, IRON, 4);
+    b.cone(x, y + 0.69, z, 0.115, 0.1, RED, 12); b.ico(x, y + 0.752, z, 0.02, IRON); b.box(x - 0.166, y + 0.06, z, 0.012, 0.11, 0.06, IRON);
+  } },
+  farBelfry: { build: (b, x, y, z) => {
+    const STONE = 0xb9ae98, DARK = 0x3a3f45, LEAD = 0x5a6670, FACE = 0xefe9d6;
+    b.box(x, y + 0.24, z, 0.3, 0.48, 0.3, STONE); b.box(x, y + 0.03, z, 0.33, 0.06, 0.33, 0xa79c86); b.box(x, y + 0.49, z, 0.335, 0.025, 0.335, 0xa79c86);
+    for (const [i, k] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const w = i ? 0.008 : 0.12, d = i ? 0.12 : 0.008;
+      b.box(x + i * 0.152, y + 0.38, z + k * 0.152, w, 0.12, d, FACE); b.box(x + i * 0.157, y + 0.4, z + k * 0.157, i ? 0.006 : 0.01, 0.045, i ? 0.01 : 0.006, DARK); b.box(x + i * 0.157, y + 0.38, z + k * 0.157, i ? 0.006 : 0.05, 0.01, i ? 0.05 : 0.006, DARK);
+      b.box(x + i * 0.152, y + 0.17, z + k * 0.152, i ? 0.008 : 0.05, 0.13, i ? 0.05 : 0.008, DARK);
+      b.box(x + (i + k) * 0.115, y + 0.545, z + (k - i) * 0.115, 0.04, 0.1, 0.04, STONE);
+    }
+    b.cone(x, y + 0.505 + 0.035, z, 0.045, 0.07, 0xc79a3e, 8); b.box(x, y + 0.6, z, 0.29, 0.02, 0.29, STONE); b.cone(x, y + 0.685, z, 0.195, 0.15, LEAD, 4, 0, Math.PI / 4); b.ico(x, y + 0.762, z, 0.016, 0xc79a3e);
+  } },
+  farWindmill: { build: (b, x, y, z) => {
+    const BOARD = 0xd8d3c4, CAP = 0x4c5a52, SAIL = 0xeee9dc, WOOD = 0x6b5138;
+    b.cyl(x, y + 0.09, z, 0.168, 0.18, 0x9a6a50, 8); b.cyl(x, y + 0.28, z, 0.156, 0.2, BOARD, 8); b.cyl(x, y + 0.46, z, 0.146, 0.16, BOARD, 8); b.cyl(x, y + 0.185, z, 0.17, 0.015, WOOD, 8);
+    b.cone(x, y + 0.6, z, 0.16, 0.13, CAP, 8); b.box(x - 0.14, y + 0.57, z, 0.05, 0.022, 0.022, WOOD);
+    // (Its sails stand still, as they would from so far off.)
+    for (const s of [-1, 1]) { b.box(x - 0.163, y + 0.57 + s * 0.1, z, 0.008, 0.2, 0.014, WOOD); b.box(x - 0.163, y + 0.57, z + s * 0.085, 0.008, 0.014, 0.17, WOOD); b.box(x - 0.166, y + 0.57 + s * 0.12, z + s * 0.03, 0.004, 0.15, 0.045, SAIL); b.box(x - 0.166, y + 0.57 - s * 0.03, z + s * 0.1, 0.004, 0.045, 0.13, SAIL); }
+  } },
   parcels: { build: (b, x, y, z, i) => carton(b, x, y, z, 0.42, 0.3, 0.36, vpick([CK.red, CK.blue, CK.yellow], i)) },
   pallets: { build: (b, x, y, z) => {
     pallet(b, x, y, z); b.box(x, y + 0.6, z, 1.12, 0.92, 0.94, 0xd9dcd2);

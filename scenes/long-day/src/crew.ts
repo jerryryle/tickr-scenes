@@ -19,7 +19,6 @@ import { HOVER } from "./flight.ts";
 import type { CraneNow } from "./crewcrane.ts";
 import { OddStops } from "./crewodd.ts";
 import type { OddFront } from "./crewodd.ts";
-import { FAR_CARGO } from "./city-surreal/surreal-stops.ts";
 import { FLY_HIDE, LOCK, flyAhead, flyAt, flyLean, lockAt, lockLoad, lockRoot } from "./crewfly.ts";
 import { GATE_LEN, LEAF_OPEN, SPECS, irisOut, petalTurn, shipLayout, tailLong, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
@@ -1201,13 +1200,13 @@ export class Crew {
   // What those stops leave in the street: at the stop ahead, at this one, and at those just made.
   private oddProps(j: Journey, truck: Truck, cam: THREE.Camera) {
     const st = j.st, stop = st.stops[0], ph = st.mode === "dwell" && j.chores.some((c) => c.fly?.odd) ? j.dwellPhase() : null, p = truck.root.position;
-    const next = ph || !stop || st.mode !== "drive" ? null : (j as { oddAhead?(): OddAhead | null }).oddAhead?.() ?? null;
+    const next = ph || !stop || st.mode !== "drive" ? null : j.oddAhead();
     const at = next ? { x: next.pose.x, y: next.y, z: next.pose.z, h: next.pose.h } : { x: p.x, y: p.y, z: p.z, h: truck.heading }, chores = ph ? j.chores : next?.chores ?? null;
     const last = chores ? chores.findLastIndex((c) => c.fly?.odd) : -1, i = ph?.chore ? j.chores.indexOf(ph.chore) : -1;
     this.odd.street({
       city: st.city, key: stop ? Crew.paveKey(stop) : "", ahead: chores, at, truck, camera: cam, front: next?.front ?? oddFront(j),
       now: ph && (ph.phase === "startup" || i > last ? "over" : i >= j.chores.findIndex((c) => c.fly?.odd) ? "on" : "coming"), stopped: st.mode === "dwell", shut: ph?.phase === "startup" || ph?.phase === "enter",
-      tower: (key) => { const load = this.loadFor(FAR_CARGO, 1, 0, key); this.stagedShown.push(load.group); return load; },
+      tower: (key) => { const load = this.loadFor(stop.cargo, 1, 0, key); this.stagedShown.push(load.group); return load; },
     });
   }
 
