@@ -225,16 +225,15 @@ export function mvPerson(b: Batch, coat = 0x2f333a) {
   for (const k of [-1, 1]) b.box(k * 0.29, y + 0.36, 0, 0.13, 0.56, 0.17, coat);
   b.cyl(0, y + 0.7, 0, 0.07, 0.12, skin, 8); b.ico(0, y + 0.86, 0, 0.15, skin, 1.15); b.cyl(0, y + 0.97, 0, 0.24, 0.03, 0x22242a, 14); b.cyl(0, y + 1.05, 0, 0.15, 0.16, 0x22242a, 14);
 }
-// People who walk along lines on the ground, `d0` metres on at time 0 and at `pace` m/s. Each is seen only while they are between the two ends of their line, so a line's ends lie out of sight.
-export interface MvWalker { way: readonly (readonly [number, number])[]; d0: number; pace: number; coat: number }
-const MV_PERSON = 1.17, MV_STEP = 1.5;   // a person's size against mvPerson's, and how far two paces take them (m)
-export class MvWalkers {
+// People on foot. Each is put where it is wanted every frame, or walks along a line of its own (MvWalker).
+const MV_PERSON = 1.17, MV_STRIDE = 1.28;   // a person's usual size against mvPerson's, and how far two paces take a person of size 1 (m)
+export class MvPeople {
   readonly root = new THREE.Group(); private body: THREE.InstancedMesh; private coat: THREE.InstancedMesh; private arm: THREE.InstancedMesh; private leg: THREE.InstancedMesh;
   private o = new THREE.Object3D(); private limb = new THREE.Object3D(); private m = new THREE.Matrix4();
-  constructor(private walkers: readonly MvWalker[], material: THREE.Material, private floor: (x: number, z: number) => number) {
-    const n = walkers.length, ink = new THREE.Color(), many = (draw: (b: Batch) => void, k: number, tint: boolean) => {
+  constructor(coats: readonly number[], material: THREE.Material) {
+    const n = coats.length, ink = new THREE.Color(), many = (draw: (b: Batch) => void, k: number, tint: boolean) => {
       const b = new Batch(); draw(b); const m = new THREE.InstancedMesh(b.build(material)!.geometry, material, n * k); m.frustumCulled = false;
-      for (let i = 0; i < n * k; i++) m.setColorAt(i, ink.set(tint ? walkers[Math.floor(i / k)].coat : 0xffffff)); this.root.add(m); return m;
+      for (let i = 0; i < n * k; i++) m.setColorAt(i, ink.set(tint ? coats[Math.floor(i / k)] : 0xffffff)); this.root.add(m); return m;
     };
     this.o.add(this.limb);
     this.body = many((b) => { b.box(0, 1.32, 0.145, 0.12, 0.28, 0.02, 0xe8e2d4); b.cyl(0, 1.52, 0, 0.07, 0.12, 0xc9a58a, 8); b.ico(0, 1.68, 0, 0.15, 0xc9a58a, 1.15); b.cyl(0, 1.79, 0, 0.24, 0.03, 0x22242a, 12); b.cyl(0, 1.87, 0, 0.15, 0.16, 0x22242a, 12); }, 1, false);
@@ -242,21 +241,30 @@ export class MvWalkers {
     this.arm = many((b) => b.box(0, -0.26, 0, 0.13, 0.56, 0.17, 0xffffff), 2, true);
     this.leg = many((b) => { b.box(0, -0.42, 0, 0.17, 0.84, 0.19, 0x3b3a3d); b.box(0, -0.79, 0.06, 0.14, 0.1, 0.3, 0x1d1c1e); }, 2, false);
   }
+  // Puts person `i` at (x, y, z), facing the way `yaw` (rad, 0 along +z and a quarter turn along +x), `gone` metres into its walk. `walks` is 0 when it stands, and a size of 0 hides it.
+  put(i: number, x: number, y: number, z: number, yaw: number, gone: number, size = MV_PERSON, walks = 1) {
+    const { o, limb, m } = this, swing = size > 0 ? walks * Math.sin(gone / (MV_STRIDE * size) * Math.PI * 2) : 0;
+    o.position.set(x, y + 0.026 * size * walks * (1 - Math.abs(swing)), z); o.rotation.y = yaw; o.scale.setScalar(size); limb.position.set(0, 0, 0); limb.rotation.x = 0; o.updateMatrixWorld(true);
+    this.body.setMatrixAt(i, o.matrixWorld); this.coat.setMatrixAt(i, o.matrixWorld);
+    for (const k of [0, 1]) {
+      const s = k ? 1 : -1;
+      limb.position.set(s * 0.29, 1.44, 0); limb.rotation.x = s * swing * 0.4; limb.updateMatrixWorld(); this.arm.setMatrixAt(i * 2 + k, m.copy(limb.matrixWorld));
+      limb.position.set(s * 0.1, 0.84, 0); limb.rotation.x = -s * swing * 0.42; limb.updateMatrixWorld(); this.leg.setMatrixAt(i * 2 + k, m.copy(limb.matrixWorld));
+    }
+  }
+  sent() { for (const p of [this.body, this.coat, this.arm, this.leg]) p.instanceMatrix.needsUpdate = true; }
+}
+// Somebody who walks along a line on the ground, `d0` metres on at time 0 and at `pace` m/s. They are seen only while they are between the line's two ends, so the ends lie out of sight.
+export interface MvWalker { way: readonly (readonly [number, number])[]; d0: number; pace: number; coat: number }
+export class MvWalkers extends MvPeople {
+  constructor(private walkers: readonly MvWalker[], material: THREE.Material, private floor: (x: number, z: number) => number) { super(walkers.map((w) => w.coat), material); }
   frame(t: number) {
-    const { o, limb, m } = this;
     this.walkers.forEach(({ way, d0, pace }, i) => {
-      let q = d0 + pace * t, j = 0, x = way[0][0], z = way[0][1], yaw = 0, seen = q >= 0; const swing = Math.sin(q / MV_STEP * Math.PI * 2);
-      for (; j + 1 < way.length; j++) { const [a, b] = way[j], [c, e] = way[j + 1], l = Math.hypot(c - a, e - b); x = a + (c - a) * Math.min(1, Math.max(0, q / l)); z = b + (e - b) * Math.min(1, Math.max(0, q / l)); yaw = Math.atan2(c - a, e - b); if (q <= l) break; q -= l; }
-      if (j + 1 >= way.length) seen = false;
-      o.position.set(x, this.floor(x, z) + 0.03 * (1 - Math.abs(swing)), z); o.rotation.y = yaw; o.scale.setScalar(seen ? MV_PERSON : 0); limb.position.set(0, 0, 0); limb.rotation.x = 0; o.updateMatrixWorld(true);
-      this.body.setMatrixAt(i, o.matrixWorld); this.coat.setMatrixAt(i, o.matrixWorld);
-      for (const k of [0, 1]) {
-        const s = k ? 1 : -1;
-        limb.position.set(s * 0.29, 1.44, 0); limb.rotation.x = s * swing * 0.4; limb.updateMatrixWorld(); this.arm.setMatrixAt(i * 2 + k, m.copy(limb.matrixWorld));
-        limb.position.set(s * 0.1, 0.84, 0); limb.rotation.x = -s * swing * 0.42; limb.updateMatrixWorld(); this.leg.setMatrixAt(i * 2 + k, m.copy(limb.matrixWorld));
-      }
+      const gone = d0 + pace * t; let q = gone, j = 0, x = way[0][0], z = way[0][1], yaw = 0;
+      for (; j + 1 < way.length; j++) { const [a, b] = way[j], [c, e] = way[j + 1], l = Math.hypot(c - a, e - b), u = mvClamp(q / l); x = a + (c - a) * u; z = b + (e - b) * u; yaw = Math.atan2(c - a, e - b); if (q <= l) break; q -= l; }
+      this.put(i, x, this.floor(x, z), z, yaw, gone, gone >= 0 && j + 1 < way.length ? MV_PERSON : 0);
     });
-    for (const p of [this.body, this.coat, this.arm, this.leg]) p.instanceMatrix.needsUpdate = true;
+    this.sent();
   }
 }
 
@@ -265,12 +273,13 @@ export class MvWalkers {
 export class MvSet {
   readonly solid = new Batch(); readonly facade = new Batch(); readonly ground = new Batch();   // (`ground` is the paving of its streets, tagged as in surreal-walls.ts)
   readonly setts: number[][] = []; readonly flags: number[][] = [];   // (mvPaved's pieces)
+  readonly ready: [THREE.BufferGeometry, "setts" | "flags"][] = [];      // (paving that is already made, for ground that is not level)
   readonly shades = new MvShades(); readonly lamps: number[] = [];    // (LAMP_SITES)
   // Its meshes. The lamps light the street round them only while the part is drawn.
   build(inks: MvInks, shade: THREE.Material): THREE.Group {
     const g = new THREE.Group();
     for (const m of [this.facade.build(inks.facade), this.solid.build(inks.solid), this.ground.build(inks.ground), this.shades.build(shade)]) if (m) g.add(m);
-    if (this.setts.length) g.add(new THREE.Mesh(mvPaved(this.setts, "setts"), inks.setts)); if (this.flags.length) g.add(new THREE.Mesh(mvPaved(this.flags, "flags"), inks.flags));
+    if (this.setts.length) g.add(new THREE.Mesh(mvPaved(this.setts, "setts"), inks.setts)); if (this.flags.length) g.add(new THREE.Mesh(mvPaved(this.flags, "flags"), inks.flags)); for (const [m, kind] of this.ready) g.add(new THREE.Mesh(m, inks[kind]));
     if (this.lamps.length) { g.userData.lampLit = () => { for (let o: THREE.Object3D | null = g; o; o = o.parent) if (!o.visible) return false; return true; }; LAMP_SITES.set(g, this.lamps); }
     return g;
   }
