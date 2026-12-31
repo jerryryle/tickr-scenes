@@ -7,6 +7,7 @@ import { marvelBridge } from "./marvel-bridge.ts";
 import { plainShow } from "./marvel-plain.ts";
 import { marvelPieces } from "./marvel-pieces.ts";
 import { marvelLying } from "./marvel-lying.ts";
+import { sunShow } from "./marvel-sun.ts";
 
 export const MARVEL_MAKERS: MarvelMakers = {
   // arch
@@ -25,5 +26,5 @@ export const MARVEL_MAKERS: MarvelMakers = {
   // rolling
   // upright
   plain: plainShow,
-  // sun
+  sun: sunShow,
 };

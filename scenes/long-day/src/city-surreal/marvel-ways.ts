@@ -9,6 +9,7 @@ import { bridgeWay } from "./marvel-bridge-way.ts";
 import { plainWay } from "./marvel-plain-way.ts";
 import { PIECES_WAY } from "./marvel-pieces-way.ts";
 import { lyingWay } from "./marvel-lying-way.ts";
+import { sunWay } from "./marvel-sun-way.ts";
 
 export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // arch
@@ -27,7 +28,7 @@ export const MARVEL_WAYS: Partial<Record<MarvelId, MarvelWay>> = {
   // rolling
   // upright
   plain: plainWay,
-  // sun
+  sun: sunWay,
 };
 
 export const marvelPose = (): MarvelPose => ({ x: 0, y: 0, z: MARVEL_LANE, yaw: 0, pitch: 0, roll: 0, scale: 1, rolled: 0, speed: 0 });
