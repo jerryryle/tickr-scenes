@@ -15,6 +15,7 @@
 //     14   | Slack- |---+---------+..   | |  :
 //     18   | works  |-----  +---|---:--------+
 //     24   +--------+.......+----------------+  Low Rows
+import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import "../src/city.ts";
 import type { CityFile, CityFileBlock, CityFileGate, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
 import { CITY_LO } from "../src/citylimits.ts";
@@ -186,7 +187,11 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
     if (!ends.has(n.id) && [[x, z], [x - 1, z], [x, z - 1], [x - 1, z - 1]].every((c) => homes.has(otKey(c[0], c[1]))) && u(x, z, 3) < OT_STOP_SIGNS) n.control = "stop";
   }
   const planOf = (F: CityFile) => new CityPlan(F.key, cityStyleOf(F), F.key, F);
-  const plan = planOf({ ...raw, contents: () => null }), F = cityFileOfPlan(plan, OT_ID, OT_NAME), contents = contentsRowsOf(plan, cityContentsOf(plan))!;
+  const plan = planOf({ ...raw, contents: () => null }), misses = { none: 0, paths: 0 };
+  // (A plan made from a file has only the signal poles and stop signs' posts that the file lists, and this one lists none yet: they are placed here.)
+  for (const n of plan.graph.nodes) { signalPoles(plan.graph, n, misses); stopSignPosts(plan.graph, n, misses); }
+  if (misses.none) throw new Error(`Otherwise: ${misses.none} ways into a junction have nowhere for a signal or a stop sign`);
+  const F = cityFileOfPlan(plan, OT_ID, OT_NAME), contents = contentsRowsOf(plan, cityContentsOf(plan))!;
   // (Nothing of the town stands along a marvel street: the marvel draws its own.)
   F.streets.forEach((s, i) => { if (s.marvel) { delete s.furniture; delete contents.streets[i]; } });
   // The rules' buildings give way to the history's on every block but the parks, the open land and the depot (otherwiselots.ts).
