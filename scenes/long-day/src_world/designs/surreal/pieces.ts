@@ -83,8 +83,11 @@ export function pieceArcade(b: Batch, W: number, high: number, bays: number, wal
     // (The doorway's bay goes back to the inner wall, with a pier's face at each side of it.)
     const p0 = Math.max(0, o.door - 1.35), p1 = Math.min(W, o.door + 1.35); pieceDoorWall(b, o.B, o.door, p0, p1, y0, y1, wall); for (const [x, k] of [[p0, -1], [p1, 1]]) if (x > 0.5 && x < W - 0.5) owQuad(b, [x, y0, 0], [x, y0, -deep], [x, y1, -deep], [x, y1, 0], wall, [k, 0, 0]);
   }
-  const ends = o.B ? owEnds(o.B) : []; pieceBand(b, ends[0] === "party" ? 0.01 : -0.12, ends[1] === "party" ? W - 0.01 : W + 0.12, y1 - 0.18, y1 + 0.18, -d, 0.16, trim);
+  const ends = o.B ? owEnds(o.B) : [], up = y1 + pieceLift(o.B); pieceBand(b, ends[0] === "party" ? 0.01 : -0.12, ends[1] === "party" ? W - 0.01 : W + 0.12, up - 0.18, up + 0.18, -d, 0.16, trim);
 }
+// m: how much higher a building's bands lie for the side of the block that it fronts. Round a corner of a block two buildings' bands and cornices reach over the same
+// spot, and those of one height would share a plane.
+export const pieceLift = (b?: Building) => (b?.side ?? 0) * 0.013;
 // A band round a building from z1 before its front to just behind its back at z0. Its top, foot and back go when far off, or its foot alone where `lid` says that the top is seen from over the roofs.
 function pieceBand(b: Batch, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number, lid = false) {
   z0 -= 0.02; const draw = (mask: number) => b.boxFaces(mask, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c); draw(lid ? 55 : 19); kitFineIn(b, () => draw(lid ? 8 : 44));

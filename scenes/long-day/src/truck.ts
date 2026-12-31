@@ -2223,7 +2223,6 @@ export class Truck {
         glass.push({ x: (dxb + dxf - 0.06) / 2, y: (belt + winTop) / 2, z: z * (hw - 0.035), w: dxf - 0.06 - dxb, h: winTop - belt });
         decals.push({ x: (dxb + dxf) / 2, y: (yf + belt) / 2, z: zo + 0.004, w: dxf - dxb, h: belt - yf });
       }
-      P.span(dxf, yf, zo, xf - 0.07, yt - 0.07, zi, TC.white);       // strip ahead of the door
       // Steps and mirrors.
       P.span(dxb + 0.15, 0.5, z * (hw - 0.05), dxf - 0.25, 0.57, z * (hw + 0.16), TC.step);
       P.span(dxb + 0.15, yf - 0.32, z * (hw - 0.05), dxf - 0.25, yf - 0.25, z * (hw + 0.12), TC.step);
