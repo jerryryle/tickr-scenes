@@ -100,6 +100,12 @@ const OT_SHOP_NEAR = 0.62, OT_SHOP_ELSEWHERE = 0.1, OT_STOP_SIGNS = 0.6;   // (t
 
 const OT_TREE = 4;   // m: how near a street tree is to a front that it stands before
 const cm = (v: number) => Math.round(v * 100) / 100;
+// How far along a park's side a notice board stands, `nz` m into its block, clear of the path across the middle.
+const NOTICE_AT = [...Array(14).keys()].flatMap((n) => [22 + n, 43 + n]);
+const noticeAt = (trees: { x: number; z: number }[], nz: number) => {
+  const room = (x: number) => Math.min(...trees.map((t) => Math.hypot(Math.max(0, Math.abs(t.x - x) - 1.72), t.z - nz)));
+  return NOTICE_AT.reduce((a, b) => (room(b) > room(a) ? b : a));
+};
 const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: number, z: number) => `${x},${z}`;
 
 (function otherwiseTown() {
@@ -206,8 +212,11 @@ const otLine = (i: number) => (i + CITY_LO) * BLOCK + STREET / 2, otKey = (x: nu
   const kinds = new Map(otherwiseKinds(built, OT_KEY).map((o, i) => [built[i], o])), lotsOf = new Map(built.map((b) => [otKey(...b.k), { ...b, ...kinds.get(b)! }]));
   F.blocks.forEach((b, i) => {
     const l = quarterOf(b.k[0] - CITY_LO, b.k[1] - CITY_LO), f = b.facility;
-    // (A park has the courts' notice boards on its grass, one by its northern street and one by its southern.)
-    if (b.park) (contents.blocks[i] ??= []).push(...[[17, 13, 0], [43, 47, Math.PI]].map(([nx, nz, rot], n) => rowOf({ k: "otwNotice", at: [cm(b.k[0] * BLOCK + nx), cm(b.k[1] * BLOCK + nz), rot], v: (i + n * 4) % 8 } as Recipe)));
+    // (A park has the courts' notice boards on its grass, one by its northern street and one by its southern, each as far from the trees as it can stand.)
+    if (b.park) {
+      const rows = contents.blocks[i] ??= [], trees = rows.map((r) => recipeOf(r) as any).filter((r) => r.k === "tree" || r.k === "conifer");
+      rows.push(...[[21, 0], [57, Math.PI]].map(([nz, rot], n) => rowOf({ k: "otwNotice", at: [cm(b.k[0] * BLOCK + noticeAt(trees, nz)), cm(b.k[1] * BLOCK + nz), rot], v: (i + n * 4) % 8 } as Recipe)));
+    }
     const lots = lotsOf.get(otKey(...b.k)); if (!l || !f || !lots) return;
     const Q = OT_QUARTERS[l], x = b.k[0] - CITY_LO, z = b.k[1] - CITY_LO, w = Q.x1 - Q.x0, h = Q.z1 - Q.z0;
     const quarter = lots.quarter, middle = Math.min(1, (Math.min(x - Q.x0, Q.x1 - 1 - x, z - Q.z0, Q.z1 - 1 - z) + u(x, z, 5) * 0.7) / (Math.min(w, h) / 2 - 0.5));
