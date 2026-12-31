@@ -78,7 +78,8 @@ export class PlainStage {
     if (move === "leave") lens.leave(press = lensLeave(u), from.x); else if (move === "return") lens.come(press = lensReturn(u), from.x);
     if (move === "leave") lensPlots(street, from.x - 10, from.x + LENS_REACH, true); else if (move === "return") lensPlots(street, from.x - LENS_REACH, from.x + LENS_REACH, true); else lensPlots(street, move ? 1 : -1e4, move ? 0 : 1e4, false);
     street.road.visible = move !== "away"; street.road.frustumCulled = !bent;
-    const open = k > 0, air = open ? lensAir(this.root) : null; for (const m of this.ground) m.visible = open; this.dome.frame(from, P.look, k, P.stars); cast.live.visible = cast.dark.visible = k > 0.02;
+    const open = k > 0, air = open ? lensAir(this.root) : null; for (const m of this.ground) m.visible = open; this.ground[0].position.y = move === "away" ? 0.03 : -0.04;   // (the sand is as high as the road once no street stands on it)
+    this.dome.frame(from, P.look, k, P.stars); cast.live.visible = cast.dark.visible = k > 0.02;
     if (!open) return;
     this.dome.disc.value.set(P.disc.x, P.disc.y, P.disc.z, P.discK);
     if (air) lensLightTo(air, P.look, P.sun, k);

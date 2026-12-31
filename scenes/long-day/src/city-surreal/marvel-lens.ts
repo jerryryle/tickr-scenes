@@ -60,7 +60,7 @@ void lensBend(inout vec3 p, inout vec3 n) {
     float s0 = uLensA.y, R = uLensA.z, a = clamp((p.x - s0) / R, 0.0, 3.14159265), past = max(p.x - s0 - R * 3.14159265, 0.0), c = cos(a), s = sin(a), h = sin(0.5 * a);
     float y = mix(p.y, lensLow(p.y, R * mix(1.1, 0.85, smoothstep(s0 - 30.0, s0, p.x))), uLensA.w);
     p.xy = vec2(min(p.x, s0) + R * s + past * c - s * y, 2.0 * R * h * h + past * s + c * y);
-    n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); return;
+    return;   // (it keeps the light that it has on the ground, or what hangs overhead would be dark)
   }
   float side = p.z < 0.0 ? -1.0 : 1.0, z = abs(p.z), curve = uLensB.y, turnAt = uLensB.z, turn = 0.0;
   float q = max(0.0, (p.x - uLensA.y + ${LENS_REACH.toFixed(1)}) / ${(2 * LENS_REACH).toFixed(1)}), l = uLensA.z + (uLensA.w - uLensA.z) * q * (uLensB.x + (1.0 - uLensB.x) * q), x = l;
@@ -182,7 +182,7 @@ const LENS_WALLS: [Building["mat"], number][] = [["brick", 0x8d6a5e], ["stucco",
 const LENS_DOORS = [0x26362f, 0x5a2a28, 0x2f333a], LENS_ROOFS = [0x43484f, 0x4b5057, 0x3e4147], LENS_TRIM = 0xe0d9c8;
 // The houses of a row, [type, storeys, width]: ordinary ones of the Rows. No two neighbours are alike.
 const LENS_HOUSES: [string, number, number][] = [["plainterrace", 2, 6.6], ["lowhouse", 2, 6.2], ["leadmansard", 2, 6.8], ["lowhouse", 2, 6], ["crowstepgable", 2, 6.4], ["plainterrace", 2, 6.2], ["orielhouse", 3, 6.6], ["lowhouse", 2, 6.4]];
-const LENS_BACKS = [32, 45, 59];   // m from the road's middle: the fronts of the rows behind
+const LENS_BACKS = [32, 45, 59, 72], LENS_ROWS = 3;   // m from the road's middle: the fronts of the rows behind, and how many a street has
 const LENS_FRONT = 9.4;            // m from the road's middle: the fronts of the street's own houses
 const LENS_LAMP_Y = 4.7;           // m: a lantern's middle over the pavement
 const LENS_PLOT = 48;              // m: the length of street in one mesh
@@ -234,7 +234,7 @@ export interface LensStreet { root: THREE.Group; road: THREE.Mesh; plots: LensPl
 export interface LensStreetPlan { x0: number; x1: number; backs?: number; trees?: boolean; lots?: number }   // (`backs`: how many rows stand behind each side; `lots`: how far from the road's middle the ground goes)
 // The street from x0 to x1 with its houses, the rows behind them, trees and lamps, in meshes LENS_PLOT m long. The road is a mesh of its own.
 export function* lensStreet(lens: Lens, seed: number, P: LensStreetPlan): Generator<void, LensStreet, void> {
-  const root = new THREE.Group(), rnd = mulberry32(seed * 7919 + 13), plots: LensPlot[] = [], lamps: number[] = [], I = LENS_INK, K = 0.3, backs = P.backs ?? LENS_BACKS.length, lots = P.lots ?? 72, long = P.x1 - P.x0, n = Math.max(1, Math.round(long / LENS_PLOT)), step = long / n;
+  const root = new THREE.Group(), rnd = mulberry32(seed * 7919 + 13), plots: LensPlot[] = [], lamps: number[] = [], I = LENS_INK, K = 0.3, backs = P.backs ?? LENS_ROWS, lots = P.lots ?? 72, long = P.x1 - P.x0, n = Math.max(1, Math.round(long / LENS_PLOT)), step = long / n;
   const put = (mesh: THREE.Mesh | null, x0: number, x1: number) => { if (mesh) { root.add(mesh); plots.push({ mesh, x0, x1 }); } };
   // (Each row goes along the whole street, and a house belongs to the plot that its middle is in.)
   const row = (list: [string, number, number][]) => { const out: [string, number, number, number][] = []; let x = P.x0, i = Math.floor(rnd() * list.length); while (x < P.x1 - 0.5) { const [type, floors, w] = list[i++ % list.length], left = P.x1 - x, wide = left < w * 1.6 ? left : w; if (wide > 8.4) { out.push([type, floors, wide / 2, x + wide / 4], [list[i % list.length][0], floors, wide / 2, x + wide * 0.75]); break; } out.push([type, floors, wide, x + wide / 2]); x += wide; } return out; };
