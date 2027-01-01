@@ -9,7 +9,7 @@ export const SHORT_TURN = { x: 17.5, z: -11, r: 14 };          // m: the garden'
 export const SHORT_NEAR = -142, SHORT_FAR = 206;               // m: the junctions that the marvel's street begins and ends at, the first by x and the second by z
 export const SHORT_CLIFF = 3.5, SHORT_LANE = 3;                // m: the truck's line along the cliff, by x, and on the plain street, by z
 const SHORT_LENGTH = 360, SHORT_FROM = 40, SHORT_TO = SHORT_LENGTH - 55, SHORT_START = -150;
-export const shortArc = (x: number, z: number, r: number, a: number, b: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => { const q = (a + (b - a) * i / (n - 1)) * Math.PI / 180; return [x + Math.cos(q) * r, z + Math.sin(q) * r]; });
+const shortArc = (x: number, z: number, r: number, a: number, b: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => { const q = (a + (b - a) * i / (n - 1)) * Math.PI / 180; return [x + Math.cos(q) * r, z + Math.sin(q) * r]; });
 // The truck's line: straight on over the join, three quarters of the way round the garden, so that it comes to face the valley, and off along the cliff.
 export const shortLine = mvPath([
   ...Array.from({ length: 11 }, (_, i): [number, number] => [SHORT_START + i * 9, MARVEL_LANE + (SHORT_LANE - MARVEL_LANE) * mvEase(SHORT_START + i * 9, -86, -60)]), ...[-45, -30, -15, 0, 11].map((x): [number, number] => [x, SHORT_LANE]),
