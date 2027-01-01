@@ -417,6 +417,7 @@ const HT_WALK_V = 1.2;
 const FLIP_DEPTH: Record<string, number> = { handTruck: 2.2, palletJack: 2.9, none: 1.6 };
 const FLIP_V = 1.1, FLIP_WALK = 1.25, FLIP_STOP = 0.3;   // (and this long to stop in there, s)
 const TEAM_STOOP_V = 0.65;   // (a team lift up and down a stoop)
+const DOOR_LEAVE = 1.2;     // (planChores fromDoor) m
 const COME_ROUND = 0.95;   // (planChores comeTo)
 // The driver's heading going into a doorway for a flip fetch, and coming out of it.
 export const flipYawIn = (c: Chore) => (c.face ?? 0) + (c.flipYaw?.[0] ?? 0);
@@ -1544,9 +1545,14 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       walk("load", spot, B, speed, extra); walk("load", B, line, speed, extra); spot = line;
     }
     // (A door beside the truck, ahead of its back: past its back before cutting across to the ramp,
-    // so the turn up it is not rounded over its side.)
+    // so the turn up it is not rounded over its side. Not on foot with nothing to wheel, where the
+    // straight way comes to the ramp's foot from behind it more than from beside it.)
     if (!squared) {
-      if (L.loader === "ramp" && spot[0] > L.bedRear - 3.0 && Math.abs(spot[2]) < L.hw + 6.5 && to[0] < L.bedRear - 3.0) {
+      const onFoot = !extra.tool && !extra.helper && !(extra.item && (cargo.handling === "push" || cargo.handling === "roll" || cargo.handling === "walkOn"));
+      // (On foot, straight out of the doorway first, a step or two, and round from there in one curve.)
+      const clear = Math.min(DOOR_LEAVE, Math.abs(spot[2]) - L.hw - 0.7);
+      if (onFoot && kerbDoor && spot === facility && clear > 0.5) { const o = doorOff(clear); walk("load", spot, o, speed, extra); spot = o; }
+      if (!(onFoot && Math.abs(spot[2] - to[2]) > Math.abs(spot[0] - to[0])) && L.loader === "ramp" && spot[0] > L.bedRear - 3.0 && Math.abs(spot[2]) < L.hw + 6.5 && to[0] < L.bedRear - 3.0) {
         const by: [number, number, number] = [L.bedRear - 3.0, 0, Math.sign(spot[2] || 1) * Math.max(Math.abs(spot[2]) - 1.0, L.hw + 1.3)];
         walk("load", spot, by, speed, extra); spot = by;
       }

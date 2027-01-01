@@ -290,9 +290,11 @@ function pitchAt(S: CrewSteps, n: number, t: number): number {
 }
 
 // Moves a foot out to its own side of the other, across hips facing `yaw`, where it is nearer than
-// FEET_APART or over on the wrong side; `w` of the way.
+// FEET_APART or over on the wrong side; `w` of the way. Less and less where one is a step ahead of the
+// other: round a curve the one behind is across from it without being in its way.
 function stepClear(f: { x: number; z: number }, o: { x: number; z: number }, yaw: number, foot: 0 | 1, w: number) {
-  const s = foot ? 1 : -1, rx = Math.sin(yaw) * s, rz = Math.cos(yaw) * s, short = FEET_APART - ((f.x - o.x) * rx + (f.z - o.z) * rz);
+  const s = foot ? 1 : -1, rx = Math.sin(yaw) * s, rz = Math.cos(yaw) * s, dx = f.x - o.x, dz = f.z - o.z;
+  const along = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)), short = FEET_APART * (1 - THREE.MathUtils.smoothstep(along, 0.2, 0.5)) - (dx * rx + dz * rz);
   if (short > 0) { f.x += rx * short * w; f.z += rz * short * w; }
 }
 

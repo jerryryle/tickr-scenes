@@ -805,7 +805,7 @@ export class Crew {
       let tIn = tB;
       for (let q = 0; q < plan.length && start[q] < tB; q++) { const b = plan[q].b; if (b && b[0] >= L.bedRear - 0.05 && Math.abs(b[2]) < L.hw && end(q) > tA) { tIn = start[q]; break; } }
       const inLen = len - outLen;
-      const tC = tB - MATE_SET, t2 = Math.max(tIn, tC - inLen / V), t1 = Math.min(t2, tIn), t0 = prev && flipAt(prev.post) ? Math.min(tA, t1) : Math.max(tA, t1 - outLen / V);   // (out of a doorway: on, not waiting in it)
+      const tC = tB - MATE_SET, t2 = Math.max(tIn, tC - inLen / V), behind = !!prev && !!flipAt(prev.post), t1 = Math.min(t2, tIn + (behind ? 1.5 * MATE_TRAIL / V : 0)), t0 = behind ? Math.min(tA, t1) : Math.max(tA, t1 - outLen / V);   // (out of a doorway: on, not waiting in it, and to the ramp's foot once the driver is off it)
       // (Walking in along the kerb: setting off just after the truck stops, to wait by the kerb,
       // clear of where the ramp comes down, and on to its foot in time to follow the driver up.)
       const a = kerbWalk && !prev ? Math.min(legs[0], outLen) : 0, tK = tA + WALK_IN_AFTER + a / V, tL = Math.max(tK, t1 - (outLen - a) / V);
