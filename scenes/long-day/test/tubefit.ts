@@ -26,7 +26,7 @@ import { Truck, TruckKit } from "../src/truck.ts";
 import { shipLayout } from "../src/truckspec.ts";
 
 const proc = (globalThis as any).process, fitArg: string | undefined = proc.argv[2], fitPart = /^(\d+)\/(\d+)$/.exec(fitArg ?? ""), onlyCargo = fitPart ? undefined : fitArg;
-const FIT_STEP = 1 / 30, IN_BY = 0.03, TOE = 0.25, FEET_OFF = 0.08;   // (IN_BY: how far into something counts, m; TOE: into what they walk on, as a toe dips there in every town; FEET_OFF: how far off what they stand on)
+const FIT_STEP = 1 / 30, IN_BY = 0.03, ARM_BY = 0.05, TOE = 0.25, FEET_OFF = 0.08;   // (IN_BY: how far into something counts, m; ARM_BY: into the hull's side, as an arm round a load set down against it goes; TOE: into what they walk on, as a toe dips there in every town; FEET_OFF: how far off what they stand on)
 const shipModel = "box26" as const, SL = shipLayout(shipModel), shipKit = new TruckKit(), fitCam = new THREE.PerspectiveCamera();
 let fitBad = 0;
 const fitFail = (m: string) => { if (fitBad++ < 4000) console.log(`FAIL ${m}`); };
@@ -134,7 +134,7 @@ function fitPlay(cargo: string, kind: "pickup" | "drop", ship?: "tube" | "ramp" 
         const top = SL.floor * (1 - (SL.bedRear - x) / SL.rampRun);
         if (T.petal > 0.999 && y < top - TOE && y > top - 0.25) once("petal" + who, `${who} ${((top - y) * 100).toFixed(1)} cm in the tail at ${at}`);
       }
-      if (x > SL.bedRear && x < SL.bedFront && y > SL.floor - 0.1 && y < SL.floor + 2.4 && Math.abs(z) > SL.hw + IN_BY && Math.abs(z) < SL.hw + 0.5) once("side" + who, `${who} ${((Math.abs(z) - SL.hw) * 100).toFixed(1)} cm out through the hull at ${at}, (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`);
+      if (x > SL.bedRear && x < SL.bedFront && y > SL.floor - 0.1 && y < SL.floor + 2.4 && Math.abs(z) > SL.hw + (who === "the driver" ? ARM_BY : IN_BY) && Math.abs(z) < SL.hw + 0.5) once("side" + who, `${who} ${((Math.abs(z) - SL.hw) * 100).toFixed(1)} cm out through the hull at ${at}, (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`);
       if (x > SL.bedRear && x < SL.bedFront && Math.abs(z) < SL.hw && y < SL.floor - TOE && ph.chore?.kind !== "toolPut" && ph.chore?.kind !== "toolGet" && y > SL.floor - 0.4) once("floor" + who, `${who} ${((SL.floor - y) * 100).toFixed(1)} cm under the hold's floor at ${at}`);
       const on = z > S.kerbZ;
       if (on && y < deck - TOE && y > deck - 0.6) once("deck" + who, `${who} ${((deck - y) * 100).toFixed(1)} cm under the deck at ${at}, (${x.toFixed(2)}, ${z.toFixed(2)})`);

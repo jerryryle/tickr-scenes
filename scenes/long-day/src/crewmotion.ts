@@ -7,12 +7,12 @@ import { ARM_U, CHARACTER_HIP_Y, Character, HIP_Y, LEG_L, LEG_U, SHOULDER_Y, ble
 import type { BodyPose } from "./character.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
 import type { Chore, ToolRest, YLeg } from "./chores.ts";
-import { DOOR_OPEN, DOOR_REACH, FL_MID, HT_LEAD, JACK_LEAD, STAGE_AHEAD, STRAP_PULL, STYLE, WELL_AT, WELL_OVER, fvec, stageGap, strapPulls, teamSpan, wellParts } from "./chores.ts";
+import { DOOR_OPEN, DOOR_REACH, FL_MID, FLIP_IN, HT_LEAD, JACK_LEAD, STAGE_AHEAD, STRAP_PULL, STYLE, WELL_AT, WELL_OVER, fvec, stageGap, strapPulls, teamSpan, wellParts } from "./chores.ts";
 import type { DoorGeom } from "./truck.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import type { Hold } from "./crewpath.ts";
 import { Truck, ease } from "./truck.ts";
-import { SPECS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
+import { cabShut, SPECS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
 import { ARM_F } from "./character.ts";
 import * as THREE from "three@0.187.0";
 // fitStovepipe bends the whimsy driver's stovepipe (Character.hatBend) just as far as it must
@@ -135,7 +135,7 @@ function climbInKeys(g: CabGeom, L: TruckLayout): ClimbKey[] {
 // away: to walk off back along the truck, turning that way once the door is shut.
 function climbOutKeys(g: CabGeom, L: TruckLayout, away: boolean): ClimbKey[] {
   const S = cabSpots(g, L), y = g.yf;
-  const D: CV3 = [g.dxf - g.dl - 0.1, 0, -g.hw - 0.68];   // (where they shut the door from)
+  const D = cabShut(L);
   const at = (p: CV3, yaw: number): ClimbKey["root"] => [p[0], p[1], p[2], yaw];
   return [
     ck(0, at(S.seat, 0), { seat: 1 }),
@@ -214,24 +214,26 @@ interface BedHold { t0: number; t1: number; at: BedV3; via?: BedV3 }
 export function bedClimbKeys(L: TruckLayout, z0: number) {
   // (out from the floor's edge, up from the road, across from the middle of the body)
   const at = (x: number, y: number, dz = 0): BedV3 => [L.bedRear + x, y, z0 + dz], F = L.floor, G = UNDERRIDE_Y;
-  const KNEE = 0.06, SHIN_BACK = 0.345;   // the kneeling knee's height over the floor, and its boot's sole this far out behind the edge
+  const KNEE = 0.11, SHIN_BACK = 0.345;   // the kneeling knee's height over the floor, and its boot's sole this far out behind the edge
   return {
     body: [
       { t: 0, root: at(-0.6, 0), lean: 0 },
-      { t: 0.14, root: at(-0.5, 0), lean: -0.12 },
-      { t: 0.32, root: at(-0.42, 0), lean: -0.35 },
-      { t: 0.46, root: at(-0.3, 0.34), lean: -0.6 },
-      { t: 0.6, root: at(-0.22, G), lean: -0.72 },
-      { t: 0.7, root: at(-0.02, F - 0.465), lean: -0.95 },
-      { t: 0.8, root: at(0.14, F - 0.43), lean: -0.55 },
+      { t: 0.14, root: at(-0.64, 0), lean: -0.12 },
+      { t: 0.32, root: at(-0.54, 0), lean: -0.35 },
+      { t: 0.46, root: at(-0.455, 0.325), lean: -0.6 },
+      { t: 0.6, root: at(-0.3, G + 0.055), lean: -0.72 },
+      { t: 0.7, root: at(-0.02, F - 0.415), lean: -0.95 },
+      { t: 0.8, root: at(0.14, F - 0.38), lean: -0.55 },
       { t: 0.9, root: at(0.38, F - 0.14), lean: -0.3 },
       { t: 1, root: at(0.5, F), lean: 0 },
     ],
     feet: {
-      L: [{ t0: 0, t1: 0.34, at: at(-0.58, 0, -0.1) }, { t0: 0.6, t1: 0.8, at: at(-SHIN_BACK, F + KNEE, -0.12), via: at(-0.75, 0.9, -0.12) }, { t0: 0.95, t1: 1, at: at(0.52, F, -0.1), via: at(0.05, F + 0.42, -0.14) }],
-      R: [{ t0: 0, t1: 0.14, at: at(-0.58, 0, 0.1) }, { t0: 0.3, t1: 0.6, at: at(-0.2, G, 0.12), via: at(-0.5, G + 0.4, 0.14) }, { t0: 0.77, t1: 1, at: at(0.52, F, 0.1), via: at(-0.35, F + 0.4, 0.2) }],
+      L: [{ t0: 0, t1: 0.34, at: at(-0.58, 0, -0.1) }, { t0: 0.58, t1: 0.8, at: at(-SHIN_BACK, F + KNEE, -0.12), via: at(-0.6, F + 0.1, -0.12) }, { t0: 0.95, t1: 1, at: at(0.52, F, -0.1), via: at(0.05, F + 0.42, -0.14) }],
+      R: [{ t0: 0, t1: 0.14, at: at(-0.58, 0, 0.1) }, { t0: 0.3, t1: 0.615, at: at(-0.2, G, 0.12), via: at(-0.8, G + 0.4, 0.14) }, { t0: 0.77, t1: 1, at: at(0.52, F, 0.1), via: at(-0.45, F + 0.53, 0.2) }],
     } as Record<"L" | "R", BedHold[]>,
-    hands: [{ t0: 0.12, t1: 0.54, at: at(0.08, F + 0.07, 0.24) }, { t0: 0.62, t1: 0.72, at: at(0.38, F + 0.07, 0.24), via: at(0.2, F + 0.2, 0.24) }] as BedHold[],
+    // (How flat the kneeling leg's foot is: its toe hangs down behind the edge as they kneel.)
+    sole: (t: number) => 1 - THREE.MathUtils.smoothstep(t, 0.36, 0.56) * (1 - THREE.MathUtils.smoothstep(t, 0.82, 0.94)),
+    hands: [{ t0: 0.1, t1: 0.1, at: at(-0.25, F + 0.2, 0.24) }, { t0: 0.18, t1: 0.54, at: at(0.05, F + 0.09, 0.24), via: at(-0.1, F + 0.25, 0.24) }, { t0: 0.62, t1: 0.72, at: at(0.38, F + 0.07, 0.24), via: at(0.2, F + 0.2, 0.24) }] as BedHold[],
   };
 }
 // Where a foot or a hand is at `t` through its holds (from the first's start, and to the last's end, where it is).
@@ -521,12 +523,10 @@ export const handTruckUp = (u: number, down: boolean) => down ? THREE.MathUtils.
 export const HT_STEP_IN = 0.42;
 // What a load on it keeps clear of: the driver's face and chest, this far ahead of the feet
 // (leaning into the push, hunched), up to the top of the head this high above them.
-// The walk ramp's low end, this far (m) from its foot, is low enough to step across.
-export const RAMP_LIP = 0.6;
 export const HT_BODY = 0.5, HT_HEAD_TOP = 1.85, HT_HAND_AHEAD = 0.45;
 // A fetch turned round inside a doorway (Chore.flip): the walk in takes this much of it, and the
 // walk out as much; the driver, and all they hold, are out of sight from FLIP_HIDE to 1 - FLIP_HIDE.
-export const FLIP_IN = 0.38, FLIP_HIDE = 0.4;
+export const FLIP_HIDE = 0.4;
 // (A team lift's worker comes out of the doorway after a drop this far behind the driver.)
 export const MATE_TRAIL = 0.8;
 // (And steps down off a walk ramp's side over this far past it (m).)
@@ -541,14 +541,6 @@ export const flipDepth = (u: number, fin = false, fout = false, sIn = 1, sOut = 
   if (u > 1 - FLIP_IN) { const x = (1 - u) / FLIP_IN; return fout ? on(x, sOut) : THREE.MathUtils.smoothstep(x, 0, 1); }
   return 1;
 };
-// The way `d` in through a doorway as a walk at an even pace: how long it is, each metre of the
-// treads of a stoop (`stairs`, from and to this far in) counted STAIRS_SLOW times, and how far in
-// the driver is at `k` (0..1) of that.
-const STAIRS_SLOW = 2;
-export function flipWay(d: number, stairs?: [number, number]) {
-  const [s0, s1] = stairs ?? [0, 0], more = (STAIRS_SLOW - 1) * (s1 - s0), whole = d + more;
-  return { whole, at: (k: number) => { const e = k * whole; return e < s0 ? e : e < s0 + STAIRS_SLOW * (s1 - s0) ? s0 + (e - s0) / STAIRS_SLOW : e - more; } };
-}
 // The driver stands on the bed's floor only this far in from its walls (ground).
 export const DRIVER_INSET = 0.08;
 // Hunched behind a tall load on it: the hips this much lower, the back bent and the head bowed
@@ -631,7 +623,7 @@ function reachPose(dx: number, h: number, P: BodyPose, o: { hR?: number; crouch?
   return P;
 }
 // Stepping up to the roll-up door (and back) takes this long.
-export const DOOR_STEP = 0.35, DOOR_TURN = 1;   // (and turns this far as they step back, rad)
+export const DOOR_STEP = 0.35;
 // One door chore `t` seconds in (of `len`), the driver's feet at (fx, fy) in the truck frame: sets
 // the pose and returns the door's opening.
 // Opening: reach down to the handle, lift it to the chest, push it up overhead, brace, and give it

@@ -170,3 +170,5 @@ export function teamLayout(s: TruckSpec): TeamLayout {
   TEAM_LAYOUTS.set(s, L);
   return L;
 }
+// Where the driver stands on the road to shut the cab's door, out of its swing.
+export const cabShut = (L: TruckLayout): [number, number, number] => [L.doorX + 0.2, 0, L.doorZ - 0.23];

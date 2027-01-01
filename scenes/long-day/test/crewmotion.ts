@@ -20,6 +20,7 @@
 // the road under the truck by 0, by DOCK_PLATFORM on a dock's platform, or by anything up to
 // CURB_H as it climbs the kerb. The parked forklift stands so over the stop's ground.
 // Args (all optional): the cases to play, by number (all of them by default).
+import type { Chore } from "../src/chores.ts";
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -91,7 +92,7 @@ const soles = (ch: Character): [THREE.Vector3, THREE.Vector3] => {
   const a = ch as any;
   return [SOLE.clone().applyMatrix4(a.ftL.matrixWorld), SOLE.clone().applyMatrix4(a.ftR.matrixWorld)];
 };
-// (A sole within a stride of the kerb's edge, or of a step up to a door: which foot is the lower no
+// (A sole within a stride of the kerb's edge, of the step between the bed and its ramp, of either end of a dock's steps, or of a step up to a door: which foot is the lower no
 // longer tells which is planted there: not judged.)
 let nearKerb = (_p: THREE.Vector3) => false;
 // How high each foot is over the ground. The driver's at a stop roll, up onto the toe behind and down
@@ -186,11 +187,15 @@ for (const [ci, c] of CASES.entries()) {
     const stop = st.stops[0], ph = j.dwellPhase();
     const what = () => `case ${ci} t${st.simTime.toFixed(1)} ${st.truck} ${stop?.kind ?? ""} ${stop?.cargo ?? ""} at ${stop?.site?.name ?? "?"} (${ph.chore ? ph.chore.kind + (ph.chore.item ? " " + ph.chore.item : "") + (ph.chore.tool ? " " + ph.chore.tool : "") : ph.phase})`;
     {
-      const kb = C.kerb as { x: number; z: number; nx: number; nz: number } | null, inv = truck.root.matrixWorld.clone().invert();
-      nearKerb = (p) => { if (!kb) return false; const q = p.clone().applyMatrix4(inv); return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4 || Math.abs(C.kerbY(q.x + kb.nx * 0.4, q.z + kb.nz * 0.4) - C.kerbY(q.x - kb.nx * 0.4, q.z - kb.nz * 0.4)) > 0.02; };
+      const kb = C.kerb as { x: number; z: number; nx: number; nz: number } | null, inv = truck.root.matrixWorld.clone().invert(), TL = truckLayout(truck.model), rampAt = TL.loader === "ramp" ? TL.bedRear : null;
+      const at = (C.plan as Chore[]).indexOf(ph.chore!), ends = (C.plan as Chore[]).slice(Math.max(0, at - 1), at + 2).flatMap((w) => w.linear && w.a && w.b && Math.abs(w.b[1] - w.a[1]) > 0.02 ? [w.a, w.b] : []);
+      nearKerb = (p) => { const q = p.clone().applyMatrix4(inv); if (rampAt !== null && Math.abs(q.x - rampAt) < 0.4) return true; if (ends.some((e) => Math.hypot(q.x - e[0], q.z - e[2]) < 0.4)) return true; if (!kb) return false; return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4 || Math.abs(C.kerbY(q.x + kb.nx * 0.4, q.z + kb.nz * 0.4) - C.kerbY(q.x - kb.nx * 0.4, q.z - kb.nz * 0.4)) > 0.02; };
     }
-    const over = (p: THREE.Vector3) => { const q = p.clone().applyMatrix4(truck.root.matrixWorld.clone().invert()); return q.y - C.ground(truckLayout(truck.model), q.x, q.z, 0, true); };
-    feet[0].see(crew.driver, what, over, !!stop && stop.kind !== "swap");
+    const over = (p: THREE.Vector3) => { const q = p.clone().applyMatrix4(truck.root.matrixWorld.clone().invert()), c = ph.chore, TL = truckLayout(truck.model);
+      // (On a dock's steps, and with a foot on them just before or after, the slope of the walk along them is the ground.)
+      return q.y - (c ? C.footing(TL, c, q.x, q.z, C.drv[1]) : C.ground(TL, q.x, q.z, 0, true)); };
+    // (Climbing into a trailer, the feet hold while the body goes up past them: no walk.)
+    if (ph.chore?.kind === "bedUp" || ph.chore?.kind === "bedDown") feet[0].reset(); else feet[0].see(crew.driver, what, over, !!stop && stop.kind !== "swap");
     // On the stop's ground: what lies under each thing, and the thing not below it.
     {
       const on = (who: string, x: number, y: number, z: number) => {

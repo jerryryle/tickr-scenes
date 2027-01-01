@@ -392,7 +392,7 @@ export class Character {
   // it, 1 reaches), so a hand can go to something and let go of it smoothly. The elbow keeps
   // behind a hanging arm, under one held out and ahead of one held up, and a little out from the
   // body, wherever the hand goes, so it never flips from one side to the other.
-  private ikV = new THREE.Vector3(); private ikM = new THREE.Matrix4(); private ikP = new THREE.Vector3(); private ikQ = new THREE.Quaternion();
+  private ikV = new THREE.Vector3(); private ikM = new THREE.Matrix4(); private ikP = new THREE.Vector3(); private ikQ = new THREE.Quaternion(); private readonly ikQ2 = new THREE.Quaternion();
   reach(side: "L" | "R", target: THREE.Vector3, w = 1) {
     if (w <= 0) return;
     const sh = side === "L" ? this.shL : this.shR, el = side === "L" ? this.elL : this.elR, s = side === "L" ? 1 : -1;
@@ -421,6 +421,12 @@ export class Character {
       pitch = p;
     }
     ft.quaternion.setFromRotationMatrix(kn.matrixWorld).invert().multiply(this.ikQ.setFromEuler(this.ikE.set(0, yaw, pitch + slope)));
+  }
+  // The foot turned flat, pointing the way `yaw` faces, `w` of the way from in line with the shin.
+  level(side: "L" | "R", yaw: number, w: number) {
+    const kn = side === "L" ? this.knL : this.knR, ft = side === "L" ? this.ftL : this.ftR;
+    this.root.updateMatrixWorld(true);
+    ft.quaternion.slerp(this.ikQ.setFromRotationMatrix(kn.matrixWorld).invert().multiply(this.ikQ2.setFromEuler(this.ikE.set(0, yaw, 0))), w);
   }
   // The leg puts the sole on a world point (feet on the steps of a cab, a kerb). With `out`, the
   // leg also swings out to the side (sideL, sideR) to bring the point into its plane, as an arm

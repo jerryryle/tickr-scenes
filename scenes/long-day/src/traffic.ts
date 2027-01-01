@@ -1369,7 +1369,7 @@ export class Traffic {
     // (sqIn says the car is in the inner lane and was drawn square to the street last step. It is kept
     // so as its path comes over into the inner lane, as intoInner below moves it, and is judged so
     // against the truck. Drawn square, it has no chord: see where it is drawn, below.)
-    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH)) < 0.01 && !(c.kind.len > LONG_LEN && turnBy(c.s + c.kind.len * AXLE_AT));
+    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.01 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH)) < 0.01 && !(c.kind.len > LONG_LEN && turnBy(c.s + c.kind.len * AXLE_AT));
     const sameDirT = Math.cos(truckHeading - c.h) > 0.7;
     // (Caught inside where the truck will reverse already: none of that sweep holds it, ahead or
     // not; it drives on out, and the truck waits for it.)

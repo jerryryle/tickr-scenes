@@ -20,7 +20,6 @@
 import { BACK_LEN } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { jackDriverAt, jackDriverWay, jackEase, jackFlows, jackMotion, jackPoseAt, jackWheel } from "./jackplan.ts";
-import { RAMP_LIP } from "./crewmotion.ts";
 import type { TruckLayout } from "./truckspec.ts";
 import type { CrewSteps } from "./crewsteps.ts";
 
@@ -485,6 +484,8 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
   for (const q of segs) q.t = q.w + START_STOP;
   return { lead, parts: rounded, total: segs.reduce((s, q) => s + q.t, 0), segs, dur: 1 };
 }
+// The walk ramp's low end, this far (m) from its foot, is low enough to step across.
+const RAMP_LIP = 0.6;
 // Whether the driver may stand at a place at a stop, turning a hand truck: not in the truck, bar its
 // bed's aisle and the way in at its back, nor astride the side of its walk ramp (`hw`: half as wide): up and down it along its middle, or
 // clear beside it. Its last RAMP_LIP, a few centimetres high, is stepped across.

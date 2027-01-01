@@ -37,7 +37,7 @@ interface Landing { far: number; pitch: number; back: number; tip: number; down:
 // pitch, bank, look: the trunk leaned back (rad), and to the left, and the head turned to the left, for
 // how they speed up, curve and are about to turn.
 export interface CrewSteps { steps: Footstep[]; hips: Float32Array; pitch: Float32Array; bank: Float32Array; look: Float32Array }
-export interface BootAt { x: number; z: number; yaw: number; lift: number; held: number; pitch: number; k: number; from: Plant; to: Plant }
+export interface BootAt { x: number; z: number; yaw: number; lift: number; held: number; pitch: number; k: number; from: Plant; to: Plant; slope: number }
 
 const BEHIND = 0.05;           // walking, each foot is put down this much further back for each m/s: a leg trails further than it leads (s)
 const FOOT_OUT = 0.09;         // each foot this far out from the middle (m)
@@ -250,7 +250,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
   const eased = (a: Float32Array) => averaged(averaged(a, 3), 3);
   return { steps, hips, pitch: eased(pitch), bank: eased(bank), look: eased(look) };
 }
-export const bootAt = (): BootAt => ({ x: 0, z: 0, yaw: 0, lift: 0, held: 1, pitch: 0, k: 1, from: { x: 0, z: 0, yaw: 0 }, to: { x: 0, z: 0, yaw: 0 } });
+export const bootAt = (): BootAt => ({ x: 0, z: 0, yaw: 0, lift: 0, held: 1, pitch: 0, k: 1, from: { x: 0, z: 0, yaw: 0 }, to: { x: 0, z: 0, yaw: 0 }, slope: 0 });
 
 // How far the hips, facing `h`, are lowered for a leg to reach a foot whose sole's middle is at (dx,
 // `up`, dz) from the ground under them, pointing `yaw` and pitched `pitch` on ground sloping `slope`.
