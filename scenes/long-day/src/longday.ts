@@ -824,15 +824,15 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const road = journey.country;
     if (road) {
       const key = "country" + road.inp.toName;
-      if (key !== tabletKey && truck.setTablet(road.inp.toName, `${journey.aboardUnits} aboard`)) tabletKey = key;
+      if (key !== tabletKey && truck.setTablet("Next stop", road.inp.toName, `${journey.aboardUnits} aboard`)) tabletKey = key;
       return;
     }
     const stop = journey.nextStop;
     const name = stop?.site?.name ?? (stop?.kind === "depart" ? "Highway" : "Cruising");
-    const what = stop && stop.kind !== "swap" && stop.kind !== "depart" ? `${stop.kind === "pickup" ? "Pick up" : "Drop"} ${stop.units} ${CARGO_BY_ID.get(stop.cargo)!.name}`
-      : stop?.kind === "swap" ? `Swap to ${stop.truck}` : `${journey.aboardUnits} aboard`;
-    const key = name + what;
-    if (key !== tabletKey && truck.setTablet(name, what)) tabletKey = key;   // (none before canvases exist: drawn on the first frame)
+    const head = stop?.kind === "pickup" ? "Pick up" : stop?.kind === "swap" ? "Swap truck" : stop && stop.kind !== "depart" ? "Drop" : "Next stop";
+    const what = stop?.kind === "swap" ? `to ${stop.truck}` : stop && stop.kind !== "depart" ? `${stop.units} ${CARGO_BY_ID.get(stop.cargo)!.name}` : `${journey.aboardUnits} aboard`;
+    const key = head + name + what;
+    if (key !== tabletKey && truck.setTablet(head, name, what)) tabletKey = key;   // (none before canvases exist: drawn on the first frame)
   }
 
   return {

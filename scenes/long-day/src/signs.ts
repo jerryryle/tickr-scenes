@@ -13,6 +13,7 @@ import { hash2 } from "./rng.ts";
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { keepMaterialWarm, quadGeometry } from "./geom.ts";
 import { BATON_ASPECT, paintBatonWordmark, paintRyderLogo, RYDER_ASPECT } from "./logos.ts";
+import { sharpMipmaps } from "./livery.ts";
 import type { Quad } from "./geom.ts";
 import type { CityPlan } from "./cityplan.ts";
 import { FAC, facilityAt, facilityName, hasSign, isRyderFacility } from "./facilities.ts";
@@ -78,6 +79,8 @@ class SlotUploads {
           const x = this.xy[i], y = this.xy[i + 1];
           st.g.clearRect(0, 0, this.w, this.h);
           st.g.drawImage(src, x, y, this.w, this.h, 0, 0, this.w, this.h);
+          // (An atlas with mipmaps has them rebuilt once, after its last slot: a rebuild takes 2.7 ms on a board for the plates, 3.8 ms for the names and ads.)
+          tex.mipmapsAutoUpdate = i + 2 >= this.xy.length;
           // (The atlas is uploaded flipped, rows counted from the bottom: the slot's place there.)
           r.copyTextureToTexture(st.tex, tex, null, uploadAt.set(x, H - y - this.h));
         }
@@ -98,7 +101,7 @@ export type SignPaint = (g: CanvasRenderingContext2D) => void;
 export interface SignMesh { mesh: THREE.Mesh; slots: number[]; ads: boolean }
 
 export class SignAtlas {
-  readonly material = centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  readonly material = sharpMipmaps(centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff })));
   private canvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
   private texture: THREE.Texture | null = null;
   private free: number[] = [];
@@ -194,7 +197,8 @@ export class SignAtlas {
     this.canvas = makeCanvas(ATLAS_W, ATLAS_H);
     const tex = new THREE.Texture(this.canvas.canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+    // (A name down the street is seen a few pixels high: without mipmaps its lettering sparkles as the camera moves.)
+    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4;
     this.texture = tex;
     this.material.map = tex; this.material.needsUpdate = true;
   }
@@ -332,12 +336,12 @@ const PLATE_W = 256, PLATE_H = 32, PLATE_COLS = 4, PLATE_ROWS = 64;
 export const PLATE_GREEN: SignStyle = { bg: "#1e6b3a", fg: "#ffffff", logo: false };
 // The whimsy city's: a street's name in plum on the butter board of its signal (whimsy-street.ts
 // whimsySignal), and the town's own name in butter on the magenta board of its gate (whimsyGate), both
-// hand-lettered with no border.
+// hand-lettered.
 export const PLATE_WHIMSY: SignStyle = { bg: "#fbe58a", fg: "#6a3a9a", logo: false, whimsy: true };
 export const PLATE_WHIMSY_GATE: SignStyle = { bg: "#d83a9a", fg: "#fbe58a", logo: false, whimsy: true };
 interface PlateJob { key: string; text: string; style: SignStyle; refs: number; baked: boolean }
 export class PlateAtlas {
-  readonly material = centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  readonly material = sharpMipmaps(centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff })));
   private canvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
   private texture: THREE.Texture | null = null;
   private free: number[] = [];
@@ -380,7 +384,8 @@ export class PlateAtlas {
     if (!this.canvas) {
       this.canvas = makeCanvas(PLATE_COLS * PLATE_W, PLATE_ROWS * PLATE_H);
       const tex = new THREE.Texture(this.canvas.canvas);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+      // (Most plates are seen a few pixels high, about a tenth of their slot: without mipmaps their lettering sparkles as the camera moves.)
+      tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4;
       this.texture = tex; this.material.map = tex; this.material.needsUpdate = true;
     }
     let n = 0;
@@ -392,10 +397,8 @@ export class PlateAtlas {
       g.fillStyle = j.style.bg; g.fillRect(x, y, PLATE_W, PLATE_H);
       g.fillStyle = j.style.fg;
       if (j.style.whimsy) whimsyLetters(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 24);
-      else {
-        g.strokeStyle = j.style.fg; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, PLATE_W - 4, PLATE_H - 4);   // the plate's white border
-        fitAtlasText(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 21);
-      }
+      // (It has no border: a border's white, averaged into the mipmaps, turns a distant plate pale.)
+      else fitAtlasText(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 21);
       g.restore();
       this.uploads.drew(x, y);
       j.baked = true;
@@ -430,7 +433,7 @@ const MARQUEE_TEXT = "  ★  FROG WEEK IS NEXT WEEK  ★  ADDITIONAL TEETH AVAIL
   "TEAMWORK MAKES THE DREAM WORK  ★  LIVE ABOVE THE LINE  ★  NOW SHOWING: BATON'S NEXT TOP MODEL  ★  BELLE IS A GOOD DOG  ★  " +
   "RED PANDA v CAPYBARA: THE REMATCH  ★  TICKR: 49,152 PIXELS OF JOY";
 class Marquee {
-  readonly material = new THREE.MeshBasicMaterial({ color: 0x120800 });   // dark until drawn
+  readonly material = sharpMipmaps(new THREE.MeshBasicMaterial({ color: 0x120800 }));   // dark until drawn
   private texture: THREE.Texture | null = null;
   // On the first frame, as SignAtlas.warm.
   warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
@@ -448,7 +451,7 @@ class Marquee {
       g.save(); g.scale(scale, 1); g.fillText(MARQUEE_TEXT, 4 / scale, 17); g.restore();
       const tex = new THREE.Texture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
-      tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
       tex.repeat.set(0.18, 1); tex.needsUpdate = true;
       this.texture = tex; this.material.map = tex; this.material.color.setHex(0xffffff); this.material.needsUpdate = true;
     }

@@ -941,22 +941,40 @@ export class Truck {
   }
 
   // Dash tablet: shown once 2D canvases are available (from the first render frame on the board).
-  setTablet(stop: string, cargo: string) {
+  // `head` is its red bar ("Pick up"), `stop` the name of where the truck is going, on two lines when
+  // one is too short for it, and `what` the line under them ("2 mattresses").
+  setTablet(head: string, stop: string, what: string) {
     if (!canBakeTextures()) return false;
+    const W = 160, H = 104, PAD = 5, ROOM = W - 2 * PAD;
     if (!this.tabletCanvas) {
-      this.tabletCanvas = makeCanvas(160, 104);
+      this.tabletCanvas = makeCanvas(W, H);
       const tex = new THREE.CanvasTexture(this.tabletCanvas.canvas);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      // (It is seen at about half its size, so it keeps three.js's mipmaps.)
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       this.tabletMat.map?.dispose();   // (the blank placeholder)
       this.tabletMat.map = tex;
     }
     const { g } = this.tabletCanvas;
-    g.fillStyle = "#06142b"; g.fillRect(0, 0, 160, 104);
-    g.fillStyle = "#ce1126"; g.fillRect(0, 0, 160, 24);
-    g.fillStyle = "#ffffff"; g.font = "bold 15px sans-serif"; g.textBaseline = "middle";
-    g.fillText("NEXT STOP", 8, 13);
-    g.font = "bold 18px sans-serif"; g.fillText(fitText(g, stop.toUpperCase(), 146), 8, 46);
-    g.fillStyle = "#ffd23a"; g.fillText(fitText(g, cargo.toUpperCase(), 146), 8, 78);
+    const font = (size: number) => { g.font = `bold ${size}px sans-serif`; }, width = (s: string) => g.measureText(s).width;
+    // One line of lettering, shrunk to fit as far as 14 pixels and then cut short.
+    const line = (text: string, y: number, size: number) => {
+      for (font(size); size > 14 && width(text) > ROOM; font(--size));
+      g.fillText(fitText(g, text, ROOM), PAD, y);
+    };
+    g.fillStyle = "#06142b"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#ce1126"; g.fillRect(0, 0, W, 27);
+    g.fillStyle = "#ffffff"; g.textBaseline = "middle"; line(head.toUpperCase(), 14, 21);
+    const name = stop.toUpperCase(), words = name.split(" ");
+    font(21);
+    if (words.length < 2 || width(name) <= ROOM) line(name, 51, 24);
+    else {
+      // (It breaks at the space that leaves the longer line shortest.)
+      const breaks = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+      const longer = (b: string[]) => Math.max(width(b[0]), width(b[1]));
+      const [top, under] = breaks.reduce((best, b) => (longer(b) < longer(best) ? b : best));
+      line(top, 40, 21); line(under, 62, 21);
+    }
+    g.fillStyle = "#ffd23a"; line(what.toUpperCase(), 88, 22);
     this.tabletMat.map!.needsUpdate = true;
     return true;
   }
@@ -2353,15 +2371,16 @@ export class Truck {
     this.body.add(this.wheelPivot);
     P.boxR(xf - 0.78, yd - 0.06, -0.55, 0.32, 0.07, 0.07, TC.black, 0, 0, -0.5);          // column
 
-    // Tablet on a dash mount, angled toward the driver.
+    // Tablet on a dash mount, angled toward the driver. It stands far enough over that the gauge hood hides none of it from
+    // the driver's eye.
     const tablet = new THREE.Group();
-    const T = new Batch(); T.span(0.005, -0.1, -0.15, 0.03, 0.1, 0.15, TC.black);
+    const T = new Batch(); T.span(0.005, -0.145, -0.215, 0.03, 0.145, 0.215, TC.black);
     tablet.add(T.build(this.kit.paint)!);
-    tablet.add(new THREE.Mesh(quadGeometry([{ x: 0, y: 0, z: 0, w: 0.27, h: 0.175, rotY: -Math.PI / 2 }]), this.tabletMat));
-    tablet.position.set(xf - 0.6, yd + 0.17, -0.05);
+    tablet.add(new THREE.Mesh(quadGeometry([{ x: 0, y: 0, z: 0, w: 0.4, h: 0.26, rotY: -Math.PI / 2 }]), this.tabletMat));
+    tablet.position.set(xf - 0.6, yd + 0.2, 0.08);
     tablet.rotation.z = -0.3;
     this.body.add(tablet);
-    P.span(xf - 0.6, yd, -0.06, xf - 0.56, yd + 0.08, -0.04, TC.black);
+    P.span(xf - 0.6, yd, 0.07, xf - 0.56, yd + 0.08, 0.09, TC.black);
     this.anchors.tablet.position.copy(tablet.position);
 
     // Bobblehead on the dash (passenger side) and a pine-tree air freshener on the mirror.
