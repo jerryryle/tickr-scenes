@@ -89,7 +89,9 @@ export const strideAt = (v: number) => THREE.MathUtils.clamp(0.68 * Math.pow(v /
 // and out of a chore that places the feet itself, a climb).
 // `short`: how much shorter the steps are at a sample (0..1: down a ramp), 1 where it says nothing.
 // `settle`: moves where a foot is to be put down, to where it can be (a stoop's treads).
-export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => number = () => 1, settle: (p: { x: number; z: number }) => void = () => {}): CrewSteps {
+// `marks`: samples, in order, at which a foot is to land (either side of the truck's sill), the steps
+// between them a little longer or shorter for it.
+export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => number = () => 1, settle: (p: { x: number; z: number }) => void = () => {}, marks: number[] = []): CrewSteps {
   const n = P.x.length, dt = 1 / P.rate, W = 6;
   // A jump (turned round out of sight inside a doorway) starts the steps afresh.
   const jump = new Uint8Array(n), clamp = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep;
@@ -182,9 +184,16 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
     const at = new Float32Array(i1 - i0 + 1);   // (how many steps' worth has gone by; a little for the time alone, so a held moment has its place)
     for (let i = i0 + 1; i <= i1; i++) at[i - i0] = at[i - i0 - 1] + (rate[i] + 0.05) * dt;
     const total = at[i1 - i0], secs = (i1 - i0) * dt;
-    const room = Math.floor(secs / STEP_LEAST) - 1; let units = Math.max(1, Math.min(Math.round(total), room));
+    const room = Math.floor(secs / STEP_LEAST) - 1;
+    // (Whole steps up to each mark, and from the last one on: knots [steps, their worth in `at`].)
+    const knots = [[0, 0]], knot = (v: number) => { const [n, w] = knots[knots.length - 1]; knots.push([n + Math.max(1, Math.round(v - w)), v]); };
+    for (const m of marks) if (m > i0 && m < i1 && at[m - i0] - knots[knots.length - 1][1] > 0.6 && total - at[m - i0] > 0.6) knot(at[m - i0]);
+    knot(total);
+    if (knots[knots.length - 1][0] > room) knots.splice(0, knots.length, [0, 0], [Math.max(1, Math.min(Math.round(total), room)), total]);
+    const last1 = knots[knots.length - 1]; let units = last1[0];
     const when = (s: number) => {   // (the sample where s units have gone by)
-      const v = THREE.MathUtils.clamp(s / units, 0, 1) * total;
+      let j = 1; while (j < knots.length - 1 && knots[j][0] < s) j++;
+      const [n0, w0] = knots[j - 1], [n1, w1] = knots[j], v = w0 + (w1 - w0) * clamp((s - n0) / (n1 - n0), 0, 1);
       let lo = 0, hi = i1 - i0;
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (at[m] < v) lo = m; else hi = m; }
       return i0 + lo + (at[hi] > at[lo] ? THREE.MathUtils.clamp((v - at[lo]) / (at[hi] - at[lo]), 0, 1) : 0);
@@ -195,7 +204,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
     let land0: Landing = AT_REST, foot: 0 | 1 = Math.abs(right) > 0.08 ? (right > 0 ? 1 : 0) : last ? 0 : 1, swing = 0, go = 0;
     // (Coming to a stop sideways, the foot on the far side closes up last: a step more or less for that.)
     const p1 = home(i1, 0), p0 = home(when(Math.max(0, units - 1.5)), 0), y1 = pel(i1), aside = (p1.x - p0.x) * Math.sin(y1) + (p1.z - p0.z) * Math.cos(y1);
-    if (Math.abs(aside) > 0.12 && (foot + units) % 2 === (aside > 0 ? 1 : 0)) units += units < room || units < 2 ? 1 : -1;
+    if (Math.abs(aside) > 0.12 && (foot + units) % 2 === (aside > 0 ? 1 : 0)) last1[0] = units += units < room || units - knots[knots.length - 2][0] < 2 ? 1 : -1;
     const count = units + 1;
     for (let k = 0; k < count; k++) {
       const end = k === count - 1, b0 = when(k === 0 ? 0 : k - 0.5), b1 = when(end ? units : k + 0.5), most = STEP_MOST * P.rate, t0 = end ? b0 : Math.max(b0, b1 - most), t1 = end ? Math.min(b1, b0 + most) : b1, at1 = when(k + 1), to = home(at1, foot, 1), from = feet[foot];

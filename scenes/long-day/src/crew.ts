@@ -54,11 +54,12 @@ type ForkAt = { x: number; y: number; z: number; h: number } | "down" | null;
 
 // A load on the move at a stop: which of the stop's trips it is, its middle, and its longest side (m).
 const LEG_IN = 0.35, LEG_OUT = 0.8;   // a planted foot is never further in or out from the hips than this (legYaw) rad
-const HIP_EASE = 1;       // (footwork) samples
+const HIP_EASE = 1, SILL_EASE = 3;       // (footwork) samples: the second over the step between the bed and the walk ramp
 // How far the chest goes with the hips, turned `hips` from the way they face: nothing for a side-step, some of the way beyond.
 const chestRound = (hips: number) => Math.sign(hips) * 0.6 * Math.max(0, Math.abs(hips) - 0.45);
 const LOAD_BOB = 0.7;     // what is carried in the arms goes this much of the way up and down with the walk
-const DOWN_RAMP = 0.65, UP_RAMP = 0.85, OVER_SILL = 0.5;   // steps down and up the walk ramp, and off or onto the bed's edge above it, this much of their length on the level
+const DOWN_RAMP = 0.65, UP_RAMP = 0.85;   // steps down and up the walk ramp, this much of their length on the level
+const SILL_STEP = [0.13, -0.35];   // one step takes them between the bed and the ramp, its feet this far in from the bed's edge (m)
 const OVER_KERB = 0.75;     // steps up or down a kerb, this much of their length on the level
 const SILL_NEAR = 0.5;      // (m)
 const TURN_WAIT = 0.1;     // a walk's pace picked up this much later for each radian first turned (s)
@@ -1505,7 +1506,8 @@ export class Crew {
     const afoot = !crawling && !this.wellOn;
     if (afoot) {
       const T = path.starts[this.plan.indexOf(c)] + t, under = (q: { x: number; z: number }) => this.footing(L, c, q.x, q.z, y);
-      const w = this.footwork(path as SteppedPath, T, x, y, z, yaw, P, this.feet, this.footY, under, !doorChore, doorChore || c.kind === "gateRide");
+      const mid = L.bedRear + (SILL_STEP[0] + SILL_STEP[1]) / 2, sill = L.loader === "ramp" && !this.docked && !this.tail && Math.abs(z) < RAMP_HW ? 1 - THREE.MathUtils.smoothstep(Math.abs(x - mid), 0.45, 0.95) : 0;
+      const w = this.footwork(path as SteppedPath, T, x, y, z, yaw, P, this.feet, this.footY, under, !doorChore, doorChore || c.kind === "gateRide", sill);
       y = w.y; this.walkBob = w.bob;
       this.headDrop = this.stepDrop = Math.max(0, 0.06 * w.swing - this.walkBob);
       if (!c.tube) P.drop = Math.max(P.drop, this.walkBob);
@@ -1725,7 +1727,7 @@ export class Crew {
   // and the hips' turn and sway and, with `arms`, the trunk, head and arms put in the pose. Returns how
   // high the body is (or `y`: `level`), how far the hips are lowered for the legs to reach both feet
   // (bob), and how far the arms swing.
-  private footwork(W: SteppedPath, T: number, x: number, y: number, z: number, yaw: number, P: BodyPose, feet: [BootAt, BootAt], footY: number[], under: (q: { x: number; z: number }) => number, arms: boolean, level: boolean) {
+  private footwork(W: SteppedPath, T: number, x: number, y: number, z: number, yaw: number, P: BodyPose, feet: [BootAt, BootAt], footY: number[], under: (q: { x: number; z: number }) => number, arms: boolean, level: boolean, sill = 0) {
     const w = feetAt(W.feet, T, feet), on = (a: Float32Array) => trackAt(a, W.rate, T);
     if (arms) walkBody({ ...w, pitch: on(W.feet.pitch), bank: on(W.feet.bank), look: on(W.feet.look) }, P);
     const aside = on(W.feet.hips), chest = chestRound(aside);
@@ -1740,10 +1742,14 @@ export class Crew {
     }
     // (The hips are lowered from a little before a leg needs it to a little after, evenly: the most
     // needed over HIP_EASE samples either side, averaged over as many.)
-    const lows = this.lows, n = lows.length, r = HIP_EASE; let bob = 0;
-    for (let k = 0; k < n; k++) lows[k] = this.lowAt(W, T + (k - 2 * r) / W.rate, under, level ? y : null);
-    for (let k = r; k < n - r; k++) { let most = 0; for (let j = k - r; j <= k + r; j++) most = Math.max(most, lows[j]); bob += most / (2 * r + 1); }
+    const lows = this.lows, mid = 2 * SILL_EASE, tall = level ? null : this.talls;
+    const eased = (a: Float64Array, r: number) => { let sum = 0; for (let k = mid - r; k <= mid + r; k++) { let most = -Infinity; for (let j = k - r; j <= k + r; j++) most = Math.max(most, a[j]); sum += most / (2 * r + 1); } return sum; };
+    const far = sill > 0 ? mid : 2 * HIP_EASE;
+    for (let k = mid - far; k <= mid + far; k++) { lows[k] = this.lowAt(W, T + (k - mid) / W.rate, under, level ? y : null); if (tall) tall[k] = lows[k] - this.lowY; }
+    let bob = eased(lows, HIP_EASE);
     if (!level) y = this.bodyY(feet, w.u, under);
+    // (Stepping down off the bed or up onto it, they sink into the step and rise out of it over longer.)
+    if (tall && sill > 0) bob += (Math.max(bob, y + eased(tall, SILL_EASE)) - bob) * sill;
     return { y, bob: Math.min(0.3, Math.max(bob, CREW_GAIT.whimsy ? walkDrop(w.phase, w.swing) : 0)), swing: w.swing };
   }
   // The body's height over those feet, `u` of the way through a step: evenly from over one plant to over the next.
@@ -1757,7 +1763,7 @@ export class Crew {
     const F = this.lowFeet, w = feetAt(W.feet, T, F), i = THREE.MathUtils.clamp(T * W.rate, 0, W.x.length - 1.001), a = Math.floor(i), k = i - a;
     const x = W.x[a] + (W.x[a + 1] - W.x[a]) * k, z = W.z[a] + (W.z[a + 1] - W.z[a]) * k, h = W.yaw[a] + wrapYaw(W.yaw[a + 1] - W.yaw[a]) * k + trackAt(W.feet.hips, W.rate, T);
     if (Math.hypot(W.x[a + 1] - W.x[a], W.z[a + 1] - W.z[a]) > 0.35) return 0;   // (a jump)
-    const y = at ?? this.bodyY(F, w.u, under), m = F[0].from !== F[0].to ? 0 : 1, o = under(F[1 - m].to);
+    const y = this.lowY = at ?? this.bodyY(F, w.u, under), m = F[0].from !== F[0].to ? 0 : 1, o = under(F[1 - m].to);
     let low = hipDip(w.step, w.u, o - under(F[m].from), under(F[m].to) - o);
     for (const j of [0, 1] as const) {
       const f = F[j], dx = f.x - x, dz = f.z - z, behind = dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw) < 0;
@@ -1766,7 +1772,8 @@ export class Crew {
     }
     return low;
   }
-  private lows = new Float64Array(4 * HIP_EASE + 1); private lowFeet: [BootAt, BootAt] = [bootAt(), bootAt()];
+  // (lows, talls: how far the hips are lowered at samples round now, and that less the body's height then, lowY.)
+  private lows = new Float64Array(4 * SILL_EASE + 1); private talls = new Float64Array(4 * SILL_EASE + 1); private lowY = 0; private lowFeet: [BootAt, BootAt] = [bootAt(), bootAt()];
   // The legs to those feet, the hips facing `hips` (after the pose is applied).
   private plant(ch: Character, truck: Truck, feet: [BootAt, BootAt], footY: number[], hips: number) {
     for (const [i, f] of feet.entries()) this.standOn(ch, truck, f, i as 0 | 1, footY[i], hips, this.slopes[i]);
@@ -1969,7 +1976,7 @@ export class Crew {
         if (out > stairs.land - 0.25) return Math.min(1, stairs.tread / strideAt(v));
       }
       if (L.loader !== "ramp" || this.docked || Math.abs(W.z[i]) > RAMP_HW || rampY(L, W.x[i] - SILL_NEAR) === null) return 1;
-      if (Math.abs(W.x[i] - L.bedRear) < SILL_NEAR) return OVER_SILL;
+      if (W.x[i] > L.bedRear + SILL_STEP[1]) return 1;
       return W.x[Math.min(W.x.length - 1, i + 1)] < W.x[i] ? DOWN_RAMP : UP_RAMP;
     };
     // (Each foot is put down whole on a tread, clear of the edges on either side of it.)
@@ -1980,7 +1987,13 @@ export class Crew {
       const by = (hi - lo < 2 * TREAD_IN ? (lo + hi) / 2 : THREE.MathUtils.clamp(out, lo + TREAD_IN, hi - TREAD_IN)) - out;
       p.x += by * this.kerb!.nx; p.z += by * this.kerb!.nz;
     };
-    W.feet = planSteps(W, cuts, onRamp, onTread);
+    // (A foot lands a little behind where the driver then is: BEHIND.)
+    const marks: number[] = [];
+    if (L.loader === "ramp" && !this.docked && !ship) for (let i = 1; i < W.x.length; i++) {
+      const a = W.x[i - 1] - L.bedRear, b = W.x[i] - L.bedRear, lag = 0.05 * Math.sign(b - a);
+      if (Math.abs(W.z[i]) < RAMP_HW && SILL_STEP.some((m) => (a - m - lag) * (b - m - lag) < 0)) marks.push(i);
+    }
+    W.feet = planSteps(W, cuts, onRamp, onTread, marks);
     this.pathPlan = plan; this.pathKey = key;
     return this.path;
   }
