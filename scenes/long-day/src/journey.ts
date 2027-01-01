@@ -106,7 +106,7 @@ export interface Aboard { job: number; cargo: string; units: number; slotsPerUni
 // "inbound": the arrival straight into town at the start of a city's slot; "country": the drive
 // out of town to the next city (country.ts).
 export type Mode = "drive" | "reverse" | "dwell" | "country" | "inbound";
-interface ParkedTruck { model: TruckModel; x: number; z: number; h: number }
+interface ParkedTruck { model: TruckModel; x: number; z: number; h: number; wears?: number }   // (wears: as JourneyState's)
 // A truck's use of a dock: the frontage's goal edge, the bay, and the bay path (route.ts
 // DockGeom), which starts with the reference axle docked. The reference axle is the rear axle,
 // or a tractor's trailer axles, `trail` metres behind its rear axle.
@@ -181,6 +181,7 @@ interface JourneyState {
   stopsDone: number; events: string[];
   oddAsked?: number;                    // (in Otherwise, the stop last asked whether it is an impossible one: chooseOdd)
   odd?: { city: number; by: OddStop };   // (and the last one there was)
+  wears?: number;                       // (the house's front door that the truck has on its back since a `round` stop: its colour)
 }
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
@@ -1785,8 +1786,12 @@ export class Journey {
   // than the last. It is settled as the truck sets off (prefetch, once the probes it asks are ready), so that what is only far away stands on the skyline before the truck arrives, and the
   // truck stops where the trick needs it to. A stop whose `by` says how it is made is made so, wherever there is room for it.
   private chooseOdd(stop: Stop) {
-    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : null, by = ODD_KINDS.find((k) => (stop.by ? k === stop.by : k !== last) && this.standFor({ ...stop, by: k }));
+    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : null, worn = st.wears !== undefined;
     st.oddAsked = st.stopsDone;
+    // (A truck with a house's door on it gives that back at the first stop that suits, and takes no other until then.)
+    if (worn && (!stop.by || stop.by === "back") && this.standFor({ ...stop, by: "back" })) { stop.by = "back"; return; }
+    if (stop.by === "back") { stop.by = undefined; return; }
+    const by = ODD_KINDS.find((k) => (stop.by ? k === stop.by : k !== last) && !(worn && k === "round") && this.standFor({ ...stop, by: k }));
     if (by) { stop.by = by; st.odd = { city: st.city, by }; }
   }
   // Has the path end where the stop can be made the way its `by` says, and says whether there is such a place on the side of the block it goes to.
@@ -1797,7 +1802,7 @@ export class Journey {
     const low = Math.min(R.after, G.faceA0(d) + kerbStopBack(this.st.truck, hitched(this.plan.style))), high = Math.max(R.after, G.faceA1(d) - NOSE_BACK - truckExtents(this.st.truck).front);
     if (door) after = Math.max(low, Math.min(high, G.toFace(d, door.x, door.z)[0] - oddDoorX(truckLayout(this.st.truck))));
     const on = after - R.after, pose: Pose = { ...end, x: end.x + on * Math.cos(end.h), z: end.z - on * Math.sin(end.h) };
-    if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd)) return false;
+    if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd || c.trade)) return false;
     if (on) { R.after = after; this.path = new Path(G, R); this.st.stopS = this.st.backS = this.path.length; }
     return true;
   }
@@ -1805,11 +1810,11 @@ export class Journey {
   private oddKept: { key: string; ahead: OddAhead | null } | null = null;
   oddAhead(): OddAhead | null {
     const st = this.st, stop = st.stops[0];
-    if (!stop || !oddStop(stop.by) || st.mode !== "drive" || !this.path || this.path.length - st.s > 150 || this.dockPlan(stop)) return null;
+    if (!stop || (!oddStop(stop.by) && stop.by !== "back") || st.mode !== "drive" || !this.path || this.path.length - st.s > 150 || this.dockPlan(stop)) return null;
     const pose = this.path.peek(this.path.length, this.tmpPose), key = this.pickKey(stop, pose);
     if (this.oddKept?.key === key) return this.oddKept.ahead;
     const kd = this.findKerbDoor(stop, pose), chores = this.kerbChores(stop, kd, pose, true, 0, true);
-    const ahead = chores.some((c) => c.fly?.odd) ? { chores, pose: { ...pose }, y: this.path.yAt(this.path.length), front: { h: kd?.h ?? 2.3, panel: kd?.panel ?? 0x2f4a3c } } : null;
+    const ahead = chores.some((c) => c.fly?.odd || c.trade) ? { chores, pose: { ...pose }, y: this.path.yAt(this.path.length), front: { h: kd?.h ?? 2.3, panel: kd?.panel ?? 0x2f4a3c } } : null;
     this.oddKept = { key, ahead };
     return ahead;
   }
@@ -2335,6 +2340,7 @@ export class Journey {
     if (!st.dwellDone && stop.kind === "swap" && (ph.phase === "startup")) { this.doStop(stop); st.dwellDone = true; }
     if (st.modeTime >= st.dwellTotal) {
       if (!st.dwellDone) { this.doStop(stop); st.dwellDone = true; }
+      if (this.chores.some((c) => c.fly?.odd?.plan.by === "round")) st.wears = this.kerbDoor!.panel; else if (this.chores.some((c) => c.trade)) st.wears = undefined;
       const dock = this.dockPlan(stop);
       st.stops.shift(); st.stopsDone++;
       this.leaveFrom(stop, dock);
@@ -2369,7 +2375,7 @@ export class Journey {
       // The driver is now in the spare truck: it becomes the journey's truck and the old one
       // stays parked where it stopped.
       this.log(`swap ${st.truck} -> ${stop.truck} at ${stop.site!.name}`);
-      st.parked = { model: st.truck, x: this.pose.x, z: this.pose.z, h: this.pose.h };
+      st.parked = { model: st.truck, x: this.pose.x, z: this.pose.z, h: this.pose.h, wears: st.wears }; st.wears = undefined;
       st.truck = stop.truck!; st.spare = null; slotCompact(st.aboard); st.swapAt = st.simTime + 60 * (15 + 15 * this.rand(3)); st.jobsSinceSwap = 0;
       ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, hitched(this.plan.style)));
       st.s = this.path!.length; this.path!.eval(st.s, this.pose);

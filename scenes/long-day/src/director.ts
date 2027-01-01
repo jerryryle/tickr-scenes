@@ -1795,7 +1795,7 @@ export class Director {
   private planClose(j: Journey) {
     const st = j.st, stop = st.stops[0], n = this.stopNo(j), c = stop && CARGO_BY_ID.get(stop.cargo);
     this.closeOn = this.closeOff = -1; this.closeW = 0; this.closeTry = 0;
-    if (j.chores.some((q) => q.fly?.odd)) { this.closeTrip = -1; this.close = "none"; return; }
+    if (j.chores.some((q) => q.fly?.odd || q.trade)) { this.closeTrip = -1; this.close = "none"; return; }
     if (!c || this.atDock) { this.closeTrip = -1; this.close = c && st.doors !== "close" && !j.plan.flown && hash3(n, 14, st.city, this.visitSeed, 0xc10) < DOCK_NEAR ? "dock" : "none"; return; }
     this.close = this.pick("load", c.tier === "humorous" ? CLOSE_UPS.filter((k) => k !== "none") : CLOSE_UPS, n, 5);
     const count = (is: (c: Chore) => boolean | undefined) => j.chores.filter(is).length, f = j.chores.find((q) => q.fly)?.fly;

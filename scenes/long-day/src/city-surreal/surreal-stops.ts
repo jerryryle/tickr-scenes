@@ -6,6 +6,9 @@
 //          of the back of the truck with the next, until they step back out empty handed and the truck and the house have each other's doors.
 //   wall   a drop at a front door on the third floor. The driver wheels the hand truck up the wall to it.
 //
+// The truck keeps the house's door that `round` left on it (JourneyState.wears) until a later kerb stop, `back`, where the truck's shutter hangs over the front door. That
+// is an ordinary stop, and as the driver pulls the truck's shutter down at its end, the one over the front door rolls up and the house has the door again.
+//
 // A stretch is a chore, or two, that carry a Fly with `on: "odd"` (crewfly.ts) and a plan from here. The chores before
 // and after it are planChores's own, and the stretch begins and ends exactly where they leave the driver.
 // crewodd.ts draws it. Everything here is in the truck's frame (x forward, y up, z to the right) and
@@ -108,10 +111,11 @@ function farPlan(S: OddSite, at: [number, number, number]): FarPlan {
 export const farFoot = (P: FarPlan) => P.hold.clone().sub(P.eye).multiplyScalar(P.far).add(P.eye);
 
 // ---- the delivery that goes round -----------------------------------------------------------------------
+export interface TradeDoor { x: number; wall: number; half: number; way?: DoorWay | null }   // (way: the steps up to it, or the recess it is in)
 export interface RoundPlan {
   by: "round"; long: number;
   first: OddWay; again: OddWay; out: OddWay; toRamp: OddWay;   // in at the door from the bed the first time and each time after, out of the door to beside it, and to the ramp's foot
-  door: { x: number; wall: number; half: number; way?: DoorWay | null };   // (way: the steps up to it, or the recess it is in)
+  door: TradeDoor;
   face: OddPt;                        // the way the driver faces as they pull the shutter down
   ends: number[];                     // when each load goes out of sight in at the door, the last of which they come back from
   T: { stand: number; face: number; pull: number; shut: number; turn: number; go: number; ramp: number };   // seconds after that
@@ -243,7 +247,11 @@ export function wallChores(S: OddSite, chores: Chore[], x: number): Chore[] {
 export interface OddShot { pos: OddPt; look: OddPt; fov: number }
 export function oddShot(chores: readonly Chore[], starts: readonly number[], at: number): OddShot | null {
   const i = chores.findIndex((c) => c.fly?.odd), open = chores.findIndex((c) => c.kind === "rampOut" || c.kind === "doorOpen");
-  if (i < 0 || at < starts[open]) return null;
+  const trade = chores.find((c) => c.trade)?.trade;
+  if ((i < 0 && !trade) || at < starts[open]) return null;
+  // (Square to the line from the ramp to the door, from the street side.)
+  const beside = (x: number): OddShot => ({ pos: oddV(x - 5.1, 2.5, -7.2), look: oddV(x + 1.5, 1.45, 1.2), fov: 26 });
+  if (trade) return beside(trade.x);
   const P = chores[i].fly!.odd!.plan;
   if (P.by === "far") {
     // (It moves in on the truck's back as the driver carries the tower there. Close to, it looks towards the pavement, so the road ahead is out of the picture.
@@ -254,11 +262,7 @@ export function oddShot(chores: readonly Chore[], starts: readonly number[], at:
       look: oddV(P.eye.x + 9.5, P.eye.y + 0.3, P.eye.z + 0.35).lerp(oddV(R + 0.15, 1.35, 0), near).lerp(oddV(R, 1.6, -0.9), out), fov: oddLerp(29, 27, near * (1 - out)),
     };
   }
-  if (P.by === "round") {
-    // (Square to the line from the ramp to the door, from the street side.)
-    const x = P.door.x;
-    return { pos: oddV(x - 5.1, 2.5, -7.2), look: oddV(x + 1.5, 1.45, 1.2), fov: 26 };
-  }
+  if (P.by === "round") return beside(P.door.x);
   // (It stands on the pavement, tilts up after the driver, and down again.)
   let up = 0;
   for (let k = 0; k < chores.length; k++) {

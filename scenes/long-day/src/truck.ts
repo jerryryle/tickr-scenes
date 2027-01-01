@@ -40,6 +40,8 @@ import { HORSE_COATS } from "./horse.ts";
 import { RYDER_ASPECT, paintRyderLogo } from "./logos.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
+import { HouseLeaves } from "./housedoor.ts";
+import type { HouseDoor } from "./housedoor.ts";
 import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
 import { LEGS_IN, Ship, foldWheel, morphRing, morphSquash, ringSize, shipNose, shipPilot, shipTail } from "./ship.ts";
 import { buildClayTruck, clayWheel, type ClayTruck } from "./city-putty/putty-truck.ts";
@@ -2487,7 +2489,8 @@ export class Truck {
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
       geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * m * 18), 3));
       const outer = new THREE.Mesh(geo, this.kit.livery.liveryRear);
-      parent.add(outer, new THREE.Mesh(geo, this.kit.slatInside));
+      const inner = new THREE.Mesh(geo, this.kit.slatInside);
+      parent.add(outer, inner); this.slatMeshes = [outer, inner];
       this.rearOuter.push(outer);
       // The pull strap: a webbing strip hanging from the middle of the door's bottom edge, just
       // outside it, long enough that its end is in reach from the street when the door is up.
@@ -2516,10 +2519,28 @@ export class Truck {
     return S ? { x: S.x, floor: S.floor, open: S.open, lv: S.track - S.floor, strap: S.strapLen } : null;
   }
 
+  // The house's front door on the truck's back in place of its shutter, which the crew set each frame (housedoor.ts), or null.
+  houseDoor: HouseDoor | null = null;
+  private houseLeaves: HouseLeaves | null = null; private houseWas = false; private slatMeshes: THREE.Mesh[] = [];
+  private poseHouseDoor() {
+    const H = this.houseDoor, S = this.slats, shut = H ? H.shut ?? 1 - this.rearDoor : 0;
+    if (this.houseLeaves) this.houseLeaves.root.visible = !!H;
+    // (The shutter keeps out of the way of leaves that open in its place.)
+    for (const m of this.slatMeshes) m.visible = !H || H.shut !== null || shut > 0.999;
+    if (!H || !S) return;
+    if (this.houseLeaves?.panel !== H.panel) {
+      this.houseLeaves?.dispose(); const L = this.houseLeaves = new HouseLeaves(S.halfW + 0.04, S.track - S.floor + 0.02, H.panel, this.kit.paint);
+      L.root.position.set(S.x - 0.03, S.floor, 0); this.body.add(L.root);
+    }
+    this.houseLeaves.pose(shut, H.gone); S.strap.visible = false;
+  }
+
   // The cab's door and the roll-up door where `cabDoor` and `rearDoor` have them.
   poseDoors() {
     this.driverDoor.rotation.y = -1.25 * ease(this.cabDoor);
-    if (this.slats && (Math.abs(this.slats.last - this.rearDoor) > 1e-4 || this.slats.lastToon !== this.toon || this.slats.lastAtomic !== this.atomic)) this.layoutSlats(this.rearDoor);
+    if (this.slats && (Math.abs(this.slats.last - this.rearDoor) > 1e-4 || this.slats.lastToon !== this.toon || this.slats.lastAtomic !== this.atomic || this.houseWas)) this.layoutSlats(this.rearDoor);
+    if (this.houseDoor || this.houseWas) this.poseHouseDoor();
+    this.houseWas = !!this.houseDoor;
   }
 
   // Roll-up door: slats ride a track up the door opening, then forward under the roof. In the

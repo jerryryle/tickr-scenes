@@ -7,7 +7,8 @@
 //  - a hand off what it holds: the hand truck's grip up the wall, the box going round, the tower's tank;
 //  - the tower's picture changing at the moment that it is taken;
 //  - a delivery that goes round with a trip that takes no load out of the bed, with an ordinary trip among its own, or with only one load;
-//  - the house's door on the truck not riding on its springs with it.
+//  - the house's door on the truck not riding on its springs with it;
+//  - a stop that gives the house's door back being anything but an ordinary one, or the door leaving the truck at the wrong time.
 import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
@@ -94,7 +95,7 @@ for (const [by, model, cargo, past, units, way] of CASES) {
     if (P?.plan.by === "round" && held && seen) for (const e of ["L", "R"] as const) { const q = g!.worldToLocal(glove[e].clone()), off = Math.max(Math.abs(q.z) - load.size[2] / 2, 0); if (off > 0.1 || Math.abs(q.x) > load.size[0] / 2 + 0.05) bad("a hand is off the box", off, at); }
     if (P?.plan.by === "far" && now > P.plan.T.take && now < P.plan.T.slid - 0.3) for (const e of ["L", "R"] as const) { const o = now < P.plan.T.near ? P.plan.hold : at3(g!, 0, 0, 0), off = Math.hypot(glove[e].x - o.x, glove[e].z - o.z); if (off > 0.28) bad("a hand is off the tower", off, `${at} ${now.toFixed(2)} (set down at ${P.plan.T.set.toFixed(2)}, in at ${P.plan.T.slid.toFixed(2)})`); }
   }
-  if (by === "round" && !alone && C.odd.leaves?.root.parent !== truck.body) bad("the house's door does not ride with the truck's body", 1, "");
+  if (by === "round" && !alone && (truck as any).houseLeaves?.root.parent !== truck.body) bad("the house's door does not ride with the truck's body", 1, "");
   // (The far tower and the held one, seen from the stop's camera.)
   if (by === "far" && odd.length) {
     const p = odd[0].fly!.odd!.plan as FarPlan, j = chores.indexOf(odd[0]), eye = new THREE.PerspectiveCamera(29, 3, 0.1, 999), pics = [-1e-4, 1e-4].map((e) => { S.setTime(DWELL.park + J.choreStart[j] + p.T.near + e); crew.update(DT, S.journey, truck, null, cam); return at3(C.load.group, 0.15, 0.7, 0.1); });
@@ -102,6 +103,30 @@ for (const [by, model, cargo, past, units, way] of CASES) {
   }
   const lines = [...tally].map(([k, q]) => `  ${k}: ${q.n} times, worst ${q.worst.toFixed(3)} at ${q.at}`);
   failed += lines.length; console.log(`${lines.length ? "FAIL" : "ok  "} ${name}: ${s.toFixed(1)} s${lines.length ? "\n" + lines.join("\n") : ""}`);
+  for (const o of [...scene.children]) scene.remove(o);
+}
+// The stop where the truck gives the house's door back: an ordinary one in every other way.
+for (const [model, cargo, past, way] of [["box16", "parcels", 0.9], ["box26", "boxes", -2.4], ["box26", "parcels", 0.4, ROUND_WAYS.stoop], ["box26", "parcels", 2.4]] as [TruckModel, string, number, DoorWay?][]) {
+  const L = truckLayout(model), F = L.bedRear - L.rampRun, S = makeStage({ model, cargo, kind: "drop", way, doorAt: F + past }), d = S.kerbDoor!, mouth = doorMouth(d, cargo), own = [{ slot: S.stop.slot!, slotsPerUnit: CARGO_BY_ID.get(cargo)!.slots, units: S.stop.units }];
+  const plan = (by?: "back") => planChores(model, { ...S.stop, by }, null, S.stop.slot, bedRearX(L, model, own), bedRearX(L, model, []), { x: d.x, z: d.z - mouth.out, yaw: -Math.PI / 2, half: mouth.half, kerb: d.kerb, deep: mouth.deep, way });
+  const chores = plan("back"), J = S.journey as any, wrong: string[] = [], close = chores.findIndex((c) => c.trade), far = past > 1.6; let s = 0;
+  if ((close < 0) !== far) wrong.push(far ? "the door is given to a house too far along" : "the door is not given back");
+  if (JSON.stringify(chores.map(({ trade: _, ...c }) => c)) !== JSON.stringify(plan())) wrong.push("the rest of it is not the ordinary stop");
+  if (!far) {
+    J.chores.splice(0, J.chores.length, ...chores); J.choreStart.length = 0; for (const c of chores) { J.choreStart.push(s); s += c.len; }
+    J.st.wears = 0x2f4a3c;
+    const truck = new Truck(kit, model, null); scene.add(truck.root); truck.follow(0, 0, 0, 0, 0);
+    const crew = new Crew(scene, new THREE.MeshLambertMaterial({ vertexColors: true })), D = crew.driver as any, was: Record<string, THREE.Vector3 | null> = { L: null, R: null }, T = truck as any;
+    for (let t = DWELL.park; t <= DWELL.park + s; t += DT) {
+      S.setTime(t); crew.update(DT, S.journey, truck, null, cam); truck.update(DT);
+      const c = S.journey.dwellPhase().chore; if (!c) continue;
+      const i = chores.indexOf(c), has = !!truck.houseDoor, open = truck.rearDoor > 0.999;
+      if (has !== i <= close) wrong.push(`${c.kind} ${t.toFixed(1)}: the house's door is ${has ? "still" : "no longer"} on the truck`);
+      if (i < close && !open && truck.rearDoor > 0.01 && T.slatMeshes[0].visible) wrong.push(`${c.kind} ${t.toFixed(1)}: the shutter shows behind the opening door`);
+      for (const e of ["L", "R"]) { D["el" + e].updateWorldMatrix(true, false); const q = new THREE.Vector3(0, -0.32, 0).applyMatrix4(D["el" + e].matrixWorld), p = was[e]; if (c.kind === "doorOpen" && p && q.distanceTo(p) > JUMP.glove) wrong.push(`${c.kind} ${t.toFixed(2)}: a glove jumps ${q.distanceTo(p).toFixed(2)}`); was[e] = c.kind === "doorOpen" ? q : null; }
+    }
+  }
+  failed += wrong.length; console.log(`${wrong.length ? "FAIL" : "ok  "} back ${model} ${cargo} ${past}${wrong.length ? `: ${wrong.length}\n  ` + wrong.slice(0, 6).join("\n  ") : ""}`);
   for (const o of [...scene.children]) scene.remove(o);
 }
 if (failed) proc.exit(1);

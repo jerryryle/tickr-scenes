@@ -13,19 +13,21 @@ import { HT_LEAD } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import type { CarriedLoad } from "./loads.ts";
 import type { Truck } from "./truck.ts";
+import { HouseLeaves } from "./housedoor.ts";
+import { truckLayout } from "./truckspec.ts";
 import { farFoot, oddEase, oddLerp, oddTurn, oddV, oddWalked, ROUND_START, roundIn, roundTrip, WALL_DOOR, WALL_FLAG, WALL_LAT, STOP_WALL_STEP, wallDoor } from "./city-surreal/surreal-stops.ts";
-import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, WallPlan } from "./city-surreal/surreal-stops.ts";
+import type { FarPlan, OddGround, OddPlan, OddPt, OddWay, RoundPlan, TradeDoor, WallPlan } from "./city-surreal/surreal-stops.ts";
 
 type Side = "L" | "R";
 const ODD_UP = oddV(0, 1, 0), ODD_SIDES: readonly [Side, number][] = [["L", -1], ["R", 1]];
 const BOOT_HEEL = -0.08, BOOT_TOE = 0.17;   // m: the boot's ends from the ankle
 
 // What stands in the street round an impossible stop, where the truck stood for it (world), and what has happened there:
-// `done` once the stop is over, and `swapped` while the truck still has the house's door.
+// `done` once the stop is over. A `back` stop is where the house's door comes off the truck again.
 export interface OddLeft {
-  key: string; by: OddPlan["by"]; city: number; x: number; y: number; z: number; h: number; done: boolean;
+  key: string; by: OddPlan["by"] | "back"; city: number; x: number; y: number; z: number; h: number; done: boolean;
   foot: [number, number, number]; far: number;                                    // far: the tower's foot, and how many times bigger than held it is there
-  door: RoundPlan["door"] & { h: number; panel: number }; swapped: boolean;   // round: the house's front door
+  door: TradeDoor & { h: number; panel: number };   // round, back: the house's front door, and the colour of the one that is traded
   wall: { x: number; z: number };                                                 // wall: where the path goes up
 }
 // Who and what the stop is made with. `front` is how high the house's front door is, and the colour of its leaves.
@@ -35,10 +37,12 @@ export interface OddCast { driver: Character; truck: Truck; pose: BodyPose; hand
 export interface OddResult { at: OddPt; yaw: number; indoors: boolean; carried: boolean }
 
 // What the crew tell of the stop that the truck is on its way to, or at. `ahead` is its chores, `at` where the truck stands for it, and `now`
-// whether the impossible stretch is still to come, on or over (null on the way there). `shut` is once the truck is closed up, and `stopped` while it stands
-// at any stop. `tower` is a stop's water tower.
+// whether the impossible stretch is still to come, on or over (null on the way there). `shut` is once the truck is closed up. `tower` is a stop's water tower.
 export interface OddStreet {
-  city: number; key: string; ahead: readonly Chore[] | null; at: { x: number; y: number; z: number; h: number }; now: "coming" | "on" | "over" | null; shut: boolean; stopped: boolean;
+  city: number; key: string; ahead: readonly Chore[] | null; at: { x: number; y: number; z: number; h: number }; now: "coming" | "on" | "over" | null; shut: boolean;
+  worn: number | null; rolled: number;   // the colour of the house's door that the truck came with, and how far a `back` stop's shutter is rolled up, until the truck's own is pulled down
+  closing: number | null;                // (and how far the truck's own is open from then on)
+  country: boolean; late: boolean; time: number;   // whether it is on the road out of town, and well along it; and the city's clock
   truck: Truck; front: OddFront; camera: THREE.Camera; tower(key: string): CarriedLoad;
 }
 
@@ -50,13 +54,15 @@ export class OddStops {
   private hazed: THREE.MeshLambertMaterial | null = null; private plain: THREE.Material | null = null;
   private piers: THREE.Mesh | null = null;
   private house: { root: THREE.Group; leaf: THREE.Group } | null = null;
-  private shutter: { root: THREE.Group; geo: THREE.BufferGeometry; strap: THREE.Mesh } | null = null;
-  private leaves: { root: THREE.Group; hinge: THREE.Group[]; panel: number } | null = null;
+  private shutters: { root: THREE.Group; geo: THREE.BufferGeometry; strap: THREE.Mesh }[] = []; private hung = 0;   // (and how many hang in this frame)
+  private given: HouseLeaves | null = null;   // the house's door, back on a house
+  turned = -1;   // when the door on the truck began to turn back into its shutter, on the way out of town (s on the city's clock), or -1
   constructor(private scene: THREE.Object3D, private material: THREE.MeshLambertMaterial) {}
 
   // At the start of every frame: nothing of any stop shows, and the driver has their own boots on.
   begin() {
-    for (const o of [this.piers, this.house?.root, this.shutter?.root, this.leaves?.root]) if (o) o.visible = false;
+    for (const o of [this.piers, this.house?.root, this.given?.root, ...this.shutters.map((q) => q.root)]) if (o) o.visible = false;
+    this.hung = 0;
     for (const o of this.bare) o.visible = true;
     this.bare.length = 0;
     if (this.boots) { for (const m of this.boots.shins) m.visible = false; this.boots.ankle.L.visible = this.boots.ankle.R.visible = false; }
@@ -233,16 +239,16 @@ export class OddStops {
   private trade(C: OddCast, P: RoundPlan, w: number) {
     const shut = oddEase(w, P.T.pull, P.T.shut);
     if (shut <= 0) return;
-    this.hangShutter(C.truck, { ...P.door, h: C.front.h }, shut); this.hangDoor(C.truck, C.front.panel, shut);
+    this.hangShutter(C.truck, { ...P.door, h: C.front.h }, shut); C.truck.houseDoor = { panel: C.front.panel, shut, gone: 0 };
   }
-  private hangShutter(truck: Truck, door: RoundPlan["door"] & { h: number }, shut: number) {
-    if (!this.shutter) {
+  private hangShutter(truck: Truck, door: TradeDoor & { h: number }, shut: number) {
+    if (!this.shutters[this.hung]) {
       const S = slatsOf(truck); if (!S) return;
       const geo = S.geo.clone(), root = new THREE.Group(), strap = new THREE.Mesh(S.strap.geometry, S.strap.material);
       truck.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry === S.geo) root.add(new THREE.Mesh(geo, m.material)); });
-      root.add(strap); this.scene.add(root); this.shutter = { root, geo, strap };
+      root.add(strap); this.scene.add(root); this.shutters.push({ root, geo, strap });
     }
-    const S = this.shutter; S.root.visible = shut > 0.001;
+    const S = this.shutters[this.hung++]; S.root.visible = shut > 0.001;
     this.stand(S.root, oddV(door.x, CURB_H + (door.way?.rise ?? 0), door.wall - 0.18), oddV(0, 0, 1), ODD_UP);
     // (Its slats come down out of the wall over the door, where they run back as they do under a truck's roof. x is into the wall.)
     const pos = S.geo.attributes.position as THREE.BufferAttribute, P = pos.array as Float32Array, n = SLATS, m = P.length / 18 / n, H = door.h * 1.08, open = H * 0.94, half = door.half + 0.05, f = 1 - shut;
@@ -253,25 +259,6 @@ export class OddStops {
     }
     pos.needsUpdate = true; S.geo.computeVertexNormals(); S.geo.computeBoundingSphere();
     const edge = f * open, hang = Math.min(edge, 1.1); S.strap.visible = hang > 0.02; S.strap.position.set(-0.04, edge, STRAP_SIDE); S.strap.scale.set(1, Math.max(0.001, hang), 1);
-  }
-  // Two leaves, folded back on the bed's walls until they close. They hang on the truck's body, so they ride its springs with it.
-  private hangDoor(truck: Truck, panel: number, shut: number) {
-    const V = slatsOf(truck); if (!V) return;
-    const w = V.halfW + 0.04, h = V.track - V.floor + 0.02;
-    if (this.leaves?.panel !== panel || this.leaves.root.parent !== truck.body) {
-      if (this.leaves) { this.leaves.root.removeFromParent(); this.leaves.root.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); }
-      const root = new THREE.Group(), hinge = [-1, 1].map((s) => {
-        const leaf = new THREE.Group(), b = new Batch(); b.span(0, 0, -0.03, w - 0.005, h, 0.03, panel);
-        for (const [y, t] of [[0.18, 0.62], [1.12, h - 1.3]]) for (const o of [-1, 1]) { b.span(0.14, y, o * 0.034 - 0.006, w - 0.14, y + t, o * 0.034 + 0.006, shade(panel, 0.7)); b.span(0.2, y + 0.06, o * 0.046 - 0.008, w - 0.2, y + t - 0.06, o * 0.046 + 0.008, shade(panel, 1.35)); }
-        b.span(w - 0.13, 0.92, -0.12, w - 0.03, 1.02, 0.12, 0xd8ab48); if (s > 0) b.span(w * 0.3, 0.93, -0.05, w * 0.7, 1.01, 0.05, 0xd8ab48);
-        // (`shared`: not the truck's own, so its other looks leave it as it is.)
-        const mesh = b.build(this.material)!; mesh.geometry.userData.shared = true; leaf.add(mesh); leaf.position.set(V.x - 0.03, V.floor, s * w); root.add(leaf); return leaf;
-      });
-      truck.body.add(root); this.leaves = { root, hinge, panel };
-    }
-    this.leaves.root.visible = shut > 0.001; V.strap.visible = false;
-    // (They are clear of the walls when open. A leaf looks shut well before it is, so they hang back to land with the shutter.)
-    this.leaves.hinge.forEach((leaf, i) => { const s = i ? 1 : -1; leaf.rotation.y = s * Math.PI / 2 * shut ** 1.7; leaf.position.z = s * (w - 0.15 * (1 - shut ** 4)); });
   }
 
   // ---- the door up the wall ------------------------------------------------------------------------------------
@@ -358,31 +345,48 @@ export class OddStops {
   // The stop ahead, the one being made and the last few made: the tower and what it stood on, the shutter on a house, and
   // the front door up a wall.
   street(o: OddStreet) {
-    const plan = o.ahead?.find((c) => c.fly?.odd)?.fly!.odd!.plan, p = o.truck.root.position;
-    if (plan && !this.left.some((q) => q.key === o.key && q.city === o.city)) {
-      const e: OddLeft = { key: o.key, by: plan.by, city: o.city, ...o.at, done: false, foot: [0, 0, 0], far: 1, door: { x: 0, wall: 0, half: 0, h: 0, panel: 0 }, swapped: false, wall: { x: 0, z: 0 } };
-      if (plan.by === "far") { e.foot = farFoot(plan).toArray(); e.far = plan.far; } else if (plan.by === "round") e.door = { ...plan.door, ...o.front }; else e.wall = { x: plan.x, z: plan.wall };
+    const plan = o.ahead?.find((c) => c.fly?.odd)?.fly!.odd!.plan, trade = o.ahead?.find((c) => c.trade)?.trade, p = o.truck.root.position, by = plan?.by ?? (trade && o.worn !== null ? "back" as const : null);
+    this.wear(o, by);
+    if (by && !this.left.some((q) => q.key === o.key && q.city === o.city)) {
+      const e: OddLeft = { key: o.key, by, city: o.city, ...o.at, done: false, foot: [0, 0, 0], far: 1, door: { x: 0, wall: 0, half: 0, h: 0, panel: 0 }, wall: { x: 0, z: 0 } };
+      if (!plan) e.door = { ...trade!, h: o.front.h, panel: o.worn! }; else if (plan.by === "far") { e.foot = farFoot(plan).toArray(); e.far = plan.far; } else if (plan.by === "round") e.door = { ...plan.door, ...o.front }; else e.wall = { x: plan.x, z: plan.wall };
       this.left = [...this.left, e].slice(-4);
     }
-    // (One that is done is forgotten once the truck is well away from it.)
-    this.left = this.left.filter((q) => q.city === o.city && (!q.done || q.swapped || Math.hypot(p.x - q.x, p.z - q.z) < 250));
+    // (One that is done is forgotten once the truck is well away from it. A house whose door the truck still has keeps the shutter.)
+    this.left = this.left.filter((q) => q.city === o.city && (!q.done || (q.by === "round" && o.worn !== null) || Math.hypot(p.x - q.x, p.z - q.z) < 250));
     for (const e of this.left) {
-      const own = !!plan && e.key === o.key;
-      if (own && o.now === "over" && !e.done) { e.done = true; e.swapped = e.by === "round"; }
+      const own = !!by && e.key === o.key;
+      if (own && o.now === "over") e.done = true;
       this.M.compose(oddV(e.x, e.y, e.z), this.Q.setFromAxisAngle(ODD_UP, e.h), ONE_ODD);
       if (plan?.by === "far" && own && e.done && !o.shut) { const load = o.tower(e.key); this.stand(load.group, plan.stowed, oddV(1, 0, 0), ODD_UP); load.group.scale.setScalar(1); load.group.visible = true; this.haze(load, 0, 0); }
       if (e.by === "far") {
         if (!e.done && !(own && o.now === "on")) this.skyline(o.tower(e.key), oddV(...e.foot), e.far);
       } else if (e.by === "wall") this.standHouse(e.wall.x, e.wall.z);
-      else if (e.done) {
-        this.hangShutter(o.truck, e.door, 1);
-        // (The truck keeps the house's door until it is well down the road with its back out of the camera's sight, or at its next stop.)
-        if (e.swapped) {
-          const h = o.truck.heading, c = o.camera.position, behind = (c.x - p.x) * Math.cos(h) - (c.z - p.z) * Math.sin(h) < 0;
-          if (!own && (o.stopped || (Math.hypot(p.x - e.x, p.z - e.z) > 60 && !behind))) e.swapped = false; else this.hangDoor(o.truck, e.door.panel, 1);
-        }
-      }
+      else if (e.by === "round") { if (e.done) this.hangShutter(o.truck, e.door, 1); }
+      else if (e.done || o.closing !== null && own) { this.giveDoor(e.door); if (!e.done) this.hangShutter(o.truck, e.door, o.closing!); }
+      else this.hangShutter(o.truck, e.door, own ? 1 - o.rolled : 1);
     }
+  }
+  // The house's door on the truck's back: from the end of a `round` stop until the truck's own shutter is pulled down at a `back` stop, or until it
+  // turns back into the shutter on the road out of town. That begins when the camera has a good view of it, or late on the road if it never does.
+  private wear(o: OddStreet, by: OddLeft["by"] | null) {
+    const T = o.truck; T.houseDoor = null;
+    if (by === "round" && o.now === "over") { T.houseDoor = { panel: o.front.panel, shut: 1, gone: 0 }; return; }
+    if (!o.country) this.turned = -1;
+    if (o.worn === null || (by === "back" && o.now === "over")) return;
+    if (o.country && this.turned < 0 && (o.late || this.backSeen(T, o.camera))) this.turned = o.time;
+    const gone = this.turned < 0 ? 0 : Math.min(1, (o.time - this.turned) / TURN_BACK);
+    if (gone < 1) T.houseDoor = { panel: o.worn, shut: by === "back" && o.closing !== null ? 0 : null, gone };
+  }
+  private backSeen(T: Truck, cam: THREE.Camera) {
+    const L = truckLayout(T.model), at = T.root.localToWorld(oddV(L.bedRear, L.floor + 1.1, 0)), to = cam.position.clone().sub(at), d = to.length(), h = T.heading;
+    if (d > 26 || -(to.x * Math.cos(h) - to.z * Math.sin(h)) < 0.45 * d) return false;
+    at.project(cam); return at.z < 1 && Math.abs(at.x) < 0.8 && Math.abs(at.y) < 0.8;
+  }
+  // That door, shut, on the front of the house that has it back.
+  private giveDoor(door: OddLeft["door"]) {
+    if (this.given?.panel !== door.panel) { this.given?.dispose(); this.given = new HouseLeaves(1, 2.4, door.panel, this.material); this.given.pose(1); this.scene.add(this.given.root); }
+    const G = this.given!; this.stand(G.root, oddV(door.x, CURB_H + (door.way?.rise ?? 0), door.wall - 0.09), oddV(0, 0, 1), ODD_UP); G.root.scale.set(0.6, door.h / 2.4, door.half); G.root.visible = true;
   }
   // The four stone piers that a tower stands on, and the stub of its pipe.
   private standPiers(foot: OddPt, far: number) {
@@ -405,7 +409,7 @@ export class OddStops {
 }
 const ONE_ODD = oddV(1, 1, 1);
 const STRIDE_ODD = 1.3, STAND_SHARE = 0.58;   // a cycle of two steps covers this many m, and a foot stands for this share of it
-const STRAP_SIDE = 0.3, SLATS = 10;
+const STRAP_SIDE = 0.3, SLATS = 10, TURN_BACK = 3.5;   // (s: how long the door takes to turn back into the shutter)
 const WALL_OUT_AT = (P: WallPlan) => P.down(P.T.end);
 // How high the shutter's bottom edge is over the doorstep, open by `f`.
 const shutterEdge = (h: number, f: number) => f * h * 1.08 * 0.94;

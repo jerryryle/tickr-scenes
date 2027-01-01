@@ -2,6 +2,7 @@
 // the bed, works the cab door, the ramp and the lift gate, reaches, crouches and takes up the hand
 // tools, as pure functions of the chore and its progress; and how the whimsy driver's stovepipe
 // bends to stay inside a cab (fitStovepipe). The measures the crew is posed by are here too.
+import { leavesPushed } from "./housedoor.ts";
 import { ARM_U, CHARACTER_HIP_Y, Character, HIP_Y, LEG_L, LEG_U, SHOULDER_Y, blendPose } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
@@ -643,6 +644,17 @@ export function doorMotion(kind: "doorOpen" | "doorClose", t: number, len: numbe
   if (t < tC) { const h = reach + (chest - reach) * seg(t, tE, tC); reachTo(h, 1); return fOf(h); }
   if (t < tL) { const h = chest + (low - chest) * seg(t, tC, tL); reachTo(h, 1); return fOf(h); }
   reachTo(low, 1 - seg(t, tL, tL + 0.4)); return 0;
+}
+
+// The same for the house's door that the truck may have instead (housedoor.ts): its two leaves are pushed in at their edges, and swing on
+// against the bed's walls. Closing, they swing back out to the hands, which draw them shut.
+export function leavesMotion(kind: "doorOpen" | "doorClose", t: number, len: number, fx: number, fy: number, g: DoorGeom, P: BodyPose): number {
+  const rest = { ...P }, dx = g.x - fx - 0.06, h = THREE.MathUtils.clamp(g.floor + 0.95 - fy, 1, 1.5), PUSH = 0.3, W = 1, u = t / len;
+  const seg = (v0: number, v1: number) => ease((u - v0) / (v1 - v0)), open = kind === "doorOpen";
+  // (How far in the hands are, and the leaves' edges, which leave them near PUSH.)
+  const hands = PUSH * (open ? seg(0.2, 0.55) : 1 - seg(0.5, 0.8)), edge = open ? Math.max(hands, W * seg(0.35, 0.95)) : u < 0.5 ? W - (W - PUSH) * seg(0.05, 0.5) : hands;
+  blendPose(rest, reachPose(dx + hands, h, { ...rest }, { narrow: 0.6 }), open ? seg(0, 0.2) * (1 - seg(0.55, 0.8)) : seg(0.1, 0.45) * (1 - seg(0.82, 1)), P);
+  return 1 - leavesPushed(edge, W);
 }
 
 // The worker's arms on a team lift before they reach for the load (shoulder pitch, elbow).
