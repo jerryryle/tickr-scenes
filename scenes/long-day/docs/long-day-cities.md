@@ -2584,6 +2584,10 @@ ordinary crew has no part for.
    to straight behind the truck and clear of the traffic that then goes by.
 2. **`round`** is a drop of two loads or more. The driver carries a load in at the front door and walks out of the back of the truck with
    the next, until every load is in and the truck and the house have each other's doors.
+   The truck keeps the house's door (`wears` in the journey's state) until it has given it back. Its leaves open and shut at the stops in between.
+   The first later stop that suits is a `back` stop: an ordinary one where the truck's shutter hangs over the front door, and rolls up as the
+   driver pulls the truck's own down. A truck that is changed for another takes the door with it. A truck that leaves town with the door has it turn back into the shutter on the
+   road, once the camera has a good view of it.
 3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
 
 About one kerb stop in three is an odd one, and no two running are of one kind. `chooseOdd` in `src/journey.ts` settles it as the truck sets
