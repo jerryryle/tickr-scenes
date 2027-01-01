@@ -2526,8 +2526,12 @@ streets, the gates and the trades.
 
 A marvel street has no furniture, trees, signals or stops in the files. What stands along it is drawn by its marvel.
 
-A visit makes 6.7 stops, drives 5.6 marvel streets and lasts 30 minutes. These are the means of 60 simulated visits, 12 from each
-gate, in which every marvel came up at least ten times.
+Almost every visit crosses the plain. Until it has, the truck goes to its next stop by the plain when that is at most 1,600 m longer, and
+out of town by it when that is at most 4,000 m longer (`PLAIN_MORE`, `PLAIN_LAST` and `overPlain` in `src/journey.ts`). A
+tractor-trailer never does, since it keeps off the marvel streets.
+
+A visit makes 6.2 stops, drives 7.0 marvel streets and lasts 31 minutes. These are the means of 60 simulated visits, 12 from each
+gate, in which every marvel came up at least nine times and the plain was crossed in all 60.
 
 ### Its buildings
 

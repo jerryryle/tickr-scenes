@@ -230,6 +230,7 @@ export const JAM_SHOT = 8;   // (director.ts: its shot of the jam, from this far
 const JAM_CLEAR = 15, JAM_CREEP = 3, HONK_EVERY = 6;
 const SEARCH = 12;           // blocks searched around a point for facilities
 const LOT_SEARCH = 40;
+const PLAIN_MORE = 1600, PLAIN_LAST = 4000;   // m: how much longer a way may be for going over Otherwise's plain, to a stop and out of town (overPlain)
 const ACROSS = 24;           // blocks searched for a drop in another quarter (acrossTown)
 const SWAP_SEARCH = 14;      // blocks searched for a source of another truck's cargo when a swap is due
 export const siteKey = (s: Site) => `${s.bx},${s.bz}`;
@@ -1154,6 +1155,28 @@ export class Journey {
   }
 
   // ---- routing --------------------------------------------------------------------------------
+  // The way `to` somewhere, by the plain in Otherwise until the visit has crossed it, so that almost every visit does. It is `way` itself where that crosses the
+  // plain, or where the way over it is more than `more` m longer. A tractor-trailer keeps off the marvels. The way over it is planned to the plain and on from
+  // there, and it drives no street twice the same way, since a marvel finds its place on the truck's path by its street (driveMarvel).
+  private overPlain(way: Route | null, at: Journey["st"]["at"], to: Goal[], more: number): Route | null {
+    const st = this.st, G = this.plan.graph, plains = G.streets.filter((s) => s.marvel === "plain").map((s) => s.id * 2), seen = st.marvels ?? [];
+    if (!way || !plains.length || st.truck === "tractor" || seen.includes("plain") || way.edges.some((d) => plains.includes(d))) return way;
+    const long = (edges: number[]) => edges.reduce((a, d) => a + G.streets[d >> 1].len, 0);
+    let best = way, most = long(way.edges) + more;
+    const gap = (a: number, b: number) => Math.hypot(G.nodes[a].x - G.nodes[b].x, G.nodes[a].z - G.nodes[b].z);
+    for (const d of plains) {
+      // (As the crow flies to the plain and on, it may be too long already.)
+      const rest = Math.min(...to.map((g) => gap(G.dedgeTo(d), G.dedgeFrom(g.d))));
+      if (gap(G.dedgeTo(at.d), G.dedgeFrom(d)) + G.streets[d >> 1].len + rest > most) continue;
+      const there = planRoute(G, at.d, at.before, [{ d, after: 0 }], 6000, (e) => !plains.includes(e) && this.drivable(e), null, seen);
+      if (!there || long(there.edges) + rest > most) continue;
+      const been = new Set([at.d, ...there.edges]), on = planRoute(G, d, G.streets[d >> 1].len, to.filter((g) => !been.has(g.d)), 6000, (e) => !been.has(e) && !plains.includes(e) && this.drivable(e), null, seen);
+      if (!on) continue;
+      const edges = [...there.edges, ...on.edges], m = long(edges);
+      if (m <= most) { most = m; best = { ...way, edges, after: on.after }; }
+    }
+    return best;
+  }
   // Whether a ship can hover at a tube stop by this block of a flown town (FlownTown.stops), or a sled with its crane (cranes).
   private tubeStop(site: { bx: number; bz: number }, crane = false): boolean {
     const doors = this.probes?.doors(this.plan, site.bx, site.bz), F = this.plan.flown, on = (crane && F?.cranes) || F?.stops;
@@ -1229,6 +1252,7 @@ export class Journey {
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
       if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, flying = goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk, st.marvels);
       if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk, st.marvels);
+      st.route = this.overPlain(st.route, st.at, goals, PLAIN_MORE);
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
       if (this.garageStop(stop)) { st.route.garageIn = true; this.log(`up onto the roof of ${stop.site!.name}`); }
@@ -2447,7 +2471,7 @@ export class Journey {
     const st = this.st, at = this.pathEnd(), G = this.plan.graph, i = this.leaveOf(st.city).out, gt = G.gates[i];
     if (!gt) return null;
     const gst = G.streets[gt.street];
-    const route = planRoute(G, at.d, at.before, [{ d: gst.id * 2 + (gt.out === 1 ? 0 : 1), after: gst.len - GATE_TRIM }], 6000, this.drivable, this.movesFor(st.truck), st.marvels);
+    const out = [{ d: gst.id * 2 + (gt.out === 1 ? 0 : 1), after: gst.len - GATE_TRIM }], route = this.overPlain(planRoute(G, at.d, at.before, out, 6000, this.drivable, this.movesFor(st.truck), st.marvels), at, out, PLAIN_LAST);
     if (!route) return null;
     if (at.lane !== undefined) route.lane = at.lane;
     route.wide = st.truck === "tractor" || undefined;
