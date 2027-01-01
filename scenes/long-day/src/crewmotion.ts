@@ -501,8 +501,6 @@ export const MATE_SETTLE = 0.6, MATE_V = 2.4;
 export const MATE_EASE = 8, MATE_WATCH = 0.6, MATE_ROUND = 0.6;
 // How long before a lift in the bed the worker is at the load's far end (s): time to turn to it.
 export const MATE_SET = 0.5;
-// A gesture while waiting is taken up and let go of over this long (s).
-export const GESTURE_EASE = 0.7;
 // A dock's worker turns from waving the truck in (s), walks to the forklift at this pace on average (m/s)
 // and steps up into its seat (s).
 export const FORK_TURN = 1.2, FORK_WALK = 1.2, FORK_SIT = 1.2;

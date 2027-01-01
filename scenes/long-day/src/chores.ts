@@ -45,7 +45,6 @@ type ChoreKind =
   | "jackUp" | "jackDown";  // pump the pallet jack's forks up under a load, or let them down
 export type ChoreGroup = "exit" | "load" | "walk" | "close" | "enter";
 export type ItemKind = "box" | "stack" | "pallet" | "drum" | "crate" | "long" | "animal" | "bundle";
-export type Gesture = "clipboard" | "stretch" | "wave" | "coffee";
 export interface Chore {
   kind: ChoreKind; group: ChoreGroup; len: number;
   a?: [number, number, number]; b?: [number, number, number];   // from and to (walks, rides)
@@ -54,7 +53,7 @@ export interface Chore {
   tool?: "handTruck" | "palletJack" | null;
   rest?: ToolRest;                  // toolGet / toolPut: where the tool rests in the bed
   helper?: boolean;                 // a dock worker carries the other end (team lift)
-  gesture?: Gesture;
+  wave?: boolean;                   // wait: waving goodbye (character.ts wavePose)
   dir?: "up" | "down";              // gateRide
   tube?: boolean;                   // gateRide: down or up a spaceship's glass tube on its disc
   hover?: number | null;            // tailOpen, tailShut: the ship's height over the deck, and null at a dock (ShipStop)
@@ -1687,7 +1686,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
 
   // (A spaceship's driver is in the hold already, inside its tail, and looks out as it opens.)
   const hold: [number, number, number] = [rear + 0.5, L.floor, 0];
-  const tail = (kind: "tailOpen" | "tailShut") => add({ kind, group: kind === "tailOpen" ? "exit" : "enter", len: ship!.hover === null ? TAIL_LEN.dock : ship!.hover ? TAIL_LEN.tube : TAIL_LEN.ramp, a: hold, b: hold, face: FACE_BACK, hover: ship!.hover, ...(kind === "tailShut" ? { gesture: "wave" as const } : {}) });
+  const tail = (kind: "tailOpen" | "tailShut") => add({ kind, group: kind === "tailOpen" ? "exit" : "enter", len: ship!.hover === null ? TAIL_LEN.dock : ship!.hover ? TAIL_LEN.tube : TAIL_LEN.ramp, a: hold, b: hold, face: FACE_BACK, hover: ship!.hover });
   if (ship && L.trailer) return bargeChores(L, pickup, tripMiddles(L, model, stop, slot0, trips), size, kerbDoor, kerbDoor?.deep ?? 0, st.item);
   if (ship && !ship.hover && (dockStair !== null ? ship.lock : kerbDoor && FLY_BY.has(cargo.handling))) {
     const mid = tripMiddles(L, model, stop, slot0, trips);
@@ -1757,10 +1756,10 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       walk("load", foot, top, 1.1, lin);
     }
     if (L.trailer) {
-      // The worker brings the pallets out on a forklift while the driver checks them off.
+      // The worker brings the pallets out on a forklift while the driver signals it in.
       const spot: [number, number, number] = [L.rear - 0.9, P, -2.1];
       walk("load", top, spot, WALK, lin);
-      for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: dockForkTrip(L, model, stop, slot0, i).len, face: -Math.PI / 2 + 0.5, gesture: "clipboard", forklift: true });
+      for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: dockForkTrip(L, model, stop, slot0, i).len, face: -Math.PI / 2 + 0.5, forklift: true });
       walk("close", spot, top, WALK, lin);
     } else {
       const atRear: [number, number, number] = [L.rear - 0.6, P, -0.3];
@@ -1897,10 +1896,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * doorIn, kerbDoor.z - Math.sin(kerbDoor.yaw) * doorIn, kerbDoor.kerb, stack) : null;
     const tripLen = (i: number) => geom && geom.trips.length ? stackTripLegs(L, geom, Math.min(i, geom.trips.length - 1), size[1], pickup).reduce((a, g) => a + g.d, 0) + STACK_SLACK : 11.5;
     const len = (i: number) => stack ? tripLen(i) : kerbDoor ? Math.max(9.5, doorRun / FORK_V / 0.4) : 7;
-    for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: len(i), face: -Math.PI / 2, gesture: "clipboard", forklift: true });
-    // (Turned round first, then the stretch.)
-    add({ kind: "wait", group: "close", len: 1.2, face: Math.PI / 2 });
-    add({ kind: "wait", group: "close", len: 3, face: Math.PI / 2, gesture: "stretch" });
+    for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: len(i), face: -Math.PI / 2, forklift: true });
     walk("close", deck, door, WALK);
   } else {
     if (!ship) walk("load", door, side, WALK);
@@ -2429,7 +2425,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       if (ship) {
         if (lastC.b === onRamp && lastC.a === sill) out.pop();
         // (Waving off the worker, who walks down the ramp from the front of the hold before it is raised.)
-        if (st.helper && pickup) add({ kind: "wait", group: "close", len: 6, a: hold, face: FACE_BACK, gesture: "wave" });
+        if (st.helper && pickup) add({ kind: "wait", group: "close", len: 6, a: hold, face: FACE_BACK, wave: true });
         tail("tailShut");
       }   // (standing there already)
       else {

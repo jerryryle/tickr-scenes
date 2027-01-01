@@ -39,10 +39,10 @@ import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import { swapClear, swapWalkPoint, swapWalkU } from "./director.ts";
 import { BedLoad, buildCarried, Herd } from "./loads.ts";
 import type { CarriedLoad } from "./loads.ts";
-import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkBody, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
+import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkBody, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, signalPose, wavePose, HIP_Y, idlePose, restPose, seatedPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
-import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DOOR_TURN, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, FORK_SIT, FORK_TURN, FORK_WALK, GESTURE_EASE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_EASE, MATE_LOOK, MATE_ROUND, MATE_SET, MATE_SETTLE, MATE_TRAIL, MATE_V, MATE_WATCH, RAMP_STEP, ROUND_BLEND, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, bedHoldAt, cabGeom, cabGrip, cabGround, climbCuts, climbDoor, climbKeys, climbRoot, onGround, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, leavesMotion, fitStovepipe, flipDepth, flipWay, handTruckHold, handTruckUp, HT_STEP_IN, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, walksAway, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
+import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DOOR_TURN, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, FORK_SIT, FORK_TURN, FORK_WALK, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_EASE, MATE_LOOK, MATE_ROUND, MATE_SET, MATE_SETTLE, MATE_TRAIL, MATE_V, MATE_WATCH, RAMP_STEP, ROUND_BLEND, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, bedHoldAt, cabGeom, cabGrip, cabGround, climbCuts, climbDoor, climbKeys, climbRoot, onGround, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, leavesMotion, fitStovepipe, flipDepth, flipWay, handTruckHold, handTruckUp, HT_STEP_IN, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, walksAway, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
 
 
 // The impossible stop that the truck is on its way to: its chores, where the truck will stand for it, and the front door there.
@@ -344,6 +344,7 @@ export class Crew {
   // The middle of the forklift while it is in a docked trailer (worker() this frame), where main
   // turns the spotlight on it: the driver stands out on the platform then, directing it.
   forkSpot: THREE.Vector3 | null = null;
+  private forkDue = 0;   // how far into its trip (s) the driver signals it in for (worker(), signalFork)
   private forkSpotV = new THREE.Vector3();
   // The teammate's chest on a team lift while they are outside (teamMate() this frame), where
   // main turns a second spotlight on.
@@ -573,7 +574,7 @@ export class Crew {
   // The worker carries the far end. On each carry (a run of walks with the load) they follow the
   // driver's path a load's length behind; between carries they walk (by the ramp, in after the
   // driver, round to the far side) to where the next carry starts. They come out of the facility
-  // door and go back in (at a dock: from and to where they stand with the clipboard).
+  // door and go back in (at a dock: from and to where they stand by the door).
   private teamMate(c: Chore, t: number, truck: Truck) {
     const load = this.load, path = this.path, hp = this.helper, L = layoutOf(truck);
     if (!load || !path) return;
@@ -1276,10 +1277,9 @@ export class Crew {
     }
     this.forkDoor = N.door;
     idlePose(this.time, P); walkPose(q.gone / (1.2 * STRIDE), P, true, q.walk);
-    // (Waving it down: both arms up and beckoning, leaning out to see it.)
-    const k = q.wave, s = Math.sin(this.time * 5.5);
-    P.shLP += (2.5 + 0.35 * s - P.shLP) * k; P.shRP += (2.5 - 0.35 * s - P.shRP) * k; P.elL += (0.5 - 0.3 * s - P.elL) * k; P.elR += (0.5 + 0.3 * s - P.elR) * k; P.shLR += (0.3 - P.shLR) * k; P.shRR += (0.3 - P.shRR) * k;
-    P.bend -= 0.2 * q.look; P.headP -= 0.45 * q.look;
+    // (Signalling a load down to the worker, or up from them, with one hand, and leaning out to see it.)
+    signalPose(f.plan.back ? "come" : "down", false, this.time, q.wave, P);
+    P.bend -= 0.12 * q.look; P.headP -= 0.45 * q.look;
     this.drv[0] = q.x; this.drv[1] = this.feetY = L.floor; this.drv[2] = q.z; this.drv[3] = this.yaw = q.yaw; this.yawV = 0;
     this.driver.apply(P); this.place(truck, q.x, L.floor, q.z, q.yaw);
     this.indoors = q.x > CRANE.hatch.x - 0.15; this.driver.root.visible = q.out && q.x < CRANE.hatch.x + 0.4;
@@ -1496,8 +1496,8 @@ export class Crew {
     } else {
       // Stationary: where the path has the driver (the spot of the chore, or a step from it).
       y = this.ground(L, x, z, DRIVER_INSET);
-      // (Into the gesture and out of it over GESTURE_EASE, the breathing going on under it.)
-      if (c.gesture) blendPose(P, gesturePose(c.gesture, t, this.tmpPose), THREE.MathUtils.smoothstep(Math.min(t, c.len - t), 0, GESTURE_EASE), P);
+      if (c.wave) wavePose(t, P);
+      if (c.forklift && !c.handoff) this.signalFork(t, c.len, x, z, yaw, truck, P);
       // (Pumping the jack's handle: down and up, a bob in the knees with each stroke.)
       if (c.kind === "jackUp") P.drop += 0.06 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 * 1.6)) * (1 - THREE.MathUtils.smoothstep(u, 0.85, 1));
     }
@@ -1528,8 +1528,8 @@ export class Crew {
     this.mate.attached = false; this.wL = this.wR = 0; this.gripMate = null; this.pushLean = 0; this.hunch = 0; this.onBack = false;
     if (CARGO_BY_ID.get(stop.cargo)?.handling === "teamLift") {
       this.teamMate(c, t, truck);
-      // (Waiting for the worker, the driver's head follows them past.)
-      if (c.kind === "wait" && !c.gesture) P.headY = mateTurn(wrapYaw(Math.atan2(z - this.mate.z, this.mate.x - x) - yaw));
+      // (Waiting for the worker, or waving them off, the driver's head follows them.)
+      if (c.kind === "wait") P.headY = mateTurn(wrapYaw(Math.atan2(z - this.mate.z, this.mate.x - x) - yaw));
     }
     if (c.kind === "walk" && c.round) {
       // Walking round what's held: it turns about itself where it is, whoever is how near (placed
@@ -2155,9 +2155,21 @@ export class Crew {
     this.pushLean = -0.35 * THREE.MathUtils.clamp((0.35 - tip[1]) / 0.3, 0, 1);
   }
 
+  // The driver beside a forklift at work, t into its trip of `len`: their head follows it, and they
+  // beckon it in with one hand, held up to stop it as it gets to the truck. (At a dock it drives on
+  // past them into the trailer, and the hand just comes down.)
+  private signalFork(t: number, len: number, x: number, z: number, yaw: number, truck: Truck, P: BodyPose) {
+    const S = THREE.MathUtils.smoothstep, left = this.forkDue - t;
+    signalPose("come", false, t, S(t, 0, 0.7) * (1 - S(left, 2.9, 3.6)) * S(left, -1, -0.3), P, this.docked ? 0 : 1 - S(left, 0.4, 0.9));
+    if (!this.forklift.visible) return;
+    truck.root.updateMatrixWorld();
+    const at = this.v.copy(this.forklift.position).applyMatrix4(this.m4.copy(truck.root.matrixWorld).invert());
+    P.headY += (mateTurn(wrapYaw(Math.atan2(z - at.z, at.x - x) - yaw)) - P.headY) * S(Math.min(t, len - t), 0, 0.8);
+  }
+
   // ---- the dock worker and the forklift ---------------------------------------------------------
-  // At a dock the worker waves the truck back from the platform, then stands by the door with a
-  // clipboard (box trucks; props() borrows them for team lifts) or drives the forklift
+  // At a dock the worker beckons the truck back from the platform, then stands by the door
+  // (box trucks; props() borrows them for team lifts) or drives the forklift
   // (tractor-trailers). At a kerb stop with a flatbed or a tractor-trailer the worker forklifts
   // the load across from the facility side. Positions are in the truck's frame once it is
   // parked, and in the bay's frame while it reverses.
@@ -2168,13 +2180,13 @@ export class Crew {
     const dock = j.dockPlan(stop);
     const marshal: [number, number, number] = [L.rear - 0.7, P, L.hw + 1.3], off = dock?.lock ? LOCK.gap : 0;
     if (st.mode === "reverse" && dock) {
-      // On the platform beside the bay, waving the truck back.
+      // On the platform beside the bay, beckoning the truck back, and the hands held up as it gets there.
       const ox = Math.cos(dock.H), oz = -Math.sin(dock.H), rx = Math.sin(dock.H), rz = Math.cos(dock.H);
       const ax = marshal[0] - L.rear, az = marshal[2];
       hp.root.visible = true;
       hp.root.position.set(dock.edge.x + ox * ax + rx * az, dock.geom.door!.y + P, dock.edge.z + oz * ax + rz * az);
       hp.root.rotation.set(0, dock.H, 0);
-      hp.apply(gesturePose("wave", this.time, this.tmpPose));
+      hp.apply(signalPose("come", true, this.time, 1, idlePose(this.time, this.tmpPose), 1 - THREE.MathUtils.smoothstep(st.s - (1 - j.alpha) * j.lastStep - dock.trail, 0.3, 1.2)));
       return;
     }
     if (st.mode !== "dwell") return;
@@ -2187,10 +2199,12 @@ export class Crew {
     if (fork && !dock && j.stackMode && j.kerbDoor) { this.stackTrip(j, truck, stop, L, j.kerbDoor, ph, j.stackMode); return; }
     if (!fork) {
       if (!dock) return;
-      // Box truck at a dock: by the door with a clipboard (team lifts move them in props()).
+      // Box truck at a dock: by the door (team lifts move them in props()).
       hp.root.visible = true;
-      this.placeChar(hp, truck, marshal[0] - 0.4 - off, P, marshal[2] - 0.1, Math.PI / 2 + 0.4);
-      hp.apply(gesturePose("clipboard", this.time, this.tmpPose));
+      // (Turning to face along the platform from where they beckoned the truck in, as the hands come down.)
+      const k = ease(j.dwellTime / FORK_TURN), up = signalPose("come", true, this.time, 1, idlePose(this.time, restPose()), 1);
+      this.placeChar(hp, truck, marshal[0] - (0.4 + off) * k, P, marshal[2] - 0.1 * k, (Math.PI / 2 + 0.4) * k);
+      hp.apply(blendPose(up, idlePose(this.time, this.tmpPose), k, this.tmpPose));
       return;
     }
     // Forklift: parked at A, one trip to B and back per forklift wait.
@@ -2202,6 +2216,9 @@ export class Crew {
     // At a flatbed with a front door, the forklift lives inside: out through the door (forks
     // first, load and all) and round to the deck's side, and back in; hidden while parked inside.
     const kd = !dock && L.flatbed ? j.kerbDoor : null;
+    // (When the driver signals for: as it passes them at a dock, on its way in, and else as it gets to the truck. `ease` turned round.)
+    const past = dock ? THREE.MathUtils.clamp((L.rear - 0.9 - A[0]) / (B[0] - A[0]), 0, 1) : 1;
+    this.forkDue = 0.4 * (0.5 - Math.sin(Math.asin(1 - 2 * past) / 3)) * (c?.len ?? 0);
     if (kd && k < 0.004) return;
     // (At a trailer's back, up to its floor well before the long tines and what's on them get
     // there, and down again only once they're clear of it.)
@@ -2266,7 +2283,7 @@ export class Crew {
       // (The cycle by the ground covered, so the feet don't slide, into it and out of it over a step.)
       if (up > 0) blendPose(idle, seatedPose(restPose()), up, P1);
       else if (tw > 0) blendPose(idle, walkPose(w * far / STRIDE, idlePose(this.time, restPose())), Math.min(1, w * far / 0.5, (1 - w) * far / 0.5), P1);
-      else blendPose(gesturePose("wave", this.time, restPose()), idle, ease(j.dwellTime / FORK_TURN), P1);
+      else blendPose(signalPose("come", true, this.time, 1, idlePose(this.time, restPose()), 1), idle, ease(j.dwellTime / FORK_TURN), P1);
       hp.apply(P1);
     } else {
       fl.updateMatrixWorld();
@@ -2341,6 +2358,7 @@ export class Crew {
     const i = waits.filter((q) => j.chores.indexOf(q) < idx).length, inTrip = !!c?.forklift;
     const ti = Math.min(n - 1, inTrip ? i : Math.max(0, i - 1)), t = inTrip ? THREE.MathUtils.clamp(ph.ct, 0, c!.len) : i === 0 ? 0 : Infinity;
     const legs = this.stackLegs(L, P, ti, mh, pickup), p = legsAt(legs, t);
+    this.forkDue = legs.slice(0, legs.findIndex((g) => g.truck)).reduce((a, g) => a + g.d, 0);
     // The stack now: whole trips done, and this one's bundle once it's taken (pickup) or given (drop).
     const done = Math.min(i, n) + (inTrip && i < n && (pickup ? p.took : p.gave) ? 1 : 0);
     // The forklift, in the truck's frame (up the kerb when on it), into the world.

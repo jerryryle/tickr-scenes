@@ -49,7 +49,7 @@ import type { BoatKind } from "../src/boats.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import type { TruckModel } from "../src/truckspec.ts";
-import { Character, DRIVER_LOOK, WORKER_LOOK, gesturePose, idlePose, restPose, seatedPose, stoopFor, walkPose } from "../src/character.ts";
+import { Character, DRIVER_LOOK, WORKER_LOOK, idlePose, restPose, seatedPose, signalPose, stoopFor, walkPose, wavePose } from "../src/character.ts";
 import { Crew } from "../src/crew.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { CARGO } from "../src/cargo.ts";
@@ -454,12 +454,12 @@ function runBare(part: string, clashes: Map<string, Clash>) {
       t.update(0, 0); return t.root;
     }));
     // The driver and the dock worker in the poses they take: standing, walking (through a stride),
-    // seated at the wheel, stooping to a load low and high, and each gesture.
+    // seated at the wheel, stooping to a load low and high, waving and signalling.
     const posed = (look: typeof DRIVER_LOOK, vest: boolean, P: ReturnType<typeof restPose>) => { const c = new Character(mat.solid, look, vest); c.apply(P); return c.root; };
     const poses: ReturnType<typeof restPose>[] = [restPose(), idlePose(1.3, restPose()), seatedPose(restPose(), 0.3)];
     for (let ph = 0; ph < 1; ph += 0.125) poses.push(walkPose(ph, idlePose(0, restPose())));
     for (const [h, ahead] of [[0.2, 0.5], [0.9, 0.4], [1.4, 0.3]]) poses.push(stoopFor(restPose(), h, ahead));
-    for (const g of ["clipboard", "wave", "point", "strap", "reach", "stow", "climb"] as const) for (const t of [0.3, 1.1]) { try { poses.push(gesturePose(g as any, t, restPose())); } catch { /* not a gesture */ } }
+    for (const t of [0.3, 1.1]) poses.push(wavePose(t, restPose()), signalPose("come", true, t, 1, restPose()), signalPose("down", false, t, 1, restPose()));
     objs("poses", [...poses.map((P) => posed(DRIVER_LOOK, false, P)), ...poses.map((P) => posed(WORKER_LOOK, true, P))]);
     // The crew's gear (crew.ts: the hand truck, dolly, pallet jack, forklift and the rest).
     objs("crew gear", fresh((sc) => new Crew(sc, mat.solid)));
