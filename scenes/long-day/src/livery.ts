@@ -16,9 +16,10 @@ export const LIVERIES: Record<LiveryName, [number, number, number, number, numbe
 export const LIVERY_NAMES = Object.keys(LIVERIES) as LiveryName[];
 // sharpMipmaps makes the material sample its map one mipmap level sharper than the GPU picks.
 // The livery spans a few hundred board pixels at most, where the level the GPU picks holds about
-// one texel per pixel and the lettering of the tagline blurs away.
+// one texel per pixel and the lettering of the tagline blurs away. The signs' lettering (signs.ts)
+// is sampled the same way.
 const LIVERY_MIP_BIAS = -1;
-export function sharpMipmaps<M extends THREE.MeshLambertMaterial>(mat: M): M {
+export function sharpMipmaps<M extends THREE.Material>(mat: M): M {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
