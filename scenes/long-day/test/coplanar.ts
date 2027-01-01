@@ -29,6 +29,9 @@
 // COPLANAR_ROADS in the environment ("r64,r12", or "all") sweeps just those world roads, each driven
 // both ways, and none of the other parts.
 // COPLANAR_SEASON in the environment ("winter/snow") builds the cities and roads in that season.
+// COPLANAR_MARVELS in the environment ("arch,wall") sweeps just those marvels of Otherwise, at a few moments of each, for review:
+// some of them are moved, cut or hidden by their own shaders, which the sweep does not know, so it lists clashes that are never drawn.
+// COPLANAR_CLOCK in the environment (0 to 1) is the moment of their loops that the moving parts of Otherwise's buildings are posed at.
 import * as THREE from "three@0.187.0";
 import { kerbDoors, makeCityChunkBuilder, pavementObstacles } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
@@ -65,6 +68,10 @@ import type { Vig } from "../src/vignettes.ts";
 import { weatherMix } from "../src/climate.ts";
 import { mulberry32 } from "../src/rng.ts";
 import { ppShadowMaterials } from "../src/city-popup/popup-cards.ts";
+import { MARVEL_MAKERS } from "../src/city-surreal/marvel-makers.ts";
+import { MARVEL_WAYS, marvelAt, marvelPose } from "../src/city-surreal/marvel-ways.ts";
+import type { MarvelId } from "../src/city-surreal/marvels.ts";
+import { OW_SHRINK, OW_WAYS, owTracks } from "../src/kit/surreal.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
@@ -74,7 +81,7 @@ const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 // by world road, whether from its b end, the visit it left, which dresses its scenery, and the
 // season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in summer, when
 // its pond grows the most lily pads, two of which overlap.)
-const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura", "scifi-overpost"]).map((id) => cityById(id)!);
+const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura", "scifi-overpost", "surreal-otherwise"]).map((id) => cityById(id)!);
 const ROADS_ONLY = (proc.env.COPLANAR_ROADS as string | undefined) ?? "";
 const ROADS: [string, boolean, number, Season][] = ROADS_ONLY
   ? WORLD_ROADS.filter((r) => ROADS_ONLY === "all" || ROADS_ONLY.split(",").includes(r.id)).flatMap((r) => [false, true].map((back): [string, boolean, number, Season] => [r.id, back, 0, "autumn"]))
@@ -144,15 +151,34 @@ BP.build = function (this: any, m: THREE.Material) {
 BP.take = ((t) => function (this: any) { sites.delete(this); return t.call(this); })(BP.take);
 
 // ---- triangles ----------------------------------------------------------------------------------
+// Faces drawn without a normal, which a box with no thickness has: they are lit as pure black, whatever their colour. Each site's count and a place.
+const unlit = new Map<string, [number, number[]]>();
 interface Tri { p: number[]; n: [number, number, number]; d: number; col: number; mat: number; site: string; lo: number[]; hi: number[] }
 const matIds = new Map<string, number>();
 const tmpC = new THREE.Color();   // (vertex colours are linear: reported as the sRGB hex they were given as)
 const hex = (r: number, g: number, b: number) => tmpC.setRGB(r, g, b, THREE.LinearSRGBColorSpace).getHex();
+// The moving parts of Otherwise's buildings (surreal-moving.ts), whose vertex shader puts each in its track's frame: the same done here, at
+// COPLANAR_CLOCK of the clock's hour (0 to 1). Null for a picture that holds from wherever the eye is, whose depths are the eye's.
+const CLOCK = Number(proc.env.COPLANAR_CLOCK ?? 0.71);
+function posedPart(g: THREE.BufferGeometry, i: number, v: THREE.Vector3): THREE.Vector3 | null {
+  const at = g.attributes.aTrackAt, dir = g.attributes.aTrackDir, how = g.attributes.aTrack, amount = how.getX(i), T = owTracks()[Math.floor(amount / 16)];
+  if (T.way === OW_WAYS.gate || T.way === OW_WAYS.mill) return null;
+  const turn = CLOCK * how.getY(i) + how.getZ(i), f = (turn - Math.floor(turn)) * T.frames, a = Math.floor(f), b = a + 1 < T.frames ? a + 1 : T.loop ? 0 : a, from = (amount % 16) * T.frames;
+  const M = Array.from({ length: 12 }, (_, k) => T.data[(from + a) * 12 + k] * (1 - f + a) + T.data[(from + b) * 12 + k] * (f - a));
+  const dx = dir.getX(i), dz = dir.getY(i), wide = Math.hypot(dx, dz), c = dx / wide, s = dz / wide, rx = v.x - at.getX(i), rz = v.z - at.getZ(i);
+  const p = [(c * rx + s * rz) / wide, v.y - at.getY(i), c * rz - s * rx];
+  if (T.way === OW_WAYS.ball) {   // (a block that becomes a ball as its frame shrinks)
+    const out = Math.min(1, Math.max(0, (1 - Math.hypot(M[0], M[4], M[8])) / OW_SHRINK)), l = Math.hypot(p[0], p[1], p[2]) || 1, r = g.attributes.aAux.getX(i) / (1 - OW_SHRINK * out);
+    if (out > 0) p.forEach((q, k) => { p[k] = q + (q / l * r - q) * out; });
+  }
+  const [x, y, z] = [0, 4, 8].map((r) => M[r] * p[0] + M[r + 1] * p[1] + M[r + 2] * p[2] + M[r + 3]);
+  return v.set(at.getX(i) + c * x * wide - s * z, at.getY(i) + y, at.getZ(i) + s * x * wide + c * z);
+}
 // (`ground`: the height of the land at a place, for a town on hills.)
 function trianglesOf(root: THREE.Object3D, out: Tri[], ground: (x: number, z: number) => number = () => 0) {
   root.updateMatrixWorld(true);
   const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
-  root.traverse((o) => {
+  root.traverseVisible((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || !mesh.visible) return;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -175,12 +201,14 @@ function trianglesOf(root: THREE.Object3D, out: Tri[], ground: (x: number, z: nu
       const tint = inst && inst.count > 0 && inst.instanceColor ? (inst.getColorAt(k, ic), ic) : null;
       for (let i = 0; i + 2 < count; i += 3) {
         const ia = idx ? idx.getX(i) : i, ib = idx ? idx.getX(i + 1) : i + 1, iC = idx ? idx.getX(i + 2) : i + 2;
-        v[0].fromBufferAttribute(pos, ia).applyMatrix4(M);
-        v[1].fromBufferAttribute(pos, ib).applyMatrix4(M);
-        v[2].fromBufferAttribute(pos, iC).applyMatrix4(M);
+        v[0].fromBufferAttribute(pos, ia); v[1].fromBufferAttribute(pos, ib); v[2].fromBufferAttribute(pos, iC);
+        if (g.attributes.aTrackAt && !(posedPart(g, ia, v[0]) && posedPart(g, ib, v[1]) && posedPart(g, iC, v[2]))) continue;
+        for (const q of v) q.applyMatrix4(M);
         e1.subVectors(v[1], v[0]); e2.subVectors(v[2], v[0]); nn.crossVectors(e1, e2);
         const L = nn.length(); if (L < 1e-6) continue;   // (degenerate)
         nn.divideScalar(L);
+        const N = g.attributes.normal, site = at ? siteNames[at.getX(ia)] : mesh.name || (g.attributes.aTrackAt ? "moving" : "(unbatched)");
+        if (N && L > 2 * AREA && Math.hypot(N.getX(ia), N.getY(ia), N.getZ(ia)) < 0.5) unlit.set(site, [(unlit.get(site)?.[0] ?? 0) + 1, v[0].toArray()]);
         let c = col ? hex(col.getX(ia), col.getY(ia), col.getZ(ia)) : mc ? mc.getHex() : 0;
         if (tint) c = hex((col ? col.getX(ia) : 1) * tint.r, (col ? col.getY(ia) : 1) * tint.g, (col ? col.getZ(ia) : 1) * tint.b);
         for (const sg of both ? [1, -1] : back ? [-1] : [1]) {
@@ -189,7 +217,7 @@ function trianglesOf(root: THREE.Object3D, out: Tri[], ground: (x: number, z: nu
           // the director keeps the camera 1.3 m up or more.)
           if (ny < -0.5 && v.every((q) => q.y - ground(q.x, q.z) < DOWN_LOW)) continue;
           const p = [q[0].x, q[0].y, q[0].z, q[1].x, q[1].y, q[1].z, q[2].x, q[2].y, q[2].z];
-          out.push({ p, n: [nx, ny, nz], d: nx * v[0].x + ny * v[0].y + nz * v[0].z, col: c, mat, site: at ? siteNames[at.getX(ia)] : mesh.name || "(unbatched)",
+          out.push({ p, n: [nx, ny, nz], d: nx * v[0].x + ny * v[0].y + nz * v[0].z, col: c, mat, site,
             lo: [Math.min(p[0], p[3], p[6]), Math.min(p[1], p[4], p[7]), Math.min(p[2], p[5], p[8])],
             hi: [Math.max(p[0], p[3], p[6]), Math.max(p[1], p[4], p[7]), Math.max(p[2], p[5], p[8])] });
         }
@@ -367,7 +395,14 @@ function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 
 // COPLANAR_SERIAL, all in this thread: for looking closer.)
 const mat = { ground: new THREE.MeshLambertMaterial({ vertexColors: true }), solid: new THREE.MeshLambertMaterial({ vertexColors: true }), lamp: new THREE.MeshLambertMaterial({ vertexColors: true }) };
 const VIG_GROUP = 6;   // vignette kinds a part
+const MARVEL_MOMENTS = 4;
 function runPart(part: string, clashes: Map<string, Clash>) {
+  runBare(part, clashes);
+  // (Put among the clashes, as flush ones in sight, so that they fail the test.)
+  for (const [site, [n, at]] of unlit) clashes.set(`${part} ${site}`, { key: `${part}  ${site} draws faces with no normal`, area: 0, n, gap: 0, at, style: part, looked: 1, seen: 1 });
+  unlit.clear();
+}
+function runBare(part: string, clashes: Map<string, Clash>) {
   const [what, a, b] = part.split(":"), N = Number(a);
   if (what === "city") {
   {
@@ -523,6 +558,25 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     }
     console.log(`vignettes in city ${N}: ${[...placed.entries()].map(([k, n]) => `${k} ${n}`).join(", ")}; never placed: ${kinds.filter((k) => !placed.has(k)).join(", ") || "none"}`);
   }
+  } else if (what === "marvel") {
+  // One of Otherwise's marvels (marvels.ts), at MARVEL_MOMENTS moments spread over it. A clash counts
+  // only if it is still there a tenth of a second on, as with the vignettes.
+  {
+    const id = a as MarvelId, lit = new THREE.MeshLambertMaterial({ vertexColors: true }), making = MARVEL_MAKERS[id]!({ solid: mat.solid, glow: mat.lamp, facade: lit }, 7);
+    let made = making.next(); while (!made.done) made = making.next();
+    const show = made.value, W = show.way, P = marvelPose(), eye = new THREE.Vector3();
+    const moment = (t: number) => {
+      const into = new Map<string, Clash>(), tris: Tri[] = [];
+      marvelAt(W, t, P); show.frame(t, P, eye.set(P.x - 13, P.y + 8, P.z), { night: 0, wet: 0, snow: 0 }); trianglesOf(show.root, tris); sweep(tris, `marvel ${id}`, into);
+      if (!t) console.log(`marvel ${id}: ${tris.length} triangles`);
+      return into;
+    };
+    for (let i = 0; i < MARVEL_MOMENTS; i++) {
+      const t = W.secs * i / (MARVEL_MOMENTS - 1), now = moment(t), open = [...now.values()].some((q) => q.seen && q.gap <= FAIL_GAP), later = open ? moment(t + 0.1) : null;
+      for (const [key, q] of now) if (!later || !(q.seen && q.gap <= FAIL_GAP) || later.has(key)) mergeClash(clashes, q);
+    }
+    show.dispose();
+  }
   } else if (what === "road") {
     const R = N;
   // The country roads between the cities (countryworld.ts): drive R of ROADS,
@@ -566,9 +620,11 @@ if (!wt.isMainThread) {
   const parts: string[] = [];
   if (!VIG_ONLY && !ROADS_ONLY) for (let N = 0; N < CITIES.length; N++) if (ONLY < 0 || N === ONLY) parts.push(`city:${N}`);
   if (ONLY < 0 && !VIG_ONLY && !ROADS_ONLY) parts.push("models");
+  const marvels = proc.env.COPLANAR_MARVELS as string | undefined;
+  if (marvels) parts.splice(0, parts.length, ...marvels.split(",").map((id) => `marvel:${id}`));
   // (The vignettes in one city by default; COPLANAR_VIG_CITIES for more, one style each.)
-  if (ONLY < 0 && !ROADS_ONLY && !proc.env.COPLANAR_NO_VIG) for (let N = 0; N < Number(proc.env.COPLANAR_VIG_CITIES ?? 1); N++) for (let g = 0; g * VIG_GROUP < VIG_KINDS.length; g++) parts.push(`vig:${N}:${g}`);
-  if (ONLY < 0 && !VIG_ONLY) for (let R = 1; R <= (argv[4] ? Number(argv[4]) : ROADS.length); R++) parts.push(`road:${R}`);
+  if (ONLY < 0 && !ROADS_ONLY && !marvels && !proc.env.COPLANAR_NO_VIG) for (let N = 0; N < Number(proc.env.COPLANAR_VIG_CITIES ?? 1); N++) for (let g = 0; g * VIG_GROUP < VIG_KINDS.length; g++) parts.push(`vig:${N}:${g}`);
+  if (ONLY < 0 && !VIG_ONLY && !marvels) for (let R = 1; R <= (argv[4] ? Number(argv[4]) : ROADS.length); R++) parts.push(`road:${R}`);
   if (ONLY >= 0 || DETAIL || proc.env.COPLANAR_SERIAL) for (const p of parts) runPart(p, clashes);
   else {
     // (A city's build takes 2 to 3 GB: no more at once than one for each 8 GB of memory, nor than half the

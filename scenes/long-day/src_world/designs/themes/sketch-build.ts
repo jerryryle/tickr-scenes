@@ -42,7 +42,7 @@ export const SKETCH_BUILD: ThemeBuild = {
   },
   yardAsphalt: true,
   // (Paper, its fields drawn on.)
-  outskirtCell(ground, x, z, wx, wz, seed) { ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, SK_PAPER); skOutskirtCell(DC.ink!, x, z, wx, wz, seed); },
+  outskirtCell(ground, x, z, wx, wz, seed) { ground.boxTop(x + 6, -0.16, z + 6, 12, 0.1, 12, SK_PAPER); skOutskirtCell(DC.ink!, x, z, wx, wz, seed); },
   noCloses: true,
   // (A path looping round it: sketch-buildings-town.ts.)
   park: "skPark",

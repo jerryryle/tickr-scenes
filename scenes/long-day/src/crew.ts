@@ -40,7 +40,7 @@ import type { CarriedLoad } from "./loads.ts";
 import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, pushArms, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
-import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
+import { BACK_BEND, BACK_CARRY, CARRY_FACE, CARRY_HANDS, CARRY_TOP, CARRY_UNDER, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, leavesMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
 
 
 // The impossible stop that the truck is on its way to: its chores, where the truck will stand for it, and the front door there.
@@ -336,7 +336,7 @@ export class Crew {
   saveState(into?: CrewSave): CrewSave {
     const s = into ?? { f: {} };
     s.f = saveFields(this, Crew.SAVED, [], s.f);
-    s.odd = saveFields(this.odd, ["left"], [], s.odd);
+    s.odd = saveFields(this.odd, ["left", "turned"], [], s.odd);
     return s;
   }
   loadState(s: CrewSave) { loadFields(this, s.f); if (s.odd) loadFields(this.odd, s.odd); }
@@ -382,7 +382,7 @@ export class Crew {
     if (!doors) this.worker(j, truck, stop);
     this.yardProps(j, truck);
     this.pavementProps(j, truck);
-    this.oddProps(j, truck, cam);
+    this.oddProps(j, truck, other, cam);
     this.disc.visible = false; if (this.stage) this.stage.mesh.visible = false;
     this.material.color.setScalar(1);
 
@@ -1198,14 +1198,16 @@ export class Crew {
     if (load?.group.visible && N.carried) this.onTheMove(this.carriedTrip(stop, c), load.group, load.size);
   }
   // What those stops leave in the street: at the stop ahead, at this one, and at those just made.
-  private oddProps(j: Journey, truck: Truck, cam: THREE.Camera) {
-    const st = j.st, stop = st.stops[0], ph = st.mode === "dwell" && j.chores.some((c) => c.fly?.odd) ? j.dwellPhase() : null, p = truck.root.position;
+  private oddProps(j: Journey, truck: Truck, other: Truck | null, cam: THREE.Camera) {
+    const odd = (c: Chore) => c.fly?.odd || c.trade, st = j.st, stop = st.stops[0], ph = st.mode === "dwell" && j.chores.some(odd) ? j.dwellPhase() : null, p = truck.root.position;
     const next = ph || !stop || st.mode !== "drive" ? null : j.oddAhead();
     const at = next ? { x: next.pose.x, y: next.y, z: next.pose.z, h: next.pose.h } : { x: p.x, y: p.y, z: p.z, h: truck.heading }, chores = ph ? j.chores : next?.chores ?? null;
-    const last = chores ? chores.findLastIndex((c) => c.fly?.odd) : -1, i = ph?.chore ? j.chores.indexOf(ph.chore) : -1;
+    const last = chores ? chores.findLastIndex(odd) : -1, i = ph?.chore ? j.chores.indexOf(ph.chore) : -1;
+    if (other) other.houseDoor = st.parked?.wears !== undefined ? { panel: st.parked.wears, shut: 1, gone: 0 } : null;
     this.odd.street({
+      worn: st.wears ?? null, rolled: j.frontDoorOpen, closing: ph?.chore?.trade ? this.doorNow : null, country: st.mode === "country", late: st.mode === "country" && j.countryU > 0.6 * j.countryLength, time: this.time,
       city: st.city, key: stop ? Crew.paveKey(stop) : "", ahead: chores, at, truck, camera: cam, front: next?.front ?? oddFront(j),
-      now: ph && (ph.phase === "startup" || i > last ? "over" : i >= j.chores.findIndex((c) => c.fly?.odd) ? "on" : "coming"), stopped: st.mode === "dwell", shut: ph?.phase === "startup" || ph?.phase === "enter",
+      now: ph && (ph.phase === "startup" || i > last ? "over" : i >= j.chores.findIndex(odd) ? "on" : "coming"), shut: ph?.phase === "startup" || ph?.phase === "enter",
       tower: (key) => { const load = this.loadFor(stop.cargo, 1, 0, key); this.stagedShown.push(load.group); return load; },
     });
   }
@@ -1448,7 +1450,7 @@ export class Crew {
         const T = u * c.len, w = ease(T / DOOR_STEP) * (1 - ease((T - c.len + DOOR_STEP) / DOOR_STEP));
         const sx = g.x - DOOR_STAND - x, sz = -z;
         x += sx * w; z += sz * w;
-        this.doorNow = doorMotion(c.kind, T, c.len, x, y, g, idlePose(this.time, P));
+        this.doorNow = (truck.houseDoor && truck.houseDoor.shut === null ? leavesMotion : doorMotion)(c.kind, T, c.len, x, y, g, idlePose(this.time, P));
         const far = Math.hypot(sx, sz);
         if (far > 0.05 && w > 0 && w < 1) {   // the legs take the step
           stepping = true;

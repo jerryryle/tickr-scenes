@@ -8,7 +8,7 @@ import { kitFineIn } from "../../../src/kit/kit.ts";
 import { owDoorFar, owEnds, owLot, owQuad, owSolid, SURREAL_INK } from "../../../src/kit/surreal.ts";
 import { hash2 } from "../../../src/rng.ts";
 import { drawEntry } from "../../../src/streetdoors.ts";
-import { PIECE_G, pieceArcade, pieceBack, pieceBare, pieceBays, pieceCornice, pieceFlank, pieceFlat, pieceProud, pieceSashes, pieceStrips } from "./pieces.ts";
+import { PIECE_G, pieceArcade, pieceBack, pieceBare, pieceBays, pieceCornice, pieceFlank, pieceFlat, pieceLift, pieceProud, pieceSashes, pieceStrips } from "./pieces.ts";
 
 const OFFICE_BASE = 4.6, OFFICE_HIGH = 3.2;   // m: the arcade's height and an upper storey's
 // How an office is made up: how wide its bays are, whether its windows run in strips, how much of a bay is window, and the colours of its panels and trim.
@@ -36,8 +36,8 @@ function officeDraw(b: Building, s: Batch, L: OfficeLook) {
   owLot(b, s, W, (door) => {
     const bays = Math.max(3, Math.round(W / L.bay)), up = { y0: y1 + 0.1, floors: b.floors - 1, high: OFFICE_HIGH, trim: L.trim, panel: L.panel, wide: L.wide };
     pieceArcade(s, W, OFFICE_BASE, Math.max(2, Math.round(W / 3.6)), L.wall, L.trim, b.model, { d, door, B: b });
-    s.boxFaces(51, W / 2, (y1 + y) / 2, -d / 2, W, y - y1, d, L.wall); wins(s, { ...up, x0: 0.3, x1: W - 0.3, bays, seed: b.model }); officeTop(s, W, d, y, Math.floor(M(1) * 4), L, b.model, ends);
-    if (M(2) < 0.5 && b.floors > 5) { const z = y1 + 0.1 + (b.floors - 2) * OFFICE_HIGH; s.span(ends[0] === "party" ? 0.01 : -0.06, z + 0.02, -0.2, ends[1] === "party" ? W - 0.01 : W + 0.06, z + 0.3, 0.3, L.trim); }
+    s.boxFaces(51, W / 2, (y1 + y) / 2, -d / 2, W, y - y1, d, L.wall); wins(s, { ...up, x0: 0.3, x1: W - 0.3, bays, seed: b.model }); officeTop(s, W, d, y + pieceLift(b), Math.floor(M(1) * 4), L, b.model, ends);
+    if (M(2) < 0.5 && b.floors > 5) { const z = y1 + 0.1 + (b.floors - 2) * OFFICE_HIGH + pieceLift(b); s.span(ends[0] === "party" ? 0.01 : -0.06, z + 0.02, -0.2, ends[1] === "party" ? W - 0.01 : W + 0.06, z + 0.3, 0.3, L.trim); }
     for (const k of [0, 1] as const) {
       const at = k ? W : 0, way = k ? 1 : -1; if (ends[k] === "party") continue;
       pieceFlank(s, way, at, d, () => {

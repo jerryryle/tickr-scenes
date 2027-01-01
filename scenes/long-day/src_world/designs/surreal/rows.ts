@@ -25,17 +25,18 @@ const rowsKit = (b: Building, s: Parameters<SbDraw>[2], rnd: Parameters<SbDraw>[
 function rowsBox(K: FykKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, far: string, near: string, top?: number) { fykBox(K, p0, p1, n0, n1, y0, y1, c, far, top); kitFine(K, () => fykBox(K, p0, p1, n0, n1, y0, y1, c, near, top)); }
 const rowsLedge = (K: FykKit, G: SbFace, t0: number, t1: number, y0: number, y1: number, out: number, c: number) => { sbBar(G, t0, t1, y0, y1, out, c, 0, "ft"); kitFine(K, () => sbBar(G, t0, t1, y0, y1, out, c, 0, "u")); };
 // The wall from p = q0 to q1 that rises `up` m over the roof line L. From afar it is its coping alone.
-function rowsWall(K: FykKit, q0: number, q1: number, L: FykLine, c: number, up: number) {
-  const P = (p: number, n: number, h: number) => [p, n, h] as const, y = L[0][1], n = L[0][0] - 0.02;   // (2 cm before the slates' edge, so that the two never share a plane)
+function rowsWall(K: FykKit, q0: number, q1: number, L: FykLine, c: number, up: number, fore = 0.02) {
+  const P = (p: number, n: number, h: number) => [p, n, h] as const, y = L[0][1], n = L[0][0] - fore;   // (a little before the slates' edge, so that the two never share a plane)
   for (let i = 0; i + 1 < L.length; i++) {
     const [e, u] = L[i], [z, v] = L[i + 1], a = i ? e : n; houseQuad(K, P(q0, a, u + up), P(q1, a, u + up), P(q1, z, v + up), P(q0, z, v + up), [0, 0, 1], shade(c, 1.12));
     kitFine(K, () => { for (const [q, h] of [[q0, -1], [q1, 1]] as const) houseQuad(K, P(q, a, u - 0.1), P(q, z, v - 0.1), P(q, z, v + up), P(q, a, u + up), [h, 0, 0], shade(c, 0.86)); });
   }
   kitFine(K, () => houseQuad(K, P(q0, n, y - 0.1), P(q1, n, y - 0.1), P(q1, n, y + up), P(q0, n, y + up), [0, -1, 0], c));
 }
-// The wall between two houses, which rises over the slates, for each end of this one. A neighbour draws the wall it shares at its own a0.
+// The wall between two houses, which rises over the slates, for each end of this one. A neighbour draws the wall it shares at its own a0,
+// up to 6 cm over the line, so a wall within this house's own line stands 1.5 cm further forward.
 function rowsWalls(K: FykKit, L: FykLine, c: number) {
-  for (const e of [0, 1] as const) { const first = (e === 0) === K.left; if (K.ends[e] === "party") { if (first) rowsWall(K, e ? K.w - 0.3 : -0.06, e ? K.w + 0.06 : 0.3, L, c, 0.38); } else rowsWall(K, e ? K.w - 0.32 : 0.01, e ? K.w - 0.01 : 0.32, L, c, 0.3); }
+  for (const e of [0, 1] as const) { const first = (e === 0) === K.left; if (K.ends[e] === "party") { if (first) rowsWall(K, e ? K.w - 0.3 : -0.06, e ? K.w + 0.06 : 0.3, L, c, 0.38); } else rowsWall(K, e ? K.w - 0.32 : 0.01, e ? K.w - 0.01 : 0.32, L, c, 0.3, 0.035); }
 }
 // A slate roof over the profile L ([n, y] from the front to the back), its slates in rows of two shades, of which the darker lie over the others and are left out from afar, with a gutter, a ridge and the ends of its loft closed.
 function rowsRoof(K: FykKit, L: FykLine, c: number, o: { row?: number; ridge?: boolean; roof?: number } = {}) {
@@ -185,7 +186,7 @@ function rowsHip(K: FykKit, y: number, h: number, c: number, run: number) {
   const parts = `fb${l ? "l" : ""}${r ? "r" : ""}`, at = (q: number, e: number) => [l * (q - e), w - r * (q - e), q - e, d - q + e] as [number, number, number, number]; fykTaper(K, lo, v, at(run, 0), y + h, shade(c, 1.04), { parts }); kitFine(K, () => fykTaper(K, at(run / m, 0.025), y + h / m, at(run * 2 / m, 0.025), y + h * 2 / m, shade(c, 0.9), { parts, under: 0 })); lo = at(run, 0); v = y + h;
   const n = d / 2, e = Math.min(2.4, w * 0.3), A: FykP = [l ? lo[0] + e : 0, n, v + 0.75], B: FykP = [r ? lo[1] - e : w, n, v + 0.75], top = shade(ROWS_LEAD, 1.1);
   houseQuad(K, [lo[0], lo[2], v], [lo[1], lo[2], v], B, A, [0, -0.3, 1], top); houseQuad(K, [lo[0], lo[3], v], [lo[1], lo[3], v], B, A, [0, 0.3, 1], shade(top, 0.9)); if (l) houseTri(K, [lo[0], lo[2], v], [lo[0], lo[3], v], A, [-0.3, 0, 1], shade(top, 0.95)); if (r) houseTri(K, [lo[1], lo[2], v], [lo[1], lo[3], v], B, [0.3, 0, 1], shade(top, 0.95));
-  const L: FykLine = [[0, y], [run, v], [n, v + 0.75], [d - run, v], [d, y]]; for (const k of [0, 1] as const) if (K.ends[k] === "party") { for (let i = 0; i < 4; i++) { const p = k ? w : 0; houseQuad(K, [p, L[i][0], y], [p, L[i + 1][0], y], [p, L[i + 1][0], L[i + 1][1]], [p, L[i][0], L[i][1]], [k ? 1 : -1, 0, 0], shade(K.wall, 0.9)); } rowsWall(K, k ? w - 0.3 : 0.01, k ? w - 0.01 : 0.3, L, K.wall, 0.38); rowsStack(K, k ? w - 0.75 : 0.03, n, v + 0.75, 5); }
+  const L: FykLine = [[0, y], [run, v], [n, v + 0.75], [d - run, v], [d, y]]; for (const k of [0, 1] as const) if (K.ends[k] === "party") { for (let i = 0; i < 4; i++) { const p = k ? w : 0; houseQuad(K, [p, L[i][0], y], [p, L[i + 1][0], y], [p, L[i + 1][0], L[i + 1][1]], [p, L[i][0], L[i][1]], [k ? 1 : -1, 0, 0], shade(K.wall, 0.9)); } rowsWall(K, k ? w - 0.3 : 0.01, k ? w - 0.01 : 0.3, L, K.wall, 0.38, 0.035); rowsStack(K, k ? w - 0.75 : 0.03, n, v + 0.75, 5); }
   kitFine(K, () => fykBox(K, l ? lo[0] : 0, r ? lo[1] : w, lo[2] - 0.05, lo[2] + 0.16, v - 0.04, v + 0.12, shade(ROWS_LEAD, 1.4), "ft")); houseTop(K, v + 1);
 }
 // Pale stones up the corner between the two fronts, long and short by turns. From afar they are one pale strip.

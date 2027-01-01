@@ -150,28 +150,12 @@ export const wonderSmoke: SbDraw = (b, g, s, rnd) => {
     for (let i = 0; i < N; i++) owPart(s, T, 0, 9, on + i / N, () => owTag(s, OW_CLOUD, () => s.box(0, 0, 0, 1, 1, 1, SURREAL_INK.cloud)));
   }));
 };
-// A corner house beside which a boulder hangs over the crossing street, with a house of the town on its flat top.
-function wonderRock(s: Batch) {
-  const I = SURREAL_INK, rows = 11, cols = 16, at = (i: number, k: number): OwP => {
-    const a = Math.PI * i / rows, o = 2 * Math.PI * owMod(k, cols) / cols, x = Math.sin(a) * Math.cos(o), y = -Math.cos(a), z = Math.sin(a) * Math.sin(o), n = 1 + 0.13 * Math.sin(x * 3.1 + y * 2.3 + 1) + 0.1 * Math.sin(z * 4.3 - y * 3.7) + 0.05 * Math.sin(x * 8 + z * 7 + y * 6), q = y > 0.42 ? 0.42 + (y - 0.42) * 0.15 : y;   // (its top is worn flat)
-    return [x * n * 3.9 * (y < 0 ? 1 + y * 0.35 : 1), q * n * 2.5, z * n * 3.4];
-  };
-  for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++) { const [p, q, r, t] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)], face: OwP = [p[0] + r[0], p[1] + r[1], p[2] + r[2]], c = (e: number) => hash2(i, k, e, 3) < 0.5 ? 0x8f8a7e : 0x857f73; if (i) s.tri(...p, ...q, ...r, c(1), face, true); if (i < rows - 1) s.tri(...p, ...r, ...t, c(2), face, true); }
-  const y = 1.0, w = 2.5, d = 2.3, h = 2.7; s.box(0, y + h / 2, 0, w, h, d, I.rose); s.prism(0, y + h + 0.6, 0, w + 0.24, 1.2, d + 0.3, I.slate); s.box(0, y + h, 0, w + 0.12, 0.14, d + 0.2, I.chalk); s.box(0.75, y + h + 1.15, 0, 0.5, 1.3, 0.6, I.rose); for (const k of [-0.15, 0.15]) s.cyl(0.75, y + h + 1.95, k, 0.1, 0.35, I.pot, 6);
-  s.box(0.68, y + 0.75, d / 2, 0.72, 1.5, 0.12, I.chalk); s.box(0.68, y + 0.7, d / 2 + 0.03, 0.52, 1.3, 0.12, I.green);
-  for (const [u, v] of [[-0.55, 0.85], [-0.55, 2], [0.6, 2.05]]) { s.box(u, y + v, d / 2, 0.76, 0.96, 0.1, I.chalk); owTag(s, OW_WINDOW, () => s.box(u, y + v, d / 2 + 0.03, 0.54, 0.74, 0.1, I.pane)); }
-  for (const k of [-1, 1]) for (const [u, v] of [[-0.5, 0.85], [0.5, 0.85], [-0.5, 2], [0.5, 2]]) { s.box(k * w / 2, y + v, u, 0.1, 0.96, 0.72, I.chalk); owTag(s, OW_WINDOW, () => s.box(k * (w / 2 + 0.03), y + v, u, 0.1, 0.74, 0.5, I.pane)); }
-}
-export const wonderBoulder: SbDraw = (b, g, s, rnd) => {
-  const W = b.a1 - b.a0, out = 9 + b.n0; rowsCorner(b, g, s, rnd);
-  owLot(b, s, W, () => owIn(s, owShift(owEnds(b)[1] === "street" ? W + out : -out, 7.3, -6), () => owMove(s, "boulder", 18, 54, (u) => { const t = u * 2 * Math.PI; return owMul(owShift(0, 0.6 * Math.sin(2 * t), 0), owTurn("y", 0.25 * Math.sin(t)), owTurn("x", 0.03 * Math.sin(2 * t + 1))); }, () => wonderRock(s), wonderPhase(b))));
-};
 
 // ---- the fireplace ---------------------------------------------------------------------------------------
 // The locomotive faces +z, its buffers at z = 0.
 function wonderEngine(s: Batch) {
   const I = SURREAL_INK, c = 0x23282a, soot = 0x15171a, red = 0x8a2f28, r = 0.78, cy = 1.72, tube = (z0: number, z1: number, rr: number, col: number) => s.cyl(0, cy, -(z0 + z1) / 2, rr, z1 - z0, col, 16, Math.PI / 2);
-  tube(0.35, 0.95, r + 0.04, soot); tube(0.95, 4.6, r, c); tube(0.29, 0.36, r - 0.12, 0x33383b); s.box(0, cy, -0.27, 1, 0.07, 0.04, I.brass); s.ico(0, cy, -0.24, 0.1, I.brass); for (const z of [0.95, 2, 3.1]) tube(z, z + 0.07, r + 0.03, I.brass);
+  tube(0.35, 0.95, r + 0.04, soot); tube(0.95, 4.6, r, c); tube(0.29, 0.36, r - 0.12, 0x33383b); s.box(0, cy, -0.27, 1, 0.07, 0.04, I.brass); s.ico(0, cy, -0.24, 0.1, I.brass); for (const z of [0.97, 2, 3.1]) tube(z, z + 0.07, r + 0.03, I.brass);
   s.lathe("wonderFunnel", [[0.8, 0], [0.62, 0.15], [0.6, 0.72], [0.95, 0.8], [1, 0.92], [0.86, 1]], 0, cy + r - 0.1, -0.66, 0.36, 0.95, soot, 12); s.lathe("wonderDome", [[1, 0], [0.92, 0.5], [0.6, 0.86], [0, 1]], 0, cy + r - 0.08, -2.1, 0.34, 0.55, I.brass, 12);
   s.box(0, 0.86, -2.5, 1.7, 0.16, 4.7, soot); s.box(0, 0.74, -0.12, 2.1, 0.46, 0.18, red);
   for (const k of [-1, 1]) {
@@ -268,7 +252,7 @@ export const wonderStair: SbDraw = (b, _g, s) => {
         for (let i = -3; i <= 3; i++) { const u = i * 2.1; if (q || i) { owTag(s, OW_WINDOW, () => owQuad(s, [u - 0.6, 0.6, 0.03], [u + 0.6, 0.6, 0.03], [u + 0.6, 0.6 + tall, 0.03], [u - 0.6, 0.6 + tall, 0.03], 0x3a3630, [0, 0, 1])); s.box(u, 0.56, 0, 1.5, 0.12, 0.4, trim); } s.box(u - 1.05, 0.5 + (H - 0.8) / 2, 0, 0.34, H - 0.8, 0.34, wall); }
         s.box(7.35, 0.5 + (H - 0.8) / 2, 0, 0.34, H - 0.8, 0.34, wall);
       });
-      s.box(0, H / 2, h + 0.1, 2.3, H - 0.02, 0.5, trim); s.box(0, 1.6, h + 0.36, 1.2, 2.4, 0.04, 0x3f2a22); s.box(0, 0.2, h + 0.7, 2.6, 0.38, 0.8, trim); s.box(0, 0.1, h + 1.2, 3, 0.18, 0.6, trim); for (const x of [-1, 1]) for (const z of [-1, 1]) s.box(x * (h - 0.3), H + 0.6, z * (h - 0.3), 0.9, 0.7, 0.9, trim);
+      s.box(0, H / 2, h + 0.11, 2.3, H - 0.02, 0.48, trim); s.box(0, 1.6, h + 0.36, 1.2, 2.4, 0.04, 0x3f2a22); s.box(0, 0.2, h + 0.7, 2.6, 0.38, 0.8, trim); s.box(0, 0.1, h + 1.2, 3, 0.18, 0.6, trim); for (const x of [-1, 1]) for (const z of [-1, 1]) s.box(x * (h - 0.3), H + 0.6, z * (h - 0.3), 0.9, 0.7, 0.9, trim);
       stairSteps(s, top, H, 0.06);
       // Ten walkers climb it at even spacing, and each comes round again after 25 s.
       const T = owTrack("endless", 5, STAIR_ALL * STAIR_PACES * 5, (u) => stairPose(u * STAIR_ALL * STAIR_PACES).map((M) => owMul(owShift(0, top, 0), M)));

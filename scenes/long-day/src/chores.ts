@@ -27,7 +27,7 @@ import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jac
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H, KERB } from "./grid.ts";
 import { FAR_GOODS, farChores, oddStop, roundChores, roundLanding, WALL_LAT, STOP_WALL_OUT, WALL_PROUD, wallChores } from "./city-surreal/surreal-stops.ts";
-import type { OddSite } from "./city-surreal/surreal-stops.ts";
+import type { TradeDoor, OddSite } from "./city-surreal/surreal-stops.ts";
 import { doorOut } from "./doorway.ts";
 import type { DoorWay } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -57,6 +57,7 @@ export interface Chore {
   tube?: boolean;                   // gateRide: down or up a spaceship's glass tube on its disc
   hover?: number | null;            // tailOpen, tailShut: the ship's height over the deck, and null at a dock (ShipStop)
   level?: boolean;                  // tailOpen, tailShut: the tail opens level and stays so, with no stage under it, for the hover jack
+  trade?: TradeDoor;                // doorClose: the truck's own shutter comes back from this front door as it is pulled down (surreal-stops.ts)
   fly?: Fly;                        // done from the hover jack, which is flown so (crewfly.ts)
   linear?: boolean;                 // walk height interpolates straight from a to b (stairs, dock)
   noTurn?: boolean;                 // walked the way the driver already faces, backwards if need be (down the walk ramp)
@@ -2404,7 +2405,7 @@ type PlainDoor = Parameters<typeof planChores>[6];
 const WALL_TRIES = 9;   // how many places along the front are tried for the way up it
 function oddChores(model: TruckModel, stop: Stop, door: PlainDoor, ordinary: (stop: Stop, door: PlainDoor) => Chore[]): Chore[] | null {
   const L = truckLayout(model), by: string | undefined = stop.by, cargo = CARGO_BY_ID.get(stop.cargo);
-  if (!oddStop(by) || !cargo || L.trailer || L.flatbed) return null;
+  if ((!oddStop(by) && by !== "back") || !cargo || L.trailer || L.flatbed) return null;
   const R = L.bedRear, plain: Stop = { ...stop, by: undefined }, out = 0.5 + (door?.deep ?? 0);
   const wall = door ? door.z + out : L.hw + 0.45 + KERB, kerb = door ? wall - door.kerb : L.hw + 0.45, site: OddSite = { L, wall, kerb, ramp: (x) => rampY(L, x) };
   if (by === "far") {
@@ -2416,12 +2417,17 @@ function oddChores(model: TruckModel, stop: Stop, door: PlainDoor, ordinary: (st
     return farChores(site, [{ kind: "climbDown", group: "exit", len: DWELL.exit }, walk("load", cab, side), walk("load", side, at)],
       [walk("close", at, side), walk("close", side, cab), { kind: "climbUp", group: "enter", len: DWELL.enter }], at, DOOR_OPEN, len);
   }
-  if (stop.kind !== "drop" || L.loader !== "ramp" || !door || Math.abs(door.yaw + Math.PI / 2) > 0.05) return null;
+  if ((stop.kind !== "drop" && by !== "back") || L.loader !== "ramp" || !door || Math.abs(door.yaw + Math.PI / 2) > 0.05) return null;
   const F = R - L.rampRun, [l, , w] = CARGO_SHAPES[cargo.id].size;
+  // (Up two steps at most, and to a door that the driver can shut from the pavement beside it or from its landing.)
+  const near = door.x <= F + 1.6 && door.x >= F - 2.6 && !(door.deep && (door.way === undefined || (door.way && (door.way.steps > 2 || (roundLanding(door.way) && door.way.land < 0.65)))));
+  if (by === "back") {
+    // (An ordinary stop, for what the driver carries or wheels alone. What stands on the skyline is fetched only from there.)
+    if (!near || (stop.kind === "pickup" && FAR_GOODS.has(cargo.id)) || (cargo.handling !== "carry" && cargo.handling !== "handTruck")) return null;
+    return ordinary(plain, door).map((c) => (c.kind === "doorClose" ? { ...c, trade: { x: door.x, wall, half: door.half ?? 0.8, way: door.way } } : c));
+  }
   if (by === "round") {
-    // (Up two steps at most, and to a door that the driver can shut from the pavement beside it or from its landing.)
-    if (door.deep && (door.way === undefined || (door.way && (door.way.steps > 2 || (roundLanding(door.way) && door.way.land < 0.65))))) return null;
-    if (cargo.handling !== "carry" || Math.max(l, w) > 0.65 || door.x > F + 1.6 || door.x < F - 2.6) return null;
+    if (!near || cargo.handling !== "carry" || Math.max(l, w) > 0.65) return null;
     return roundChores(site, ordinary(plain, door), { x: door.x, wall, half: door.half ?? 0.8, way: door.way });
   }
   if (cargo.handling !== "handTruck") return null;

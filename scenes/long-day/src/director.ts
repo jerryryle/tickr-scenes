@@ -58,6 +58,8 @@ import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
 import type { CargoNow, Crew } from "./crew.ts";
 import { flyAt } from "./crewfly.ts";
+import { surrealLean, surrealStopView } from "./city-surreal/surreal-camera.ts";
+import type { StopView } from "./city-surreal/surreal-camera.ts";
 import { oddShot } from "./city-surreal/surreal-stops.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import type { OccluderBox } from "./occlusion.ts";
@@ -194,6 +196,9 @@ const ROAD_MOVING = 2;          // m/s: below this (standing, crawling) the road
 // least, since the truck may be pulling away.
 const MARVEL_NEAR = 110;   // m: how far ahead of a marvel the camera is behind the truck and over it (time enough for a glide there)
 const HIGH_BACK = 11, HIGH_LAT = -3.5, HIGH_UP = 13, TRACK_LAT = -11.5, HUNG_S = 12, HUNG_V = 8;
+// The surreal town's streets have one follow ("stroll"), behind the truck and over it, with the truck low in the frame and the fronts and roofs of the street over it. It leans to the impossible buildings
+// (city-surreal/surreal-camera.ts), which moves the truck STROLL_LEAN of the way to the frame's edge. [m back, m to the truck's right, m up, lens, and where up the frame the truck is]
+const STROLL_RIG = [11.5, -1.8, 4.2, 46, -0.46] as const, STROLL_LEAN = 0.42;
 const DEPART_HOLD = 3;          // seconds the stop's camera watches the truck pull away before moving off with it
 // A jam (journey.ts jamT): the shot of it is cut to once the truck has stood held JAM_SHOT s
 // (before it honks, at JAM_HONK), set up JAM_AHEAD m on along its way from its nose, JAM_SIDE m to
@@ -229,9 +234,9 @@ const CLIMB_HALF = 48, CLIMB_TALL = 10.5, CLIMB_MIN = 45, CLIMB_SOON = 45, CLIMB
 const CLIMB_FAR = 65;
 interface ClimbShot { pos: THREE.Vector3; from: number; to: number }
 // The road coverage, and how long each setup runs (seconds, min and max).
-type RoadShot = "chase" | "high" | "lead" | "track" | "aerial";
+type RoadShot = "chase" | "high" | "lead" | "track" | "aerial" | "stroll";
 const ROAD_LEN: Record<RoadShot, [number, number]> = {
-  chase: [25, 40], high: [20, 30], lead: [14, 20], track: [12, 18], aerial: [16, 16],
+  chase: [25, 40], high: [20, 30], lead: [14, 20], track: [12, 18], aerial: [16, 16], stroll: [60, 60],
 };
 
 const smoother = (x: number) => { const t = THREE.MathUtils.clamp(x, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -354,7 +359,7 @@ export class Director {
   // (`into`: an earlier save, filled again in place.)
   save(into?: DirectorSave): DirectorSave {
     const c = this.cam, s = into ?? { f: {}, p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 0 };
-    s.f = saveFields(this, null, ["cam", "avoidBuildings", "confine", "underDeck", "seed", "climbPlanned"], s.f);
+    s.f = saveFields(this, null, ["cam", "avoidBuildings", "confine", "underDeck", "seed", "climbPlanned", "viewPlanned"], s.f);
     s.p.copy(c.position); s.q.copy(c.quaternion); s.fov = c.fov;
     return s;
   }
@@ -570,6 +575,7 @@ export class Director {
         break;
       }
       case "load": {
+        this.viewOn = this.stopView(j);
         // Backed into a dock, or just out of one closing its doors, the truck's rear is at the
         // building: side views only.
         this.atDock = st.doors === "close" || (!!stop && j.isDockStop(stop));
@@ -590,6 +596,8 @@ export class Director {
       case "swap": this.variant = "walk"; this.atDock = false; this.loadShot = ""; break;
       case "depart": this.variant = "hold"; this.road = ""; this.departHold = this.started; break;
       case "curb": {
+        this.viewOn = this.stopView(j);
+        if (this.viewOn) { this.variant = "view"; this.anchorPos.copy(this.viewOn.pos); this.curbSign = false; break; }
         if (j.plan.flown && this.townStop(j)) { this.variant = "stop"; this.anchorPos.copy(this.townPos); this.anchorLook.copy(this.townLook); this.curbSign = false; break; }
         // With a name sign: from up the street on the far side, opening on the sign and the kerb.
         this.curbSign = this.curbPlan(j);
@@ -616,7 +624,7 @@ export class Director {
         if (this.lastBeat === "roadside") this.roadsideEnd = this.time;
         // (Not out of the clowns' shot: that ends with the truck coming on up to its camera, and a glide
         // from there would sit beside it as it passes, all trailer. A cut instead.)
-        if (this.lastBeat === "jam" && this.started) { this.startRoad(inp, this.roadOptions(inp).includes("lead") ? "lead" : null, GLIDE); break; }
+        if (this.lastBeat === "jam" && this.started && !this.strolls(j)) { this.startRoad(inp, this.roadOptions(inp).includes("lead") ? "lead" : null, GLIDE); break; }
         if (!(this.lastBeat === "depart" || this.lastBeat === "drive" || this.lastBeat === "country") || !this.started) this.road = "";
         break;
       case "roadside": {
@@ -835,6 +843,7 @@ export class Director {
       }
 
       case "curb": {
+        if (this.viewOn) return this.viewShot(this.viewOn, s);
         if (this.variant === "stop") {
           // On the name and the door, then out as the ship draws up, in step with it.
           const left = st.mode === "dwell" ? 0 : this.townEnd - st.s, u = smoother(1 - (left - 1) / Math.max(1, this.townEnd - this.townCut - 1));
@@ -921,13 +930,14 @@ export class Director {
           if ((watch && !climbed || this.climbSoon(j, 2) || st.doorsAt !== undefined) && this.departHold) {
             s.pos.copy(this.anchorPos); this.at(s.look, ex.center, 1.5, 0);
             s.pan = 2.4; s.cutaway = false; s.fov = this.cam.fov;
+            if (this.viewOn) { s.sx = this.viewOn.sx; s.sy = this.viewOn.sy; s.pan = 1.2; }
             return s;
           }
           // (Started or sought into a depart: straight into the follow, not a glide from nowhere.)
           // (Where something hangs ahead, not from above: from in front, or behind.)
           const low = this.atDock && this.hungAhead(j, "high", HUNG_S);
           if (climbed) this.startRoad(inp, null);
-          else this.startRoad(inp, !this.atDock ? "chase" : !low ? "high" : this.roadOptions(inp).includes("lead") ? "lead" : "chase", this.departHold ? GLIDE + 1 : 0);
+          else this.startRoad(inp, this.strolls(j) ? null : !this.atDock ? "chase" : !low ? "high" : this.roadOptions(inp).includes("lead") ? "lead" : "chase", this.departHold ? GLIDE + 1 : 0);
         }
         return this.roadCoverage(inp, s);
       }
@@ -1267,6 +1277,8 @@ export class Director {
     const s = j.countryS;
     return !!r.tunnelAt(s + Math.max(j.st.v, 8) * 8, CUT_RUN + 20) || !!r.tunnelAt(s, 25);
   }
+  // Whether the truck is in the streets of a town whose follow is the stroll.
+  private strolls(j: Journey) { return j.st.mode === "drive" && !!j.path && !!j.plan.graph.quarters(); }
   private marvelAhead(j: Journey) { return j.marvelWithin(MARVEL_NEAR); }
   // The setups that can be used from here, with the truck where it is and the road ahead as it is.
   private roadOptions(inp: DirectorInput): RoadShot[] {
@@ -1283,6 +1295,7 @@ export class Director {
     } else if (j.country) out.push("lead", "track", "aerial");
     // Up to a marvel and through it: the follow from above, which its own camera takes over from and gives back to (marvel-show.ts).
     if (this.marvelAhead(j)) return ["high"];
+    if (this.strolls(j)) return ["stroll"];
     // Into a tunnel: only the rigs that ride low on the road go in with the truck.
     if (this.tunnelAhead(j)) return out.filter((o) => o === "chase" || o === "lead");
     // On and off a freeway: from above, so the ramps and the merge read; but from behind, low,
@@ -1326,7 +1339,7 @@ export class Director {
   // Where setup `kind` stands when the truck is `d` m further along its route: false off the route.
   private airHull = stillHull();
   private airRig(j: Journey, kind: RoadShot, d: number, out: THREE.Vector3, near = this.dodge, high = this.dodgeUp): boolean {
-    const [back, lat, up0] = AIR[kind === "aerial" ? "chase" : kind], ex = this.ext(j.st.truck), P = j.path;
+    const [back, lat, up0] = AIR[kind === "aerial" || kind === "stroll" ? "chase" : kind], ex = this.ext(j.st.truck), P = j.path;
     const up = kind === "chase" ? high : up0;
     let k = 1, wide = 0;
     if (P && j.st.mode === "drive" && kind !== "track") {
@@ -1369,7 +1382,7 @@ export class Director {
     const C = townMiddle(j.plan.graph);
     const vx = s.look.x - s.pos.x, vz = s.look.z - s.pos.z, cx = C.x - s.pos.x, cz = C.z - s.pos.z, d = Math.hypot(cx, cz);
     const right = (cz * vx - cx * vz) / (Math.max(d, 1) * Math.max(Math.hypot(vx, vz), 1));
-    return -right * AIR[kind === "aerial" ? "chase" : kind][4] * smoother((d - 50) / 90);
+    return -right * AIR[kind === "aerial" || kind === "stroll" ? "chase" : kind][4] * smoother((d - 50) / 90);
   }
   // Whether a flying truck's camera at p has a deck, a tower or a tube against it, or between it and the truck's middle c.
   private airSpoiled(j: Journey, p: THREE.Vector3, c: THREE.Vector3) {
@@ -1392,7 +1405,7 @@ export class Director {
     const ex = this.ext(j.st.truck), v = Math.max(j.st.v, HUNG_V);
     for (let t = 0; t <= secs; t += 0.25) {
       if (ex.center + t * v + j.st.s > j.path.length) return secs;
-      if (!this.airRig(j, kind, t * v, this.hungP, at[0], at[1]) || !this.onRoute(j, ex.center + t * v, 0, 1.8, this.sightC) || this.airSpoiled(j, this.hungP, this.sightC) || (t % 1 === 0 && this.walled(j, this.hungP, this.sightC, AIR[kind === "aerial" ? "chase" : kind][3]))) return t;
+      if (!this.airRig(j, kind, t * v, this.hungP, at[0], at[1]) || !this.onRoute(j, ex.center + t * v, 0, 1.8, this.sightC) || this.airSpoiled(j, this.hungP, this.sightC) || (t % 1 === 0 && this.walled(j, this.hungP, this.sightC, AIR[kind === "aerial" || kind === "stroll" ? "chase" : kind][3]))) return t;
     }
     return secs;
   }
@@ -1477,7 +1490,7 @@ export class Director {
     this.roadCount++;
     if (!kind) {
       // Weighted rotation, the follow most often; never the same setup twice running.
-      const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5 };
+      const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5, stroll: 1 };
       let pool = (from ?? this.roadOptions(inp)).filter((o) => o !== prev);
       if (!pool.length) pool = this.air > 0 ? [this.airShot(j)] : [this.hungAhead(j, "high", HUNG_S) ? "chase" : "high"];
       let sum = 0; for (const o of pool) sum += W[o];
@@ -1528,7 +1541,8 @@ export class Director {
       // houses there: the shot is held till the camera is round it too.)
       if (done && j.plan.graph.quarters() && this.turnWithin(j, -TURN_CLEAR, Math.max(st.v, 3) * GLIDE + TURN_CLEAR)) done = false;
       if (this.road === "track" && this.turnWithin(j, -4, Math.max(st.v, 3) * 3 + 10)) done = true;
-      if (this.marvelAhead(j)) done = this.road !== "high";
+      if (this.strolls(j)) done = this.road !== (this.marvelAhead(j) ? "high" : "stroll");
+      else if (this.marvelAhead(j)) done = this.road !== "high";
       if (this.road !== "chase" && this.road !== "lead" && this.tunnelAhead(j)) done = true;
       const fw = this.freewayPhase(j);
       if ((fw === "up" && this.road !== "high" && this.road !== "aerial") || (fw === "under" && this.road !== "chase")) done = true;
@@ -1641,6 +1655,13 @@ export class Director {
         this.at(s.look, ex.center + 3, 1.6, 0); s.sy = -0.12; s.fov = 34;
         break;
       }
+      case "stroll": {
+        const [back, lat, up, fov, sy] = STROLL_RIG;
+        onRoute = this.rig(j, back + L * 0.5, lat, up, s.pos, ex);
+        this.at(s.look, ex.center, 1.5, 0); s.sy = sy; s.fov = fov;
+        if (j.path) s.sx = -STROLL_LEAN * surrealLean(j.path, j.plan, st.s - (1 - j.alpha) * j.lastStep + ex.center - back - L * 0.5);
+        break;
+      }
       case "high": {
         const back = HIGH_BACK + L * 0.5;
         onRoute = this.rig(j, back, HIGH_LAT, HIGH_UP, s.pos, ex);
@@ -1673,7 +1694,7 @@ export class Director {
         break;
       }
     }
-    if (this.air > 0 && kind !== "aerial") {
+    if (this.air > 0 && kind !== "aerial" && kind !== "stroll") {
       const A = AIR[kind], on = this.airRig(j, kind, 0, this.v5), k = this.air;
       s.pos.lerp(this.v5, k);
       this.at(this.v5, ex.center, 1.9, 0); this.v5.y += Math.sin(inp.truck.root.rotation.z) * ex.center;
@@ -1739,6 +1760,7 @@ export class Director {
       s.fov = odd.fov; s.pan = 8; s.cutaway = false; s.cut = this.loadShot !== "odd"; this.loadShot = this.variant = "odd"; this.anchorPos.copy(s.pos);
       return s;
     }
+    if (this.viewOn) { s.cut = this.loadShot === "odd"; this.loadShot = this.variant = "view"; this.anchorPos.copy(this.viewOn.pos); return this.viewShot(this.viewOn, s); }
     if (ph.phase === "load" && !this.loadAltDone && this.loadAlt && this.close === "none" && ph.len > LOAD_ALT_AFTER) {
       const ci = ph.chore ? inp.journey.chores.indexOf(ph.chore) : -1;
       if (this.loadSegChore >= 0 && ci !== this.loadSegChore && (ph.chore?.kind === "walk" || ph.chore?.kind === "fetch") && ph.t > ph.len * 0.45 && ph.len - ph.t > 12) { this.loadAltDone = true; key = this.loadAlt; }
@@ -1761,6 +1783,22 @@ export class Director {
     s.fov = key === "hold" ? this.holdFov + (34 - this.holdFov) * smoother((this.beatTime - 1.5) / 7) : key === "rear" ? 34 : this.byLock ? 48 : key === "bargeTail" ? 44 : 36;
     this.anchorPos.copy(s.pos);   // (where depart starts from)
     this.variant = key;
+    return s;
+  }
+
+  // The one camera of a kerb stop in the surreal town (surrealStopView), planned once for each stop from where the truck stands at it. It is null anywhere else, and where no place for it is clear.
+  // (What is handed out is a copy, since loading a save writes into viewOn's own vectors.)
+  private viewOn: StopView | null = null;
+  private viewPlanned: { key: number; view: StopView | null } | null = null;
+  private stopView(j: Journey): StopView | null {
+    const st = j.st, stop = st.stops[0], key = st.city * 100000 + st.stopsDone;
+    if (!j.plan.graph.quarters() || !j.path || !stop?.site || stop.kind === "depart" || stop.kind === "swap" || st.doors === "close" || j.isDockStop(stop)) return null;
+    if (this.viewPlanned?.key !== key) this.viewPlanned = { key, view: surrealStopView(j.plan, j.path.peek(st.stopS, this.pose2), this.ext(st.truck), this.cam.aspect) };
+    const v = this.viewPlanned.view;
+    return v && { ...v, pos: v.pos.clone(), look: v.look.clone() };
+  }
+  private viewShot(v: StopView, s: Shot): Shot {
+    s.pos.copy(v.pos); s.look.copy(v.look); s.sx = v.sx; s.sy = v.sy; s.fov = v.fov; s.cutaway = false;
     return s;
   }
 
@@ -1795,7 +1833,7 @@ export class Director {
   private planClose(j: Journey) {
     const st = j.st, stop = st.stops[0], n = this.stopNo(j), c = stop && CARGO_BY_ID.get(stop.cargo);
     this.closeOn = this.closeOff = -1; this.closeW = 0; this.closeTry = 0;
-    if (j.chores.some((q) => q.fly?.odd)) { this.closeTrip = -1; this.close = "none"; return; }
+    if (j.chores.some((q) => q.fly?.odd || q.trade)) { this.closeTrip = -1; this.close = "none"; return; }
     if (!c || this.atDock) { this.closeTrip = -1; this.close = c && st.doors !== "close" && !j.plan.flown && hash3(n, 14, st.city, this.visitSeed, 0xc10) < DOCK_NEAR ? "dock" : "none"; return; }
     this.close = this.pick("load", c.tier === "humorous" ? CLOSE_UPS.filter((k) => k !== "none") : CLOSE_UPS, n, 5);
     const count = (is: (c: Chore) => boolean | undefined) => j.chores.filter(is).length, f = j.chores.find((q) => q.fly)?.fly;
@@ -2123,7 +2161,7 @@ export class Director {
     const dt = inp.dt, b = this.beat;
     let target: THREE.Vector3 | null = null;
     const maxLift = 4;
-    if ((b === "load" || b === "swap") && inp.driver && !(b === "load" && inp.journey.plan.flown)) target = inp.driver;
+    if ((b === "load" || b === "swap") && inp.driver && !(b === "load" && (inp.journey.plan.flown || this.viewOn))) target = inp.driver;
     if (this.closeW > 0) { /* (as it was, till the close-up is over) */ }
     else if (!target || s.cut || !this.started) { this.liftTarget = 0; this.occT = this.clearT = 0; if (s.cut || !target) this.lift = 0; }
     else {

@@ -6,6 +6,9 @@
 // dressed as the outsides of houses, each in a wall of its own, and the other cells as rooms. After the whole turn it is the house that it was. A wall between two cells is two half slabs back
 // to back, each dressed by the cell it faces.
 //
+// The truck goes once round and a third, because there is no street to leave by the first time. The street that it came in by is a terrace when it is next seen, and the street to the east is a
+// terrace until the truck has passed it. Each changes only while none of it is in the picture, as in the house with too many sides (marvel-sides.ts).
+//
 // All feet stand at y = 0, which the projection leaves where it is, so the house always stands on the ground.
 //
 // The circus's own frame has its middle at the origin and x and z as the marvel's.
@@ -154,30 +157,53 @@ function turningHouse(turn: { value: number }) {
 const TURNING_ISLE = 12.8, TURNING_OUT = 23.5, TURNING_FRONT = 37, TURNING_ROWS = 50.5, TURNING_YARD = 0.18;   // m from the circus's middle: the road's inner and outer edges, the fronts of the houses and where the rows of its two streets begin; and how high the yard is that the house stands in
 const TURNING_KINDS: [string, number][] = [["lowhouse", 2], ["plainterrace", 3], ["crowstepgable", 2], ["plainterrace", 2], ["leadmansard", 2], ["orielhouse", 3], ["lowhouse", 2], ["tallhouse", 3]], TURNING_WALLS = "rwupborwpu";
 const turningFloor = (x: number, z: number) => { const r = Math.hypot(x, z); return r > TURNING_ISLE && (r < TURNING_OUT || Math.abs(z) < MG_ROAD) ? 0 : CURB_H; };
-function* turningPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void, void> {
-  const G = new MgGround([TURNING_X, 0]), b = new Batch(), h = new Batch(), sh = new MgShade(turningFloor), lit: number[] = [], I = TURNING_ISLE, O = TURNING_OUT, J = TURNING_ROWS, far = TURNING_FRONT + 0.6;
-  // The ordinary street on either side, which is drawn in the marvel's frame.
-  yield* mgRows(G, h, lit, MARVEL_MOUTH, TURNING_X - J, 21, ["street", "gap"]); yield* mgRows(G, h, lit, TURNING_X + J, TURNING_WAY.length - MARVEL_MOUTH, 23, ["gap", "street"]);
-  G.batch.transformFrom(0, { ox: -TURNING_X, oz: 0, rot: 0 }); h.transformFrom(0, { ox: -TURNING_X, oz: 0, rot: 0 }); for (let i = 0; i < lit.length; i += 3) lit[i] -= TURNING_X;
-  // The road round the garden and the pavement round the road, which its two streets cut through.
-  const cut = (v: number) => (r: number) => Math.asin(v / r) * 180 / Math.PI, edge = cut(MG_ROAD), y = 0.012;
+const turningEdge = (v: number) => (r: number) => Math.asin(v / r) * 180 / Math.PI, TURNING_FAR = TURNING_FRONT + 0.6, TURNING_LAID = 0.012, TURNING_GAP = 17;   // (degrees to each side of a street's middle: where the terraces beside it end)
+const turningTerrace = (n: number, w: number): MgHouse => { const [k, f] = TURNING_KINDS[(n * 5) % 8]; return [k, TURNING_WALLS[(n * 3) % 10], f, w]; };
+// Stands a house on the circle r, `a` degrees round from the east by the south, with its front to the middle.
+const turningStand = (h: Batch, H: MgHouse, a: number, r: number) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); mgHouse(h, H, c * r, s * r, -c, -s, { ends: ["gap", "gap"] }); };
+// The place at `i` of the 16 round the pavement, which has a lamp or a tree.
+const turningPost = (b: Batch, sh: MgShade, lit: number[], i: number) => { const [x, z] = mgPolar(32.5, (i + 0.5) * 22.5); if (i % 2) mgLamp(b, sh, lit, x, z); else mgTree(b, sh, x, z, 6.4, 0.62); };
+function turningGroup(mats: MarvelMats, G: MgGround, h: Batch, b: Batch, sh: MgShade, lit: number[]): THREE.Group {
+  const g = new THREE.Group(), s = sh.build(); g.add(G.build(), h.build(mgWalls())!, b.build(mats.solid)!); if (s) g.add(s); mgLit(g, lit); return g;
+}
+// What is there in both forms of the two openings: the road round the garden, the garden, and the terraces in the north and in the south with the row behind them.
+function* turningPlace(mats: MarvelMats): Generator<void, THREE.Group, void> {
+  const G = new MgGround([TURNING_X, 0]), b = new Batch(), h = new Batch(), sh = new MgShade(turningFloor), lit: number[] = [], I = TURNING_ISLE, O = TURNING_OUT, edge = turningEdge(MG_ROAD), y = TURNING_LAID;
   G.ring("setts", [0, 0], I + 0.5, O - 0.5, 0, 360, y); G.ring("setts", [0, 0], I - 0.1, I + 0.5, 0, 360, y, { shade: 0.72 });
-  for (const s of [90, 270]) { G.ring("setts", [0, 0], O - 0.5, O, (r) => s + edge(r), (r) => s + 180 - edge(r), y, { shade: 0.72 }); G.ring("setts", [0, 0], O - 0.5, O, (r) => s - edge(r), (r) => s + edge(r), y); G.ring("flags", [0, 0], O, far, (r) => s + edge(r), (r) => s + 180 - edge(r), CURB_H + 0.004, { round: true }); mgKerb(b, O, s + edge(O), s + 180 - edge(O)); }
-  for (const k of [-1, 1]) {
-    const rect = (kind: "setts" | "flags", p: number, v0: number, q: number, v1: number, h: number, dark = 1) => G.rect(kind, Math.min(k * p, k * q), v0, Math.max(k * p, k * q), v1, h, { shade: dark }), u = Math.sqrt(O * O - MG_ROAD * MG_ROAD);
-    rect("setts", O - 1.4, -MG_ROAD + 0.45, J, MG_ROAD - 0.45, 0); for (const e of [-1, 1]) { rect("setts", u, Math.min(e * 5.55, e * 6), J, Math.max(e * 5.55, e * 6), 0, 0.72); rect("flags", 34, Math.min(e * 6, e * 9.4), J, Math.max(e * 6, e * 9.4), CURB_H); b.span(Math.min(k * u, k * J), -0.05, Math.min(e * 6, e * 6.3), Math.max(k * u, k * J), CURB_H + 0.01, Math.max(e * 6, e * 6.3), 0xc0baa9); }
-  }
+  for (const s of [90, 270]) { G.ring("setts", [0, 0], O - 0.5, O, (r) => s + edge(r), (r) => s + 180 - edge(r), y, { shade: 0.72 }); G.ring("flags", [0, 0], O, TURNING_FAR, (r) => s + edge(r), (r) => s + 180 - edge(r), CURB_H + 0.004, { round: true }); mgKerb(b, O, s + edge(O), s + 180 - edge(O)); }
   for (let i = 0; i < 24; i++) { const [x0, z0] = mgPolar(35, i * 15), [x1, z1] = mgPolar(35, i * 15 + 15), [x2, z2] = mgPolar(130, i * 15 + 15), [x3, z3] = mgPolar(130, i * 15); b.tri(x0, -0.06, z0, x1, -0.06, z1, x2, -0.06, z2, 0x6f695c); b.tri(x0, -0.06, z0, x2, -0.06, z2, x3, -0.06, z3, 0x6f695c); }
   // The garden: a paved walk round its edge, a hedge, grass, and a gravel yard that the house stands in.
   const disc = (r: number, top: number, ink: number) => b.cyl(0, top / 2, 0, r, top, ink, 72); disc(I, 0.16, 0xc8c2b2); disc(I - 0.35, 0.165, 0xb0ab9b); disc(11, 0.17, 0x5d6a50); disc(8.2, TURNING_YARD, 0xa39c8a); for (const k of [-1, 1]) b.span(Math.min(k * 6, k * 12), 0, -1, Math.max(k * 6, k * 12), 0.19, 1, 0xb4ae9f);
   for (let i = 0; i < 60; i++) { const a = (i + 0.5) / 60 * Math.PI * 2, x = Math.cos(a) * 11, z = Math.sin(a) * 11; if (Math.abs(z) > 1.4) b.boxR(x, 0.45, z, 0.3, 0.6, 1.2, 0x4f5d48, 0, -a, 0); }
   yield;
-  // The terraces round it, which its two streets break, and the row behind them.
-  let n = 0; const next = (w: number): MgHouse => { const [k, f] = TURNING_KINDS[(n * 5) % 8]; return [k, TURNING_WALLS[(n++ * 3) % 10], f, w]; }, stand = (H: MgHouse, a: number, r: number) => { const c = Math.cos(a), s = Math.sin(a); mgHouse(h, H, c * r, s * r, -c, -s, { ends: ["gap", "gap"] }); };
-  for (const s of [1, -1]) { for (let i = 0, m = 13; i < m; i++) stand(next(2 * TURNING_FRONT * Math.tan(146 / m * Math.PI / 360) - 0.02), (17 + 146 * (i + 0.5) / m) * Math.PI / 180 * s, TURNING_FRONT); yield; for (let i = 0; i < 17; i++) stand(["backrow", TURNING_WALLS[(i * 7) % 10], i % 3 ? 2 : 3, 8.9], (24 + 132 * i / 16) * Math.PI / 180 * s, 62); yield; }
-  for (let i = 0; i < 16; i++) { const a = (i + 0.5) * 22.5, [x, z] = mgPolar(32.5, a); if (Math.abs(z) < 8) continue; if (i % 2) mgLamp(b, sh, lit, x, z); else mgTree(b, sh, x, z, 6.4, 0.62); }
-  for (const x of [-44, 40]) for (const e of [-1, 1]) if ((x > 0) === (e > 0)) mgLamp(b, sh, lit, x, e * 6.75); else mgTree(b, sh, x, e * 6.75, 6.4, 0.6);
-  const s = sh.build(); root.add(G.build(), h.build(mgWalls())!, b.build(mats.solid)!); if (s) root.add(s); mgLit(root, lit);
+  const m = 13, wide = 180 - 2 * TURNING_GAP; let n = 0;
+  for (const s of [1, -1]) { for (let i = 0; i < m; i++) turningStand(h, turningTerrace(n++, 2 * TURNING_FRONT * Math.tan(wide / m * Math.PI / 360) - 0.02), (TURNING_GAP + wide * (i + 0.5) / m) * s, TURNING_FRONT); yield; for (let i = 0; i < 17; i++) turningStand(h, ["backrow", TURNING_WALLS[(i * 7) % 10], i % 3 ? 2 : 3, 8.9], (24 + 132 * i / 16) * s, 62); yield; }
+  for (let i = 0; i < 16; i++) if (Math.abs(mgPolar(32.5, (i + 0.5) * 22.5)[1]) >= 8) turningPost(b, sh, lit, i);
+  return turningGroup(mats, G, h, b, sh, lit);
+}
+// The two forms of the opening in the west (-1) or the east (1): shut, with a terrace across it and two rows behind, and open, with its street as far as the marvel's own end.
+function* turningOpening(mats: MarvelMats, way: -1 | 1): Generator<void, { shut: THREE.Group; open: THREE.Group }, void> {
+  const O = TURNING_OUT, J = TURNING_ROWS, s = way > 0 ? 90 : 270, turn = way > 0 ? 0 : 180, edge = turningEdge(MG_ROAD), y = TURNING_LAID;
+  const shut = (() => {
+    const G = new MgGround([TURNING_X, 0]), b = new Batch(), h = new Batch(), sh = new MgShade(() => CURB_H), lit: number[] = [], each = 2 * TURNING_GAP / 3;
+    G.ring("setts", [0, 0], O - 0.5, O, (r) => s - edge(r), (r) => s + edge(r), y, { shade: 0.72 }); G.ring("flags", [0, 0], O, TURNING_FAR, (r) => s - edge(r), (r) => s + edge(r), CURB_H + 0.004, { round: true }); mgKerb(b, O, s - edge(O), s + edge(O));
+    for (const i of [-1, 0, 1]) turningStand(h, turningTerrace(i + (way > 0 ? 4 : 9), 2 * TURNING_FRONT * Math.tan(each * Math.PI / 360) - 0.02), turn + i * each, TURNING_FRONT);
+    for (const i of [-2, -1, 0, 1, 2]) turningStand(h, ["backrow", TURNING_WALLS[(i * 7 + 21) % 10], i % 2 ? 2 : 3, 8.9], turn + i * 8.25, 62); for (let i = -3; i <= 3; i++) turningStand(h, ["backrow", TURNING_WALLS[(i * 3 + 14) % 10], i % 2 ? 3 : 2, 8.9], turn + i * 6.7, 77);
+    for (const i of way > 0 ? [3, 4] : [11, 12]) turningPost(b, sh, lit, i);
+    return turningGroup(mats, G, h, b, sh, lit);
+  })(); yield;
+  // (Its ordinary part first, which is drawn in the marvel's frame.)
+  const G = new MgGround([TURNING_X, 0]), b = new Batch(), h = new Batch(), sh = new MgShade(turningFloor), lit: number[] = [];
+  if (way < 0) yield* mgRows(G, h, lit, MARVEL_MOUTH, TURNING_X - J, 21, ["street", "gap"]); else yield* mgRows(G, h, lit, TURNING_X + J, TURNING_WAY.length - MARVEL_MOUTH, 23, ["gap", "street"]);
+  G.batch.transformFrom(0, { ox: -TURNING_X, oz: 0, rot: 0 }); h.transformFrom(0, { ox: -TURNING_X, oz: 0, rot: 0 }); for (let i = 0; i < lit.length; i += 3) lit[i] -= TURNING_X;
+  G.ring("setts", [0, 0], O - 0.5, O, (r) => s - edge(r), (r) => s + edge(r), y);
+  const rect = (kind: "setts" | "flags", p: number, v0: number, q: number, v1: number, up: number, dark = 1) => G.rect(kind, Math.min(way * p, way * q), v0, Math.max(way * p, way * q), v1, up, { shade: dark }), u = Math.sqrt(O * O - MG_ROAD * MG_ROAD), x = way < 0 ? -44 : 40;
+  rect("setts", O - 1.4, -MG_ROAD + 0.45, J, MG_ROAD - 0.45, 0);
+  for (const e of [-1, 1]) {
+    rect("setts", u, Math.min(e * 5.55, e * 6), J, Math.max(e * 5.55, e * 6), 0, 0.72); rect("flags", 34, Math.min(e * 6, e * 9.4), J, Math.max(e * 6, e * 9.4), CURB_H); b.span(Math.min(way * u, way * J), -0.05, Math.min(e * 6, e * 6.3), Math.max(way * u, way * J), CURB_H + 0.01, Math.max(e * 6, e * 6.3), 0xc0baa9);
+    if (e === way) mgLamp(b, sh, lit, x, e * 6.75); else mgTree(b, sh, x, e * 6.75, 6.4, 0.6);
+  }
+  return { shut, open: turningGroup(mats, G, h, b, sh, lit) };
 }
 
 // ---- The film ----
@@ -198,13 +224,15 @@ const turningEye = (() => {
   const P = [0, 1, 2].map((j) => mean(raw.map((v) => v[j]), 4.5)), far = [0]; for (let i = 1; i <= n; i++) far.push(far[i - 1] + Math.hypot(...P.map((A) => A[i] - A[i - 1]))); const even = mean(far, 7.2);
   return (gone: number, out: THREE.Vector3) => { const q = mgClamp(gone / step, 0, n - 1), i = Math.floor(q), d = mgMix(even[i], even[i + 1], q - i); let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (far[m] <= d) a = m; else b = m; } const u = mgClamp((d - far[a]) / (far[b] - far[a])); return out.set(mgMix(P[0][a], P[0][b], u), mgMix(P[1][a], P[1][b], u), mgMix(P[2][a], P[2][b], u)); };
 })();
-const TURNING_PAST = TURNING_JOIN + 122;   // m along the truck's way: where neither street is in the picture, and the quarter ahead takes the place of the one behind
+// m along the truck's way: where the street in the west becomes a terrace and the terrace in the east a street, each while it is behind the camera, and where the quarter behind is taken away, whose street is behind the camera again.
+const TURNING_SHUTS = TURNING_JOIN + 25, TURNING_OPENS = TURNING_JOIN + 80, TURNING_PAST = TURNING_JOIN + 122;
 
 const TURNING_WALKERS: MgWalker[] = ([["black", 150, 108, 31, 0, 0.75], ["wine", 285, 345, 30, 2, 1], ["tan", 435, 350, 31, 3, 1.1], ["grey", 110, 200, 29.5, 8, 1.2]] as [MgWalker["look"], number, number, number, number, number][]).map(([look, a, b, r, from, pace]) => ({ look, way: Array.from({ length: 13 }, (_, i) => mgPolar(r, mgMix(a, b, i / 12))), from, pace }));
 const TURNING_WATCH: MgStander[] = ([["grey", 210, 29], ["rose", 214, 29.6], ["black", 330, 28.6], ["slate", 30, 29]] as [MgStander["look"], number, number][]).map(([look, a, r]) => { const [x, z] = mgPolar(r, a); return { look, x, y: CURB_H, z, yaw: Math.atan2(z, -x) }; });
 
 export const marvelTurning: MarvelMaker = function* (mats) {
-  const root = new THREE.Group(), place = new THREE.Group(), turn = { value: 0 }; place.position.x = TURNING_X; root.add(place); yield* turningPlace(place, mats); yield;
+  const root = new THREE.Group(), place = new THREE.Group(), turn = { value: 0 }; place.position.x = TURNING_X; root.add(place); place.add(yield* turningPlace(mats)); yield;
+  const west = yield* turningOpening(mats, -1); yield; const east = yield* turningOpening(mats, 1); place.add(west.shut, west.open, east.shut, east.open); yield;
   // (The house's own frame has its front towards +z, which faces the street that the truck comes in by.)
   const house = new THREE.Group(), body = turningHouse(turn); house.add(body); house.rotation.y = -Math.PI / 2; house.position.y = TURNING_YARD; place.add(house);
   const shadow = new MgHull(MG_SHADE, 0.24), floor = new MgHull(new THREE.MeshLambertMaterial({ color: 0x4c3d30 }), 0.2); shadow.mesh.renderOrder = 1; place.add(shadow.mesh, floor.mesh); yield;
@@ -219,7 +247,8 @@ export const marvelTurning: MarvelMaker = function* (mats) {
   return {
     way: TURNING_WAY, root,
     frame(t, _truck, _eye, sky) {
-      turn.value = turningTurn(turningGone(t)); const A = (c: number) => c * Math.PI / 2 - turn.value, foot: MgPoint[] = [], fall: MgPoint[] = [];
+      const gone = turningGone(t); west.open.visible = gone < TURNING_SHUTS; west.shut.visible = !west.open.visible; east.open.visible = gone >= TURNING_OPENS; east.shut.visible = !east.open.visible;
+      turn.value = turningTurn(gone); const A = (c: number) => c * Math.PI / 2 - turn.value, foot: MgPoint[] = [], fall: MgPoint[] = [];
       for (const x of [-1, 1]) for (const f of [-1, 1]) for (const c of [0, 2]) { const q = turningPoint(x * TURNING_WIDE, TURNING_HIGH, f * TURNING_DEEP, TURNING_DEEP, A(c)); foot.push([-q[2], q[0]]); fall.push([-q[2], q[0]], [-q[2] + MG_CAST[0] * q[1], q[0] + MG_CAST[1] * q[1]]); }
       floor.set(foot); shadow.set(fall);
       for (const { mesh, side, cell } of sitters) { const q = turningPoint(side * TURNING_WIDE * 0.74, 0, -1.4, TURNING_DEEP * 0.8, A(cell)); mesh.position.set(q[0], 0.04, q[2]); mesh.scale.setScalar(q[3] * 1.12); }

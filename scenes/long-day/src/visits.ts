@@ -151,7 +151,7 @@ export interface StopBatch { stops: StopSpec[]; counter?: number; noSwap?: boole
 export interface StopSpec { kind: "pickup" | "drop" | "swap" | "depart"; at?: string; cargo?: string; units?: number; truck?: TruckModel; job?: number; by?: StopBy }
 // How a flown town's kerb stop is made: level with the deck, by the tail ramp (the usual way), or from over
 // the walkway, down a tube. In Otherwise, the impossible stop to make of it, where there is room (city-surreal/surreal-stops.ts).
-export type StopBy = "ramp" | "tube" | OddStop;
+export type StopBy = "ramp" | "tube" | OddStop | "back";
 // A journey's visits, planned city by city from the first as they are asked for: a pure function of
 // the journey seed and the specs it was given (a test's, or captureSpecs's). A journey keeps its own
 // (Journey's constructor); the functions below answer for a journey given no specs.

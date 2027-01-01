@@ -166,10 +166,11 @@ export class FrontDoorFx {
     this.hole.visible = show;
     const style = j.plan?.style, sketch = style?.theme?.id === "sketch";   // (The style is the stop's city's, which the stage's plan also gives: stage.ts.)
     const two = !!d && kerbDoorLeaves(d, sketch) === 2;
-    const own = d && show ? paintedLeaf(d) : undefined;
+    // (Where the truck's shutter hangs over the door, crewodd.ts rolls that up, and there is no leaf under it.)
+    const bare = j.st.stops[0]?.by === "back", own = d && show && !bare ? paintedLeaf(d) : undefined;
     if (this.painted) this.painted.visible = !!own;
-    this.leaves[0].visible = show && !own; this.leaves[1].visible = show && two && !own;
-    const win = show && !own ? doorWindow(d, style?.theme?.id === "whimsy", sketch) : null;
+    this.leaves[0].visible = show && !own && !bare; this.leaves[1].visible = show && two && !own && !bare;
+    const win = show && !own && !bare ? doorWindow(d, style?.theme?.id === "whimsy", sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     const ramp = d ? j.doorRamp : null;
     this.plank.visible = !!ramp && ramp.foot[0] > -0.05;

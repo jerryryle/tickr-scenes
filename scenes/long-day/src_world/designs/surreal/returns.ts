@@ -44,7 +44,7 @@ export const returnsCubes: SbDraw = (b, _g, s) => {
     owTag(s, lit ? OW_WINDOW : -1, () => { for (let k = 1; k + 1 < P.length; k++) s.tri(P[0][0], P[0][1], P[0][2], P[k][0], P[k][1], P[k][2], P[k + 1][0], P[k + 1][1], P[k + 1][2], c, [0, 0, 1], true); });
   };
   owLot(b, s, W, () => {
-    s.span(0, PIECE_G, -b.d, W, H, -2 * deep - 0.12, I.grey); for (const x of [0, W - side]) s.span(x, PIECE_G, -2 * deep - 0.12, x + side, H, 0, b.wall); s.span(-0.05, PIECE_G, -3, W + 0.05, y0, 0.12, I.lead); s.span(side, y1, -4, W - side, H, -0.01, b.wall); pieceCornice(s, W, H + 0.3, I.chalk, b.d, 0.55, owEnds(b));
+    s.span(0, PIECE_G, -b.d, W, H, -2 * deep - 0.12, I.grey); for (const x of [0, W - side]) s.span(x, PIECE_G, -2 * deep - 0.12, x + side, H, 0, b.wall); s.span(-0.05, PIECE_G, -3, W + 0.05, y0, 0.12, I.lead); s.span(side, y1, -2 * deep - 0.12, W - side, H, -0.01, b.wall); pieceCornice(s, W, H + 0.3, I.chalk, b.d, 0.55, owEnds(b));
     returnsSides(b, s, W, { y0: 1, floors: 4, high: 3.5, wall: b.wall, bays: 3 });
     const pose = (t: number) => { const v = owClamp(2 * Math.cos(t * Math.PI * 2), -1, 1); return owMul(owShift(0, 0, -deep - 0.05), owSize(1, 1, (v < 0 ? -1 : 1) * owEase(Math.abs(v)))); };
     owMove(s, "cubes" + W.toFixed(2), 11, 66, pose, () => owEven(s, () => {

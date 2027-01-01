@@ -207,7 +207,7 @@ export class Crowd {
     this.crossers.length = 0; this.crosserPeds.length = 0; this.waiters.length = 0;
     for (const p of this.peds) if (p.cid === undefined) this.walk(G, p, dt, plan, simTime, prs, truck);
     for (const p of this.peds) this.obstacles.push(pedObstacle(p));
-    if (!plan.flown) this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })), hour: this.hour, glowAt: more.glowAt, cast: more.vigCast, ticketCast: more.ticketCast });
+    if (!plan.flown) this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })), hour: this.hour, glowAt: more.glowAt, cast: more.vigCast, ticketCast: more.ticketCast, way: more.truckPath });
     this.obstacles.push(...this.vig.obstacles);
     this.clownAt = this.obstacles.length;
     this.obstacles.push(...this.clowns.obstacles);   // (the clowns as last stepped: life.ts steps them after traffic, then refreshClowns)

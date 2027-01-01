@@ -59,7 +59,7 @@ import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import { rampAt, rampLens } from "./doorway.ts";
-import { FAR_GOODS, farHides, oddDoorX, oddStop, wallHides } from "./city-surreal/surreal-stops.ts";
+import { FAR_GOODS, oddDoorX, oddStop, wallHides } from "./city-surreal/surreal-stops.ts";
 import type { OddStop } from "./city-surreal/surreal-stops.ts";
 import type { OddAhead } from "./crew.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -106,7 +106,7 @@ export interface Aboard { job: number; cargo: string; units: number; slotsPerUni
 // "inbound": the arrival straight into town at the start of a city's slot; "country": the drive
 // out of town to the next city (country.ts).
 export type Mode = "drive" | "reverse" | "dwell" | "country" | "inbound";
-interface ParkedTruck { model: TruckModel; x: number; z: number; h: number }
+interface ParkedTruck { model: TruckModel; x: number; z: number; h: number; wears?: number }   // (wears: as JourneyState's)
 // A truck's use of a dock: the frontage's goal edge, the bay, and the bay path (route.ts
 // DockGeom), which starts with the reference axle docked. The reference axle is the rear axle,
 // or a tractor's trailer axles, `trail` metres behind its rear axle.
@@ -181,6 +181,7 @@ interface JourneyState {
   stopsDone: number; events: string[];
   oddAsked?: number;                    // (in Otherwise, the stop last asked whether it is an impossible one: chooseOdd)
   odd?: { city: number; by: OddStop };   // (and the last one there was)
+  wears?: number;                       // (the house's front door that the truck has on its back since a `round` stop: its colour)
 }
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
@@ -211,7 +212,7 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 // to the next, a car ahead seen and then not, had it surge and shudder.)
 const LEAD_M = 160, LEAD_STEP = 2;   // m: how far ahead of a marvel its clock is worked out from the speed the truck will have, and how finely (marvelLead)
 // The impossible stops of Otherwise (city-surreal/surreal-stops.ts). No load suits two of them, so their order says nothing.
-const ODD_KINDS: readonly OddStop[] = ["far", "round", "wall"], FAR_SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7];   // (m along the kerb)
+const ODD_KINDS: readonly OddStop[] = ["far", "round", "wall"];
 const MARVEL_SEEN = 230;     // m: how near the truck is to a marvel's street for as long as the marvel behind it may still be seen (marvelNear)
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
@@ -229,6 +230,7 @@ export const JAM_SHOT = 8;   // (director.ts: its shot of the jam, from this far
 const JAM_CLEAR = 15, JAM_CREEP = 3, HONK_EVERY = 6;
 const SEARCH = 12;           // blocks searched around a point for facilities
 const LOT_SEARCH = 40;
+const PLAIN_MORE = 1600, PLAIN_LAST = 4000;   // m: how much longer a way may be for going over Otherwise's plain, to a stop and out of town (overPlain)
 const ACROSS = 24;           // blocks searched for a drop in another quarter (acrossTown)
 const SWAP_SEARCH = 14;      // blocks searched for a source of another truck's cargo when a swap is due
 export const siteKey = (s: Site) => `${s.bx},${s.bz}`;
@@ -1153,6 +1155,28 @@ export class Journey {
   }
 
   // ---- routing --------------------------------------------------------------------------------
+  // The way `to` somewhere, by the plain in Otherwise until the visit has crossed it, so that almost every visit does. It is `way` itself where that crosses the
+  // plain, or where the way over it is more than `more` m longer. A tractor-trailer keeps off the marvels. The way over it is planned to the plain and on from
+  // there, and it drives no street twice the same way, since a marvel finds its place on the truck's path by its street (driveMarvel).
+  private overPlain(way: Route | null, at: Journey["st"]["at"], to: Goal[], more: number): Route | null {
+    const st = this.st, G = this.plan.graph, plains = G.streets.filter((s) => s.marvel === "plain").map((s) => s.id * 2), seen = st.marvels ?? [];
+    if (!way || !plains.length || st.truck === "tractor" || seen.includes("plain") || way.edges.some((d) => plains.includes(d))) return way;
+    const long = (edges: number[]) => edges.reduce((a, d) => a + G.streets[d >> 1].len, 0);
+    let best = way, most = long(way.edges) + more;
+    const gap = (a: number, b: number) => Math.hypot(G.nodes[a].x - G.nodes[b].x, G.nodes[a].z - G.nodes[b].z);
+    for (const d of plains) {
+      // (As the crow flies to the plain and on, it may be too long already.)
+      const rest = Math.min(...to.map((g) => gap(G.dedgeTo(d), G.dedgeFrom(g.d))));
+      if (gap(G.dedgeTo(at.d), G.dedgeFrom(d)) + G.streets[d >> 1].len + rest > most) continue;
+      const there = planRoute(G, at.d, at.before, [{ d, after: 0 }], 6000, (e) => !plains.includes(e) && this.drivable(e), null, seen);
+      if (!there || long(there.edges) + rest > most) continue;
+      const been = new Set([at.d, ...there.edges]), on = planRoute(G, d, G.streets[d >> 1].len, to.filter((g) => !been.has(g.d)), 6000, (e) => !been.has(e) && !plains.includes(e) && this.drivable(e), null, seen);
+      if (!on) continue;
+      const edges = [...there.edges, ...on.edges], m = long(edges);
+      if (m <= most) { most = m; best = { ...way, edges, after: on.after }; }
+    }
+    return best;
+  }
   // Whether a ship can hover at a tube stop by this block of a flown town (FlownTown.stops), or a sled with its crane (cranes).
   private tubeStop(site: { bx: number; bz: number }, crane = false): boolean {
     const doors = this.probes?.doors(this.plan, site.bx, site.bz), F = this.plan.flown, on = (crane && F?.cranes) || F?.stops;
@@ -1228,6 +1252,7 @@ export class Journey {
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
       if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, flying = goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk, st.marvels);
       if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk, st.marvels);
+      st.route = this.overPlain(st.route, st.at, goals, PLAIN_MORE);
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
       if (this.garageStop(stop)) { st.route.garageIn = true; this.log(`up onto the roof of ${stop.site!.name}`); }
@@ -1785,8 +1810,12 @@ export class Journey {
   // than the last. It is settled as the truck sets off (prefetch, once the probes it asks are ready), so that what is only far away stands on the skyline before the truck arrives, and the
   // truck stops where the trick needs it to. A stop whose `by` says how it is made is made so, wherever there is room for it.
   private chooseOdd(stop: Stop) {
-    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : null, by = ODD_KINDS.find((k) => (stop.by ? k === stop.by : k !== last) && this.standFor({ ...stop, by: k }));
+    const st = this.st, last = st.odd?.city === st.city ? st.odd.by : null, worn = st.wears !== undefined;
     st.oddAsked = st.stopsDone;
+    // (A truck with a house's door on it gives that back at the first stop that suits, and takes no other until then.)
+    if (worn && (!stop.by || stop.by === "back") && this.standFor({ ...stop, by: "back" })) { stop.by = "back"; return; }
+    if (stop.by === "back") { stop.by = undefined; return; }
+    const by = ODD_KINDS.find((k) => (stop.by ? k === stop.by : k !== last) && !(worn && k === "round") && this.standFor({ ...stop, by: k }));
     if (by) { stop.by = by; st.odd = { city: st.city, by }; }
   }
   // Has the path end where the stop can be made the way its `by` says, and says whether there is such a place on the side of the block it goes to.
@@ -1795,14 +1824,9 @@ export class Journey {
     const door = stop.by === "far" ? null : this.probes?.doors(this.plan, bx, bz)[this.plan.blockOf(bx, bz)!.sides.indexOf(d)];
     let after = R.after;
     const low = Math.min(R.after, G.faceA0(d) + kerbStopBack(this.st.truck, hitched(this.plan.style))), high = Math.max(R.after, G.faceA1(d) - NOSE_BACK - truckExtents(this.st.truck).front);
-    if (stop.by === "far") {
-      // (Where no lamp post or tree stands in the camera's way, if there is such a place within a few metres.)
-      const L = truckLayout(this.st.truck), fx = Math.cos(end.h), fz = -Math.sin(end.h), posts = this.probes!.pavement(this.plan, bx, bz).map((o) => [(o.x - end.x) * fx + (o.z - end.z) * fz, (o.z - end.z) * fx - (o.x - end.x) * fz]);
-      after = FAR_SHIFTS.map((k) => R.after + k).find((a) => a >= low && a <= high && !posts.some(([x, z]) => farHides(L, x - (a - R.after), z))) ?? after;
-    }
     if (door) after = Math.max(low, Math.min(high, G.toFace(d, door.x, door.z)[0] - oddDoorX(truckLayout(this.st.truck))));
     const on = after - R.after, pose: Pose = { ...end, x: end.x + on * Math.cos(end.h), z: end.z - on * Math.sin(end.h) };
-    if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd)) return false;
+    if (!this.kerbChores(stop, this.findKerbDoor(stop, pose), pose, true, 0, true).some((c) => c.fly?.odd || c.trade)) return false;
     if (on) { R.after = after; this.path = new Path(G, R); this.st.stopS = this.st.backS = this.path.length; }
     return true;
   }
@@ -1810,11 +1834,11 @@ export class Journey {
   private oddKept: { key: string; ahead: OddAhead | null } | null = null;
   oddAhead(): OddAhead | null {
     const st = this.st, stop = st.stops[0];
-    if (!stop || !oddStop(stop.by) || st.mode !== "drive" || !this.path || this.path.length - st.s > 150 || this.dockPlan(stop)) return null;
+    if (!stop || (!oddStop(stop.by) && stop.by !== "back") || st.mode !== "drive" || !this.path || this.path.length - st.s > 150 || this.dockPlan(stop)) return null;
     const pose = this.path.peek(this.path.length, this.tmpPose), key = this.pickKey(stop, pose);
     if (this.oddKept?.key === key) return this.oddKept.ahead;
     const kd = this.findKerbDoor(stop, pose), chores = this.kerbChores(stop, kd, pose, true, 0, true);
-    const ahead = chores.some((c) => c.fly?.odd) ? { chores, pose: { ...pose }, y: this.path.yAt(this.path.length), front: { h: kd?.h ?? 2.3, panel: kd?.panel ?? 0x2f4a3c } } : null;
+    const ahead = chores.some((c) => c.fly?.odd || c.trade) ? { chores, pose: { ...pose }, y: this.path.yAt(this.path.length), front: { h: kd?.h ?? 2.3, panel: kd?.panel ?? 0x2f4a3c } } : null;
     this.oddKept = { key, ahead };
     return ahead;
   }
@@ -2340,6 +2364,7 @@ export class Journey {
     if (!st.dwellDone && stop.kind === "swap" && (ph.phase === "startup")) { this.doStop(stop); st.dwellDone = true; }
     if (st.modeTime >= st.dwellTotal) {
       if (!st.dwellDone) { this.doStop(stop); st.dwellDone = true; }
+      if (this.chores.some((c) => c.fly?.odd?.plan.by === "round")) st.wears = this.kerbDoor!.panel; else if (this.chores.some((c) => c.trade)) st.wears = undefined;
       const dock = this.dockPlan(stop);
       st.stops.shift(); st.stopsDone++;
       this.leaveFrom(stop, dock);
@@ -2374,7 +2399,7 @@ export class Journey {
       // The driver is now in the spare truck: it becomes the journey's truck and the old one
       // stays parked where it stopped.
       this.log(`swap ${st.truck} -> ${stop.truck} at ${stop.site!.name}`);
-      st.parked = { model: st.truck, x: this.pose.x, z: this.pose.z, h: this.pose.h };
+      st.parked = { model: st.truck, x: this.pose.x, z: this.pose.z, h: this.pose.h, wears: st.wears }; st.wears = undefined;
       st.truck = stop.truck!; st.spare = null; slotCompact(st.aboard); st.swapAt = st.simTime + 60 * (15 + 15 * this.rand(3)); st.jobsSinceSwap = 0;
       ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, hitched(this.plan.style)));
       st.s = this.path!.length; this.path!.eval(st.s, this.pose);
@@ -2446,7 +2471,7 @@ export class Journey {
     const st = this.st, at = this.pathEnd(), G = this.plan.graph, i = this.leaveOf(st.city).out, gt = G.gates[i];
     if (!gt) return null;
     const gst = G.streets[gt.street];
-    const route = planRoute(G, at.d, at.before, [{ d: gst.id * 2 + (gt.out === 1 ? 0 : 1), after: gst.len - GATE_TRIM }], 6000, this.drivable, this.movesFor(st.truck), st.marvels);
+    const out = [{ d: gst.id * 2 + (gt.out === 1 ? 0 : 1), after: gst.len - GATE_TRIM }], route = this.overPlain(planRoute(G, at.d, at.before, out, 6000, this.drivable, this.movesFor(st.truck), st.marvels), at, out, PLAIN_LAST);
     if (!route) return null;
     if (at.lane !== undefined) route.lane = at.lane;
     route.wide = st.truck === "tractor" || undefined;

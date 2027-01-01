@@ -41,6 +41,13 @@ vec3 longerLamps(vec3 p, vec3 n) {
   for (int i = -1; i <= 1; i++) { vec3 to = vec3(at + float(i) * gap - s, 6.3 - p.y, -p.z); float r = dot(to, to); sum += vec3(1.0, 0.80, 0.52) * (0.35 + 0.65 * max(dot(n, to) / sqrt(r), 0.0)) * 26.0 / (14.0 + r); }
   return sum;
 }`;
+// The same as longerSeen, for a flake of snow or a drop of rain.
+function longerIndoors(view: LongerView, at: THREE.Vector3): boolean {
+  const e = view.uEye.value, wall = view.uWall.value, into = view.uIn.value;
+  if ((wall - e.x) * into <= 0 || (at.x - wall) * into <= 0) return false;
+  const k = (wall - e.x) / (at.x - e.x), y = e.y + (at.y - e.y) * k, z = e.z + (at.z - e.z) * k;
+  return y > -0.01 && Math.hypot(z, Math.max(y - LONGER_SPRING, 0)) < LONGER_HALF;
+}
 const longerHallMaterial = (view: LongerView) => new THREE.ShaderMaterial({ uniforms: view, side: THREE.DoubleSide, vertexShader: `attribute vec3 color; attribute vec3 aAux; uniform float uHall; varying vec3 vInk; varying float vTag; varying vec3 vNrm; varying vec3 vAt;
 void main() { vInk = color; vTag = aAux.z; vNrm = normal; vAt = vec3(position.x + uHall, position.yz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec3 vInk; varying float vTag; varying vec3 vNrm;${LONGER_CUT}
 void main() {
@@ -103,12 +110,13 @@ function longerHall(): Batch {
 function longerHouse(b: Batch) {
   const D = LONGER_DEEP, W = LONGER_WIDE, H = LONGER_HALF, S = LONGER_SPRING, wall = 0x93503f, G = CURB_H, floor = 7.1, top = 10.4;
   for (const k of [-1, 1]) b.span(0, 0, Math.min(k * H, k * W), D, top, Math.max(k * H, k * W), wall);
-  const n = 16; for (let i = 0; i < n; i++) { const z0 = -H + 2 * H * i / n, z1 = -H + 2 * H * (i + 1) / n, r = Math.max(Math.abs(z0), Math.abs(z1)); b.span(0, S + Math.sqrt(Math.max(0, H * H - r * r)), z0, D, top, z1, wall); }
+  // (The wall over the arch keeps clear of the opening, where the hall is drawn from the wall's own plane on. The ring of stones covers its stepped edge.)
+  const n = 16; for (let i = 0; i < n; i++) { const z0 = -H + 2 * H * i / n, z1 = -H + 2 * H * (i + 1) / n, r = Math.min(Math.abs(z0), Math.abs(z1)); b.span(0, S + Math.sqrt(Math.max(0, H * H - r * r)), z0, D, top, z1, wall); }
   for (const [x, o] of [[0, -1], [D, 1]] as const) {
     const box = (z0: number, z1: number, y0: number, y1: number, o0: number, o1: number, c: number) => b.span(Math.min(x + o * o0, x + o * o1), y0, z0, Math.max(x + o * o0, x + o * o1), y1, z1, c);
     const win = (z: number, y: number, w: number, h: number) => { box(z - w / 2 - 0.14, z + w / 2 + 0.14, y - 0.05, y + h + 0.14, 0, 0.05, LONGER_WHITE); b.aux.set(0, 0, -5); box(z - w / 2, z + w / 2, y, y + h, 0.05, 0.07, LONGER_GLASS); b.aux.set(0, 0, -1); box(z - w / 2, z + w / 2, y + h * 0.7, y + h, 0.07, 0.08, 0xb9ae97); box(z - 0.04, z + 0.04, y, y + h, 0.07, 0.11, LONGER_WHITE); box(z - w / 2, z + w / 2, y + h / 2 - 0.04, y + h / 2 + 0.04, 0.07, 0.12, LONGER_WHITE); box(z - w / 2 - 0.22, z + w / 2 + 0.22, y - 0.17, y - 0.02, 0, 0.18, LONGER_WHITE); box(z - w / 2 - 0.22, z + w / 2 + 0.22, y + h + 0.12, y + h + 0.32, 0, 0.16, LONGER_WHITE); };
     // The arch's ring of stones and its imposts.
-    for (let i = 0; i < 15; i++) { const a = Math.PI * (i + 0.5) / 15, R = H + 0.27; b.boxR(x + o * 0.09, S + Math.sin(a) * R, Math.cos(a) * R, 0.5, 0.62, R * Math.PI / 15 * 1.06, i === 7 ? 0xf0e9da : i % 2 ? 0xcdc5b2 : LONGER_WHITE, Math.PI / 2 - a, 0, 0); }
+    for (let i = 0; i < 15; i++) { const a = Math.PI * (i + 0.5) / 15, R = H + 0.27; b.boxR(x + o * (i % 2 ? 0.09 : 0.105), S + Math.sin(a) * R, Math.cos(a) * R, 0.5, 0.62, R * Math.PI / 15 * 1.06, i === 7 ? 0xf0e9da : i % 2 ? 0xcdc5b2 : LONGER_WHITE, Math.PI / 2 - a, 0, 0); }
     for (const k of [-1, 1]) { const z = k * (H + 0.27); for (let i = 0; i < 6; i++) box(z - (i % 2 ? 0.27 : 0.4) + (i % 2 ? 0 : k * 0.13), z + (i % 2 ? 0.27 : 0.4) + (i % 2 ? 0 : k * 0.13), S * i / 6, S * (i + 1) / 6 - 0.03, -0.1, 0.32, i % 2 ? 0xcdc5b2 : LONGER_WHITE); box(Math.min(k * H, k * W), Math.max(k * H, k * W), 0, 0.6, 0, 0.07, shade(wall, 0.7)); }
     box(-W, W, floor - 0.25, floor, 0, 0.12, LONGER_WHITE); for (const z of [-5, -2.5, 0, 2.5, 5]) win(z, floor + 0.65, 1.15, 1.85); win(o * 5, 1.2, 1.2, 1.95); win(-5, 4.6, 1.1, 1.5); win(5, 4.6, 1.1, 1.5);
     box(-H, H, 0, 0.03, 0, 0.35, 0xb4ae9f);   // (the sill, over the line where the road meets the hall's floor)
@@ -136,7 +144,7 @@ function* longerPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void
     // Paving that stands out into the road before and behind the house's two feet.
     b.span(X - 1.6, 0, p0, X + LONGER_DEEP + 1.6, top + 0.002, p1, 0xb0ab9b);
     // The houses that look on to the green, and the rows behind them.
-    for (const [x, s, inn] of [[W, -1, 1], [E, 1, -1]]) { mgRow(sides, LONGER_SMALL, x, k * 20, x, k * Z, inn, 0); mgRow(sides, k * s > 0 ? MG_ROW : [...MG_ROW].reverse(), X + (k * s < 0 ? -6 : 4), k * Z, x, k * Z, 0, -k); mgRow(sides, MG_BACK, X + 4, k * 56, X + LONGER_W * -s * 1.3, k * 56, 0, -k); yield; }
+    for (const [x, s, inn] of [[W, -1, 1], [E, 1, -1]]) { mgRow(sides, LONGER_SMALL, x, k * 20, x, k * Z, inn, 0); mgRow(sides, k * s > 0 ? MG_ROW : [...MG_ROW].reverse(), X + (s < 0 ? -6 : 4), k * Z, x, k * Z, 0, -k); mgRow(sides, MG_BACK, X + 4, k * 56, X + LONGER_W * -s * 1.3, k * 56, 0, -k); yield; }
   }
   for (const x of [-34, 37]) for (const k of [-1, 1]) mgLamp(b, sh, lit, X + x, k * 6.75);
   for (const [x, z] of [[-38, 27], [-22, -31], [-8, 33], [14, -33], [22, 33], [40, -28], [46, 26], [-40, -24]]) mgTree(b, sh, X + x, z, 7.5, 0.66);
@@ -177,8 +185,10 @@ export const marvelLonger: MarvelMaker = function* (mats) {
       light.position.x = at.value = truck.x; const s = truck.x - view.uHall.value; light.visible = truck.y === 0 && s > -LONGER_BOX.front && s < LONGER_HALL - LONGER_BOX.back;
       folk.frame(Math.max(-6, t - LONGER_T0)); mgSky(sky);
     },
-    town: (t) => ({ shown: true, past: t > LONGER_T0 + LONGER_TURN }),
+    // (The land under the set is left out, since it would be drawn over the hall's floor. It stays until the marvel begins, as it is in sight beside the road up to it.)
+    town: (t) => ({ shown: true, past: t > LONGER_T0 + LONGER_TURN, lays: t > 0 }),
     camera: longerFilm,
+    indoors: (p) => longerIndoors(view, p),
     dispose() { mgDispose(root); for (const m of [hall, ...lids, light]) (m.material as THREE.Material).dispose(); },
   };
 };

@@ -27,9 +27,9 @@ export const SURREAL_BUILD: ThemeBuild = {
   crossings(c) {
     for (const c0 of [c.a0 + 0.8, c.a1 - 2.8]) for (const [u0, u1] of [[c0, c0 + 0.99], [c0 + 1.01, c0 + 2]]) c.flat(u0, u1, KERB + 0.45, STREET - KERB - 0.45, 0.006, STREET_INK.flag);
   },
-  // (The plain is bare sand in two tones, in large soft patches, in the season's shade.)
+  // (The plain is bare sand in two tones, in large soft patches, in the season's shade. Its cells have no sides, whose darker lines would twinkle through the seams.)
   outskirtCell(ground, x, z, wx, wz, seed) {
     const c = SURREAL_SAND[hash2(Math.floor(wx / 48), Math.floor(wz / 48), seed, 0x5a) < 0.55 ? 0 : 1], k = DC.plan?.climate;
-    ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, k ? seasonGround(c, k) : c);
+    ground.boxTop(x + 6, -0.16, z + 6, 12, 0.1, 12, k ? seasonGround(c, k) : c);
   },
 };

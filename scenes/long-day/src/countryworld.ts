@@ -820,6 +820,18 @@ export class CountryWorld {
     if (grade === 0) b.box(x, y, z, len, hgt, wid, color, h + yaw);
     else b.boxR(x, y, z, len, hgt, wid, color, 0, h + yaw, Math.atan(grade));
   }
+  // rbox's box with its two edges set at each end, n from A[0] to A[1] at its near end and from B[0] to B[1] at
+  // its far one: its top and its two long sides, for the road where it widens.
+  private taper(b: Batch, s: number, y: number, len: number, hgt: number, A: readonly [number, number], B: readonly [number, number], color: number, grade = 0) {
+    const [x, z, h] = this.L(s, 0), c = Math.cos(h), d = Math.sin(h), u = len / 2;
+    const P = (a: number, n: number, dy: number): [number, number, number] => [x + c * a + d * n, b.dy + y + dy + grade * a, z - d * a + c * n];
+    const quad = (p: number[], q: number[], r: number[], w: number[], face: [number, number, number]) => {
+      b.tri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], color, face, true); b.tri(p[0], p[1], p[2], r[0], r[1], r[2], w[0], w[1], w[2], color, face, true);
+    };
+    const t = hgt / 2;
+    quad(P(-u, A[0], t), P(-u, A[1], t), P(u, B[1], t), P(u, B[0], t), [0, 1, 0]);
+    for (const k of [0, 1]) { const e = k ? 1 : -1; quad(P(-u, A[k], t), P(u, B[k], t), P(u, B[k], -t), P(-u, A[k], -t), [d * e, 0, c * e]); }
+  }
   // A beam from one point to another (world heights: no dy).
   private beam(b: Batch, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, th: number, wd: number, color: number) {
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, run = Math.hypot(dx, dz);
@@ -947,7 +959,7 @@ export class CountryWorld {
       const spans: [number, number][] = !Fy || a + 6.1 <= Fy.q0 || a - 0.1 >= Fy.q1 ? [[a - 0.1, a + 6.1]]
         : [[a - 0.1, Math.min(a + 6.1, Fy.q0)], [Math.max(a - 0.1, Fy.q1), a + 6.1]].filter(([b0, b1]) => b1 - b0 > 0.05) as [number, number][];
       for (const [b0, b1] of spans) {
-        const sm = (b0 + b1) / 2, ln = b1 - b0, w = R.widthAt(sm), half = 4.1 + 1.9 * w, gr = R.gradeAt(sm);
+        const sm = (b0 + b1) / 2, ln = b1 - b0, halfAt = (s: number) => 4.1 + 1.9 * R.widthAt(s), half = halfAt(sm), h0 = halfAt(b0), h1 = halfAt(b1), gr = R.gradeAt(sm);
         // (Near a Victorian city the road turns to macadam, unpainted, as the period creeps in. Past
         // WHIMSY_MODERN near the whimsy city it is the town's plum, its centre line the town's
         // polka dots, gold and pink by turns, and it lies 2 mm lower, so that where it meets the
@@ -960,21 +972,27 @@ export class CountryWorld {
         const rw = R.themeAt("sketch", sm), drawn = rw > 0.5 || pop, paper = (c: number) => (rw > 0 ? lerpColor(c, SK_PAPER, rw) : c);
         const period = R.themeAt("victorian", sm), whimsy = R.themeAt("whimsy", sm) > WHIMSY_MODERN && period <= 0, modern = !unmodern(R, sm) && rw < 0.98 && !pop;
         g.dy = R.heightAt(sm);
+        // (A strip along the road from n0 to n1 out from its edge, on side k: tapered where the road is widening, so that its edge runs on from piece to piece.)
+        const strip = (k: number, n0: number, n1: number, y: number, hgt: number, color: number) => {
+          if (h0 === h1) this.rbox(g, sm, k * (half + (n0 + n1) / 2), y, ln, hgt, n1 - n0, color, 0, gr);
+          else { const e = (h: number): [number, number] => k > 0 ? [h + n0, h + n1] : [-h - n1, -h - n0]; this.taper(g, sm, y, ln, hgt, e(h0), e(h1), color, gr); }
+        };
         const tar = pw > 0 ? lerpColor(CW.asphalt, PP_PAGE.road, pw) : paper(period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : whimsy ? WH_STREET.asphalt : CW.asphalt);
         // (Its paving, paving.ts applyModernPaving: asphalt, macadam where the period has crept in, the
         // whimsy's candy cobbles; the shoulders gravel, drawn as macadam. The sketch's is plain.)
         if (drawn) g.aux.set(0, 0, -1); else { this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : whimsy ? WH_COBBLES : PAVE_ASPHALT); if (whimsy) this.whimsy = true; }
-        this.rbox(g, sm, 0, whimsy ? -0.066 : -0.064, ln, 0.12, half * 2, tar, 0, gr);   // 4 mm under a city street's asphalt, which it meets at the gate
+        const roadY = whimsy ? -0.066 : -0.064;
+        if (h0 === h1) this.rbox(g, sm, 0, roadY, ln, 0.12, half * 2, tar, 0, gr); else this.taper(g, sm, roadY, ln, 0.12, [-h0, h0], [-h1, h1], tar, gr);   // 4 mm under a city street's asphalt, which it meets at the gate
         if (!drawn) this.paveTag(g, sm, PAVE_MACADAM);
-        for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, card(paper(CW.shoulder)), 0, gr);
+        for (const k of [-1, 1]) strip(k, 0, 1.8, -0.075, 0.1, card(paper(CW.shoulder)));
         g.aux.set(0, 0, -1);
-        if (rw > 0) { this.skInk.w = rw; this.skRoadLines(R, b0, b1, half, Math.floor(a / 6) % 2 === 0); }
+        if (rw > 0) { this.skInk.w = rw; this.skRoadLines(R, b0, b1, h0, h1, Math.floor(a / 6) % 2 === 0); }
         // (Across a slip lane's mouth, where it leaves the road or joins it, the edge line is a
         // lane line instead: 1.5 m dashes, 1.5 m apart.)
         if (modern) for (const k of [-1, 1]) {
           if (mouths.some((m) => m.side === k && (() => { const e = paveAt(m.v, sm); return !!e && e[0] <= PAVE_EDGE + 0.05 && e[1] >= PAVE_EDGE + 0.6; })()))
             for (let d = Math.ceil(b0 / 3) * 3; d < b1; d += 3) this.rbox(g, d + 0.75, k * (half - 0.25), 0.005 + gr * (d + 0.75 - sm), 1.5, 0.02, 0.14, paper(CW.white), 0, gr);
-          else this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, paper(CW.white), 0, gr);
+          else strip(k, -0.32, -0.18, 0.005, 0.02, paper(CW.white));
         }
         if (modern && Math.floor(a / 6) % 2 === 0) this.rbox(g, sm, 0, 0.005, Math.max(0.05, ln - 0.2), 0.02, 0.24, paper(CW.yellow), 0, gr);
         else if (whimsy && ln > 5) for (const d of [1.5, 4.5]) this.rbox(g, a + d, 0, 0.005 + gr * (a + d - sm), 0.42, 0.02, 0.42, d < 3 ? WH.mustard : WH_STREET.yellow, Math.PI / 4, gr);
@@ -1555,11 +1573,11 @@ export class CountryWorld {
   }
   // The road from b0 to b1 (half its carriageway's width): its edges and its shoulders' drawn, and
   // its centre line dashed (`dash`: this 6 m piece is a dash).
-  private skRoadLines(R: RoadGeo, b0: number, b1: number, half: number, dash: boolean) {
+  private skRoadLines(R: RoadGeo, b0: number, b1: number, h0: number, h1: number, dash: boolean) {
     const k = this.skInk, P = (a: number, n: number) => { const [x, z] = this.L(a, n); return [x, R.heightAt(a) + 0.012, z]; };
-    const line = (n: number, a0 = b0, a1 = b1) => { const p = P(a0, n), q = P(a1, n); k.seg(p[0], p[1], p[2], q[0], q[1], q[2]); };
-    for (const sd of [-1, 1]) { line(sd * half); line(sd * (half + 1.8)); }
-    if (dash) line(0, b0 + 1.2, b1 - 1.8);
+    const line = (n0: number, n1: number, a0 = b0, a1 = b1) => { const p = P(a0, n0), q = P(a1, n1); k.seg(p[0], p[1], p[2], q[0], q[1], q[2]); };
+    for (const sd of [-1, 1]) { line(sd * h0, sd * h1); line(sd * (h0 + 1.8), sd * (h1 + 1.8)); }
+    if (dash) line(0, 0, b0 + 1.2, b1 - 1.8);
   }
   // A telegraph pole at (x, z) on ground gy, the road's heading h there, its crossarm from a0 to a1:
   // a paper pole drawn in two lines, the arm and its insulators.

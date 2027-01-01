@@ -33,11 +33,12 @@ import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
 import { TILE, angleDiff, outOfSight } from "./citygraph.ts";
-import type { CityGraph, CNode } from "./citygraph.ts";
+import type { CBlock, CityGraph, CNode } from "./citygraph.ts";
 import { PK, cityDoors } from "./cityprobes.ts";
 import type { StreetProbes } from "./cityprobes.ts";
 import { facilityAt } from "./facilities.ts";
 import { LANE_INNER } from "./route.ts";
+import type { Path } from "./route.ts";
 import { signalGreenLeft, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { weatherMix } from "./climate.ts";
@@ -92,6 +93,7 @@ export interface VigInput {
   glowAt?: (h: number, w: WeatherMix) => number;   // how far the lamps are on (journey.ts glowAt); off without
   cast?: VigPlace[];                           // the visit's cast vignettes due this step (life.ts)
   ticketCast?: boolean;                        // a cast ticket is due at this stop (life.ts)
+  way?: { path: Path; s: number } | null;      // the path the truck is driving and how far along it is, or null
 }
 // `probes` are the probes the vignettes were given: what the city's builder knows of each block.
 export interface Ctx extends VigInput { glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
@@ -1417,11 +1419,22 @@ const THREE_CLAMP = (x: number, lo: number, hi: number) => (x < lo ? lo : x > hi
 
 // ---- the set -----------------------------------------------------------------------------------
 const VIG_SPAWN = [40, 105], VIG_DESPAWN = 140, VIG_TRY = 1.5;
+const VIG_AHEAD = 135;   // m: the farthest along the truck's way that the surreal town's are set down (leftOf)
 const TICKET_ROUND = 12;   // m round the corner the parking officer comes from (spawnTicket)
 const TICKET_WALK_MAX = 45;   // m: the longest walk the officer takes to the cab (about 30 s more than the old 13 m)
 const WANT: Record<District, number> = { downtown: 5, commercial: 5, park: 5, residential: 4, industrial: 1 };
 const KINDS = Object.keys(K) as VK[];
 
+// The block and side on the left of the truck's way `s` m along its path, or null where there is none. The surreal town's vignettes are set down there,
+// since the camera that follows the truck (director.ts STROLL_RIG) shows far more of that pavement than of the one on the truck's right.
+function leftOf(G: CityGraph, path: Path, s: number): { B: CBlock; side: number } | null {
+  if (s > path.length) return null;
+  const p = path.peek(s, { x: 0, z: 0, h: 0, k: 0 }), B = blockNear(G, p.x - Math.sin(p.h) * 16, p.z - Math.cos(p.h) * 16);
+  if (!B) return null;
+  let side = -1, near = 25;
+  B.sides.forEach((f, i) => { if (f < 0) return; const [a, n] = G.toFace(f, p.x, p.z); if (a > 0 && a < G.faceLen(f) && n < 0 && -n < near) { near = -n; side = i; } });
+  return side < 0 ? null : { B, side };
+}
 export class Vignettes {
   // `probes` are the city's front doors and pavement furniture (cityprobes.ts). A test may leave
   // them out. `log`, which only a test render sets, takes a VIG line of the vignettes alive every
@@ -1534,11 +1547,14 @@ export class Vignettes {
     return true;
   }
   // The random spawner: its draws (a block, a kind for here and now, a side and a seed), then place.
+  // In the surreal town, while the truck drives, the block and side are those on the left of its way.
   private spawn(c: Ctx) {
     const d0 = districtAt(c.plan, c.focus.x, c.focus.z);
     if (this.list.length - this.kept >= WANT[d0]) return;
-    const r = this.rnd, ang = r() * Math.PI * 2, dist = VIG_SPAWN[0] + r() * (VIG_SPAWN[1] - VIG_SPAWN[0]);
-    const B = blockNear(c.plan.graph, c.focus.x + Math.cos(ang) * dist, c.focus.z + Math.sin(ang) * dist);
+    const r = this.rnd, ang = r() * Math.PI * 2, way = otherwiseTown(c) ? c.way : null, dist = VIG_SPAWN[0] + r() * ((way ? VIG_AHEAD : VIG_SPAWN[1]) - VIG_SPAWN[0]);
+    const left = way ? leftOf(c.plan.graph, way.path, way.s + dist) : null;
+    if (way && !left) return;
+    const B = left ? left.B : blockNear(c.plan.graph, c.focus.x + Math.cos(ang) * dist, c.focus.z + Math.sin(ang) * dist);
     if (!B) return;
     const bx = B.kx, bz = B.kz, d = c.plan.district(bx, bz);
     // A kind for here and now, not one already about.
@@ -1547,7 +1563,7 @@ export class Vignettes {
     if (tot <= 0) return;
     let x = r() * tot, k: VK = KINDS[0];
     for (let i = 0; i < KINDS.length; i++) { x -= ws[i]; if (x < 0) { k = KINDS[i]; break; } }
-    const side = Math.floor(r() * B.sides.length), seed = Math.floor(r() * 2 ** 31);
+    const side = left ? left.side : Math.floor(r() * B.sides.length), seed = Math.floor(r() * 2 ** 31);
     this.place({ k, bx, bz, side, seed }, c, false);
   }
   // Place a vignette: the random spawner's (dropped where its kind won't fit, or where the truck

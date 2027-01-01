@@ -2526,8 +2526,12 @@ streets, the gates and the trades.
 
 A marvel street has no furniture, trees, signals or stops in the files. What stands along it is drawn by its marvel.
 
-A visit makes 6.7 stops, drives 5.6 marvel streets and lasts 30 minutes. These are the means of 60 simulated visits, 12 from each
-gate, in which every marvel came up at least ten times.
+Almost every visit crosses the plain. Until it has, the truck goes to its next stop by the plain when that is at most 1,600 m longer, and
+out of town by it when that is at most 4,000 m longer (`PLAIN_MORE`, `PLAIN_LAST` and `overPlain` in `src/journey.ts`). A
+tractor-trailer never does, since it keeps off the marvel streets.
+
+A visit makes 6.2 stops, drives 7.0 marvel streets and lasts 31 minutes. These are the means of 60 simulated visits, 12 from each
+gate, in which every marvel came up at least nine times and the plain was crossed in all 60.
 
 ### Its buildings
 
@@ -2541,8 +2545,6 @@ widths and depths of its lot and its storeys. The types are described in `docs/s
    a street shows at most two or three of them. The most striking kinds go by the gates and the ends of the marvel streets.
 3. The Returns rise towards their middle.
 4. The crew deliver to an impossible building when its design has an entrance.
-5. One design has no lot. The boulder with a house on it (`hangingboulder`) floats about 3.5 m over the street beside its corner house,
-   which is lower than the trucks are tall, and trucks drive down every street of the town.
 
 After the generator, run `make clearsigns ARGS=surreal-otherwise`, `make clearstops ARGS=surreal-otherwise`, the same with `DOORS=1`,
 and then `make tractorturns ARGS=surreal-otherwise`, since the generator writes both files afresh. Without the first, some signs' posts
@@ -2554,7 +2556,7 @@ stand before doors (`test/doorways.ts`).
 2. `src/city-surreal/surreal-city.ts` holds its trades and goods. No sign says what the shop sells, by the Sign Law of its history. Its goods
    are ordinary boxes with odd contents and labels, and every other city takes them (`test/trade.ts`).
 3. `src/city-surreal/surreal-theme.ts` and `src_world/designs/themes/surreal-build.ts` are its theme's hooks.
-4. The courts' notice boards stand in its parks (`otwNotice`, `src_world/designs/dress/surreal-otherwise.ts`), and show the notices of its
+4. The courts' notice boards stand on the grass of its parks (`otwNotice`, `src_world/designs/dress/surreal-otherwise.ts`), and show the notices of its
    panel (`src_world/art/panel-surreal-otherwise.ts`).
 
 ### Its marvels
@@ -2580,21 +2582,27 @@ ordinary ones. `src/city-surreal/surreal-stops.ts` plans the three kinds and hol
 ordinary crew has no part for.
 
 1. **`far`** is a pickup of something on the skyline: a water tower, a lighthouse, a belfry or a windmill (`FAR_GOODS`). The driver reaches out, takes it between two
-   hands at the size it looks, and puts it in the truck.
-2. **`round`** is a drop whose last load goes round. The driver carries it in at the front door and walks out of the back of the truck with
-   it, until the truck and the house have each other's doors.
+   hands at the size it looks, and puts it in the truck. The camera looks past the truck's
+   street side, over the open road, and traffic waits behind it until the load is in. The haze clears off the load as the driver brings it down. The camera then moves in on the truck's back
+   to see it put in, and the piers it stood on, in the road ahead, are gone by the time the camera moves out again,
+   to straight behind the truck and clear of the traffic that then goes by.
+2. **`round`** is a drop of two loads or more. The driver carries a load in at the front door and walks out of the back of the truck with
+   the next, until every load is in and the truck and the house have each other's doors.
+   The truck keeps the house's door (`wears` in the journey's state) until it has given it back. Its leaves open and shut at the stops in between.
+   The first later stop that suits is a `back` stop: an ordinary one where the truck's shutter hangs over the front door, and rolls up as the
+   driver pulls the truck's own down. A truck that is changed for another takes the door with it. A truck that leaves town with the door has it turn back into the shutter on the
+   road, once the camera has a good view of it.
 3. **`wall`** is a drop at a front door that stands up the wall. The driver walks up the wall to it with the hand truck.
 
 About one kerb stop in three is an odd one, and no two running are of one kind. `chooseOdd` in `src/journey.ts` settles it as the truck sets
-off for the stop. It tries each kind but the last one, moves the truck's stopping place along the kerb to where the front door suits, or to
-where no lamp post hides a `far` stop from its camera,
+off for the stop. It tries each kind but the last one, moves the truck's stopping place along the kerb to where the front door suits,
 and writes the kind it finds room for in the stop's `by`. A visit's spec may set `by` itself. A driver never fetches one of `FAR_GOODS` the
 ordinary way, because no job draws one where its pickup would follow another `far` stop.
 
 `oddChores` in `src/chores.ts` says whether a stop has room for a kind:
 
 1. All three need a truck without a trailer or a flat bed. `round` and `wall` also need a truck with a ramp.
-2. `round` needs a load that is carried by hand and is at most 0.65 m long and wide. The front door is near the foot of the ramp, up two steps
+2. `round` needs at least two trips' worth of a load that is carried by hand and is at most 0.65 m long and wide. The front door is near the foot of the ramp, up two steps
    at most. The driver shuts it from the pavement beside it, or from its landing where it is further back.
 3. `wall` needs a load that goes on the hand truck, and a wall that the driver can walk up. `climbWall` in
    `src/city-surreal/surreal-climb.ts` finds one by building the houses there and feeling their fronts. The wall has to be one building's, tall enough
@@ -2604,6 +2612,23 @@ ordinary way, because no job draws one where its pickup would follow another `fa
 `make stage` plays one with `by=far`, `by=round` or `by=wall` among its words, and `VIEW=odd` gives it the stop's own camera
 (the Makefile has a command for each). `test/surrealstops.ts` checks that feet, hands and loads line up and that nothing passes through
 anything.
+
+### Its camera
+
+The camera in Otherwise's streets is chosen to show the town's impossible buildings while it moves and cuts little. `SURREAL_SIGHTS` in
+`src/city-surreal/surreal-camera.ts` lists those buildings and says which part of each is the impossible one. A new impossible building needs
+an entry there, or the camera takes no account of it. The director (`src/director.ts`) does the filming.
+
+1. **On the road** one follow, `stroll`, stays behind the truck and a little over it, with the truck low in the frame and the street over it.
+   It leans to one side to hold an impossible building in the frame, and `surrealLean` works out how far from the camera's place along
+   the truck's path alone, so the camera holds still when the truck does. Close to a marvel the `high` follow takes over, as it
+   does before the marvel's own camera.
+2. **At a kerb stop** one camera across the street stays still from before the truck draws up until it has gone. `surrealStopView` picks its place
+   once for each stop, by how much of the impossible buildings it shows and how clearly it shows the crew. The director still cuts to the cargo's
+   close-ups, and to an odd stop's own camera and back. Docks, truck swaps and the start of a trip keep the cameras they have in every town.
+
+The street scenes (`src/vignettes.ts`) are placed for this camera. While the truck drives through Otherwise, they are set down ahead of it on the
+pavement to its left, which the follow shows far more of than the one to its right.
 
 ## Tractor-trailers' turns
 

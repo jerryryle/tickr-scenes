@@ -8,10 +8,11 @@
 import * as THREE from "three@0.187.0";
 import type { MarvelMaker } from "./marvel-show.ts";
 import type { MvInks } from "./marvel-view-kit.ts";
-import { SHORT_CLIFF, SHORT_CUT, SHORT_FAR, SHORT_IN, SHORT_LANE, SHORT_NEAR, SHORT_TURN, SHORT_V, shortAlong, shortArc, shortMiddle, shortPlace, shortWay } from "./marvel-short-way.ts";
+import { SHORT_CLIFF, SHORT_CUT, SHORT_FAR, SHORT_IN, SHORT_LANE, SHORT_NEAR, SHORT_TURN, SHORT_V, shortAlong, shortMiddle, shortPlace, shortWay } from "./marvel-short-way.ts";
 import { MARVEL_LANE, MARVEL_MOUTH } from "./marvels.ts";
 import { MV_INK, MV_LAMP_Y, MvPools, MvSet, mvDispose, mvFlat, mvHouse, mvInks, mvLamp, mvLevel, mvMix, mvPerson, mvShadeMaterial, mvStreet, mvStrip, mvSun, mvTree } from "./marvel-view-kit.ts";
-import { mvEase, mvKeys, mvPath, mvPlaced } from "./marvel-view-way.ts";
+import type { MvPath } from "./marvel-view-way.ts";
+import { mvEase, mvKeys, mvPlaced } from "./marvel-view-way.ts";
 import { Batch } from "../geom.ts";
 import { hash2 } from "../rng.ts";
 
@@ -60,7 +61,8 @@ function* shortTown(inks: MvInks, shade: THREE.Material, end: number, deep: numb
     // The garden at the cliff's top, in place of a block: a road round it, and houses on its two far sides.
     const T = SHORT_TURN, face = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number) => { const l = Math.hypot(x1 - x0, z1 - z0), c = Math.round(l / 6.6); for (let i = 0; i < c; i++) { const u = (i + 0.5) / c, a = (x1 - x0) * -nz + (z1 - z0) * nx > 0, e = [i === 0, i === c - 1]; mvHouse(at(20, -20), [SHORT_KINDS[Math.floor(hash2(++n, 3) * 4)], SHORT_WALLS[Math.floor(hash2(n, 7) * 10)], hash2(n, 9) < 0.4 ? 3 : 2, l / c], mvMix(x0, x1, u), mvMix(z0, z1, u), nx, nz, n, [e[a ? 0 : 1] ? "gap" : "party", e[a ? 1 : 0] ? "gap" : "party"]); } };
     face(12, -31.4, 46, -31.4, 0, 1); face(48, -10, 48, -30, -1, 0); S.flags.push([7, -31.4, 48, -5.6, -0.045], [48, -14, 69, -5.6, -0.045]);
-    const ring = mvPath([...shortArc(T.x, T.z, 11, 0, -345, 24), [T.x + 11, T.z]]); S.ready.push([mvStrip(ring, 0, ring.len, 5.2, -0.01, "setts"), "setts"]); g.cyl(T.x, 0.05, T.z, 5.8, 0.2, MV_INK.kerb, 28); g.cyl(T.x, 0.08, T.z, 5.4, 0.2, mvLevel(SHORT_INK.grass), 28);
+    // (The road round the garden is a true circle, so that its two ends are cut alike and meet.)
+    const R = 11, ring: MvPath = { len: 2 * Math.PI * R, at: (a) => { const q = a / R; return { x: T.x + Math.cos(q) * R, z: T.z - Math.sin(q) * R, yaw: q + Math.PI / 2 }; }, bend: () => 1 / R }; S.ready.push([mvStrip(ring, 0, ring.len, 5.2, -0.01, "setts"), "setts"]); g.cyl(T.x, 0.05, T.z, 5.8, 0.2, MV_INK.kerb, 28); g.cyl(T.x, 0.08, T.z, 5.4, 0.2, mvLevel(SHORT_INK.grass), 28);
     for (const [x, z] of [[14.6, -9.4], [18.6, -13.8], [20.6, -9]]) mvTree(g, x, 0.15, z, 5.4 + hash2(++n, 1)); for (const [x, z] of [[37, -10], [36, -26], [14, -29.6]]) lamp(x, z); for (const [x, z, a] of [[39, -17, -1.5], [27, -29.6, 0.2], [16.5, -12.4, -1.2]]) { const b = new Batch(); mvPerson(b); g.stamp(b.take(), x, Math.hypot(x - T.x, z - T.z) < 5 ? 0.18 : -0.04, z, a); }
   }
   root.add(S.build(inks, shade)); for (const b of chunks.values()) { const m = b.build(inks.facade); if (m) root.add(m); }
