@@ -10,7 +10,7 @@
 // trailer's swing doors. At a loading dock the truck's rear is against the platform: the driver
 // climbs the dock stairs, works from the platform through the open door, and a tractor-trailer
 // is loaded by a dock worker's forklift. Forklift trips (`forklift` waits) also load flatbeds.
-import { DOOR_TURN } from "./crewmotion.ts";
+import { DOOR_TURN, FLIP_IN, flipWay } from "./crewmotion.ts";
 import { EASE_T, truckClear, wheelTime } from "./crewpath.ts";
 import * as THREE from "three@0.187.0";
 import { GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, shipLayout, truckLayout } from "./truckspec.ts";
@@ -74,6 +74,7 @@ export interface Chore {
   roundStill?: number;              // (round a crate on its dolly: it stays as it is, the driver stepping round it this far out to its side)
   forklift?: boolean;               // a wait during which the dock worker makes one forklift trip
   mate?: [[number, number], [number, number]];   // a team lift's walk with the load held rigid: the worker's end from and to (x, z), placed from the driver (crew.ts)
+  stairs?: [number, number];        // ... and a stoop's treads on the way in, from and to this far in
   turnTo?: number;                  // a walk that ends with the driver turning where they stand to face the next chore, for this long (s)
   turnFor?: number;                 // a walk that starts with the driver turning round where they stand, for this long (s)
   faceYaw?: [number, number];       // a walk faced so from start to end, whichever way it goes (crewpath.ts): turning a load, side-stepping it
@@ -231,8 +232,10 @@ export function leafStand(L: TruckLayout, side: number, opened: boolean): [numbe
 // jack's forks to the doors, and the pallet is turned round on the jack in the trailer to be
 // pushed to its place.
 export const HAND_IN = 0.75;
+// How far out from the trailer's side the driver walks along the pavement beside it, clear of its kerb (m).
+const KERB_CLEAR = 0.95;
 // Climbing up into the trailer (and down): from the road behind it, a step on the underride guard.
-export const BED_CLIMB = 2.8, BED_CLIMB_Z = -0.35;
+export const BED_CLIMB = 3.8, BED_CLIMB_Z = -0.35;
 // Pumping the jack's forks up under a load, or letting them down.
 export const JACK_PUMP = 1.4;
 // The jack, from its middle: back to its pump (-), on to its fork tips, half wide; and the
@@ -378,7 +381,9 @@ export function trailerJackPlan(L: TruckLayout, model: TruckModel, stop: Stop, s
 }
 
 // Brisk: a stop's whole dwell should land around 35-50 s so a stop cycle stays near 60-90 s.
-const WALK = 2.0, CARRY = 1.5, TOOL = 1.6, HEAVY = 1.25;
+// (An unhurried walk, and a little slower with a load: much faster than this, a walk of a few steps
+// from a stand to a stand is a lunge.)
+const WALK = 1.45, CARRY = 1.3, TOOL = 1.45, HEAVY = 1.25, ROLL = 0.95;
 // Facing in the truck frame: yaw 0 looks along +x (towards the cab), PI along -x (backwards).
 const FACE_FRONT = 0, FACE_BACK = Math.PI;
 // Opening and closing up: the roll-up door (bend to the handle, lift, push it up and give it a
@@ -407,9 +412,12 @@ export const HT_LEAD = 1.15, JACK_LEAD = 1.0, JACK_PIVOT_AT = 0.68;
 // A hand truck is rolled no faster than this (m/s).
 const HT_WALK_V = 1.2;
 // Fetching at a doorway (Chore.flip): how far in the driver goes, out of sight with what they hold
-// ahead of them (and, turned round, behind them), and how fast (m, m/s).
-const FLIP_DEPTH: Record<string, number> = { handTruck: 2.2, palletJack: 2.9, none: 0.9 };
-const FLIP_V = 1.1, STOOP_V = 0.65;   // (and up and down a stoop)
+// ahead of them (and, turned round, behind them), and how fast (m, m/s), empty-handed or carrying
+// something at a walk that slows only on the treads of a stoop (crewmotion.ts flipWay).
+const FLIP_DEPTH: Record<string, number> = { handTruck: 2.2, palletJack: 2.9, none: 1.6 };
+const FLIP_V = 1.1, FLIP_WALK = 1.25, FLIP_STOP = 0.3;   // (and this long to stop in there, s)
+const TEAM_STOOP_V = 0.65;   // (a team lift up and down a stoop)
+const COME_ROUND = 0.95;   // (planChores comeTo)
 // The driver's heading going into a doorway for a flip fetch, and coming out of it.
 export const flipYawIn = (c: Chore) => (c.face ?? 0) + (c.flipYaw?.[0] ?? 0);
 export const flipYawOut = (c: Chore) => (c.face ?? 0) + (c.flipYaw?.[1] ?? Math.PI);
@@ -521,7 +529,7 @@ export const STYLE: Record<Handling, TripStyle> = {
   carry: { item: "box", tool: null, speed: CARRY },
   handTruck: { item: "stack", tool: "handTruck", speed: TOOL },
   palletJack: { item: "pallet", tool: "palletJack", speed: HEAVY },
-  roll: { item: "drum", tool: null, speed: CARRY },
+  roll: { item: "drum", tool: null, speed: ROLL },
   push: { item: "crate", tool: null, speed: HEAVY },
   walkOn: { item: "animal", tool: null, speed: 1.0 },
   teamLift: { item: "long", tool: null, speed: HEAVY, helper: true },
@@ -1409,6 +1417,14 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     for (const to of legs) { c = add({ kind: "walk", group, len: Math.max(0.4, dist3(from, to) / speed), a: from, b: to, ...extra, ...facing }); from = to; }
     return c!;
   };
+  // To a place behind the truck, facing it, from beside it: out as far as COME_ROUND behind the
+  // place, across, and up to it, so the driver comes round in one curve (crew.ts ROUND_OFF) and is
+  // facing the truck as they get there.
+  const comeTo = (group: ChoreGroup, from: [number, number, number], to: [number, number, number]) => {
+    const x = to[0] - COME_ROUND, a: [number, number, number] = [x, from[1], from[2]], b: [number, number, number] = [x, to[1], to[2]];
+    if (dist3(from, a) > 0.05) walk(group, from, a, WALK, { linear: true });
+    walk(group, a, b, WALK, { linear: true }); walk(group, b, to, WALK, { linear: true });
+  };
   const route = (a: [number, number, number], b: [number, number, number], extra: Partial<Chore>) => {
     const ground = !extra.linear && a[1] === 0 && b[1] === 0;
     const drawn = !!extra.tool || (!!extra.item && (cargo.handling === "push" || cargo.handling === "roll"));
@@ -1476,7 +1492,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   const flipIn = (pickup: boolean, door = !!kerbDoor): Partial<Chore> => {
     if (!door) return {};
     // (`deep`: how much further in the door is than where the driver turns, doorway.ts doorOut.)
-    const deep = kerbDoor?.deep ?? 0, stoop = !!kerbDoor?.way && kerbDoor.way.rise > 0 && !st.tool, len = (d: number) => (stoop ? 1.6 : kerbDoor ? 2.6 : 1.3) + 2 * d / (stoop ? STOOP_V : FLIP_V);
+    const deep = kerbDoor?.deep ?? 0, stoop = !!kerbDoor?.way && kerbDoor.way.rise > 0 && !st.tool, len = (d: number) => (stoop ? 1.6 : kerbDoor ? 2.6 : 1.3) + 2 * d / (stoop ? TEAM_STOOP_V : FLIP_V);
     if (st.helper) {
       const d = (pickup ? 1.4 : teamSpan(size[0]) + 1.3) + deep;
       return { flip: d, len: len(d), flipYaw: pickup ? [0, 0] : [Math.PI, Math.PI] };
@@ -1484,7 +1500,9 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // (Animals left inside: the driver leads them in until the last is all a metre past the door,
     // half a metre past the wall, where crew.ts walkHerd puts it out of sight.)
     const d = deep + (cargo.handling === "walkOn" && !pickup ? herdBack(size[0], herdCount(stop.cargo, stop.units) - 1) + size[0] / 2 + 1.0 : FLIP_DEPTH[st.tool ?? "none"] + (st.tool ? 0 : size[0] / 2));
-    return { flip: d, len: len(d), ...(pickup && (jackStays(L, stop.cargo) || wideCrate) ? { flipYaw: [0, 0] as [number, number] } : {}) };
+    // (The treads of a stoop, from and to this far in from where the driver turns to the door.)
+    const way = kerbDoor?.way, stairs: [number, number] | undefined = stoop && !needsPlank(stop.cargo) ? [deep + 0.5 - way!.run, deep + 0.5 - way!.land] : undefined;
+    return { flip: d, ...(stairs ? { stairs } : {}), len: st.tool ? len(d) : (flipWay(d, stairs).whole / FLIP_WALK + FLIP_STOP) / FLIP_IN, ...(pickup && (jackStays(L, stop.cargo) || wideCrate) ? { flipYaw: [0, 0] as [number, number] } : {}) };
   };
   // (A dock's building door. Not a pallet jack: the platform is too shallow to hold it turned
   // round out of the doorway, short of the bed; it is drawn straight back out and turned on it.)
@@ -1614,10 +1632,16 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     },
     back: (from: [number, number, number], extra: Partial<Chore>) => { if (!extra.item) from = teamAisle(from, sill); walk("load", from, sill, (extra.item ? st.speed : WALK) * (extra.noTurn ? BACKING : 1), { linear: true, ...extra }); },
   });
+  // To where a tool rests, from the sill: straight there from where the driver comes in, where it
+  // rests by the door, not past it and back.
+  const toTool = (sill: [number, number, number], r: ToolRest) => {
+    const last = out[out.length - 1], from = r.stand[0] < sill[0] + 1 && last?.kind === "walk" && !last.item && !last.tool && last.a && last.b && dist3(last.b, sill) < 0.05 ? out.pop()!.a! : sill;
+    walk("load", from, r.stand, WALK, { linear: true, tool: null });
+  };
   const fetchTool = (sill: [number, number, number], get: boolean, out: Partial<Chore> = {}) => {
     const r = get ? store : back;
     if (!r) return;
-    walk("load", sill, r.stand, WALK, { linear: true, tool: get ? null : tool });
+    if (get) toTool(sill, r); else walk("load", sill, r.stand, WALK, { linear: true, tool });
     add({ kind: get ? "toolGet" : "toolPut", group: "load", len: TOOL_TAKE, face: FACE_FRONT, rest: r });
     walk("load", r.stand, sill, WALK, { linear: true, tool: get ? tool : null, ...out });
   };
@@ -1632,7 +1656,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     walk("load", back!.stand, sill, WALK, { linear: true, tool: null });
   };
   const getToolTo = (i: number, sill: [number, number, number]) => {
-    walk("load", sill, store!.stand, WALK, { linear: true, tool: null });
+    toTool(sill, store!);
     add({ kind: "toolGet", group: "load", len: TOOL_TAKE, face: FACE_FRONT, rest: store! });
     const x = jackAt ? jackAt[i][0] : spots![i], p: [number, number, number] = [x, L.floor, jackAt ? jackAt[i][1] : 0];
     // (To a load at the door: backing to it, drawing the hand truck along, rather than turning it
@@ -1734,14 +1758,13 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       walk("close", spot, top, WALK, lin);
     } else {
       const atRear: [number, number, number] = [L.rear - 0.6, P, -0.3];
-      const inside: [number, number, number] = [L.rear - DOCK_DEPTH + 0.55, P, 0.4];   // on the platform, at the open door
+      const inside: [number, number, number] = [L.rear - DOCK_DEPTH + 0.55, P, 0];   // on the platform, at the open door, straight behind the truck's
       const sill: [number, number, number] = [L.bedRear + 0.6, L.floor, 0];
       const ex = { ...lin, tool: st.tool };
       if (!ship) {
-        walk("load", top, atRear, WALK, lin);
+        comeTo("load", top, atRear);
         add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
       }
-      const faceIn = Math.atan2(-(inside[2] - atRear[2]), inside[0] - atRear[0]);
       const bed = inBed(sill);
       // (Each trip straight between the truck's sill and the building's door: the spot at the
       // truck's door only for opening and closing it.)
@@ -1753,7 +1776,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
         const last = !!store && pickup && i === trips - 1, first = !!store && !pickup && i === 0;
         if (pickup) {
           go(inside, ex);
-          add({ kind: "fetch", group: "load", len: 1.3, face: faceIn, tool: st.tool, ...goIn(true) });
+          add({ kind: "fetch", group: "load", len: 1.3, face: FACE_BACK, tool: st.tool, ...goIn(true) });
           // (Pushed into the bed, turned on the platform first, not drawn in backwards: it is set
           // down at its place ahead of the driver.)
           walk("load", inside, sill, st.speed, { ...ex, item, helper, ...(stays ? { noTurn: true } : { forward: true }) });
@@ -1778,7 +1801,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
           } else if (spots) { const p = first ? getToolTo(i, sill) : bed.toSpot(i, { tool: st.tool }); if (helper) teamWait(); add({ kind: "stow", group: "load", len: 1.0, face: stowFace(i) }); bed.back(p, { tool: st.tool, item, helper }); }
           else add({ kind: "stow", group: "load", len: 1.0, face: stowFace(i) });
           walk("load", sill, inside, st.speed, { ...ex, item, helper });
-          add({ kind: "fetch", group: "load", len: 1.3, face: faceIn, tool: st.tool, ...goIn(false) });
+          add({ kind: "fetch", group: "load", len: 1.3, face: FACE_BACK, tool: st.tool, ...goIn(false) });
           here = inside;
         }
       }
@@ -1803,10 +1826,18 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // Tractor-trailer at the kerb: open the swing doors one leaf at a time, the street side's
     // first, the worker forklifts the pallets to the doors and the driver jacks them in, close up
     // the other way round.
-    // (Round the trailer's corner close by it, in the street: wider, they would walk astride the kerb.)
-    const by = (s: number): [number, number, number] => [L.bedRear - 0.45, 0, s * (L.hw + 0.3)];
-    const open = (s: number, from: [number, number, number]) => { if (s > 0) { walk("load", from, by(-s), WALK, { linear: true }); from = by(-s); } walk("load", from, leafStand(L, s, false), WALK); add({ kind: "leafOpen", group: "load", leaf: s, len: LEAF_LEN }); return leafStand(L, s, true); };
-    const shut = (s: number, from: [number, number, number]) => { walk("close", from, by(s), WALK); walk("close", by(s), leafStand(L, s, true), WALK, { linear: true }); add({ kind: "leafClose", group: "close", leaf: s, len: LEAF_LEN }); return leafStand(L, s, false); };
+    // (Between its side and its back they go along the side, well up on the pavement at the kerb's, and
+    // round behind it in one curve, over the kerb square to it.)
+    const behind = leafStand(L, 1, false)[0] - COME_ROUND, by = (s: number): [number, number, number] => [behind, 0, s > 0 ? L.hw + KERB_CLEAR : leafStand(L, s, true)[2]];
+    const open = (s: number, from: [number, number, number]) => {
+      walk("load", from, by(-1), WALK, s > 0 ? { linear: true } : {}); comeTo("load", by(-1), leafStand(L, s, false));
+      add({ kind: "leafOpen", group: "load", leaf: s, len: LEAF_LEN }); return leafStand(L, s, true);
+    };
+    const shut = (s: number, from: [number, number, number]) => {
+      const c: [number, number, number] = [behind, 0, from[2]];
+      walk("close", from, c, WALK, { linear: true }); walk("close", c, by(s), WALK, { linear: true }); walk("close", by(s), leafStand(L, s, true), WALK, { linear: true });
+      add({ kind: "leafClose", group: "close", leaf: s, len: LEAF_LEN }); return leafStand(L, s, false);
+    };
     let at = open(1, open(-1, door));
     // (One job at a time, at most 8 pallets, the stop's at the back: there is always room to turn
     // a pallet round behind them. journey.ts makeJob, test/trailer.ts.)
@@ -1816,7 +1847,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // moved on the pallet jack in the trailer (trailerJackPlan); down again.
     const foot: [number, number, number] = [L.bedRear - 0.6, 0, BED_CLIMB_Z], top: [number, number, number] = [L.bedRear + 0.5, L.floor, BED_CLIMB_Z];
     walk("load", at, by(1), WALK, { linear: true });
-    walk("load", by(1), foot, WALK);
+    comeTo("load", by(1), foot);
     add({ kind: "bedUp", group: "load", len: BED_CLIMB, a: foot, b: top, face: FACE_FRONT });
     let here = top, h = 0;
     const on = (lay?: [number, number, number]) => (lay ? { lay } : {});
@@ -1886,7 +1917,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     const grab: [number, number, number] = [rear - RAMP_HOLD, 0, 0];   // holding the stowed ramp's end
     const onRamp: [number, number, number] = ship ? sill : [rear - 0.45, ((L.rampRun - 0.45) / L.rampRun) * (L.floor - 0.12), 0];   // at the door, on the ramp
     if (!ramp) {
-      walk("load", side, atRear, WALK);
+      comeTo("load", side, atRear);
       add({ kind: "doorOpen", group: "load", len: DOOR_OPEN, face: FACE_FRONT });
       walk("load", atRear, gateCtl, WALK);
       add({ kind: "gateOut", group: "load", len: 2.2 + 2 * GATE_HAND, face: gateFace });
@@ -1894,7 +1925,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     } else {
       foot = [rear - L.rampRun - RAMP_HOLD, 0, 0];
       if (!ship) {
-        walk("load", side, grab, WALK);
+        comeTo("load", side, grab);
         add({ kind: "rampOut", group: "load", len: RAMP_MOVE, face: FACE_FRONT, a: grab, b: foot });
       }
       rampBox = { x: rear - L.rampRun / 2, z: 0, hx: L.rampRun / 2, hz: rampHW + (ship ? BODY_R : RAMP_WHEELS), ax: 1, az: 0 };

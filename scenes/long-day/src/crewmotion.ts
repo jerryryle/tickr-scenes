@@ -204,46 +204,51 @@ export function doorBlend(A: ClimbKey, B: ClimbKey, f: number) {
   const k = !B.swing ? ease(f) : B.door > A.door ? 1 - (1 - f) * (1 - f) : f * f;
   return A.door + (B.door - A.door) * k;
 }
-// Climbing up into a trailer at its back (bedClimb), as keys: `t` (0..1 of the climb), where the
-// body stands (x, ground under it, z), how far it leans and crouches, and the feet and hands (null: a foot planted under the body, a hand free).
+// Climbing up into a trailer at its back (bedClimb): hands on the floor's edge, the right foot up on
+// the underride guard, up onto it and the left knee onto the floor, the right foot up past it, and
+// up to stand. The body goes through keys: `t` (0..1 of the climb), where it stands (x, ground under
+// it, z) and how far it leans. A foot or a hand is held still at each of its `holds` from t0 to t1,
+// and goes from one to the next on a curve bent towards `via`, the later one's.
 type BedV3 = [number, number, number];
-interface BedKey { t: number; root: BedV3; lean: number; duck: number; lf: BedV3 | null; rf: BedV3 | null; lh: BedV3 | null; rh: BedV3 | null }
-export function bedClimbKeys(L: TruckLayout, z0: number): BedKey[] {
-  // (Nothing of them past the back's edge below the floor's height: the hips stay behind it till
-  // they are up over it, and the foot on the guard comes back out from under it before it goes up.)
-  const R = L.bedRear, F = L.floor, G = UNDERRIDE_Y;
-  const edge = (dz: number, dx = 0.14): BedV3 => [R + dx, F + 0.07, z0 + dz];   // (a glove's middle: resting on the floor)
-  const guard: BedV3 = [R - 0.2, G, z0 + 0.12];   // (on the guard's bar, truck.ts)
-  return [
-    { t: 0, root: [R - 0.6, 0, z0], lean: 0, duck: 0, lf: null, rf: null, lh: null, rh: null },
-    // Hands up over the floor's edge, and down on it.
-    { t: 0.08, root: [R - 0.62, 0, z0], lean: -0.06, duck: 0, lf: null, rf: null, lh: [R - 0.06, F + 0.3, z0 - 0.24], rh: [R - 0.06, F + 0.3, z0 + 0.24] },
-    // (Stood back far enough that the arms reach out straight to it, the elbows not dipping under it.)
-    { t: 0.14, root: [R - 0.62, 0, z0], lean: -0.12, duck: 0, lf: null, rf: null, lh: edge(-0.24, 0.08), rh: edge(0.24, 0.08) },
-    // A foot up on the underride guard: lifted over its bar from behind, then down on it.
-    { t: 0.24, root: [R - 0.56, 0.06, z0], lean: -0.17, duck: 0.06, lf: [R - 0.6, 0, z0 - 0.12], rf: [R - 0.47, G + 0.17, z0 + 0.12], lh: edge(-0.24, 0.08), rh: edge(0.24, 0.08) },
-    { t: 0.32, root: [R - 0.5, 0.18, z0], lean: -0.22, duck: 0.12, lf: [R - 0.6, 0, z0 - 0.12], rf: guard, lh: edge(-0.24, 0.08), rh: edge(0.24, 0.08) },
-    // Up onto it, pulling on the hands, the other foot off the road.
-    { t: 0.5, root: [R - 0.4, G, z0], lean: -0.28, duck: 0.02, lf: [R - 0.52, G + 0.05, z0 - 0.12], rf: guard, lh: edge(-0.24, 0.24), rh: edge(0.24, 0.24) },
-    // That foot up behind the edge, then onto the floor.
-    { t: 0.6, root: [R - 0.46, 0.7, z0], lean: -0.36, duck: 0.12, lf: [R - 0.16, F + 0.16, z0 - 0.12], rf: guard, lh: edge(-0.25, 0.3), rh: edge(0.25, 0.3) },
-    // (Feet on the floor a few centimetres up: with no ankle, a shin leant forward tips the heel down.)
-    { t: 0.68, root: [R - 0.34, 0.8, z0], lean: -0.45, duck: 0.16, lf: [R + 0.46, F + 0.04, z0 - 0.12], rf: guard, lh: edge(-0.26, 0.42), rh: edge(0.26, 0.42) },
-    // Weight on it; the guard foot back out from under the floor, then up behind the edge.
-    { t: 0.74, root: [R - 0.3, 0.9, z0], lean: -0.48, duck: 0.2, lf: [R + 0.46, F + 0.04, z0 - 0.12], rf: [R - 0.36, G + 0.15, z0 + 0.12], lh: edge(-0.26, 0.42), rh: edge(0.26, 0.42) },
-    { t: 0.8, root: [R - 0.12, 0.98, z0], lean: -0.5, duck: 0.26, lf: [R + 0.46, F + 0.04, z0 - 0.12], rf: [R - 0.14, F + 0.14, z0 + 0.12], lh: edge(-0.26, 0.42), rh: edge(0.26, 0.42) },
-    // Over the edge onto the floor, crouched.
-    // (Not crouched so low that a shin, tipped well forward, tips the shoe's heel into the floor.)
-    { t: 0.9, root: [R + 0.32, F, z0], lean: -0.25, duck: 0.08, lf: [R + 0.46, F + 0.04, z0 - 0.12], rf: [R + 0.4, F + 0.04, z0 + 0.12], lh: null, rh: null },
-    { t: 1, root: [R + 0.5, F, z0], lean: 0, duck: 0, lf: null, rf: null, lh: null, rh: null },
-  ];
+interface BedHold { t0: number; t1: number; at: BedV3; via?: BedV3 }
+export function bedClimbKeys(L: TruckLayout, z0: number) {
+  // (out from the floor's edge, up from the road, across from the middle of the body)
+  const at = (x: number, y: number, dz = 0): BedV3 => [L.bedRear + x, y, z0 + dz], F = L.floor, G = UNDERRIDE_Y;
+  const KNEE = 0.06, SHIN_BACK = 0.345;   // the kneeling knee's height over the floor, and its boot's sole this far out behind the edge
+  return {
+    body: [
+      { t: 0, root: at(-0.6, 0), lean: 0 },
+      { t: 0.14, root: at(-0.5, 0), lean: -0.12 },
+      { t: 0.32, root: at(-0.42, 0), lean: -0.35 },
+      { t: 0.46, root: at(-0.3, 0.34), lean: -0.6 },
+      { t: 0.6, root: at(-0.22, G), lean: -0.72 },
+      { t: 0.7, root: at(-0.02, F - 0.465), lean: -0.95 },
+      { t: 0.8, root: at(0.14, F - 0.43), lean: -0.55 },
+      { t: 0.9, root: at(0.38, F - 0.14), lean: -0.3 },
+      { t: 1, root: at(0.5, F), lean: 0 },
+    ],
+    feet: {
+      L: [{ t0: 0, t1: 0.34, at: at(-0.58, 0, -0.1) }, { t0: 0.6, t1: 0.8, at: at(-SHIN_BACK, F + KNEE, -0.12), via: at(-0.75, 0.9, -0.12) }, { t0: 0.95, t1: 1, at: at(0.52, F, -0.1), via: at(0.05, F + 0.42, -0.14) }],
+      R: [{ t0: 0, t1: 0.14, at: at(-0.58, 0, 0.1) }, { t0: 0.3, t1: 0.6, at: at(-0.2, G, 0.12), via: at(-0.5, G + 0.4, 0.14) }, { t0: 0.77, t1: 1, at: at(0.52, F, 0.1), via: at(-0.35, F + 0.4, 0.2) }],
+    } as Record<"L" | "R", BedHold[]>,
+    hands: [{ t0: 0.12, t1: 0.54, at: at(0.08, F + 0.07, 0.24) }, { t0: 0.62, t1: 0.72, at: at(0.38, F + 0.07, 0.24), via: at(0.2, F + 0.2, 0.24) }] as BedHold[],
+  };
 }
-// Where the climb has the driver at progress u of it (truck frame), and how far they lean and crouch:
+// Where a foot or a hand is at `t` through its holds (from the first's start, and to the last's end, where it is).
+export function bedHoldAt(holds: BedHold[], t: number): BedV3 {
+  let i = 0;
+  while (i < holds.length - 1 && t >= holds[i + 1].t0) i++;
+  const A = holds[i], B = holds[i + 1];
+  if (!B || t <= A.t1) return A.at;
+  const k = THREE.MathUtils.smoothstep(t, A.t1, B.t0), q = (1 - k) * (1 - k), m = 2 * k * (1 - k);
+  return [0, 1, 2].map((j) => q * A.at[j] + m * B.via![j] + k * k * B.at[j]) as BedV3;
+}
+// Where the climb has the driver at progress u of it (truck frame), and how far they lean:
 // one movement through the keys, not stopping at each (climbRoot).
 export function bedClimbAt(L: TruckLayout, c: Chore, u: number) {
-  const keys = bedClimbKeys(L, c.a?.[2] ?? 0).map((k) => ({ t: k.t, root: [...k.root, 0, k.lean, k.duck] }));
-  const [x, y, z, , lean, duck] = climbRoot(keys, c.kind === "bedUp" ? u : 1 - u);
-  return { x, y, z, lean, duck };
+  const keys = bedClimbKeys(L, c.a?.[2] ?? 0).body.map((k) => ({ t: k.t, root: [...k.root, 0, k.lean] }));
+  const [x, y, z, , lean] = climbRoot(keys, c.kind === "bedUp" ? u : 1 - u);
+  return { x, y, z, lean };
 }
 // Where the climb leaves the driver on the ground (climbDown's end, climbUp's start), facing.
 export function cabGround(model: TruckModel, up: boolean, away = false): [number, number, number, number] {
@@ -538,6 +543,14 @@ export const flipDepth = (u: number, fin = false, fout = false, sIn = 1, sOut = 
   if (u > 1 - FLIP_IN) { const x = (1 - u) / FLIP_IN; return fout ? on(x, sOut) : THREE.MathUtils.smoothstep(x, 0, 1); }
   return 1;
 };
+// The way `d` in through a doorway as a walk at an even pace: how long it is, each metre of the
+// treads of a stoop (`stairs`, from and to this far in) counted STAIRS_SLOW times, and how far in
+// the driver is at `k` (0..1) of that.
+const STAIRS_SLOW = 2;
+export function flipWay(d: number, stairs?: [number, number]) {
+  const [s0, s1] = stairs ?? [0, 0], more = (STAIRS_SLOW - 1) * (s1 - s0), whole = d + more;
+  return { whole, at: (k: number) => { const e = k * whole; return e < s0 ? e : e < s0 + STAIRS_SLOW * (s1 - s0) ? s0 + (e - s0) / STAIRS_SLOW : e - more; } };
+}
 // The driver stands on the bed's floor only this far in from its walls (ground).
 export const DRIVER_INSET = 0.08;
 // Hunched behind a tall load on it: the hips this much lower, the back bent and the head bowed

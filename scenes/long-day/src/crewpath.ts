@@ -325,11 +325,13 @@ function soften(P: CrewPath, leads: Float32Array, held: Uint8Array) {
 // eased in at its start and out at its end, at an even walk between (wheelAt).
 // (arc: the wheels about (cx, cz) from angle a0 by h1 - h0, radius rr.)
 interface WheelPart { kind: "turn" | "roll" | "arc"; wx0: number; wz0: number; wx1: number; wz1: number; h0: number; h1: number; w: number; near: number; back?: boolean; cx?: number; cz?: number; a0?: number; rr?: number }
-// (seg: the parts' runs, each eased as one: its first part, its last, and its share of the time.)
+// (seg: the parts' runs, each eased as one: its first part, its last, how far it goes, and its share of the time, which allows for starting and stopping.)
 // (flowIn, flowOut: run on from a doorway, or on into one, not from or to a stand there: flipHandTruck.)
-interface WheelWalk { lead: number; parts: WheelPart[]; total: number; segs: { i0: number; i1: number; w: number }[]; dur: number; flowIn?: boolean; flowOut?: boolean }
+interface WheelWalk { lead: number; parts: WheelPart[]; total: number; segs: { i0: number; i1: number; w: number; t: number }[]; dur: number; flowIn?: boolean; flowOut?: boolean }
 // The driver walks round its wheels, turning it on the spot, this much slower than they roll it.
-const TURN_SHARE = 1.5;
+const TURN_SHARE = 1.5, BACK_SHARE = 1.4;   // (and draw it backwards this much slower)
+// A start and a stop take as long as rolling it this much further (m).
+const START_STOP = 0.5;
 // The radii a corner is rounded on, the widest that fits first (m, the wheels' path).
 const ARC_R = [1.4, 1.0, 0.7, 0.45];
 // Coming to a spot to face a given way, the wheels roll straight that way for the last this far
@@ -341,23 +343,29 @@ export const EASE_T = 0.45;
 // way to its start over this long (s).
 const SNAP_CLOSE = 0.15;
 // (Turning it on its wheels where walking round them at arm's length would take the driver into
-// something, the truck: held more upright, nearer, the nearest this, through the middle of the turn.)
+// something, the truck: held nearer, at the first of these that fits, all through the turn. It is
+// brought that near over the roll before the turn and let out again over the roll after it, so its
+// tilt changes too slowly to see.)
 const CORNER_ON = 0.9, CORNER_OFF = 0.95;   // (wheelWalk) no further on than the first, nor off the way than the second (m)
-const WHEEL_NEAR = [0.9, 0.75, 0.6];
+const WHEEL_NEAR = [1.0, 0.9, 0.75, 0.6];
+// (Drawn back to where it can be turned round at arm's length: its wheels this far to a side.)
+const WHEEL_ASIDE = [0, -0.2, 0.2, -0.35, 0.35], DRAW_BACK = 1.5, NEAR_HALF = 2.6;
 function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: number, face: number, forward: boolean, clear: (x: number, z: number) => boolean, y0 = 0): WheelWalk {
   const fw = (h: number): [number, number] => [Math.cos(h), -Math.sin(h)];
   const [f0x, f0z] = fw(yaw);
   let wx = x + f0x * lead, wz = z + f0z * lead, h = yaw;
   const parts: WheelPart[] = [];
   // (Whether turning it by d on its wheels where they are leaves the driver room at r, nearest.)
-  const fits = (d: number, r: number) => { for (let i = 1; i < 12; i++) { const u = i / 12, rr = lead - (lead - r) * Math.sin(Math.PI * u) ** 2, [fx, fz] = fw(h + d * u); if (!clear(wx - fx * rr, wz - fz * rr)) return false; } return true; };
-  const room = (to: number) => fits(wrap(to - h), WHEEL_NEAR[WHEEL_NEAR.length - 1]);
+  const fits = (d: number, r: number) => { for (let i = 1; i < 12; i++) { const [fx, fz] = fw(h + d * i / 12); if (!clear(wx - fx * r, wz - fz * r)) return false; } return true; };
+  // (Turned the shorter way, or, for nearly half a turn, the other way where only that leaves room.)
+  const way = (to: number) => { const d = wrap(to - h), o = d - Math.sign(d) * 2 * Math.PI; return Math.abs(d) > NEAR_HALF && !fits(d, lead) && fits(o, lead) ? o : d; };
+  const room = (to: number) => fits(way(to), lead);
   const turn = (to: number) => {
-    const d = wrap(to - h);
+    const d = way(to);
     if (Math.abs(d) > 0.01) {
       // (As far out as there is room for.)
       const near = fits(d, lead) ? lead : WHEEL_NEAR.find((r) => fits(d, r)) ?? WHEEL_NEAR[WHEEL_NEAR.length - 1];
-      parts.push({ kind: "turn", wx0: wx, wz0: wz, wx1: wx, wz1: wz, h0: h, h1: h + d, w: Math.max(TURN_SHARE * Math.abs(d) * (lead + near) / 2, 4 * (lead - near)), near });
+      parts.push({ kind: "turn", wx0: wx, wz0: wz, wx1: wx, wz1: wz, h0: h, h1: h + d, w: TURN_SHARE * Math.abs(d) * near, near });
     }
     h += d;
   };
@@ -393,7 +401,7 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
     if (!parts.length && !back) setOff(tx, tz);
     const dist = Math.hypot(tx - wx, tz - wz), go = Math.atan2(-(tz - wz), tx - wx);
     turn(back ? go + Math.PI : go);
-    parts.push({ kind: "roll", wx0: wx, wz0: wz, wx1: tx, wz1: tz, h0: h, h1: h, w: dist, near: lead, back });
+    parts.push({ kind: "roll", wx0: wx, wz0: wz, wx1: tx, wz1: tz, h0: h, h1: h, w: dist * (back ? BACK_SHARE : 1), near: lead, back });
     wx = tx; wz = tz;
   };
   // Each leg to its end, the driver (not the wheels) coming to it: pushed ahead, or a short way
@@ -425,10 +433,14 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
     let back = !forward && d > 0.05 && Math.abs(wrap(dir - h)) > BACK_TURN && d <= BACK_LEN && (runLen <= BACK_LEN || up);
     if (!forward && !back && d > 0.05 && Math.abs(wrap(dir - h)) > BACK_TURN && !room(dir)) {
       const [ux, uz] = fw(dir), x0 = wx, z0 = wz;
-      for (let sb = 0.25; sb < d - 0.3; sb += 0.25) {
-        wx = x0 + ux * sb; wz = z0 + uz * sb;
-        if (room(dir)) { const tx = wx, tz = wz; wx = x0; wz = z0; roll(tx, tz, true); break; }
-        wx = x0; wz = z0;
+      // (Far enough that going aside on the way turns it only a little.)
+      const h0 = h;
+      draw: for (const from of [DRAW_BACK, 0.25]) for (let sb = from; sb < d - 0.3; sb += 0.25) for (const o of WHEEL_ASIDE) {
+        const tx = x0 + ux * sb - uz * o, tz = z0 + uz * sb + ux * o;
+        wx = tx; wz = tz; h = Math.atan2(tz - z0, x0 - tx);
+        const ok = room(dir);
+        wx = x0; wz = z0; h = h0;
+        if (ok) { roll(tx, tz, true); break draw; }
       }
     }
     // (The last leg, to face the way the next chore wants: rolled forwards if that is the way it
@@ -468,15 +480,16 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
   for (let i = 0; i < rounded.length; i++) {
     const p = rounded[i], prev = rounded[i - 1], s = segs[segs.length - 1];
     if (s && p.kind !== "turn" && prev.kind !== "turn" && !!p.back === !!prev.back) { s.i1 = i; s.w += p.w; }
-    else segs.push({ i0: i, i1: i, w: p.w });
+    else segs.push({ i0: i, i1: i, w: p.w, t: 0 });
   }
-  return { lead, parts: rounded, total: rounded.reduce((s, p) => s + p.w, 0), segs, dur: 1 };
+  for (const q of segs) q.t = q.w + START_STOP;
+  return { lead, parts: rounded, total: segs.reduce((s, q) => s + q.t, 0), segs, dur: 1 };
 }
 // Whether the driver may stand at a place at a stop, turning a hand truck: not in the truck, bar its
-// bed's aisle, nor astride the side of its walk ramp (`hw`: half as wide): up and down it along its middle, or
+// bed's aisle and the way in at its back, nor astride the side of its walk ramp (`hw`: half as wide): up and down it along its middle, or
 // clear beside it. Its last RAMP_LIP, a few centimetres high, is stepped across.
 export const truckClear = (L: TruckLayout, hw: number) => (x: number, z: number) =>
-  (!(x > L.rear - 0.25 && x < L.front + 0.25 && Math.abs(z) < L.hw + 0.25) || (x > L.bedRear + 0.1 && x < L.bedFront - 0.1 && Math.abs(z) < L.hw - 0.3))
+  (!(x > L.rear - 0.25 && x < L.front + 0.25 && Math.abs(z) < L.hw + 0.25) || (x < L.bedFront - 0.1 && x > L.rear - 0.25 && Math.abs(z) < L.hw - 0.3))
   && !(L.loader === "ramp" && x < L.bedRear && x > L.bedRear - L.rampRun + RAMP_LIP && Math.abs(z) > hw - 0.32 && Math.abs(z) < hw + 0.35);
 // How long a hand truck's run of walks takes at `v` (m/s): the driver from `a` facing `yaw` through
 // the walks' ends, to stand facing `face` (NaN: any way).
@@ -507,8 +520,8 @@ function roundCorners(parts: WheelPart[], lead: number, clear: (x: number, z: nu
         ok = clear(px, pz) && clear(px - Math.cos(h) * lead, pz + Math.sin(h) * lead);
       }
       if (!ok) continue;
-      a.wx1 = sx; a.wz1 = sz; a.w = la - T;
-      b.wx0 = ex; b.wz0 = ez; b.w = lb - T;
+      a.wx1 = sx; a.wz1 = sz; a.w = (la - T) * (a.back ? BACK_SHARE : 1);
+      b.wx0 = ex; b.wz0 = ez; b.w = (lb - T) * (b.back ? BACK_SHARE : 1);
       out[i] = { kind: "arc", wx0: sx, wz0: sz, wx1: ex, wz1: ez, h0: t.h0, h1: t.h1, w: Math.hypot(R, lead) * Math.abs(d), near: lead, back: a.back, cx, cz, a0, rr: R };   // (w: the driver's way round, behind the wheels, a little wider than theirs)
       break;
     }
@@ -520,10 +533,10 @@ function roundCorners(parts: WheelPart[], lead: number, clear: (x: number, z: nu
 function wheelAt(m: WheelWalk, u: number): [number, number, number, number] {
   if (!m.parts.length) return [NaN, NaN, NaN, m.lead];
   let at = u * m.total, sg = m.segs[0];
-  for (const q of m.segs) { sg = q; if (at <= q.w) break; at -= q.w; }
+  for (const q of m.segs) { sg = q; if (at <= q.t) break; at -= q.t; }
   // (Through the movement, by its time: eased in over EASE_T, at an even pace, eased out.)
-  const f = sg.w > 1e-6 ? Math.min(1, Math.max(0, at / sg.w)) : 1;
-  const ease = Math.min(1 / 3, EASE_T / Math.max(1e-3, m.dur * sg.w / m.total));
+  const f = sg.w > 1e-6 ? Math.min(1, Math.max(0, at / sg.t)) : 1;
+  const ease = Math.min(1 / 3, EASE_T / Math.max(1e-3, m.dur * sg.t / m.total));
   let s = sg.w * evenPace(f, m.flowIn && sg === m.segs[0] ? 0 : ease, m.flowOut && sg === m.segs[m.segs.length - 1] ? 0 : ease);
   let p = m.parts[sg.i0];
   for (let i = sg.i0; i <= sg.i1; i++) { p = m.parts[i]; if (s <= p.w || i === sg.i1) break; s -= p.w; }
@@ -532,7 +545,10 @@ function wheelAt(m: WheelWalk, u: number): [number, number, number, number] {
   let wx: number, wz: number;
   if (p.kind === "arc") { const q = p.a0! + (p.h1 - p.h0) * k; wx = p.cx! + Math.cos(q) * p.rr!; wz = p.cz! - Math.sin(q) * p.rr!; }
   else { wx = p.wx0 + (p.wx1 - p.wx0) * k; wz = p.wz0 + (p.wz1 - p.wz0) * k; }
-  const r = m.lead - (m.lead - p.near) * Math.sin(Math.PI * v) ** 2;
+  // (Held as near as the turn before it and the turn after it have it.)
+  const i = m.parts.indexOf(p), turning = p.kind === "turn", beside = (q?: WheelPart) => q ? Math.min(q.near, p.near) : m.lead;
+  const r0 = beside(m.parts[i - 1]), r1 = beside(m.parts[i + 1]);
+  const r = turning && m.parts.length === 1 ? m.lead - (m.lead - p.near) * Math.sin(Math.PI * v) ** 2 : r0 + (r1 - r0) * v * v * (3 - 2 * v);
   return [wx - Math.cos(h) * r, wz + Math.sin(h) * r, h, r];
 }
 // How far through a movement at f of its time (both 0..1): its pace eased up from a stand over the

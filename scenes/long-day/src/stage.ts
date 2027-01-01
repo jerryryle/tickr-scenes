@@ -94,15 +94,18 @@ export function makeStage(spec: StageSpec): Stage {
   let s = 0;
   for (const q of chores) { choreStart.push(s); s += q.len; }
   const length = DWELL.park + s + DWELL.startup;
-  const st: any = { mode: "dwell", modeTime: 0, simTime: 0, stops: [stop], aboard, truck: spec.model, city: 0, spare: null, parked: null, s: 0 };
+  const st: any = { leaves: !!spec.dock && spec.model === "tractor", mode: "dwell", modeTime: 0, simTime: 0, stops: [stop], aboard, truck: spec.model, city: 0, spare: null, parked: null, s: 0 };
   const j: any = {
     // (The city's clock, for the crew's idle motion: the dwell's time.)
     get clockTime() { return st.simTime; },
     st, frac: 0, country: null, countryU: -1, chores, choreStart, path: null, kerbDoor, stackMode: null, kerbSide: kerbZ,
     plan: { style: { theme: spec.victorian ? { id: "victorian" } : spec.whimsy ? { id: "whimsy" } : undefined } },   // (the city's theme, which the crew dresses for: crew.ts)
-    isDockStop: () => dock, dockPlan: () => null, doorlessAhead: () => null, stackAhead: () => null,
+    isDockStop: () => dock, dockPlan: () => spec.dock ? {} : null,   // (the crew only ask whether it is a dock, and for its airlock)
+    doorlessAhead: () => null, stackAhead: () => null,
     // (The front door and its ramp as the journey has them: FrontDoorFx.)
     get tail() { return Object.getOwnPropertyDescriptor(Journey.prototype, "tail")!.get!.call(this); },
+    // (When the see-through spotlight is on, as on the board: tools/stage.ts.)
+    get driverSpotOn() { return Object.getOwnPropertyDescriptor(Journey.prototype, "driverSpotOn")!.get!.call(this); },
     get rampTimes() { return Object.getOwnPropertyDescriptor(Journey.prototype, "rampTimes")!.get!.call(this); },
     get doorRamp() { return Object.getOwnPropertyDescriptor(Journey.prototype, "doorRamp")!.get!.call(this); },
     get frontDoorOpen() { return Object.getOwnPropertyDescriptor(Journey.prototype, "frontDoorOpen")!.get!.call(this); },
