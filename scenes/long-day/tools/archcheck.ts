@@ -28,9 +28,10 @@ function arckPoints(g: THREE.BufferGeometry, m: THREE.Matrix4): Float32Array {
   for (let i = 0; i < n; i += 3) { at(i, A); at(i + 1, B); at(i + 2, C); const long = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) * k, d = Math.min(120, Math.max(1, Math.ceil(long / ARCK_GRAIN))); for (let a = 0; a <= d; a++) for (let b = 0; b <= d - a; b++) { const c = d - a - b; out.push((A.x * a + B.x * b + C.x * c) / d, (A.y * a + B.y * b + C.y * c) / d, (A.z * a + B.z * b + C.z * c) / d); } }
   return new Float32Array(out);
 }
+const arckWhole = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 function arckRun() {
   const dt = Number(arckProc.argv[3] ?? 0.04), from = Number(arckProc.argv[4] ?? 10), to = Number(arckProc.argv[5] ?? 36), mat = new THREE.MeshBasicMaterial({ vertexColors: true }), mats = { solid: mat, glow: mat, facade: mat };
-  const life = archLife(mats), eye = new THREE.Vector3(), aim = new THREE.Vector3(), v = new THREE.Vector3(), cache = new Map<THREE.BufferGeometry, Float32Array>(), rows = new Map<string, { gap: number; at: number; y: number; dark: number; darkAt: number; cam: number; camAt: number; a: number; b: number }>(); let cord = 0, bad = 0, folk = Infinity, folkAt = 0, folkCam = Infinity, folkCamAt = 0;
+  const life = arckWhole(archLife(mats)), eye = new THREE.Vector3(), aim = new THREE.Vector3(), v = new THREE.Vector3(), cache = new Map<THREE.BufferGeometry, Float32Array>(), rows = new Map<string, { gap: number; at: number; y: number; dark: number; darkAt: number; cam: number; camAt: number; a: number; b: number }>(); let cord = 0, bad = 0, folk = Infinity, folkAt = 0, folkCam = Infinity, folkCamAt = 0;
   for (let i = 0; from + i * dt < to; i++) {
     const t = from + i * dt, P = archPlace(archAt(t)), S = archTruckShade(P.yaw).map(([x, z]) => [P.x + x * P.hx - z * P.hz, P.z + x * P.hz + z * P.hx]); life.frame(t); archShoot(t, eye, aim); if (t > life.hound.T && t < life.hound.end) cord = Math.max(cord, life.hound.cord().long);
     for (const q of life.folk()) { const a = Math.hypot(q.x - P.x - P.hx * 0.29, q.z - P.z - P.hz * 0.29), b = Math.hypot(q.x - eye.x, q.z - eye.z); if (a < folk) { folk = a; folkAt = t; } if (b < folkCam) { folkCam = b; folkCamAt = t; } }

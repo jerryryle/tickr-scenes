@@ -145,16 +145,22 @@ export class Engine {
     if (!objs.length) return;
     const r = this.renderer, warm = lightsOf(this.scene);
     r.setRenderTarget(this.sketch.target);
+    const n = r.info.programs!.length;
     for (const o of objs) warmDraw(r, o, warm, this.camera);
     r.setRenderTarget(null);
+    this.keepPrograms(n);
     this.gl.finish();
   }
+  // Keeps the programs from the `n`th on for as long as the scene runs. three.js counts the materials that use a
+  // program and frees it with the last of them, so a show that comes again would compile its own again.
+  private keepPrograms(n: number) { for (const p of this.renderer.info.programs!.slice(n)) p.usedTimes++; }
   compileStep() {
     if (!this.samples.length) return;
     const r = this.renderer, ps = r.info.programs!, n = ps.length;
     r.setRenderTarget(this.sketch.target);
     for (let k = 0; k < AHEAD_DRAWS && this.samples.length && ps.length === n; k++) warmDraw(r, this.samples.pop()!, this.sampleScene, this.camera);
     r.setRenderTarget(null);
+    this.keepPrograms(n);
   }
 
   // The sky (clear colour) and the horizon haze the world fades into (fog), which the backdrop's
@@ -196,7 +202,7 @@ function lightsOf(scene: THREE.Scene) {
 // once in `warm` (Engine.compileStep), into the renderer's current target, over the last frame:
 // the next frame's draw clears it.
 function warmDraw(r: THREE.WebGLRenderer, o: any, warm: THREE.Scene, camera: THREE.Camera) {
-  const s: any = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, o.material, 1) : o.isSprite ? new THREE.Sprite(o.material)
+  const s: any = o.isBatchedMesh ? batchOfOne(o) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, o.material, 1) : o.isSprite ? new THREE.Sprite(o.material)
     : o.isLineSegments ? new THREE.LineSegments(o.geometry, o.material) : o.isLineLoop ? new THREE.LineLoop(o.geometry, o.material) : o.isLine ? new THREE.Line(o.geometry, o.material)
     : o.isPoints ? new THREE.Points(o.geometry, o.material) : new THREE.Mesh(o.geometry, o.material);
   if (s.isInstancedMesh) { s.setMatrixAt(0, new THREE.Matrix4()); if (o.instanceColor) s.setColorAt(0, new THREE.Color(0xffffff)); }
@@ -205,5 +211,31 @@ function warmDraw(r: THREE.WebGLRenderer, o: any, warm: THREE.Scene, camera: THR
   warm.add(s);
   r.render(warm, camera);
   warm.remove(s);
-  if (s.isInstancedMesh) s.dispose();
+  if (s.isInstancedMesh || s.isBatchedMesh) s.dispose();
+}
+// The first triangle of a geometry, with all of its attributes.
+function firstTriangle(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g.attributes)) out.setAttribute(k, new THREE.BufferAttribute(a.array.slice(0, 3 * a.itemSize), a.itemSize, a.normalized));
+  return out;
+}
+// A batch draws with a program of its own, and with another where its instances have colours.
+function batchOfOne(o: THREE.BatchedMesh): THREE.BatchedMesh {
+  const s = new THREE.BatchedMesh(1, 3, 0, o.material), i = s.addInstance(s.addGeometry(firstTriangle(o.geometry)));
+  s.perObjectFrustumCulled = false;   // (a culled instance is not drawn, and the program would only be linked)
+  if ((o as any)._colorsTexture) s.setColorAt(i, new THREE.Color(0xffffff));
+  return s;
+}
+// A stand-in of each kind of object under `root`, for compileNow after `root` itself is gone: it has the object's
+// material and a single triangle.
+export function standIns(root: THREE.Object3D): THREE.Object3D[] {
+  const seen = new Set<string>(), out: THREE.Object3D[] = [];
+  root.traverse((o: any) => {
+    const k = kindKey(o); if (!k || seen.has(k) || o.isSprite) return;
+    seen.add(k);
+    const g = firstTriangle(o.geometry), s: any = o.isBatchedMesh ? batchOfOne(o) : o.isInstancedMesh ? new THREE.InstancedMesh(g, o.material, 1) : new o.constructor(g, o.material);
+    if (o.instanceColor) s.setColorAt(0, new THREE.Color(0xffffff));
+    out.push(s);
+  });
+  return out;
 }

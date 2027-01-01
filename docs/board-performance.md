@@ -126,6 +126,13 @@ multisampled target cost 23.6 ms for a 50-line shader, against 0.2 ms for an ord
 different vertex format, blending, culling, a colour mask or a target of another colour format
 caused no recompile.
 
+The driver also compiles a program's vertex shader again when the last vertex shader that read
+textures read a different number of them, even if the program itself reads none. In Long Day, a
+`BatchedMesh` (its vertex shader reads two textures) drawn in place of a mesh whose vertex shader
+reads one made every ordinary program drawn after it compile again, 148 ms for each of the two
+longest. Reading the same number of textures in every vertex shader that reads any stopped it
+(`pairVertexTexture` in `scenes/long-day/src/geom.ts`).
+
 The rules that follow from these costs are listed here.
 
 1. Use as few distinct programs as a look allows. three.js makes one program for each combination

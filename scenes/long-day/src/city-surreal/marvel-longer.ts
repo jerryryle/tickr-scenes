@@ -150,7 +150,7 @@ function* longerPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void
   for (const [x, z] of [[-38, 27], [-22, -31], [-8, 33], [14, -33], [22, 33], [40, -28], [46, 26], [-40, -24]]) mgTree(b, sh, X + x, z, 7.5, 0.66);
   mgBench(b, sh, X + 14, 10.5); mgBench(b, sh, X - 12, -10.5);
   const house = new Batch(), q = 12.6, w = LONGER_WIDE; longerHouse(house); house.transformFrom(0, { ox: X, oz: 0, rot: 0 }); sh.cast([[X, 0, -w], [X, 10.6, -w], [X + 3, q, -w], [X + 3, q, w], [X, 10.6, w], [X, 0, w]]);
-  const s = sh.build(); root.add(G.build(), h.build(mgWalls())!, sides.build(mgWalls())!, b.build(mats.solid)!, house.build(mgWalls())!); if (s) root.add(s); mgLit(root, lit);
+  const s = sh.build(); yield; root.add(G.build()); for (const q of [h, sides]) { yield; root.add(q.build(mgWalls())!); } yield; root.add(b.build(mats.solid)!, house.build(mgWalls())!); if (s) root.add(s); mgLit(root, lit);
 }
 
 // ---- The film ----

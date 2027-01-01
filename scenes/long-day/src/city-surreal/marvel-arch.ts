@@ -40,8 +40,8 @@ const ARCH_HID = (() => { const eye = new THREE.Vector3(), aim = new THREE.Vecto
 const archSmall = (a: number) => a >= ARCH_TS - 1e-6;
 export const marvelArch: MarvelMaker = function* (mats) {
   const root = new THREE.Group(), set = new THREE.Group(), big = new THREE.Group(); root.add(set); set.add(big);
-  const town = yield* archStyled(archTown(mats)), little = yield* archStyled((function* () { return archLittle(mats); })()); yield;
-  const house = archHouse(mats, town.setts), life = archLife(mats); yield;
+  const town = yield* archStyled(archTown(mats)), little = yield* archStyled(archLittle(mats)); yield;
+  const house = archHouse(mats, town.setts); yield; const life = yield* archLife(mats); yield;
   const after = yield* archStyled(archAfter(mats, town)), dark = archShadow(ARCH_CORNERS), ink = ARCH_SHADE.clone(); dark.mesh.material = ink;
   big.add(town.root, little, life.root); set.add(house); root.add(after, dark.mesh);
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), at = new THREE.Vector3(), white = new THREE.Color(0xdfe6ec), pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1, rolled: 0, speed: 0 };

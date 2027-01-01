@@ -36,18 +36,20 @@ const HANDS_FAR = HANDS_FEET.clone().sub(handsVec(...HANDS_EYE)).multiplyScalar(
 // The set is in three parts along the street, by where the town's two junctions are once it is back. `S` gets what lies before the first of them, `F` what stands in the marvel's own street,
 // and `O` and `b` what lies past the second.
 const HANDS_SPLIT = HANDS_ENDS[1] - handsWay.length + MARVEL_MOUTH, HANDS_CUT = HANDS_ENDS[1] - MARVEL_MOUTH, HANDS_SEEN = 560;   // m: where the parts meet, and how far the houses go on
-function handsTown(S: MvSet, F: MvSet, O: MvSet, b: Batch) {
+function* handsTown(S: MvSet, F: MvSet, O: MvSet, b: Batch): Generator<void, void, void> {
   const g = S.solid, [j0, j1] = HANDS_ENDS, split = HANDS_SPLIT, cut = HANDS_CUT, part = (x: number) => x < split ? S : x < cut ? F : O, on = (x: number) => part(x).solid, [p0, p1] = HANDS_PARK, [t0, t1] = HANDS_SQUARE, grass = mvLevel(MV_INK.grass), Y = CURB_H - 0.01; let n = 300;
   mvFlat(g, -200, -420, split, 420, -0.09, mvLevel(MV_INK.lot), 100); mvFlat(F.solid, split, -420, cut, 420, -0.09, mvLevel(MV_INK.lot), 100); mvFlat(O.solid, cut, -420, 900, 420, -0.09, mvLevel(MV_INK.lot), 100);
   // The park and the tower's square, with a path across the one.
   S.flags.push([p0, -112, p0 + 3, -9, Y]); F.flags.push([p1 - 1, -112, t1 + 2, -9, Y]); mvFlat(g, p0 + 3, -112, split, -9, Y, grass, 30); mvFlat(F.solid, split, -112, p1 - 1, -9, Y, grass, 30);
   for (let i = 0; i < 20; i++) { const P = (t: number) => [p0 + 10 + t * 136, -20 - 74 * t + 13 * Math.sin(t * 6)], [a, c] = P(i / 20), [d, e] = P((i + 1) / 20); on(a).boxR((a + d) / 2, Y + 0.02, (c + e) / 2, Math.hypot(d - a, e - c) + 0.5, 0.04, 2.6, MV_INK.flag, 0, -Math.atan2(e - c, d - a), 0); }
   for (let i = 0; i < 20; i++) { const x = p0 + 11 + hash2(i, 1) * 134; mvTree(on(x), x, Y, -34 - 72 * hash2(i, 2), 5.5 + 2 * hash2(i, 4), 0.3, 8); }
+  yield;
   // The street's left side past the second junction, and plain houses to the horizon.
   for (let x = j1 + MARVEL_MOUTH; x < HANDS_SEEN; x += 6.7) mvHouse(b, ["backrow", "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.3 ? 3 : 2, 6.7], x + 3.35, -9.4, 0, 1, n);
-  for (const s of [-1, 1]) for (let q = 0; q < 5; q++) for (let x = -60; x < HANDS_SEEN; x += 13.4) {
+  for (const s of [-1, 1]) for (let q = 0; q < 5; q++) { yield; for (let x = -60; x < HANDS_SEEN; x += 13.4) {
     const z = s * (s > 0 || x > t1 ? 80 : 122) + s * q * 28; if ((x + 660) % 74 < 10 || (x > j1 && s > 0 && q > 3)) continue; mvFarHouse(on(x + 13.3), x + 6.7, -0.05, z, "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.3 ? 3 : 2, 13.3, false, n);
-  }
+  } }
+  yield;
   // Trees and lamps that leave the view of the balcony and the truck's own place clear, and a lamp by the driver.
   for (let x = j0 + 19, i = 0; x < j1 - 12; x += 10, i++) for (const s of [-1, 1]) { if (s < 0 ? x > -36 && x < t1 + 8 : x > -14 && x < 16) continue; if ((i + (s > 0 ? 1 : 0)) % 2) { mvLamp(on(x), x, CURB_H, s * 6.75); part(x).lamps.push(x, CURB_H + MV_LAMP_Y, s * 6.75); } else mvTree(on(x), x, CURB_H, s * 6.75, 7); }
   mvLamp(g, 12, CURB_H, -6.75); S.lamps.push(12, CURB_H + MV_LAMP_Y, -6.75);
@@ -125,14 +127,14 @@ const HANDS_TAKE: readonly MvKey[] = [
 
 export const marvelHands: MarvelMaker = function* (mats, seed) {
   const root = new THREE.Group(), set = new THREE.Group(), inks = mvInks(mats), dark = mvShadeMaterial(), [j0, j1] = HANDS_ENDS, T = HANDS_T, glow = { value: 0 }, haze = { value: 1 }; root.add(set);
-  const S = new MvSet(), F = new MvSet(), O = new MvSet(), rows = new Batch(), before = new THREE.Group(), beyond = new THREE.Group(); set.add(before, beyond); handsTown(S, F, O, rows); yield; handsTower(F); beyond.add(O.build(inks, dark), rows.build(inks.facade)!); yield; before.add(S.build(inks, dark)); set.add(F.build(inks, dark)); yield;
+  const S = new MvSet(), F = new MvSet(), O = new MvSet(), rows = new Batch(), before = new THREE.Group(), beyond = new THREE.Group(); set.add(before, beyond); yield* handsTown(S, F, O, rows); yield; handsTower(F); beyond.add(yield* O.meshes(inks, dark), rows.build(inks.facade)!); yield; before.add(yield* S.meshes(inks, dark)); set.add(yield* F.meshes(inks, dark)); yield;
   // The street: with houses on both sides as far as the park, on its right beside the park and the square, on both sides again to the second junction, and on to the horizon beyond it.
-  const row = (to: THREE.Group, x0: number, x1: number, n: number, ends: MvStreetLook["ends"], sides: MvStreetLook["sides"]) => { const q = new MvSet(); mvStreet(q, x0, x1, seed + n, { ends, back: true, sides, plant: [0, 0] }); to.add(q.build(inks, dark)); }, past = HANDS_SQUARE[1] + 2;
-  row(before, j0 + MARVEL_MOUTH, HANDS_PARK[0], 0, ["street", "gap"], [-1, 1]); yield;
-  row(before, HANDS_PARK[0], HANDS_SPLIT, 5, ["gap", "party"], [1]); yield;
-  row(set, HANDS_SPLIT, past, 11, ["party", "party"], [1]); yield;
-  row(set, past, HANDS_CUT, 17, ["party", "street"], [-1, 1]); yield;
-  row(beyond, j1 + MARVEL_MOUTH, HANDS_SEEN, 23, ["street", "party"], [1]); const cross = new MvSet(); mvFlat(cross.solid, HANDS_CUT, -60, j1 + MARVEL_MOUTH, 60, 0, MV_INK.road); beyond.add(cross.build(inks, dark)); yield;
+  const row = function* (to: THREE.Group, x0: number, x1: number, n: number, ends: MvStreetLook["ends"], sides: MvStreetLook["sides"]) { const q = new MvSet(); yield* mvStreet(q, x0, x1, seed + n, { ends, back: true, sides, plant: [0, 0] }); to.add(yield* q.meshes(inks, dark)); }, past = HANDS_SQUARE[1] + 2;
+  yield* row(before, j0 + MARVEL_MOUTH, HANDS_PARK[0], 0, ["street", "gap"], [-1, 1]); yield;
+  yield* row(before, HANDS_PARK[0], HANDS_SPLIT, 5, ["gap", "party"], [1]); yield;
+  yield* row(set, HANDS_SPLIT, past, 11, ["party", "party"], [1]); yield;
+  yield* row(set, past, HANDS_CUT, 17, ["party", "street"], [-1, 1]); yield;
+  yield* row(beyond, j1 + MARVEL_MOUTH, HANDS_SEEN, 23, ["street", "party"], [1]); const cross = new MvSet(); mvFlat(cross.solid, HANDS_CUT, -60, j1 + MARVEL_MOUTH, 60, 0, MV_INK.road); beyond.add(yield* cross.meshes(inks, dark)); yield;
   // The two people. The giant is posed in the near frame, which `far` scales.
   const lit = handsLit(mats.solid, glow), eye0 = handsVec(...HANDS_EYE), meet = handsVec(...HANDS_MEET), D = new Character(lit, DRIVER_LOOK), P = restPose(), Q = restPose(), far = new THREE.Group(); set.add(D.root, far); far.scale.setScalar(HANDS_K); far.position.copy(eye0).multiplyScalar(1 - HANDS_K);
   const G = new Character(lit, { ...DRIVER_LOOK, gloves: 0xc9a58a, skin: 0xc9a58a }, false, { shirt: 0xe8e2d4, waistcoat: 0x4a4e55, neck: 0x5e2a27, trousers: 0x3b3a3d, boots: 0x1d1c1e, hat: 0x22242a, bowler: true, jacket: 0x7d3b34 }); G.period = true; far.add(G.root);

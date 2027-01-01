@@ -273,10 +273,11 @@ export class TruckKit {
   }
   // On the first frame, after paintLiveries (longday.ts): the liveries sent to the GPU, and the
   // materials only another truck shows (a parked one's doors, a van's, the baked trucks' glass, which
-  // the truck's own glass doesn't warm where it is a cartoon or a carriage) kept warm (geom.ts keepWarm).
+  // the truck's own glass doesn't warm where it is a cartoon or a carriage, and their wheels, which the
+  // truck draws in instances and a baked truck does not: fleet.ts) kept warm (geom.ts keepWarm).
   warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
     for (const m of Object.values(this.livery)) if (m.map?.image) r.initTexture(m.map);
-    for (const m of [this.doorInside, this.slatInside, this.vanPaint, Object.values(this.livery)[0], glassMaterial(), this.swoopLivery(LIVERY_NAMES[0], ATOMIC_SWOOP_STEPS)]) keepMaterialWarm(parent, m);
+    for (const m of [this.doorInside, this.slatInside, this.vanPaint, Object.values(this.livery)[0], glassMaterial(), this.paintInstanced, this.swoopLivery(LIVERY_NAMES[0], ATOMIC_SWOOP_STEPS)]) keepMaterialWarm(parent, m);
   }
   // The carriages' spoked wheel (carriage.ts spokedWheel) and the plain paint of a van's back doors,
   // made the first time a truck is a carriage.

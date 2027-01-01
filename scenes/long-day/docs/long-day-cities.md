@@ -2574,6 +2574,12 @@ the one-way street that belongs to it. The city file gives such a street its `ma
 To add a marvel, add its id to `MARVEL_IDS`, write its way and its show, and give it a street in the `OT_MARVELS` table of
 `tools/otherwisetown.ts`. The street is straight and as long as the way's `length`. The show comes from a `MarvelMaker`, which yields
 between parts so that the work can be spread over many frames, and draws with the materials it is given (`MarvelMats`).
+One step of it should take at most about 3 ms on a Mac, since the runner takes a step in every frame.
+
+The marvels' 43 programs compile together, once a run, while the picture is held still at a camera cut: the first one after the road
+sign's own hold, in which the town's other programs compile. `MarvelRunner.ahead` runs every maker during the visit before, a step a frame,
+and keeps a stand-in of each kind of thing the show draws. A run that starts in Otherwise readies them from its first frame. A marvel
+that comes on to the truck's way before any cut is held for too. `Engine.keepPrograms` keeps the programs for the rest of the run, so later visits compile none.
 
 ### Its odd stops
 

@@ -18,7 +18,7 @@ import type { TubePlace } from "./city-scifi/tubes.ts";
 import { TubeView, tubeFrame } from "./city-scifi/tubeview.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { WhimsyRig } from "./whimsyvehicles.ts";
-import { Batch, coarseAt, coarseSteps, keepWarm, markInstances, packGeometry, pickVertices } from "./geom.ts";
+import { Batch, coarseAt, coarseSteps, keepWarm, markInstances, packGeometry, pairVertexTexture, pickVertices } from "./geom.ts";
 import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import { HOVER_KINDS, VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
@@ -96,6 +96,7 @@ vec3 rigTint() { return mod(aPart, 2.0) < 0.5 ? vec3(1.0) : instanceColor; }
   { vec4 p = vec4(transformed, 1.0); transformed = vec3(dot(rig0, p), dot(rig1, p), dot(rig2, p)); }
   if (uAirMist > 0.5) { vec4 cut = texelFetch(uRigPoses, ivec2(${AIR_ROW - 1}, int(aRow)), 0); if (cut.x > 0.5) transformed.x = clamp(transformed.x, -cut.y, cut.z); }
   vAirMist = aRow < 0.5 ? 0.0 : uAirMist;`);
+    pairVertexTexture(shader, poses);
     shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", RIG_LIT)
       .replace("#include <common>", "#include <common>\nvarying float vAirMist;")
       .replace("#include <fog_fragment>", `#include <fog_fragment>

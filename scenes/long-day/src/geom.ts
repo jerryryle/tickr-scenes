@@ -792,6 +792,14 @@ export function keepMaterialWarm(parent: THREE.Object3D, material: THREE.Materia
   parent.add(k);
   return k;
 }
+// Gives a shader that reads one texture in its vertex shader, `texture`, a second read of it that is never taken. The board's driver compiles
+// a program's vertex shader again when the last vertex shader that read textures read another number of them (docs/board-performance.md, "5. Draw a new program for the first time only where a hitch is hidden"),
+// and a THREE.BatchedMesh's reads two, so every vertex shader here that reads any reads two.
+export function pairVertexTexture(sh: { uniforms: Record<string, unknown>; vertexShader: string }, texture: { value: THREE.Texture | null }) {
+  sh.uniforms.uVertexPair = texture;
+  sh.vertexShader = sh.vertexShader.replace("void main() {", "uniform highp sampler2D uVertexPair;\nvoid main() {")
+    .replace("#include <fog_vertex>", "if (modelMatrix[3].w < 0.5) gl_Position += texelFetch(uVertexPair, ivec2(0), 0);   // (w is always 1)\n#include <fog_vertex>");
+}
 // A speck of a material on that box, in no parent.
 export function materialSpeck(material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   if (!warmBox) { const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); warmBox = b.build(material)!.geometry; warmBox.userData.shared = true; }

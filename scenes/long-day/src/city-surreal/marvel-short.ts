@@ -65,7 +65,7 @@ function* shortTown(inks: MvInks, shade: THREE.Material, end: number, deep: numb
     const R = 11, ring: MvPath = { len: 2 * Math.PI * R, at: (a) => { const q = a / R; return { x: T.x + Math.cos(q) * R, z: T.z - Math.sin(q) * R, yaw: q + Math.PI / 2 }; }, bend: () => 1 / R }; S.ready.push([mvStrip(ring, 0, ring.len, 5.2, -0.01, "setts"), "setts"]); g.cyl(T.x, 0.05, T.z, 5.8, 0.2, MV_INK.kerb, 28); g.cyl(T.x, 0.08, T.z, 5.4, 0.2, mvLevel(SHORT_INK.grass), 28);
     for (const [x, z] of [[14.6, -9.4], [18.6, -13.8], [20.6, -9]]) mvTree(g, x, 0.15, z, 5.4 + hash2(++n, 1)); for (const [x, z] of [[37, -10], [36, -26], [14, -29.6]]) lamp(x, z); for (const [x, z, a] of [[39, -17, -1.5], [27, -29.6, 0.2], [16.5, -12.4, -1.2]]) { const b = new Batch(); mvPerson(b); g.stamp(b.take(), x, Math.hypot(x - T.x, z - T.z) < 5 ? 0.18 : -0.04, z, a); }
   }
-  root.add(S.build(inks, shade)); for (const b of chunks.values()) { const m = b.build(inks.facade); if (m) root.add(m); }
+  root.add(yield* S.meshes(inks, shade)); for (const b of chunks.values()) { const m = b.build(inks.facade); if (m) root.add(m); yield; }
   return { root, lamps };
 }
 
@@ -85,7 +85,7 @@ function shortArches(g: Batch, x: number, top: number, k: number, step: number, 
     if (hash2(i, 8) < 0.34) { const d = (0.25 + 0.6 * hash2(i, 9)) * h, a = z + step * (hash2(i, 10) - 0.5) * 0.5; plate(1, [[a - step * 0.3, top], [a - step * 0.24, top - d * 0.5], [a - step * 0.1, top - d * 0.62], [a - step * 0.02, top - d], [a + step * 0.08, top - d * 0.7], [a + step * 0.2, top - d * 0.4], [a + step * 0.28, top]], 0x4c5b3c); }
   }
 }
-function shortValley(inks: MvInks): THREE.Group {
+function* shortValley(inks: MvInks): Generator<void, THREE.Group, void> {
   const root = new THREE.Group(), g = new Batch(), h = new Batch(), I = SHORT_INK, F = SHORT_FLOOR, x1 = shortReal(0), y1 = SHORT_EYE.y * (1 - SHORT_K), W = 460, river = [x1 * 0.47, x1 * 0.79], grass = mvLevel(I.grass), road = 0x77746c; let n = 900;
   mvFlat(g, -SHORT_LONG, -W, river[0], W, F, grass); mvFlat(g, river[1], -W, x1, W, F, grass); mvFlat(g, river[0], -W, river[1], W, F - 2.5, I.water);
   // The two walls that hold the towns up, with buttresses and courses.
@@ -95,19 +95,22 @@ function shortValley(inks: MvInks): THREE.Group {
   };
   face(-SHORT_LONG, 0, 1, 13); face(x1, y1, -1, 13 * SHORT_K);
   shortArches(g, -SHORT_LONG, 0, 1, 13, -W + 13, W - 13, 40); shortArches(g, x1, y1, -1, 13 * SHORT_K, -W + 13 * SHORT_K, W - 13 * SHORT_K, 70);
+  yield;
   // The near street's stone pier, with the same courses and buttresses on its three sides.
   const S = SHORT_SPIT, L = SHORT_LONG; for (let y = F; y < -0.1; y += 11) { const q = Math.min(0, y + 11); g.boxFaces(1 | 16 | 32 | 4 | 8, -L / 2, (y + q) / 2 - 0.08, 0, L, q - y, S * 2, (y - F) / 11 % 2 ? 0xb3a68c : 0xbfb298); }
   const post = (x: number, z: number, dx: number, dz: number) => g.span(x - 1, F, z - 1 - (dz < 0 ? 1.8 : 0), x + 1 + (dx > 0 ? 1.8 : 0), -2, z + 1 + (dz > 0 ? 1.8 : 0), 0xcdc2aa); for (const z of [-19, -9.5, 0, 9.5, 19]) post(-1, z, 1, 0); for (let x = -9; x > -L; x -= 12) for (const k of [-1, 1]) post(x, k * (S - 1), 0, k);
   shortArches(g, 0, 0, 1, 9.5, -14.25, 15, 90); for (const k of [-1, 1]) shortArches(g, k * S, 0, k, 12, -L + 6, -10, 100 + k, true);
   g.span(-L, -0.7, -S - 0.45, 0.45, -0.15, S + 0.45, I.cap);
   for (const [a, k] of [[river[0], 1], [river[1], -1]]) for (let z = -W; z < W; z += 40) { g.boxFaces(k > 0 ? 1 : 2, a - k * 0.5, F - 1.2, z + 20, 1, 2.6, 40, 0x6f695c); g.span(a - 0.6, F, z, a + 0.6, F + 0.3, z + 40, 0x8b8578); }
+  yield;
   // Along each bank a road and a row of little houses, and trees.
   for (const [x, k] of [[17, 1], [x1 - 17, -1]]) { mvFlat(g, x + k * 3 - 4, -W, x + k * 3 + 4, W, F + 0.05, road); for (let z = -250; z < 226; z += 6.7) { if (Math.abs(((z + 1000) % 67) - 60) < 5) continue; const b = new Batch(); mvHouse(b, ["backrow", SHORT_WALLS[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.4 ? 3 : 2, 6.66], 0, 0, k, 0, n); h.stamp(b.take(), x - k * 3.5, F, z, 0); } }
   for (let i = 0; i < 56; i++) { const x = i % 2 ? river[0] - 3 : river[1] + 3, z = -250 + i * 8.4 + hash2(i, 3) * 4; mvTree(g, x, F, z, 6 + 3 * hash2(i, 4), 0.35, 7); }
+  yield;
   // Barges on the water, and a low stone bridge well to one side.
   for (const [x, z, l] of [[0.54, -40, 20], [0.7, 34, 24], [0.57, 95, 18], [0.66, -130, 22], [0.71, -78, 14]]) { const X = x1 * x; g.span(X - 2.2, F - 2.6, z - l / 2, X + 2.2, F - 1.3, z + l / 2, 0x3f4247); g.cone(X, F - 1.95, z + l / 2 + 1.4, 1.55, 3, 0x3f4247, 4, Math.PI / 2, 0, 0); g.span(X - 1.7, F - 1.3, z - l / 2 + 4, X + 1.7, F - 0.5, z + l / 2 - 1.5, 0x8a7055); g.span(X - 1.5, F - 1.3, z - l / 2 + 0.5, X + 1.5, F + 0.6, z - l / 2 + 3.5, 0xb0a898); }
   { const z = -178, a = river[0] - 6, b = river[1] + 6; g.span(a, F + 2.2, z - 3.6, b, F + 3.4, z + 3.6, 0xa39d8f); for (let i = 0; i <= 4; i++) { const x = mvMix(river[0], river[1], i / 4); g.span(x - 1.5, F - 3, z - 3.4, x + 1.5, F + 2.4, z + 3.4, 0x979182); } }
-  root.add(g.build(inks.solid)!, h.build(inks.facade)!); return root;
+  yield; root.add(g.build(inks.solid)!); yield; root.add(h.build(inks.facade)!); return root;
 }
 // The high ground that the last street stands on, on the far town's plain scale. It closes the valley, and the river goes in under it through an arch.
 function shortBank(S: MvSet) {
@@ -148,14 +151,14 @@ function shortFilm(c: number, x: number, eye: THREE.Vector3, look: THREE.Vector3
 export const marvelShort: MarvelMaker = function* (mats, seed) {
   const O = SHORT_EYE, K = SHORT_K, root = new THREE.Group(), set = new THREE.Group(), near = new THREE.Group(), far = new THREE.Group(), here = mvInks(mats), there = mvInks(mats), dark = mvShadeMaterial(), pools = new MvPools(); root.add(set); set.add(near, far);
   // The near town: the street that the truck comes by, and the pier.
-  const come = new MvSet(); mvStreet(come, SHORT_NEAR + MARVEL_MOUTH, -SHORT_LONG - 14, seed, { ends: ["street", "street"], lots: 20 }); const first = come.build(here, dark); near.add(first); yield;
-  const home = yield* shortTown(here, dark, SHORT_NEAR + SHORT_EDGE, 3, seed); near.add(home.root); pools.add(near, home.lamps); near.add(shortValley(here)); yield;
+  const come = new MvSet(); yield* mvStreet(come, SHORT_NEAR + MARVEL_MOUTH, -SHORT_LONG - 14, seed, { ends: ["street", "street"], lots: 20 }); const first = yield* come.meshes(here, dark); near.add(first); yield;
+  const home = yield* shortTown(here, dark, SHORT_NEAR + SHORT_EDGE, 3, seed); near.add(home.root); pools.add(near, home.lamps); near.add(yield* shortValley(here)); yield;
   // The far town, and the street that the truck leaves by, which runs along z.
   const away = yield* shortTown(there, dark, 217, 3, seed + 400); far.add(away.root); pools.add(far, away.lamps); yield;
-  const bank = new MvSet(); shortBank(bank); far.add(bank.build(there, dark)); yield;
+  const bank = new MvSet(); shortBank(bank); far.add(yield* bank.meshes(there, dark)); yield;
   const lane = new THREE.Group(); lane.rotation.y = -Math.PI / 2; lane.position.set(SHORT_CLIFF + MARVEL_LANE, 0, 0); far.add(lane);
-  const last = new MvSet(); mvStreet(last, SHORT_OFF, SHORT_FAR - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true, lots: 58 }); lane.add(last.build(there, dark)); yield;
-  const more = new MvSet(); mvStreet(more, SHORT_FAR + MARVEL_MOUTH, SHORT_FAR + 75, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, SHORT_FAR - MARVEL_MOUTH, -60, SHORT_FAR + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = more.build(there, dark); lane.add(beyond); yield;
+  const last = new MvSet(); yield* mvStreet(last, SHORT_OFF, SHORT_FAR - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true, lots: 58 }); lane.add(yield* last.meshes(there, dark)); yield;
+  const more = new MvSet(); yield* mvStreet(more, SHORT_FAR + MARVEL_MOUTH, SHORT_FAR + 75, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, SHORT_FAR - MARVEL_MOUTH, -60, SHORT_FAR + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = yield* more.meshes(there, dark); lane.add(beyond); yield;
 
   const whole = 2.4, arrived = (t: number) => t >= SHORT_IN, clock = (t: number) => t - SHORT_CUT + SHORT_CLOCK, over = (t: number) => clock(t) >= SHORT_WHOLE, weight = (t: number) => mvEase(t, 0, whole) * (1 - mvEase(t, SHORT_IN, shortWay.secs));
   // How much farther than SHORT_FOG says one sees, which comes back to the town's own haze in the last street, and the scale it is counted in (so that the far town is not cut off).

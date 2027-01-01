@@ -88,7 +88,9 @@ export function lensMaterial(base: THREE.Material, name: string, more: (s: THREE
   m.customProgramCacheKey = () => `${base.customProgramCacheKey()}|${name}`; return m;
 }
 // The setts of the road (red) and the flagstones of the pavement (green), one picture for both.
+let LENS_PAVING: THREE.DataTexture | null = null;   // (made once, and kept)
 function lensPaving(): THREE.DataTexture {
+  if (LENS_PAVING) return LENS_PAVING;
   const N = 256, D = new Uint8Array(N * N * 4), noise = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const course = (i: number, j: number, rows: number, n: number, spread: number) => {
     const row = Math.floor(j / N * rows), u = i / N * n + (row % 2) / 2, fj = (j / N * rows - row) * N / rows, fi = (u - Math.floor(u)) * N / n;
@@ -96,7 +98,7 @@ function lensPaving(): THREE.DataTexture {
   };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * 4; D[o] = course(i, j, 12, 8, 46); D[o + 1] = course(i, j, 4, 4, 34); D[o + 2] = 0; D[o + 3] = 255; }
   const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
-  return t;
+  return LENS_PAVING = t;
 }
 export class Lens {
   readonly houses: THREE.MeshLambertMaterial;   // the facades' material, and everything else that stands in the street
@@ -126,7 +128,7 @@ export class Lens {
   come(L: LensPress, eye: number) { this.a.value.set(2, eye, L.near, L.far); this.b.value.set(L.thin, L.curve, L.turn, L.down); }
   // The street curls up from `at` on, on radius `r`. `low` is how far its roofs are kept under the middle of the curl (0 to 1), and `turned` how far the whole street is turned nose down about z (rad), which its light then does not follow. Laid flat, with the truck where it is on it, the street would lie (`x`, `y`) from where its group stands (m).
   roll(at: number, r: number, low: number, turned: number, x: number, y: number) { this.a.value.set(3, at, r, low); this.b.value.set(turned, x, y, 0); }
-  dispose() { this.houses.dispose(); this.ground.dispose(); this.paving.value.dispose(); }
+  dispose() { this.houses.dispose(); this.ground.dispose(); }
 }
 
 // ---- the ground ----

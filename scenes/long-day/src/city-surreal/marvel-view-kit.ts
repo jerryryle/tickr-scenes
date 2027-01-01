@@ -15,7 +15,7 @@ import { hash2, mulberry32 } from "../rng.ts";
 import { drawDesign } from "../streetbuild.ts";
 import { ENTRY } from "../streetdoors.ts";
 import { STYLES } from "../styles.ts";
-import { drawBackRows, drawLots, drawPavement, drawPlanting, drawRoad, drawTerrace } from "./marvel-street.ts";
+import { backRowParts, drawLots, drawPavement, drawPlanting, drawRoad, terraceParts } from "./marvel-street.ts";
 import { mvKeys, mvPlaced } from "./marvel-view-way.ts";
 import { seasonLeaf, seasonLot } from "./surreal-season.ts";
 import { surrealGround } from "./surreal-walls.ts";
@@ -265,9 +265,12 @@ export class MvSet {
   readonly ready: [THREE.BufferGeometry, "setts" | "flags"][] = [];      // (paving that is already made, for ground that is not level)
   readonly shades = new MvShades(); readonly lamps: number[] = [];    // (LAMP_SITES)
   // Its meshes. The lamps light the street round them only while the part is drawn.
-  build(inks: MvInks, shade: THREE.Material): THREE.Group {
+  build(inks: MvInks, shade: THREE.Material): THREE.Group { const g = this.meshes(inks, shade); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+  // The same with a pause after each of its three large meshes, for a marvel's maker.
+  *meshes(inks: MvInks, shade: THREE.Material): Generator<void, THREE.Group, void> {
     const g = new THREE.Group();
-    for (const m of [this.facade.build(inks.facade), this.solid.build(inks.solid), this.ground.build(inks.ground), this.shades.build(shade)]) if (m) g.add(m);
+    for (const [b, ink] of [[this.facade, inks.facade], [this.solid, inks.solid], [this.ground, inks.ground]] as const) { const m = b.build(ink); if (m) { g.add(m); yield; } }
+    const dark = this.shades.build(shade); if (dark) g.add(dark);
     if (this.setts.length) g.add(new THREE.Mesh(mvPaved(this.setts, "setts"), inks.setts)); if (this.flags.length) g.add(new THREE.Mesh(mvPaved(this.flags, "flags"), inks.flags)); for (const [m, kind] of this.ready) g.add(new THREE.Mesh(m, inks[kind]));
     if (this.lamps.length) { g.userData.lampLit = () => { for (let o: THREE.Object3D | null = g; o; o = o.parent) if (!o.visible) return false; return true; }; LAMP_SITES.set(g, this.lamps); }
     return g;
@@ -283,13 +286,14 @@ export function mvDispose(root: THREE.Object3D, materials: readonly (THREE.Mater
 export interface MvStreetLook { ends: readonly [Flank, Flank]; back?: boolean | -1 | 1; lots?: number; plant?: readonly [number, number]; sides?: readonly (-1 | 1)[] }
 // An ordinary street of the Rows along x from x0 to x1, as the town's own are (marvel-street.ts). `ends` says what stands at each end of its rows ("street" by a junction), `back` adds the plain
 // rows behind them (on one side alone if it is a side), `lots` is how far the ground behind the fronts runs (m), trees and lamps stand between the two places of `plant`,
-// and `sides` says on which sides houses stand, where the other has its pavement alone.
-export function mvStreet(S: MvSet, x0: number, x1: number, seed: number, { ends, back = false, lots = 60, plant = [x0, x1], sides = [-1, 1] }: MvStreetLook) {
+// and `sides` says on which sides houses stand, where the other has its pavement alone. It pauses after every two houses or so, and after each row behind them.
+export function* mvStreet(S: MvSet, x0: number, x1: number, seed: number, { ends, back = false, lots = 60, plant = [x0, x1], sides = [-1, 1] }: MvStreetLook): Generator<void, void, void> {
   const q = { ground: S.ground, walls: S.facade, lamps: S.lamps }, run = { x0, x1, seed, ends }, laid = S.ground.mark(), built = S.facade.mark();
   drawRoad(q.ground, x0, x1);
   for (const side of [-1, 1] as const) {
     drawPavement(q, side, x0, x1); if (!sides.includes(side)) continue;
-    drawPlanting(q, side, plant[0], plant[1]); drawLots(q.walls, side, x0, x1, 30, lots); drawTerrace(q.walls, side, run); if (back === true || back === side) drawBackRows(q.walls, side, run);
+    drawPlanting(q, side, plant[0], plant[1]); drawLots(q.walls, side, x0, x1, 30, lots); let n = 0; for (const _ of terraceParts(q.walls, side, run)) if (++n % 2 === 0) yield;
+    if (back === true || back === side) yield* backRowParts(q.walls, side, run); yield;
   }
 }
 

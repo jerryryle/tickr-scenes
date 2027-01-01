@@ -2619,7 +2619,7 @@ export class Journey {
   prepareNext(pieces: number): CityPlan | null {
     if (this.st.cityTime < 20) return null;   // (not on the hand-over's heels: that has work of its own)
     const N = this.st.city + 1, P = this.planOf(N);
-    if (!P.prepare(pieces)) return null;
+    if (!P.planned) { P.prepare(pieces); return null; }
     P.climate = this.climateOf(N);
     // (Then, on a frame of their own, the blocks a truck can stop at, which the hand-over's first
     // job asks for: deliverable.)
