@@ -75,7 +75,7 @@ export function flyLean(f: Fly, u: number, len: number): { bank: number; pitch: 
   if (f.on !== "way" && f.on !== "door") return { bank: 0, pitch: 0 };
   const d = 0.22, t = u * len, at = (s: number) => flyAt(f, flyClamp(s / len), len), p = at(t - d), q = at(t), r = at(t + d);
   const ax = (p.x - 2 * q.x + r.x) / (d * d), az = (p.z - 2 * q.z + r.z) / (d * d), c = Math.cos(q.h), s = Math.sin(q.h);
-  const w = flyEase(t, 0.1, 0.6) * flyEase(len - t, 0.1, 0.6) * (f.on === "door" && u > 0.35 && u < 0.65 ? 0 : 1), cap = (x: number, m: number) => m * Math.tanh(x / m);
+  const w = flyEase(t, 0.1, 0.6) * flyEase(len - t, 0.1, 0.6) * (f.on === "door" && u > FLY_HIDE[0] && u < FLY_HIDE[1] ? 0 : 1), cap = (x: number, m: number) => m * Math.tanh(x / m);
   return { bank: w * cap(0.1 * (ax * s + az * c), 0.17), pitch: -w * cap(0.05 * (ax * c - az * s), 0.06) };
 }
 
@@ -116,7 +116,7 @@ export function flyChores(L: TruckLayout, pickup: boolean, trips: [number, numbe
 // bay to its tail with a bed of rollers in it, the tail opens, and the loads roll across by themselves one after
 // another, out of the hold and in at the bay or the other way. The driver stands inside the tail and works the
 // rollers' lever.
-export const LOCK = { gap: 3, over: 0.14, back: 0.95, lever: 1.42, frame: 0.9 };   // m: how far the ship stops from the bay's platform, the rollers' top over the hold's floor, how far inside the tail the driver stands and the lever is, and how far out from the wall the bay's own frame stands
+export const LOCK = { gap: 3, over: 0.14, back: 0.95, lever: 1.3, frame: 0.9 };   // m: how far the ship stops from the bay's platform, the rollers' top over the hold's floor, how far inside the tail the driver stands and the lever is, and how far out from the wall the bay's own frame stands
 const LOCK_SPEED = 2.2, LOCK_NEXT = 1.7;                                   // m/s, and the least time (s) from one load to the next
 // One load's crossing: from `rest` to `to`, setting off `start` s after the work begins and there `len` s later, and seen from `on` to `off`.
 export interface LockTrip { rest: [number, number, number]; to: [number, number, number]; start: number; len: number; on: number; off: number }

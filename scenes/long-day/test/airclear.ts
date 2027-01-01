@@ -48,7 +48,7 @@ for (const [a, b] of acTrips) {
         const N = bargeAt(f.barge.plan, t), parts: AirPart[] = [];
         for (const q of N.bots) if (q.z < door[1] - 0.75 && q.x < 1e9 && !(q.x > truckLayout("tractor").bedRear && Math.abs(q.z) < 1.3)) parts.push([q.load < 0 ? "an empty robot" : "a robot and its pallet", q.x - size[0] / 2, q.load < 0 ? q.y + size[1] - 0.4 : q.y, q.z - 0.56, q.x + size[0] / 2, q.y + size[1] + 0.68, q.z + 0.56, q.yaw]);
         if (N.clerk && N.clerk.z < door[1] - 0.75) parts.push(["the clerk", N.clerk.x - 0.6, N.clerk.y - 0.4, N.clerk.z - 0.6, N.clerk.x + 0.6, N.clerk.y + 0.4, N.clerk.z + 0.6]);
-        if (N.pad && N.pad.sink > 0.999) parts.push(["the driver's pad", N.pad.x - 0.6, N.pad.y - 0.2, N.pad.z - 0.6, N.pad.x + 0.6, N.pad.y + 2, N.pad.z + 0.6]);
+        if (N.pad.sink > 0.999) parts.push(["the driver's pad", N.pad.x - 0.6, N.pad.y - 0.2, N.pad.z - 0.6, N.pad.x + 0.6, N.pad.y + 2, N.pad.z + 0.6]);
         hits(t, parts);
       }
       if (f?.crane) for (let t = 0; t < f.crane.plan.long; t += 0.1) hits(t, craneParts(f.crane.plan, t, door[1]));

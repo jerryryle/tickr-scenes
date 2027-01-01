@@ -3,19 +3,21 @@
 // them. Build and render it (and a clip of it) with
 //   make stage [STAGE="box26 boxes drop"] [VIEW=quarter] [FROM=0] [SECS=12] [SPEED=1]
 //     -> build/stage/stage.mp4
-// STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [stoop | recess | porch] [look=n] [vic (in the
+// STAGE: model cargo kind [dock] [nodoor | door=x (the door's middle along the truck)] [stoop | recess | porch] [look=n] [vic (in the
 // Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [whimsy (in the
 // whimsy city: the truck a cartoon, the crew in whimsy dress, the building's door the city's round-topped one with its portholes)]; VIEW: odd (with by=far, by=round or by=wall: the stop's own camera), quarter (from behind, by the street), side (along the
-// truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), corner (fixed on its back from the street side), door (fixed on the building's door), roof (fixed, it looks down on the cab's roof and door), into (fixed, in through its back), climb (fixed, side on to its back, close); FROM: seconds into the stop.
+// truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), mate (close on the worker who shares a long load), dock (on the driver, from the back of a dock's platform), corner (fixed on its back from the street side), door (fixed on the building's door), roof (fixed, it looks down on the cab's roof and door), into (fixed, in through its back), bed (on the driver from behind them, up in the truck), climb (fixed, side on to its back, close), lift (fixed, on a forklift and the back of the truck, or the deck of a flatbed, that it works at); FROM: seconds into the stop.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Crew } from "../src/crew.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import { SPECS, truckLayout } from "../src/truckspec.ts";
 import { CURB_H } from "../src/grid.ts";
+import { DOCK_DEPTH, DOCK_PLATFORM } from "../src/facilities.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
+import { updateDriverSpot } from "../src/cutaway.ts";
 import { doorWindow, kerbDoorLeaves } from "../src/doors.ts";
 import { DWELL } from "../src/sim.ts";
 import { oddShot } from "../src/city-surreal/surreal-stops.ts";
@@ -54,7 +56,16 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       // room (the driver turns round in there, out of sight).
       const b = new Batch(), W = S.wallZ, d = S.kerbDoor;
       b.box(0, -0.05, 0, 80, 0.1, 30, STREET);
-      b.box(0, CURB_H / 2, (S.kerbZ + W + 8) / 2, 80, CURB_H, W + 8 - S.kerbZ, PAVE);
+      if (!spec.dock) b.box(0, CURB_H / 2, (S.kerbZ + W + 8) / 2, 80, CURB_H, W + 8 - S.kerbZ, PAVE);
+      // (A dock: its platform behind the truck, and the building's front at the back of it, a dark
+      // doorway in it behind the truck's back.)
+      if (spec.dock) {
+        const e = truckLayout(model).rear, w = e - DOCK_DEPTH, P = DOCK_PLATFORM;
+        b.box((e + w - 8) / 2, P / 2, 0, e - w + 8, P, 30, 0x84827c);
+        b.box(e - 0.06, P - 0.05, 0, 0.14, 0.12, 30, 0xd8b020);
+        if (STAGE_VIEW !== "dock" && STAGE_VIEW !== "lift") for (const s of [-1, 1]) b.box(w - 0.15, P + 1.8, s * 8.2, 0.3, 3.6, 13.6, WALL);
+        if (STAGE_VIEW !== "dock" && STAGE_VIEW !== "lift") b.box(w - 0.15, P + 3.2, 0, 0.3, 0.8, 3, WALL), b.box(w - 3, P + 1.4, 0, 0.1, 2.8, 8, 0x111111), b.box(w - 1.6, P + 0.01, 0, 2.8, 0.02, 8, 0x222222);
+      }
       const x0 = -40, x1 = 40, dx0 = d ? d.x - d.half : 0, dx1 = d ? d.x + d.half : 0, H = spec.by === "wall" ? 11 : 6, T = 6;
       if (d) {
         b.box((x0 + dx0) / 2, H / 2, W + T / 2, dx0 - x0, H, T, WALL);
@@ -79,7 +90,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         b.box(d.x, H / 2, W + 8.95, 2 * d.half + 6, H, 0.1, 0x111111);
         // (A whimsy stage draws the city's own door over the doorway, portholes and all, as doors.ts entranceDoor does.)
         if (whimsy) whimsyKerbDoor(b, d.x, W, CURB_H, d.half, d.h, d.panel, d.frame, d.wide);
-      } else b.box(0, H / 2, W + T / 2, 80, H, T, WALL);
+      } else if (!spec.dock) b.box(0, H / 2, W + T / 2, 80, H, T, WALL);
       scene.add(b.build(mat)!);
       kit = new TruckKit(); truck = new Truck(kit, model, null); scene.add(truck.root);
       if (vic) truck.carriage = 1;
@@ -109,7 +120,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       S.setTime(Math.min(t, S.length));
       crew.update(dt, S.journey, truck, null, cam);
       truck.update(dt);
-      if (door) { door.update(S.journey, crew.workerRoot); if (shut) shut.visible = !door.shown; }
+      if (door) { door.update(S.journey, crew.workerRoot, crew.forkDoor); if (shut) shut.visible = !door.shown; }
       // The camera: on the action, the driver, held level.
       const p = crew.driver.root.getWorldPosition(new THREE.Vector3());
       // (Along the truck no further back than a little behind its tail: a trailer's is 15 m back.)
@@ -122,13 +133,24 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       else if (STAGE_VIEW === "rear") { cam.position.set(R - 9, 3.2, 1.5); cam.lookAt(fx, 1.0, fz); cam.fov = 34; }
       else if (STAGE_VIEW === "cab") { const xf = SPECS[model].cabFront; cam.position.set(xf + 0.6, 2.4, -4.6); cam.lookAt(xf - 0.2, 1.4, -0.6); cam.fov = 40; }   // (fixed, on the cab and the team from the street side)
       else if (STAGE_VIEW === "roof") { const xf = SPECS[model].cabFront; cam.position.set(xf + 1.6, 4.6, -4.2); cam.lookAt(xf - 1.2, 2.6, -0.6); cam.fov = 30; }   // (it is fixed, looking down on the cab's roof and its door from the street side)
-      else if (STAGE_VIEW === "climb") { cam.position.set(R - 0.2, 1.3, -6.0); cam.lookAt(R - 0.2, 1.1, -0.35); cam.fov = 22; }   // (fixed, side on to its back, close: climbing in)
+      else if (STAGE_VIEW === "climb") { cam.position.set(R - 0.2, 1.9, -6.4); cam.lookAt(R - 0.1, 1.6, -0.35); cam.fov = 31; }   // (fixed, side on to its back, close: climbing in)
       else if (STAGE_VIEW === "into") { cam.position.set(R - 3.6, 3.4, -0.6); cam.lookAt(R + 3.5, 1.2, 0.1); cam.fov = 58; }   // (fixed, in through its back)
+      else if (STAGE_VIEW === "bed") { cam.position.set(p.x - 3.2, p.y + 1.7, 0.75); cam.lookAt(p.x, p.y + 0.85, p.z); cam.fov = 40; }   // (on the driver from behind them, up in the truck)
+      else if (STAGE_VIEW === "dock") { cam.position.set(R - 6.4, DOCK_PLATFORM + 2.3, -3.4); cam.lookAt(p.x, DOCK_PLATFORM + 0.7, p.z); cam.fov = 24; }   // (on the driver from the back of a dock's platform, into the truck; the building's front left out)
+      else if (STAGE_VIEW === "mate") { const q = crew.workerRoot.visible ? crew.workerRoot.position : p; cam.position.set(q.x - 4, q.y + 1.7, q.z - 4.2); cam.lookAt(q.x, q.y + 0.85, q.z); cam.fov = 26; }   // (close on the worker who shares a long load, feet and all; on the driver while they are out of sight)
+      else if (STAGE_VIEW === "lift") {   // (a dock's from high over the platform's end, the kerb's from behind on the street side, a flatbed's from over its deck)
+        if (spec.dock) { cam.position.set(R - 9, DOCK_PLATFORM + 4.6, -9); cam.lookAt(R - 2.6, DOCK_PLATFORM + 0.6, 0.2); cam.fov = 40; }
+        else if (truckLayout(model).flatbed) { const m = (R + truckLayout(model).bedFront) / 2; cam.position.set(m - 7, 5.2, -6.5); cam.lookAt(m, 1.0, 2.2); cam.fov = 52; }
+        else { cam.position.set(R - 5.5, 4.2, -11.5); cam.lookAt(R - 3.6, 1.0, 0); cam.fov = 36; }
+      }
       else if (STAGE_VIEW === "near") { cam.position.set(p.x - 3.4, 2.0, p.z - 3.4); cam.lookAt(p.x, 0.9, p.z); cam.fov = 42; }   // (close on the driver, from a quarter in front on the street side)
       else if (STAGE_VIEW === "door") { const X = S.kerbDoor?.x ?? fx; cam.position.set(X - 5.2, 2.3, S.wallZ - 5.4); cam.lookAt(X, 1.05, S.wallZ - 0.9); cam.fov = 30; }   // (fixed, on the building's door and the way in to it)
       else if (STAGE_VIEW === "corner") { cam.position.set(R - 4.6, 3.0, -4.2); cam.lookAt(R + 0.4, 1.3, 0); cam.fov = 50; }   // (fixed, on the back of the truck from the street side)
       else { cam.position.set(fx - 7.5, 3.4, -5.5); cam.lookAt(fx, 1.0, fz); cam.fov = 40; }
-      cam.updateProjectionMatrix();
+      cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      // (The see-through spotlight on the driver and a teammate, or on a forklift in a docked trailer: longday.ts.)
+      const on = S.journey.driverSpotOn, out = on && !crew.inSeat && !crew.indoors;
+      updateDriverSpot(cam, out ? p.setY(p.y + 1.1) : crew.forkSpot, out ? 1 : 1.8, on ? crew.mateSpot : null);
       r.setClearColor(0x7aa7d9); r.render(scene, cam); ctx.drawImage(r.domElement as any, 0, 0);
     },
   };

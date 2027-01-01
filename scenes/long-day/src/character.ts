@@ -8,8 +8,7 @@
 // joint angles so they can be blended.
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import type { Gesture } from "./chores.ts";
-import { PFG_CREW_HIP_Z, PFG_CREW_SHOULDER_Z, pfgCrewForearm, pfgCrewHead, pfgCrewPelvis, pfgCrewShin, pfgCrewThigh, pfgCrewTorso, pfgCrewUpperArm } from "./city-popup/popup-figures.ts";
+import { PFG_CREW_HIP_Z, PFG_CREW_SHOULDER_Z, pfgCrewForearm, pfgCrewHead, pfgCrewPelvis, pfgCrewShin, pfgCrewBoot, pfgCrewThigh, pfgCrewTorso, pfgCrewUpperArm } from "./city-popup/popup-figures.ts";
 import type { PfgCrewLook } from "./city-popup/popup-figures.ts";
 
 export interface BodyPose {
@@ -22,9 +21,11 @@ export interface BodyPose {
   hipL: number; knL: number; hipR: number; knR: number;   // knee negative bends
   sideL: number; sideR: number;   // each leg swung out to the side (hip roll: positive, the foot to the left)
   drop: number;     // hips lowered (crouch, sitting), metres
+  list: number;     // the pelvis tilted, its left side up (hip roll), the torso staying
+  hipY: number; sway: number;     // the hips and legs turned from the way the body faces, the torso staying (yaw)
 }
-const POSE_KEYS = ["bend", "twist", "lean", "headP", "headY", "shLP", "shLR", "elL", "shRP", "shRR", "elR", "hipL", "knL", "hipR", "knR", "sideL", "sideR", "drop"] as const;
-export const restPose = (): BodyPose => ({ bend: 0, twist: 0, lean: 0, headP: 0, headY: 0, shLP: 0, shLR: 0.06, elL: 0.15, shRP: 0, shRR: 0.06, elR: 0.15, hipL: 0, knL: 0, hipR: 0, knR: 0, sideL: 0, sideR: 0, drop: 0 });
+const POSE_KEYS = ["bend", "twist", "lean", "headP", "headY", "shLP", "shLR", "elL", "shRP", "shRR", "elR", "hipL", "knL", "hipR", "knR", "sideL", "sideR", "drop", "list", "hipY", "sway"] as const;
+export const restPose = (): BodyPose => ({ bend: 0, twist: 0, lean: 0, headP: 0, headY: 0, shLP: 0, shLR: 0.06, elL: 0.15, shRP: 0, shRR: 0.06, elR: 0.15, hipL: 0, knL: 0, hipR: 0, knR: 0, sideL: 0, sideR: 0, drop: 0, list: 0, hipY: 0, sway: 0 });
 export function blendPose(a: BodyPose, b: BodyPose, t: number, out: BodyPose = restPose()): BodyPose {
   for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
   return out;
@@ -34,6 +35,14 @@ export const HIP_Y = 0.92;
 export const CHARACTER_HIP_Y = HIP_Y;
 // The rig's limbs: shoulder to elbow, elbow to the middle of the glove; hip to knee, knee to the sole.
 export const ARM_U = 0.29, ARM_F = 0.32, LEG_U = 0.43, LEG_L = 0.495;
+export const SOLE_TOE = 0.17, SOLE_HEEL = 0.08;   // the boot's ends, ahead of the ankle and behind it (m)
+export const ANKLE_H = 0.08, SHIN = LEG_L - ANKLE_H;
+const ANKLE_MOST = 0.5, TIPTOE = -1.05;   // the ankle above the sole; knee to ankle (m); how far a shin leans over its foot, and a foot stands up on its toe (rad)
+// The ankle from the middle of the sole's place on the ground (ahead, up), the boot turned `pitch` about its heel (toe up) or its toe.
+export function ankleAt(pitch: number, slope = 0): [number, number] {
+  const X = pitch < 0 ? SOLE_TOE : -SOLE_HEEL, c = Math.cos(pitch), s = Math.sin(pitch), a = X - X * c - ANKLE_H * s, u = ANKLE_H * c - X * s, C = Math.cos(slope), S = Math.sin(slope);
+  return [a * C - u * S, a * S + u * C];
+}
 export const SHOULDER_Y = 0.5;   // the shoulders above the hips, along the torso
 
 // A point (x forward, y up, z right, from the shoulder) brought into the arm's plane: the roll
@@ -67,6 +76,20 @@ export function stoopFor(P: BodyPose, h: number, ahead: number, o: { lean?: numb
   P.hipL = P.hipR = 0.4 * k; P.knL = P.knR = -0.8 * k;
   P.headP = THREE.MathUtils.clamp(-bend * 0.45 + 0.05, -0.2, 0.55);
   return P;
+}
+
+// Two segments a, b from the root to a point v, the middle joint out to the side `pole` points to
+// (an elbow down and back, a knee ahead): the root's turn, for a limb that hangs down -y and folds
+// towards +x (bend 1, an elbow) or -x (-1, a knee), and the middle joint's angle.
+const LIMB_X = new THREE.Vector3(), LIMB_Y = new THREE.Vector3(), LIMB_Z = new THREE.Vector3(), LIMB_N = new THREE.Vector3(), LIMB_M = new THREE.Matrix4();
+function limb(v: THREE.Vector3, pole: THREE.Vector3, a: number, b: number, bend: 1 | -1, q: THREE.Quaternion): number {
+  const d0 = v.length(), d = THREE.MathUtils.clamp(d0, Math.abs(a - b) + 1e-3, (a + b) * 0.999);
+  const n = LIMB_N.copy(v).divideScalar(d0 || 1), side = LIMB_X.copy(pole).addScaledVector(n, -pole.dot(n)).normalize();
+  const A = Math.acos(THREE.MathUtils.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), c = Math.cos(A), s = Math.sin(A);
+  LIMB_Y.copy(n).multiplyScalar(-c).addScaledVector(side, -s);
+  LIMB_X.multiplyScalar(-bend * c).addScaledVector(n, bend * s);
+  q.setFromRotationMatrix(LIMB_M.makeBasis(LIMB_X, LIMB_Y, LIMB_Z.crossVectors(LIMB_X, LIMB_Y)));
+  return bend * (Math.PI - Math.acos(THREE.MathUtils.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)));
 }
 
 interface Look { jacket: number; trousers: number; boots: number; gloves: number; skin: number; hat: number; hatPatch: number; vest: number; hardHat: boolean }
@@ -115,11 +138,11 @@ const HAT_TIERS: [number, number, number][] = (() => {
   }
   return r;
 })();
-// A long shoe whose toe curls up, under a shin (the knee's frame: the sole at -LEG_L).
+// A long shoe whose toe curls up (the ankle's frame: the sole at -ANKLE_H).
 function whimsyShoe(b: Batch, c: number) {
-  b.box(0.06, -0.455, 0, 0.3, 0.08, 0.14, c);
-  b.boxR(0.24, -0.43, 0, 0.12, 0.06, 0.12, c, 0, 0, 0.5);
-  b.ico(0.28, -0.39, 0, 0.035, c);
+  b.box(0.06, -0.04, 0, 0.3, 0.08, 0.14, c);
+  b.boxR(0.24, -0.015, 0, 0.12, 0.06, 0.12, c, 0, 0, 0.5);
+  b.ico(0.28, 0.025, 0, 0.035, c);
 }
 
 // The crew's sketch dress (Character.sketch), worn in the sketch city: drawn for line from
@@ -142,7 +165,7 @@ export class Character {
   readonly root = new THREE.Group();
   private hips = new THREE.Group(); private torso = new THREE.Group(); private head = new THREE.Group();
   private shL = new THREE.Group(); private shR = new THREE.Group(); private elL = new THREE.Group(); private elR = new THREE.Group();
-  private hipL = new THREE.Group(); private hipR = new THREE.Group(); private knL = new THREE.Group(); private knR = new THREE.Group();
+  private hipL = new THREE.Group(); private hipR = new THREE.Group(); private knL = new THREE.Group(); private knR = new THREE.Group(); private ftL = new THREE.Group(); private ftR = new THREE.Group();
   readonly handL = new THREE.Object3D(); readonly handR = new THREE.Object3D();
   private vest: THREE.Mesh;
   readonly headMeshes: THREE.Object3D[] = [];
@@ -317,19 +340,21 @@ export class Character {
     }
     // Legs: in period dress, ankle boots; in whimsy dress long shoes curling up at the toe (and
     // the mate's stockings below the knee).
-    for (const [hp, kn, z] of [[this.hipL, this.knL, -0.1], [this.hipR, this.knR, 0.1]] as const) {
+    for (const [hp, kn, ft, z] of [[this.hipL, this.knL, this.ftL, -0.1], [this.hipR, this.knR, this.ftR, 0.1]] as const) {
       this.hips.add(hp); hp.position.set(0, 0, z);
       part(hp, (b) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, look.trousers), (b, p) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, p.trousers), (b, s) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, s.trousers),
         (b, k) => ckBox(b, 0, -0.21, 0, 0.15, 0.43, 0.15, k.darkLegs ? CK_INK : CK_PAPER), pfgCrewThigh);
       hp.add(kn); kn.position.y = -0.43;
-      part(kn, (b) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, look.trousers); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, look.boots); },
-        (b, p) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, p.trousers); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, p.boots); b.box(0, -0.36, 0, 0.145, 0.12, 0.145, p.boots); },
+      part(kn, (b) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, look.trousers); },
+        (b, p) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, p.trousers); b.box(0, -0.36, 0, 0.145, 0.12, 0.145, p.boots); },
         (b, s) => {
           if (s.stockings !== undefined) { b.box(0, -0.05, 0, 0.145, 0.1, 0.145, s.trousers); b.box(0, -0.25, 0, 0.12, 0.38, 0.12, s.stockings); }
           else b.box(0, -0.2, 0, 0.13, 0.4, 0.13, s.trousers);
-          whimsyShoe(b, s.shoes);
         },
-        (b, k) => { ckBox(b, 0, -0.2, 0, 0.13, 0.4, 0.13, k.darkLegs ? CK_INK : CK_PAPER); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, CK_INK); }, pfgCrewShin);
+        (b, k) => { ckBox(b, 0, -0.2, 0, 0.13, 0.4, 0.13, k.darkLegs ? CK_INK : CK_PAPER); }, pfgCrewShin);
+      kn.add(ft); ft.position.y = -SHIN;
+      const boot = (c: number) => (b: Batch) => b.box(0.045, -0.04, 0, 0.25, 0.08, 0.14, c);
+      part(ft, boot(look.boots), (b, p) => boot(p.boots)(b), (b, s) => whimsyShoe(b, s.shoes), boot(CK_INK), pfgCrewBoot);
     }
   }
 
@@ -362,26 +387,46 @@ export class Character {
   }
 
   // ---- reaching (two-bone IK) -----------------------------------------------------------------
-  // The arm (or leg) solved so the hand (or the boot's sole) is at a world point, as near as it
-  // reaches, for the body as `p` poses it, the character already placed. The pose's own values
-  // for that limb are blended towards the solution by `w` (0 leaves them, 1 reaches), so a hand can
-  // go to something and let go of it smoothly. Writes the limb's angles into `p` and applies them.
-  // The arm turns out from the body (roll) to bring the point into its plane, then the shoulder
-  // and elbow are solved in that plane, the elbow bending forward; the leg likewise, the knee
-  // bending back.
-  private ikV = new THREE.Vector3(); private ikM = new THREE.Matrix4();
-  reach(side: "L" | "R", target: THREE.Vector3, p: BodyPose, w = 1): number {
-    if (w <= 0) return 0;
-    const sh = side === "L" ? this.shL : this.shR, s = side === "L" ? 1 : -1;
+  // The arm solved so the hand is at a world point, as near as it reaches, for the body as posed
+  // (apply) and placed. The arm goes from where the pose has it to the solution by `w` (0 leaves
+  // it, 1 reaches), so a hand can go to something and let go of it smoothly. The elbow keeps
+  // behind a hanging arm, under one held out and ahead of one held up, and a little out from the
+  // body, wherever the hand goes, so it never flips from one side to the other.
+  private ikV = new THREE.Vector3(); private ikM = new THREE.Matrix4(); private ikP = new THREE.Vector3(); private ikQ = new THREE.Quaternion(); private readonly ikQ2 = new THREE.Quaternion();
+  reach(side: "L" | "R", target: THREE.Vector3, w = 1) {
+    if (w <= 0) return;
+    const sh = side === "L" ? this.shL : this.shR, el = side === "L" ? this.elL : this.elR, s = side === "L" ? 1 : -1;
     this.root.updateMatrixWorld(true);
-    const v = this.ikV.copy(target).applyMatrix4(this.ikM.copy(this.torso.matrixWorld).invert()).sub(sh.position);
-    const [roll, fwd, dn] = limbPlane(v.x, v.y, v.z, s, -1.0, 1.6);
-    const [a1, a2, miss] = twoBone(fwd, dn, ARM_U, ARM_F, 1);
-    const kP = side === "L" ? "shLP" : "shRP", kR = side === "L" ? "shLR" : "shRR", kE = side === "L" ? "elL" : "elR";
-    p[kP] += (a1 - p[kP]) * w; p[kR] += (roll - p[kR]) * w; p[kE] += (a2 - p[kE]) * w;
-    if (side === "L") { this.shL.rotation.set(p.shLR, 0, p.shLP, "XZY"); this.elL.rotation.z = p.elL; }
-    else { this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR; }
-    return miss;
+    const v = this.ikV.copy(target).applyMatrix4(this.ikM.copy(this.torso.matrixWorld).invert()).sub(sh.position), d = v.length() || 1;
+    const bend = limb(v, this.ikP.set(v.y / d, -v.x / d - 0.3, -0.3 * s), ARM_U, ARM_F, 1, this.ikQ);
+    sh.quaternion.slerp(this.ikQ, w); el.rotation.z += (bend - el.rotation.z) * w;
+  }
+  // The leg stood on a world point, the foot pointing `yaw` (the world's), the knee over it: its toe
+  // up by `pitch`, on its heel, or down, on its toe, on ground that rises `slope` ahead of it. The
+  // heel comes up as far as it must where the shin would lean further over the foot than an ankle
+  // bends (a crouch), and where a leg behind the body would otherwise be too short.
+  private ikE = new THREE.Euler(0, 0, 0, "YZX");
+  stand(side: "L" | "R", target: THREE.Vector3, yaw: number, pitch = 0, slope = 0) {
+    const hp = side === "L" ? this.hipL : this.hipR, kn = side === "L" ? this.knL : this.knR, ft = side === "L" ? this.ftL : this.ftR;
+    this.root.updateMatrixWorld(true);
+    const inv = this.ikM.copy(this.hips.matrixWorld).invert(), fx = Math.cos(yaw), fz = -Math.sin(yaw);
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay] = ankleAt(pitch, slope), v = this.ikV.copy(target); v.x += fx * ax; v.y += ay; v.z += fz * ax; v.applyMatrix4(inv).sub(hp.position);
+      kn.rotation.z = limb(v, this.ikP.set(fx, 0.15, fz).transformDirection(inv), LEG_U, SHIN, -1, hp.quaternion);
+      hp.updateMatrixWorld(true);
+      const m = kn.matrixWorld.elements, over = Math.atan2(m[4] * fx + m[6] * fz, m[5]) + pitch + slope - ANKLE_MOST;
+      const short = v.length() - 0.998 * (LEG_U + SHIN), behind = (target.x - hp.matrixWorld.elements[12]) * fx + (target.z - hp.matrixWorld.elements[14]) * fz < 0;
+      const p = Math.max(Math.min(pitch, TIPTOE), over > 0.01 ? pitch - over : short > 0 && behind ? pitch - 8 * short : pitch);
+      if (p === pitch) break;
+      pitch = p;
+    }
+    ft.quaternion.setFromRotationMatrix(kn.matrixWorld).invert().multiply(this.ikQ.setFromEuler(this.ikE.set(0, yaw, pitch + slope)));
+  }
+  // The foot turned flat, pointing the way `yaw` faces, `w` of the way from in line with the shin.
+  level(side: "L" | "R", yaw: number, w: number) {
+    const kn = side === "L" ? this.knL : this.knR, ft = side === "L" ? this.ftL : this.ftR;
+    this.root.updateMatrixWorld(true);
+    ft.quaternion.slerp(this.ikQ.setFromRotationMatrix(kn.matrixWorld).invert().multiply(this.ikQ2.setFromEuler(this.ikE.set(0, yaw, 0))), w);
   }
   // The leg puts the sole on a world point (feet on the steps of a cab, a kerb). With `out`, the
   // leg also swings out to the side (sideL, sideR) to bring the point into its plane, as an arm
@@ -402,10 +447,12 @@ export class Character {
     return miss;
   }
 
+  // The boot turned on its ankle, toe up, from square to the shin (rad). (apply() puts it square.)
+  setAnkle(side: "L" | "R", r: number) { (side === "L" ? this.ftL : this.ftR).rotation.set(0, 0, r); }
   // The sole of a leg (the point step() puts where it's asked), in the world, as posed.
   sole(side: "L" | "R", out: THREE.Vector3): THREE.Vector3 {
     this.root.updateMatrixWorld(true);
-    return out.set(0, -LEG_L, 0).applyMatrix4((side === "L" ? this.knL : this.knR).matrixWorld);
+    return out.set(0, -ANKLE_H, 0).applyMatrix4((side === "L" ? this.ftL : this.ftR).matrixWorld);
   }
 
   get headNode(): THREE.Object3D { return this.head; }
@@ -437,12 +484,13 @@ export class Character {
 
   apply(p: BodyPose) {
     this.hips.position.y = HIP_Y - p.drop;
-    this.torso.rotation.set(-p.lean, p.twist, p.bend);
+    this.hips.rotation.set(p.list, p.hipY, 0, "YXZ"); this.hips.position.x = p.sway * Math.sin(p.hipY); this.hips.position.z = p.sway * Math.cos(p.hipY);
+    this.torso.rotation.set(-p.lean - p.list, p.twist - p.hipY, p.bend);
     this.head.rotation.set(0, p.headY, p.headP);
     this.shL.rotation.set(p.shLR, 0, p.shLP, "XZY"); this.elL.rotation.z = p.elL;
     this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR;
     this.hipL.rotation.set(p.sideL, 0, p.hipL); this.knL.rotation.z = p.knL;
-    this.hipR.rotation.set(p.sideR, 0, p.hipR); this.knR.rotation.z = p.knR;
+    this.hipR.rotation.set(p.sideR, 0, p.hipR); this.knR.rotation.z = p.knR; this.ftL.rotation.set(0, 0, 0); this.ftR.rotation.set(0, 0, 0);
   }
 }
 
@@ -466,33 +514,28 @@ export function walkPose(phase: number, out: BodyPose, arms = true, stride = 1):
   if (arms) { out.shLP = -swing * s * stride; out.shRP = swing * s * stride; out.elL = elbow + 0.15 * Math.max(0, -s); out.elR = elbow + 0.15 * Math.max(0, s); }
   return out;
 }
+// The body above the legs over a planned step (crewsteps.ts feetAt), added to a standing pose. th: the
+// cycle, 0 with the left leg swinging through, a quarter on with it landed ahead. The chest turns
+// against the hips and the head against the chest, so the face stays ahead; the elbows fold after
+// the arms swing. Everything goes to nothing with the steps' size.
+export interface BodyGait { phase: number; swing: number; go: number; settle: number; pitch: number; bank: number; look: number }
+export function walkBody(w: BodyGait, P: BodyPose) {
+  const th = w.phase * Math.PI * 2, wh = CREW_GAIT.whimsy, a = w.swing, g = w.go, arm = wh ? 0.65 : 0.42, el = wh ? 0.35 : 0.2;
+  const tw = 0.09 * g * Math.sin(th - 0.25), swung = Math.sin(th - 0.2), fold = Math.sin(th - 0.7);
+  P.list = -0.07 * a * Math.cos(th + 0.5);
+  P.lean += w.bank; P.twist += tw;
+  P.bend += w.pitch - (wh ? 0.06 * a * Math.sin(th) ** 2 : 0);
+  P.headY += w.look - tw; P.headP -= 0.8 * w.pitch;
+  P.shLP += -1.04 * arm * g * swung + w.settle; P.shRP += 0.96 * arm * g * swung - 0.7 * w.settle;
+  P.elL += el * (a - g * fold); P.elR += el * (a + g * fold);
+}
 // How far walkPose lowers the hips at `phase`.
 export function walkDrop(phase: number, stride = 1) {
   const s = Math.sin(phase * Math.PI * 2);
   return 0.02 + (CREW_GAIT.whimsy ? 0.08 : 0.025) * s * s * stride;
 }
-// Stepping sideways, on top of walkPose run at the same phase: each foot swung out to the side
-// and back by `e` (rad) as it swings fore and aft, so it is planted, moving neither way, through
-// the same half of the cycle. `sgn`: +1 when the phase runs forwards as the body goes right (or
-// backwards going left), -1 otherwise. Each foot keeps to its own side, the two never crossing:
-// going right, the right foot steps out and the left closes up to it. `lift` (0..1): the knee
-// lifting the swinging foot, which the fore-and-aft stride alone does too little of going across.
-// Going sideways a cycle covers SIDE_STEP of ground, where walking it covers a stride.
-export const SIDE_STEP = 0.5;
-// And walking a cycle covers this much (m, two steps): walkPose's planted foot keeps still.
+// Walking a cycle covers this much ground (m, two steps): walkPose's planted foot keeps still.
 export const STRIDE = 1.6;
-export function sideStepPose(phase: number, out: BodyPose, e: number, sgn: number, lift: number): BodyPose {
-  if (e <= 0 && lift <= 0) return out;
-  const s = Math.sin(phase * Math.PI * 2), c = Math.cos(phase * Math.PI * 2);
-  // (Each foot's way out to the side, timed as walkPose's fore and aft but evenly, a straight
-  // line each half, so the planted foot keeps still under the body as it goes over: out = +z.)
-  const tri = Math.asin(Math.max(-1, Math.min(1, s))) * 2 / Math.PI;
-  const outL = e * sgn * tri - e, outR = -e * sgn * tri + e;
-  out.sideL = -outL; out.sideR = -outR;
-  out.knL += -Math.max(0, c) * 0.55 * lift; out.knR += -Math.max(0, -c) * 0.55 * lift;
-  out.hipL += Math.max(0, c) * 0.25 * lift; out.hipR += Math.max(0, -c) * 0.25 * lift;
-  return out;
-}
 export function idlePose(t: number, out: BodyPose): BodyPose {
   Object.assign(out, restPose());
   out.bend = 0.015 * Math.sin(t * 1.7);   // breathing
@@ -511,17 +554,20 @@ export function seatedPose(out: BodyPose, steer = 0): BodyPose {
   out.twist = steer * 0.25; out.shLP += steer * 0.3; out.shRP -= steer * 0.3;
   return out;
 }
-export function gesturePose(g: Gesture | "strap" | "reach" | "stow" | "climb", t: number, out: BodyPose): BodyPose {
-  idlePose(t, out);
-  switch (g) {
-    case "clipboard": out.shLP = 0.9; out.elL = 1.4; out.shRP = 0.6; out.elR = 1.2 + 0.1 * Math.sin(t * 6); out.headP = -0.35; break;
-    case "stretch": { const k = Math.min(1, Math.sin(Math.min(t / 2.5, 1) * Math.PI) * 1.4); out.shLP = out.shRP = 2.9 * k; out.elL = out.elR = 0.1; out.bend = 0.12 * k; break; }
-    case "wave": out.shRP = 2.4; out.shRR = 0.35 + 0.35 * Math.sin(t * 9); out.elR = 0.6; break;
-    case "coffee": out.shRP = 0.4 + 0.8 * Math.max(0, Math.sin(t * 1.3)); out.elR = 1.6 + 0.6 * Math.max(0, Math.sin(t * 1.3)); out.headP = 0.1 * Math.max(0, Math.sin(t * 1.3)); break;
-    case "strap": { const k = Math.min(1, t * 2); out.shLP = out.shRP = 2.6 * k; out.elL = out.elR = 0.3; break; }
-    case "reach": out.shLP = out.shRP = 1.3; out.elL = out.elR = 0.4; out.bend = -0.3; break;
-    case "stow": out.shLP = out.shRP = 1.0 + 0.4 * Math.sin(t * 4); out.elL = out.elR = 0.6; out.bend = -0.35; out.drop = 0.12; out.knL = out.knR = -0.3; out.hipL = out.hipR = 0.3; break;
-    case "climb": out.shLP = 2.2; out.elL = 0.4; out.shRP = 1.6; out.elR = 0.8; out.hipL = 0.9; out.knL = -1.2; out.hipR = 0.1; out.knR = -0.2; break;
-  }
+// Signalling with the hands, `k` of the way into it: "come", the hands out ahead at the waist and drawn back up
+// towards the shoulders, or "down", a hand out flat ahead and pressed down. Each is a slow beat (SIGNAL_BEAT) made mostly at the
+// elbow, quick one way and easy on the way back. `hold` keeps the hands up and still: stop.
+const SIGNAL_BEAT = 1.5;   // s
+export function signalPose(way: "come" | "down", both: boolean, t: number, k: number, out: BodyPose, hold = 0): BodyPose {
+  const u = t / SIGNAL_BEAT - Math.floor(t / SIGNAL_BEAT), beat = THREE.MathUtils.smoothstep(u, 0, 0.4) * (1 - THREE.MathUtils.smoothstep(u, 0.5, 1)), b = beat + (1 - beat) * hold;
+  const sh = way === "come" ? 0.85 + 0.3 * b : 1.4 - 0.45 * b, el = way === "come" ? 0.6 + 1.15 * b : 0.4 - 0.2 * b;
+  out.shRP += (sh - out.shRP) * k; out.elR += (el - out.elR) * k; out.shRR += (0.16 - out.shRR) * k;
+  if (both) { out.shLP += (sh - out.shLP) * k; out.elL += (el - out.elL) * k; out.shLR += (0.16 - out.shLR) * k; }
+  return out;
+}
+// A goodbye, t into it: a hand up by the head, rocked three times, and down again.
+export function wavePose(t: number, out: BodyPose): BodyPose {
+  const k = THREE.MathUtils.smoothstep(t, 0, 0.7) * (1 - THREE.MathUtils.smoothstep(t, 2.6, 3.4)), rock = 0.2 + 0.16 * Math.sin((t - 0.6) * 2 * Math.PI / 0.8);
+  out.shRP += (1.45 - out.shRP) * k; out.elR += (1.35 - out.elR) * k; out.shRR += (rock - out.shRR) * k;
   return out;
 }

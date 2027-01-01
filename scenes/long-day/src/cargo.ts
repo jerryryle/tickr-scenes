@@ -225,7 +225,7 @@ export const CARGO: CargoType[] = [
   cargoType("frozenComets", "Frozen comets", "uncommon", "carry", ["poMoonDock", "poWeather"], ["poGrocer", "poLibrary", "poCafe", "poHotel"], "reefer", [2, 5], 0.5),
   cargoType("walkParcel", "A parcel that walks itself", "rare", "walkOn", ["poReturned", "poSortingHall"], ["poHouse", "poFlats", "poRobotHospital"], "box26", [1, 1], 2),
   cargoType("noodleReels", "Reels of noodle", "uncommon", "flatbed", ["poNoodleMain"], ["poCafe", "poHotel", "poTubeFitters"], "flatbed", [1, 2], 2),
-  cargoType("flatBillboards", "Flat-packed billboards", "common", "palletJack", ["poBillboards"], ["poCourt", "poGrocer", "poNoodleMain", "poFurniture", "poSortingHall"], "tractor", [2, 6], 1),
+  cargoType("flatBillboards", "Flat-packed billboards", "common", "palletJack", ["poBillboards"], ["poCourt", "poGrocer", "poNoodleMain", "poFurniture"], "tractor", [2, 6], 1),
   // (Its freight in, SCIFI_FREIGHT_IN: picked up in the city before, from what every city has.)
   cargoType("realGround", "Squares of real ground", "common", "carry", ["dc", "ryderWarehouse", "parcelHub"], ["poAllotments", "poRoofGarden", "poFirstDoorstep", "poNursery", "poTownHall"], "box26", [3, 6], 0.5),
   cargoType("tubeGlass", "Lengths of tube glass", "common", "roll", ["factory", "dc", "ryderWarehouse"], ["poTubeFitters", "poSortingHall", "poNursery", "poHoverRepair"], "box26", [2, 5], 1),

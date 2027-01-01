@@ -82,7 +82,7 @@ import { GARAGE_IN_A } from "./facilities.ts";
 const GARAGE_OUT_BEFORE = 36;
 import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
+import { bedRearAt, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
 import type { Chore, ChoreGroup, DoorFrame, Tail, WalkBox } from "./chores.ts";
 import { LOCK } from "./crewfly.ts";
 import { padHole, padSwap } from "./crewbarge.ts";
@@ -610,7 +610,9 @@ export class Journey {
 
   // ---- time ---------------------------------------------------------------------------------
   // Run forward to journey time t (the state ends up at or just after t; `frac` is the rest).
+  // (`frac` is 0 while it steps: a step reads the dwell clock, dwellTime, as the step leaves it.)
   advanceTo(t: number) {
+    this.frac = 0;
     let guard = Math.ceil((t - this.st.simTime) / SIM_DT) + 1000;   // (the steps to t, with room to spare: a fixed count stopped a long jump short)
     while (this.st.simTime < t - 1e-9 && guard-- > 0) this.step();
     this.frac = t - this.st.simTime;
@@ -620,6 +622,7 @@ export class Journey {
   // or before t, else from the start of t's city.
   seekTo(t: number) {
     t = Math.max(0, t, this.frameTime);
+    this.frac = 0;
     const N = this.cityAt(t);
     if (N === this.st.city && t >= this.st.simTime - 1e-9) { this.advanceTo(t); this.settlePrev(); return; }
     const f = this.frames.get(N), target = Math.floor((t - this.cityStart(N)) / SIM_DT + 1e-6);
@@ -1451,10 +1454,13 @@ export class Journey {
     return { engine: false, lights: false };
   }
 
+  // How far into the dwell it is (s) at the time drawn, between the last two steps, so the crew
+  // moves on every frame and not only on every step.
+  get dwellTime() { return Math.max(0, this.st.modeTime + this.frac); }
   // Where the dwell is now: its group (phase), time into the group and its length, and the
   // current chore with time into it.
   dwellPhase(): DwellNow {
-    const t = this.st.modeTime;
+    const t = this.dwellTime;
     if (t < DWELL.park || !this.chores.length) return { phase: "park", t, len: DWELL.park, chore: null, ct: 0 };
     const tc = t - DWELL.park;
     const n = this.chores.length, end = this.choreStart[n - 1] + this.chores[n - 1].len;
@@ -1475,7 +1481,7 @@ export class Journey {
   get tail(): (Tail & { hover: number }) | null {
     const c = this.chores[0];
     if (this.st.mode !== "dwell" || c?.kind !== "tailOpen" || c.hover === null) return null;
-    return { ...tailAt(this.chores, this.choreStart, this.st.modeTime - DWELL.park, tubeLen(truckLayout(this.st.truck), c.hover!)), hover: c.hover! };
+    return { ...tailAt(this.chores, this.choreStart, this.dwellTime - DWELL.park, tubeLen(truckLayout(this.st.truck), c.hover!)), hover: c.hover! };
   }
   // (And as ship.ts draws it.)
   shipCrew(): { petal: number; iris: number; tube: number; tubeLen: number } {
@@ -1487,7 +1493,7 @@ export class Journey {
   // steps into the back) until it is closed again, at a stop with a door to open; never in the cab.
   get driverSpotOn(): boolean {
     if (this.st.mode !== "dwell" || !this.chores.length || this.dwellPhase().chore?.fly?.odd) return false;   // (one of Otherwise's impossible stops has a camera that sees the driver)
-    const tc = this.st.modeTime - DWELL.park;
+    const tc = this.dwellTime - DWELL.park;
     let on = -1, off = -1;
     for (let i = 0; i < this.chores.length; i++) {
       const k = this.chores[i].kind, end = this.choreStart[i] + this.chores[i].len;
@@ -1513,7 +1519,7 @@ export class Journey {
   }
   // The ramp and the mate now, or null while the ramp is indoors.
   get doorRamp(): RampPose | null {
-    const T = this.rampTimes, tc = this.st.modeTime - DWELL.park;
+    const T = this.rampTimes, tc = this.dwellTime - DWELL.park;
     if (!T || tc < T.lay || tc >= T.taken) return null;
     return tc < T.take ? rampAt(this.kerbDoor!.way!, false, tc - T.lay) : rampAt(this.kerbDoor!.way!, true, tc - T.take);
   }
@@ -1524,7 +1530,7 @@ export class Journey {
   // it: as the last load goes into the truck (a pickup), or as the truck is closed up (a drop).
   get frontDoorOpen(): number {
     if (this.st.mode !== "dwell" || !this.chores.length) return 0;
-    const tc = this.st.modeTime - DWELL.park, ch = this.chores, S = this.choreStart;
+    const tc = this.dwellTime - DWELL.park, ch = this.chores, S = this.choreStart;
     const first = ch.findIndex((c) => c.kind === "fetch");
     if (first < 0) return 0;
     const R = this.rampTimes;   // (With a ramp to lay, it opens for the mate bringing it, and shuts behind them.)
@@ -1701,8 +1707,8 @@ export class Journey {
     // The back of the loads before and after (where the hand truck or pallet jack rests), from
     // the others and this stop's own block, so a restore after the ledger change agrees.
     const L = truckLayout(st.truck), own = [{ slot, slotsPerUnit: CARGO_BY_ID.get(stop.cargo)!.slots, units: stop.units }];
-    const before = bedRearX(L, st.truck, stop.kind === "pickup" ? others : [...others, ...own]);
-    const after = bedRearX(L, st.truck, stop.kind === "pickup" ? [...others, ...own] : others);
+    const before = bedRearAt(L, st.truck, stop.kind === "pickup" ? others : [...others, ...own]);
+    const after = bedRearAt(L, st.truck, stop.kind === "pickup" ? [...others, ...own] : others);
     const dp = this.dockPlan(stop);
     let door: DoorFrame | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);

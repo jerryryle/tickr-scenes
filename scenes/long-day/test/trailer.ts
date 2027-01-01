@@ -12,7 +12,7 @@ import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
-import { bedRearX, leafAt, toolStore, trailerJackPlan } from "../src/chores.ts";
+import { bedRearAt, leafAt, toolStore, trailerJackPlan } from "../src/chores.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import { LEAF_OPEN, truckLayout, UNDERRIDE_Y } from "../src/truckspec.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
@@ -51,7 +51,7 @@ const [palletsLo, palletsHi] = CARGO_BY_ID.get("pallets")!.units;
 for (const kind of ["pickup", "drop"] as const) for (const units of [palletsLo, Math.round((palletsLo + palletsHi) / 2), palletsHi]) {
   const stop: any = { kind, cargo: "pallets", units, slot: 0 };
   const own = [{ slot: 0, slotsPerUnit: 1, units }];
-  const rear = (aboard: typeof own) => toolStore(L, "palletJack", bedRearX(L, "tractor", aboard));
+  const rear = (aboard: typeof own) => toolStore(L, "palletJack", bedRearAt(L, "tractor", aboard));
   const plan = trailerJackPlan(L, "tractor", stop, 0, [], rear(kind === "pickup" ? [] : own), rear(kind === "pickup" ? own : []));
   if (!plan) { errs.push(`${kind} of ${units} pallets: no jack plan in an empty trailer`); continue; }
   const S = makeStage({ ...stageSpec(["tractor", "pallets", kind]), units });
@@ -159,7 +159,7 @@ for (const split of [[3, 3, 2], [4, 4], [2, 2]]) {
     slot -= units;
     const stop: any = { kind: "drop", cargo: "pallets", units, slot };
     const deeper = slot > 0 ? [{ cargo: "pallets", slot: 0, units: slot, slotsPerUnit: 1 }] : [];
-    const rear = (aboard: { slot: number; slotsPerUnit: number; units: number }[]) => toolStore(L, "palletJack", bedRearX(L, "tractor", aboard));
+    const rear = (aboard: { slot: number; slotsPerUnit: number; units: number }[]) => toolStore(L, "palletJack", bedRearAt(L, "tractor", aboard));
     if (!trailerJackPlan(L, "tractor", stop, slot, deeper, rear([...deeper, { slot, slotsPerUnit: 1, units }]), rear(deeper)))
       errs.push(`a drop of ${units} pallets of a job split ${split.join("/")}: no jack plan with ${slot} deeper in`);
   }

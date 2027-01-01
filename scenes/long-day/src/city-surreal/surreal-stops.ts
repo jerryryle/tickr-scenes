@@ -99,12 +99,12 @@ const FAR_DIST = 5.52;
 // and in the gap between the traffic lights that hang over the two lanes of the next junction.
 const FAR_RISE = 0.03, FAR_ASIDE = 0.065, FAR_BACK = 7.8, FAR_OUT = 0.1;
 function farPlan(S: OddSite, at: [number, number, number]): FarPlan {
-  const { L } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.75, 0];
+  const { L } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.72, 0];
   const eye = oddV(R - FAR_BACK, 1.2, -L.hw - FAR_OUT);
   const hold = oddV(eye.x + FAR_DIST, eye.y + FAR_DIST * FAR_RISE, eye.z - FAR_DIST * FAR_ASIDE), stand: [number, number] = [R - 2.6, hold.z + 0.5];
   const come = oddWay([[at[0], at[2]], [R - 1.7, -0.75], stand], g);
   const back = oddWay([stand, [R - 1.5, -0.45], sets], g), over = oddWay([sets, [at[0], at[2]]], g);
-  const turn = 0.55, s = turn + 0.35 + come.len / 1.55, o = s - 2.3, tail = 7.1 + o + back.len / 1.4, T = { turn, stand: s, reach: 3.2 + o, take: 4.5 + o, near: 4.62 + o, down: 6.3 + o, walk: 6.7 + o, tail, set: tail + 1.1, slid: tail + 1.9, over: tail + 2.45 };
+  const turn = 0.6, s = turn + 0.55 + come.len / 1.55, walk = s + 2.55, tail = walk + 0.4 + back.len / 1.4, T = { turn, stand: s, reach: s - 0.25, take: s + 0.95, near: s + 1.07, down: s + 2.5, walk, tail, set: tail + 0.95, slid: tail + 1.65, over: tail + 2.1 };
   return { by: "far", long: T.over + 1.85, eye, hold, far: FAR_AWAY / FAR_DIST, come, back, over, sill: oddV(R + 0.16, L.floor, 0), stowed: oddV(R + 0.28, L.floor, 0), T };
 }
 // Where the tower stands until it is taken: its foot, in the truck's frame.
@@ -131,13 +131,13 @@ function roundPlan(S: OddSite, at: [number, number, number], foot: [number, numb
   const g: OddGround = (x, z) => flat(x, z) + (step && z > S.kerb && Math.abs(x - X) < step.half ? wayHeight(step, W - z, false) : 0);
   const rest: [number, number][] = [[R - 0.5, -0.05], [F + 0.42, 0.1], [F - 0.58, 1.1], [X, W - 1.7], [X, W + 0.4], [X - 0.35, W + 1.1], [X - 1.2, W + 1.5]];
   const first = oddWay([[at[0], at[2]], [(at[0] + R) / 2, -0.05], ...rest], g), again = oddWay([[R + 1.6, -0.62], [R + 0.6, -0.35], ...rest], g);
-  const land = roundLanding(step), stand: [number, number] = land ? [X + 0.08, W - ROUND_LAND] : [X + 0.8, W - 0.62], face = land ? oddV(0, 0, 1) : oddV(-0.25, 0, 1).normalize();
-  const out = oddWay(land ? [[X - 1.2, W + 1.5], [X - 0.2, W + 1.1], [X, W + 0.3], stand] : [[X - 1.2, W + 1.5], [X - 0.2, W + 1.1], [X, W + 0.3], [X + 0.15, W - 0.45], stand], g);
+  const land = roundLanding(step), stand: [number, number] = land ? [X + 0.08, W - ROUND_LAND] : [X + 0.66, W - 0.74], face = land ? oddV(0, 0, 1) : oddV(-0.25, 0, 1).normalize();
+  const out = oddWay(land ? [[X - 1.2, W + 1.5], [X - 0.2, W + 1.1], [X, W + 0.3], stand] : [[X - 1.2, W + 1.5], [X - 0.2, W + 1.1], [X, W + 0.3], [X + 0.1, W - 0.2], [X + 0.4, W - 0.62], stand], g);
   const toRamp = oddWay([stand, land ? [X, W - 1.7] : [X + 0.35, W - 1.6], [foot[0] - 0.45, 1.3], [foot[0] - 0.3, 0.3], [foot[0], foot[2]]], g);
   // (The first time they set off from standing still.)
   const seen = (w: OddWay, ease = 0) => (w.len - ROUND_HID) / ROUND_V + ease / 2, ends = Array.from({ length: loads }, (_, i) => seen(first, ROUND_START) + i * (ROUND_AGAIN + seen(again)));
   // (On the landing they turn right round to the door, and round again to leave it.)
-  const o = land ? 0.45 : 0, T = { stand: 1.35, face: 1.65 + o, pull: 1.95 + o, shut: 3.95 + o, turn: 4.15 + o, go: 4.65 + 2 * o, ramp: 4.65 + 2 * o + Math.max(1.75, toRamp.len / 1.9) };
+  const o = land ? 0.6 : 0.35, T = { stand: 1.85, face: 2.15 + o, pull: 2.45 + o, shut: 4.45 + o, turn: 4.95 + o, go: 5.45 + 2 * o, ramp: 5.45 + 2 * o + Math.max(1.75, toRamp.len / 1.9) };
   return { by: "round", long: ends[loads - 1] + T.ramp + 0.35, first, again, out, toRamp, door, face, ends, T };
 }
 export const ROUND_START = 1.5;   // s: how long they take to turn round in the bed and set off

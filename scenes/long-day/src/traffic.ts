@@ -1223,7 +1223,7 @@ export class Traffic {
     return -1;
   }
 
-  private drive(c: Car, dt: number, plan: CityPlan, simTime: number, prs: SignalPreempt[], truck: Obstacle[], truckHeading: number, peds: Obstacle[], index: number, ignoreId = -1) {
+  private drive(c: Car, dt: number, plan: CityPlan, simTime: number, prs: SignalPreempt[], truck: Obstacle[], truckHeading: number, peds: Obstacle[], index: number, ignoreId = -1): void {
     const p = c.path, half = c.kind.len / 2, o0 = p.lastOffset;
     // (And the turn after this path's end, planned already: on a short street it is close. Read
     // from where the car will be in 0.6 s too, as its speed follows the limit that far behind; and
@@ -1267,6 +1267,7 @@ export class Traffic {
     // The junction ahead: booked through it (or waiting at the line for its turn to book), and
     // short of where an earlier booking is still crossing its way.
     const box = this.junction(c, G, simTime, plan.seed, prs);
+    if (c.path !== p) return this.drive(c, dt, plan, simTime, prs, truck, truckHeading, peds, index, ignoreId);   // (Its way planned again straight on, straightOn: the step begins again on the new one.)
     c.held = box !== null && !c.bk;
     if (box !== null) {
       const target = box - 0.8 - half, dist = target - c.s;
@@ -1369,7 +1370,7 @@ export class Traffic {
     // (sqIn says the car is in the inner lane and was drawn square to the street last step. It is kept
     // so as its path comes over into the inner lane, as intoInner below moves it, and is judged so
     // against the truck. Drawn square, it has no chord: see where it is drawn, below.)
-    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH)) < 0.01 && !(c.kind.len > LONG_LEN && turnBy(c.s + c.kind.len * AXLE_AT));
+    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.01 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH)) < 0.01 && !(c.kind.len > LONG_LEN && turnBy(c.s + c.kind.len * AXLE_AT));
     const sameDirT = Math.cos(truckHeading - c.h) > 0.7;
     // (Caught inside where the truck will reverse already: none of that sweep holds it, ahead or
     // not; it drives on out, and the truck waits for it.)

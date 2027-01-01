@@ -37,7 +37,7 @@ const footTrip = (truck: TruckModel, cargo: string, by: string | undefined, dock
 for (const m of ["box16", "box26"] as const) for (const by of ["ramp", "tube"]) footTrip(m, "boxInBox", by);
 footTrip("box26", "frankLasers", "ramp"); footTrip("box26", "letterCrates", "ramp", "pickup"); footTrip("box26", "spareTube", "ramp", "drop"); footTrip("box26", "walkParcel", "ramp", "pickup"); footTrip("box26", "walkParcel", "ramp");
 for (const c of (globalThis as any).FOOT_COLD ?? ["moonCheese", "frozenComets"]) if (CARGO_BY_ID.get(c)) for (const by of ["ramp", "tube"]) footTrip("reefer", c, by);
-footTrip("flatbed", "noodleReels", "tube"); footTrip("tractor", "flatBillboards", undefined); footTrip("tractor", "flatBillboards", undefined, "drop");
+footTrip("flatbed", "noodleReels", "tube"); footTrip("tractor", "flatBillboards", undefined);
 for (const [from, to] of [["box26", "tractor"], ["tractor", "flatbed"], ["flatbed", "reefer"], ["reefer", "box16"], ["box16", "box26"]] as const) footCases.push({ name: `swap ${from} for ${to}`, truck: from, stops: [{ kind: "swap", at: footKey(footLot), truck: to, job: 1 }] });
 
 const footKit = new TruckKit(), footCam = new THREE.PerspectiveCamera(), footRay = new THREE.Raycaster(), V = new THREE.Vector3(), Q = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
@@ -65,7 +65,7 @@ for (const c of footCases) {
       for (const [who, ch] of [["driver", crew.driver], ["helper", crew.helper]] as const) {
         if (!ch.root.visible || (who === "driver" && (C.inSeat || C.indoors)) || (who === "helper" && C.forklift.visible)) continue;
         seen++;
-        V.setY(Infinity); for (const kn of [(ch as any).knL, (ch as any).knR]) { Q.set(0.045, -0.525, 0).applyMatrix4(kn.matrixWorld); if (Q.y < V.y) V.copy(Q); }
+        V.setY(Infinity); for (const ft of [(ch as any).ftL, (ch as any).ftR]) { Q.set(0.045, -0.11, 0).applyMatrix4(ft.matrixWorld); if (Q.y < V.y) V.copy(Q); }
         const on: number[] = [], b = footBlocks.find((q) => { const dx = Math.abs(V.x - q.at[0]), dz = Math.abs(V.z - q.at[1]); return Math.max(dx, dz) < DECK_HALF + 0.1 && dx + dz < 2 * DECK_HALF - DECK_CORNER + 0.1; });
         if (b) { const y = j.plan.decks.at(V.x, V.z); on.push(y, y + CURB_H); if (b === footHall) on.push(y + DOCK_PLATFORM); }
         const still = V.clone().applyMatrix4(M5.copy(T.root.matrixWorld).invert()), q = Q.copy(V).applyMatrix4(back), up = V.y - q.y;

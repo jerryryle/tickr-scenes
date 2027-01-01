@@ -106,6 +106,20 @@ export function jackDriverAt(m: JMove, u: number): [number, number] {
   return [dx, dz];
 }
 
+// How far the driver has walked at each of n even steps through a move (m), a sideways step counting
+// SIDE_COST times its length: they step slower across than ahead or back.
+const SIDE_COST = 1.5;
+export function jackDriverWay(m: JMove, n: number): Float32Array {
+  const cum = new Float32Array(n + 1);
+  let [px, pz] = jackDriverAt(m, 0);
+  for (let i = 1; i <= n; i++) {
+    const [x, z] = jackDriverAt(m, i / n), [wx, wz] = jackWheel(jackPoseAt(m, i / n)), r = Math.hypot(wx - x, wz - z) || 1, dx = x - px, dz = z - pz;
+    cum[i] = cum[i - 1] + Math.hypot((dx * (wx - x) + dz * (wz - z)) / r, SIDE_COST * (dx * (wz - z) - dz * (wx - x)) / r);
+    px = x; pz = z;
+  }
+  return cum;
+}
+
 // ---- what is in the way -------------------------------------------------------------------
 // Points round the jack's body (ground: on the ramp only along it) and its load (in the air), in
 // its own frame from the steering wheel: [along, across, kind] (0 its body, 1 a fork's tip, 2 its
@@ -232,8 +246,7 @@ function jackArcLen(m: JMove): number {
 // How long a move takes (s): rolled at `speed`, pivoted at `rate` (rad/s), but never quicker
 // than the driver can walk their way round it at `walk`.
 export function jackMoveLen(m: JMove, speed: number, rate: number, walk: number): number {
-  let path = 0, [px, pz] = jackDriverAt(m, 0);
-  for (let i = 1; i <= 24; i++) { const [dx, dz] = jackDriverAt(m, i / 24); path += Math.hypot(dx - px, dz - pz); px = dx; pz = dz; }
+  const path = jackDriverWay(m, 24)[24];
   // (Drawn, the driver backing, a fifth slower.)
   const [fx, fz] = jackFwd(m.p0.h), mid = jackPoseAt(m, 0.5), k = m.kind !== "pivot" && (mid.x - m.p0.x) * fx + (mid.z - m.p0.z) * fz < 0 ? 0.8 : 1;
   const own = m.kind === "pivot" ? Math.abs(jackTurn(m)) / rate : jackArcLen(m) / (speed * k);
@@ -464,6 +477,7 @@ const JK_FILLET = [1.2, 0.8, 0.5, 0.35];
 export function jackSmooth(w: JackWorld, ms: JMove[]): JMove[] {
   const out: JMove[] = [];
   for (const m of ms) {
+    if (m.kind === "pivot" && Math.abs(jackTurn(m)) < 0.01 && !m.from && !m.to) continue;   // (none at all)
     const last = out[out.length - 1];
     if (m.kind === "pivot" && last?.kind === "pivot" && Math.hypot(last.p0.x - m.p0.x, last.p0.z - m.p0.z) < 0.02 && !last.from && !m.to) {
       const turn = jackTurn(last) + jackTurn(m), one: JMove = { ...last, p1: m.p1, turn, tight: Math.min(last.tight ?? 1, m.tight ?? 1) };

@@ -271,11 +271,6 @@ export function swapWalkU(t: number, len: number): number {
   if (t > len - R) { const r = len - t; return 1 - v * r * r / (2 * R); }
   return v * (t - R / 2);
 }
-// The walk's speed then, as a fraction of its steady pace (for the stride).
-export function swapWalkPace(t: number, len: number): number {
-  const R = Math.min(SWAP_RAMP, len / 2);
-  return THREE.MathUtils.clamp(Math.min(t, len - t) / Math.max(1e-3, R), 0, 1);
-}
 // A walk `u` of the way from one truck's cab door to the other's (world space, `out`), pushed out
 // along the street side clear of the wider truck's body (a tractor's trailer the widest),
 // stepping out from the one door and back in to the other. (Also the country truck stop's, crew.ts.)
@@ -1754,7 +1749,7 @@ export class Director {
     let key = this.loadAltDone ? this.loadAlt : this.loadMaster;
     if (inp.journey.plan.flown && !this.atDock && this.townStop(inp.journey)) return this.townWork(inp, ph, s);
     // (One of Otherwise's impossible stops has a camera of its own from when the truck is opened until the driver is back in the cab.)
-    const odd = ph.phase === "startup" || ph.phase === "enter" ? null : oddShot(inp.journey.chores, inp.journey.choreStart, inp.journey.st.modeTime - DWELL.park);
+    const odd = ph.phase === "startup" || ph.phase === "enter" ? null : oddShot(inp.journey.chores, inp.journey.choreStart, inp.journey.dwellTime - DWELL.park);
     if (odd) {
       this.at(s.pos, odd.pos.x, odd.pos.y, odd.pos.z); this.at(s.look, odd.look.x, odd.look.y, odd.look.z);
       s.fov = odd.fov; s.pan = 8; s.cutaway = false; s.cut = this.loadShot !== "odd"; this.loadShot = this.variant = "odd"; this.anchorPos.copy(s.pos);
@@ -1766,7 +1761,7 @@ export class Director {
       if (this.loadSegChore >= 0 && ci !== this.loadSegChore && (ph.chore?.kind === "walk" || ph.chore?.kind === "fetch") && ph.t > ph.len * 0.45 && ph.len - ph.t > 12) { this.loadAltDone = true; key = this.loadAlt; }
       this.loadSegChore = ci;
     }
-    // (By barge at the Sorting Hall's dock.)
+    // (By barge, where townStop finds no camera.)
     if (inp.journey.chores[0]?.fly?.barge) key = "bargeTail";
     if (key !== this.loadShot) {
       this.loadCam(key, truck, this.loadPos, this.loadLook);

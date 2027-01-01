@@ -4,7 +4,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
-import { carryArms, Character, DRIVER_LOOK, gesturePose, restPose, walkPose, WORKER_LOOK } from "../../src/character.ts";
+import { carryArms, Character, DRIVER_LOOK, idlePose, restPose, walkPose, WORKER_LOOK } from "../../src/character.ts";
 import { Figures } from "../../src/figure.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, standIdle, walkSwing } from "../../src/bodies.ts";
 import type { Body } from "../../src/bodies.ts";
@@ -47,8 +47,8 @@ export const SUBJECTS_POPUPCAST: Record<string, Subject> = {
         root, focus: new THREE.Vector3(0, 0.9, 4.5), size: 4, ground: false, sky: VQ_SKY,
         frame(t) {
           PCF.on.value = 1; FIG_STYLE.theme = "popup"; kit.paintLiveries(); truck.popupCard(1); truck.update(0);
-          // The driver is at the clipboard, and the mate walks a carton to and fro beside the truck.
-          driver.apply(gesturePose("clipboard", t, restPose()));
+          // The driver stands by, and the mate walks a carton to and fro beside the truck.
+          driver.apply(idlePose(t, restPose()));
           const mx = -44.8 + 1.2 * Math.sin(t * 0.5);
           mate.root.position.set(mx, 0, -0.2); mate.root.rotation.y = Math.cos(t * 0.5) >= 0 ? 0 : Math.PI;
           mate.apply(carryArms(walkPose(Math.abs(mx) / 1.6, restPose(), false)));

@@ -169,9 +169,9 @@ export const marvelHands: MarvelMaker = function* (mats, seed) {
       if (mineNow) { D.root.updateMatrix(); parcel.position.set(0.42, 1.1 - P.drop, 0).applyMatrix4(D.root.matrix).lerp(meet, up); parcel.quaternion.copy(D.root.quaternion).slerp(FQ, up); } else { parcel.position.copy(near); parcel.quaternion.copy(FQ).slerp(GQ, got); }
       held.scale.setScalar(mineNow ? 1 : HANDS_K); held.position.copy(eye0).multiplyScalar(mineNow ? 0 : 1 - HANDS_K); haze.value = mineNow ? 1 : mvMix(HANDS_K, 1, mvEase(c, T.take, T.take + 1.2));
       const w = D.root.visible ? 1 - mvEase(c, T.grip + 0.05, T.grip + 0.85) : 0;
-      if (w > 0) { const q = mineNow ? parcel.position : meet, a = handsVec(1, 0, 0).applyQuaternion(D.root.quaternion), side = handsVec(-a.z, 0, a.x); for (const [e, l] of [["L", -1], ["R", 1]] as const) D.reach(e, set.localToWorld(q.clone().addScaledVector(side, l * mvMix(pw / 2 + 0.03, 0.13, up)).addScaledVector(a, -0.06).add(handsVec(0, mvMix(-0.1, -ph / 2 - 0.07, up), 0))), P, w); D.apply(P); }
+      if (w > 0) { const q = mineNow ? parcel.position : meet, a = handsVec(1, 0, 0).applyQuaternion(D.root.quaternion), side = handsVec(-a.z, 0, a.x); for (const [e, l] of [["L", -1], ["R", 1]] as const) D.reach(e, set.localToWorld(q.clone().addScaledVector(side, l * mvMix(pw / 2 + 0.03, 0.13, up)).addScaledVector(a, -0.06).add(handsVec(0, mvMix(-0.1, -ph / 2 - 0.07, up), 0))), w); }
       const side = handsVec(-HANDS_FACE.z, 0, HANDS_FACE.x), grip = near.clone().addScaledVector(HANDS_FACE, -0.16 - 0.32 * drawn * (1 - hold) + 0.2 * hold).add(handsVec(0, 0.1 - 0.04 * hold, 0)).addScaledVector(side, mvMix(0.15, pw / 2 + 0.09, round)), rail = HANDS_FEET.clone().addScaledVector(HANDS_FACE, 0.36).addScaledVector(side, -0.34).add(handsVec(0, 0.9, 0));
-      G.reach("R", far.localToWorld(grip), Q, 1); G.reach("L", far.localToWorld(rail.lerp(near.clone().addScaledVector(side, -pw / 2 - 0.02).add(handsVec(0, -0.08, 0)), mvEase(c, T.grip + 0.05, T.grip + 1.05))), Q, 1); G.apply(Q);
+      G.reach("R", far.localToWorld(grip)); G.reach("L", far.localToWorld(rail.lerp(near.clone().addScaledVector(side, -pw / 2 - 0.02).add(handsVec(0, -0.08, 0)), mvEase(c, T.grip + 0.05, T.grip + 1.05))));
     },
     town: (t) => ({ shown: t < whole || arrived(t), past: arrived(t), lays: true }),
     camera(t, k) {

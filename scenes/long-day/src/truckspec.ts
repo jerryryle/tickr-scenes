@@ -123,6 +123,9 @@ export function shipLayout(m: TruckModel): TruckLayout {
 // deck that slides in under the floor stays clear of the mudflaps behind the rear wheels; out, the
 // deck stops GATE_GAP short of the body, clear of the tail lamps and the sill.
 export const GATE_LEN = 2.4, GATE_FLAP = 0.5, GATE_GAP = 0.075;
+// Its controls, a box on the outside of each rear post: how far up its middle is, and how far it
+// stands out (m).
+export const GATE_CTL_Y = 1.4, GATE_CTL_OUT = 0.05;
 // A horse's size, in its frame: its length from rump to nose (behind and ahead of the origin), its
 // withers' height and its width over the barrel; HITCH is where traces attach on its shoulder.
 // RUMP is how far behind the origin its buttocks are (its tail hangs on to `back`).
@@ -167,3 +170,5 @@ export function teamLayout(s: TruckSpec): TeamLayout {
   TEAM_LAYOUTS.set(s, L);
   return L;
 }
+// Where the driver stands on the road to shut the cab's door, out of its swing.
+export const cabShut = (L: TruckLayout): [number, number, number] => [L.doorX + 0.2, 0, L.doorZ - 0.23];
