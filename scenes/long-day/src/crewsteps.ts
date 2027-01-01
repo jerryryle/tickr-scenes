@@ -55,6 +55,7 @@ const LOOK_LEAD = 12;         // the head turns to the way they will face this m
 const FEET_APART = 0.15;            // the feet kept at least this far apart across the hips (m)
 const LEG_LONG = 0.838;        // a leg almost straight, hip to ankle (m)
 const QUICKEST = 3.4;          // no more steps a second than this
+const LEAD_FAR = 0.42, TRAIL_FAR = 0.5, REACH_TRIES = 6;   // (planSteps) a foot on the ground is no further ahead of the hips than the first, nor behind than the second (m)
 const STAND_RATE = 0.35;            // fewer steps a second than this is standing
 const MOVE_GAP = 0.25, MOVE_PAD = 0.15;  // moves this close (s) are one; and a move's steps may start this early and end this late, into a stand
 
@@ -82,10 +83,13 @@ export function easeTrack(a: Float32Array, on: boolean[], r: number) {
     a[i] = sum / (2 * room[i] + 1);
   }
 }
+// How long a step is, walked straight ahead at v (m/s).
+export const strideAt = (v: number) => THREE.MathUtils.clamp(0.68 * Math.pow(v / 1.25, 0.4), 0.3, 0.78);
 // `cuts`: times (s) at which the driver stands with their feet together whatever the path does (into
 // and out of a chore that places the feet itself, a climb).
 // `short`: how much shorter the steps are at a sample (0..1: down a ramp), 1 where it says nothing.
-export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => number = () => 1): CrewSteps {
+// `settle`: moves where a foot is to be put down, to where it can be (a stoop's treads).
+export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => number = () => 1, settle: (p: { x: number; z: number }) => void = () => {}): CrewSteps {
   const n = P.x.length, dt = 1 / P.rate, W = 6;
   // A jump (turned round out of sight inside a doorway) starts the steps afresh.
   const jump = new Uint8Array(n), clamp = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep;
@@ -103,13 +107,13 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
   const fw = averaged(along, W), rt = averaged(across, W), tn = averaged(turn, W);
   // The hips: a little behind the chest in a turn, and towards a side-step, most at 45 degrees and
   // nothing straight ahead, straight back or square across; not while they turn, when the turn itself is
-  // what makes the way go sideways. But going round something held out in front, at least 0.6 to 0.9 m
+  // what makes the way go sideways. But going round something held out in front, at least 0.35 to 0.55 m
   // off, they turn into the way they go and walk round it.
   const want = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const way = Math.atan2(rt[i], fw[i]), v = Math.hypot(fw[i], rt[i]), w = Math.abs(tn[i]);
     const aside = -HIPS_ASIDE * Math.sin(2 * way) * ss(v, 0.1, 0.45) * (1 - ss(w, 0.5, 1.6));
-    const round = ss(Math.abs(rt[i]), 0.2, 0.5) * ss(w, 0.2, 0.5) * ss(v / Math.max(w, 0.01), 0.6, 0.9) * (1 - ss(Math.abs(way), 1.9, 2.3));
+    const round = ss(Math.abs(rt[i]), 0.2, 0.5) * ss(w, 0.2, 0.5) * ss(v / Math.max(w, 0.01), 0.35, 0.55) * (1 - ss(Math.abs(way), 1.9, 2.3));
     want[i] = aside + (-clamp(way, -HIPS_ROUND, HIPS_ROUND) - aside) * round;
   }
   const hips = averaged(averaged(want, 8), 6);
@@ -124,7 +128,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
   const rate = new Float32Array(n), dist = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const v = Math.hypot(along[i], across[i]), ahead = v > 1e-6 ? Math.cos(Math.atan2(across[i], along[i]) + hips[i]) : 1;   // (as the hips face)
-    const len = THREE.MathUtils.clamp(0.68 * Math.pow(v / 1.25, 0.45), 0.3, 0.86) * (ahead > 0 ? 0.42 + 0.58 * ahead : 0.42 - 0.4 * ahead);
+    const len = strideAt(v) * (ahead > 0 ? 0.42 + 0.58 * ahead : 0.42 - 0.4 * ahead);
     rate[i] = Math.min(QUICKEST, Math.hypot(v / (len * short(i)), tn[i] / STEP_TURN));
     dist[i] = (i ? dist[i - 1] : 0) + v * dt;
   }
@@ -146,8 +150,35 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
   const stand = (i: number) => { feet[0] = home(i, 0); feet[1] = home(i, 1); steps.push({ t0: i * dt, t1: i * dt, foot: 0, from: feet[0], to: feet[0], other: feet[1], swing0: 0, swing1: 0, go0: 0, go1: 0, pelvis: pel(i), leave: 0, land0: AT_REST, land1: AT_REST }); };
   stand(0);
   let last: 0 | 1 = 1;
-  // One move, over samples i0..i1.
+  // One move, over samples i0..i1: planned again with more steps wherever a foot is left out of a
+  // leg's reach (LEAD_FAR, TRAIL_FAR), as where the driver speeds up out of a turn.
   const move = (i0: number, i1: number) => {
+    const from = steps.length, was: [Plant, Plant] = [feet[0], feet[1]], first = last;
+    for (let k = 0; ; k++) {
+      tryMove(i0, i1);
+      if (k === REACH_TRIES || !stretched(from, i1)) return;
+      steps.length = from; feet[0] = was[0]; feet[1] = was[1]; last = first;
+    }
+  };
+  // Raises the rate of steps where those from `from` on leave a foot out of reach; whether any did.
+  const stretched = (from: number, i1: number) => {
+    let any = false;
+    for (const s of steps.slice(from)) {
+      const a = Math.ceil(s.t0 / dt), b = Math.min(i1, Math.floor(s.t1 / dt));
+      let most = 1;
+      for (let i = a; i <= b; i++) {
+        const u = (i * dt - s.t0) / Math.max(1e-3, s.t1 - s.t0), c = Math.cos(face[i] + hips[i]), n = Math.sin(face[i] + hips[i]);
+        for (const p of [s.other, u < 0.2 ? s.from : u > 0.8 ? s.to : s.other]) {
+          const dx = p.x - P.x[i], dz = p.z - P.z[i], along = dx * c - dz * n, side = Math.max(0, Math.abs(dx * n + dz * c) - FOOT_OUT);
+          most = Math.max(most, Math.hypot(along / (along > 0 ? LEAD_FAR : TRAIL_FAR), side / LEAD_FAR));
+        }
+      }
+      if (most < 1.05) continue;
+      for (let i = Math.max(1, a - 3); i <= Math.min(n - 1, b + 3); i++) if (rate[i] < QUICKEST) { rate[i] = Math.min(QUICKEST, rate[i] * Math.min(1.4, most)); any = true; }
+    }
+    return any;
+  };
+  const tryMove = (i0: number, i1: number) => {
     const at = new Float32Array(i1 - i0 + 1);   // (how many steps' worth has gone by; a little for the time alone, so a held moment has its place)
     for (let i = i0 + 1; i <= i1; i++) at[i - i0] = at[i - i0 - 1] + (rate[i] + 0.05) * dt;
     const total = at[i1 - i0], secs = (i1 - i0) * dt;
@@ -170,6 +201,7 @@ export function planSteps(P: WalkedPath, cuts: number[], short: (i: number) => n
       const end = k === count - 1, b0 = when(k === 0 ? 0 : k - 0.5), b1 = when(end ? units : k + 0.5), most = STEP_MOST * P.rate, t0 = end ? b0 : Math.max(b0, b1 - most), t1 = end ? Math.min(b1, b0 + most) : b1, at1 = when(k + 1), to = home(at1, foot, 1), from = feet[foot];
       to.yaw = point(t1, when(k + 1.5), foot);
       stepClear(to, feet[1 - foot], pel(t1), foot, 1); stepClear(to, feet[1 - foot], pel(at1), foot, 1);
+      settle(to);
       const ahead = dist[Math.round(when(k + 1))] - dist[Math.round(when(Math.max(0, k - 1)))];
       const down = shareDown((t1 - t0) * dt), hip = home(t1 - down * (t1 - t0), foot), off1 = home(Math.min(i1, t1 + down * (t1 - t0)), foot ? 0 : 1), hip0 = home(t0 + down * (t1 - t0), foot), inFront = (p: Plant, q: Plant) => (p.x - q.x) * Math.cos(p.yaw) - (p.z - q.z) * Math.sin(p.yaw);
       // (Its pitch as it leaves and as it lands: on the toe behind the body, on the heel ahead of it.)

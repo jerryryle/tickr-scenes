@@ -99,12 +99,12 @@ const FAR_DIST = 5.52;
 // and in the gap between the traffic lights that hang over the two lanes of the next junction.
 const FAR_RISE = 0.03, FAR_ASIDE = 0.065, FAR_BACK = 7.8, FAR_OUT = 0.1;
 function farPlan(S: OddSite, at: [number, number, number]): FarPlan {
-  const { L } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.75, 0];
+  const { L } = S, R = L.bedRear, g = oddGround(S, false), sets: [number, number] = [R - 0.72, 0];
   const eye = oddV(R - FAR_BACK, 1.2, -L.hw - FAR_OUT);
   const hold = oddV(eye.x + FAR_DIST, eye.y + FAR_DIST * FAR_RISE, eye.z - FAR_DIST * FAR_ASIDE), stand: [number, number] = [R - 2.6, hold.z + 0.5];
   const come = oddWay([[at[0], at[2]], [R - 1.7, -0.75], stand], g);
   const back = oddWay([stand, [R - 1.5, -0.45], sets], g), over = oddWay([sets, [at[0], at[2]]], g);
-  const turn = 0.9, s = turn + 0.35 + come.len / 1.55, o = s - 2.3, tail = 7.1 + o + back.len / 1.4, T = { turn, stand: s, reach: 3.2 + o, take: 4.5 + o, near: 4.62 + o, down: 6.3 + o, walk: 6.7 + o, tail, set: tail + 1.1, slid: tail + 1.9, over: tail + 2.45 };
+  const turn = 0.6, s = turn + 0.55 + come.len / 1.55, walk = s + 2.55, tail = walk + 0.4 + back.len / 1.4, T = { turn, stand: s, reach: s - 0.25, take: s + 0.95, near: s + 1.07, down: s + 2.5, walk, tail, set: tail + 0.95, slid: tail + 1.65, over: tail + 2.1 };
   return { by: "far", long: T.over + 1.85, eye, hold, far: FAR_AWAY / FAR_DIST, come, back, over, sill: oddV(R + 0.16, L.floor, 0), stowed: oddV(R + 0.28, L.floor, 0), T };
 }
 // Where the tower stands until it is taken: its foot, in the truck's frame.

@@ -126,20 +126,24 @@ export class OddStops {
     const D = C.driver, B = C.pose, T = P.T, rest = P.come.at(P.come.len), sets = P.back.at(P.back.len), end = P.over.at(P.over.len);
     const reachF = oddV(0.8, 0, -0.6), aside = oddV(0.9, 0, 0.44).normalize(), front = oddV(1, 0, 0);
     let at: OddPt;
-    if (t < T.turn) { Object.assign(B, restPose()); B.drop = 0.03; at = P.come.at(0); this.turnAt(C, at, front, P.come.dir(0), t / T.turn); }
-    else if (t < T.stand) at = this.stroll(C, P.come, oddWalked(t - T.turn, P.come.len, T.stand - T.turn, 0.35, 0.5), Math.max(1 - oddEase(t, T.turn, T.turn + 0.3), oddEase(t, T.stand - 0.45, T.stand)));
+    if (t < T.turn) { Object.assign(B, restPose()); B.drop = 0.03; at = P.come.at(0); this.turnAt(C, at, front, oddTurn(front, P.come.dir(0), 0.65), t / T.turn); }
+    else if (t < T.stand) {
+      // (Setting off while they still turn, and facing the tower as they come up to where they take it.)
+      const a = oddWalked(t - T.turn, P.come.len, T.stand - T.turn, 0.35, 0.75), way = P.come.dir(a), F = oddTurn(oddTurn(front, way, oddLerp(0.65, 1, oddEase(t, T.turn, T.turn + 0.5))), reachF, oddEase(t, T.stand - 0.9, T.stand));
+      at = this.stroll(C, P.come, a, Math.max(1 - oddEase(t, T.turn, T.turn + 0.3), oddEase(t, T.stand - 0.45, T.stand)), F);
+    }
     else if (t < T.walk) {
       const lift = oddEase(t, T.reach - 0.2, T.take - 0.4) * (1 - oddEase(t, T.near + 0.4, T.down)); at = rest;
       Object.assign(B, restPose()); B.drop = 0.03; B.bend = 0.05 - 0.2 * lift;
       B.headP = 0.16 * oddEase(t, T.stand, T.stand + 0.6) * (1 - oddEase(t, T.near + 0.5, T.down)) - 0.12 * oddEase(t, T.near + 0.7, T.down);
-      if (t < T.down - 0.5) this.turnAt(C, at, P.come.dir(P.come.len), reachF, Math.min(1, (t - T.stand) / 0.5)); else this.turnAt(C, at, reachF, aside, (t - T.down + 0.5) / (T.walk - T.down + 0.5));
+      if (t < T.down - 0.5) this.turnAt(C, at, reachF, reachF, 1); else this.turnAt(C, at, reachF, aside, (t - T.down + 0.5) / (T.walk - T.down + 0.5));
     } else if (t < T.tail) {
       const still = 1 - oddEase(t, T.walk, T.walk + 0.35) * (1 - oddEase(t, T.tail - 0.45, T.tail));
       at = this.stroll(C, P.back, oddWalked(t - T.walk, P.back.len, T.tail - T.walk, 0.4, 0.5), still, aside);
       D.headNode.rotation.z = -0.12 * still;
     } else if (t < T.over) {
       const lean = oddEase(t, T.tail + 0.1, T.set) * (1 - oddEase(t, T.slid + 0.1, T.over)); at = sets;
-      Object.assign(B, restPose()); B.bend = -0.85 * lean; B.drop = 0.03 + 0.06 * lean; B.headP = 0.2 * lean;
+      Object.assign(B, restPose()); B.bend = -0.42 * lean; B.drop = 0.03 + 0.05 * lean; B.headP = 0.08 * lean;
       this.turnAt(C, at, aside, front, (t - T.tail) / (T.set - T.tail));
     } else if (t < T.over + 1.3) {
       // (Turning to face the way they go as they set off.)

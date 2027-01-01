@@ -135,6 +135,7 @@ function climbInKeys(g: CabGeom, L: TruckLayout): ClimbKey[] {
 // away: to walk off back along the truck, turning that way once the door is shut.
 function climbOutKeys(g: CabGeom, L: TruckLayout, away: boolean): ClimbKey[] {
   const S = cabSpots(g, L), y = g.yf;
+  const D: CV3 = [g.dxf - g.dl - 0.1, 0, -g.hw - 0.68];   // (where they shut the door from)
   const at = (p: CV3, yaw: number): ClimbKey["root"] => [p[0], p[1], p[2], yaw];
   return [
     ck(0, at(S.seat, 0), { seat: 1 }),
@@ -149,11 +150,12 @@ function climbOutKeys(g: CabGeom, L: TruckLayout, away: boolean): ClimbKey[] {
     ck(3.3, at(S.B, S.IN), { door: 1, lh: ["barF", y + 0.45], rh: ["barR", y + 0.35], duck: 0.06 }),
     // Back out past the door's edge, facing it: the left hand takes the edge, brings it round in front
     // of them and pushes it shut, and only then do they turn to go.
-    ck(3.7, [S.B[0] - 0.16, 0, S.B[2] - 0.1, -1.25], { door: 1, rh: ["barR", y + 0.3] }),
-    ck(4.2, [g.dxf - g.dl + 0.05, 0, -g.hw - 0.72, -0.8], { door: 1, lh: "edge", twist: 0.2 }),
-    ck(4.7, [g.dxf - g.dl - 0.22, 0, -g.hw - 0.62, -0.8], { door: doorFor(0.6), lh: "edge", twist: 0.1 }),
-    ck(5.2, at(S.G, -1.05), { door: 0, lh: "edge" }),
-    ck(5.6, at(S.G, away ? -2.1 : -1.3)),
+    ck(3.7, [S.B[0] - 0.28, 0, S.B[2] - 0.1, -1.2], { door: 1, rh: ["barR", y + 0.3] }),
+    // (Stood there, clear of its swing, their feet under them, until it is shut.)
+    ck(4.3, [...D, -0.85], { door: 1, lh: "edge", twist: 0.2 }),
+    ck(4.85, [...D, -0.95], { door: doorFor(0.7), lh: "edge", twist: 0.1 }),
+    ck(5.25, [...D, -1.05], { door: 0, lh: "edge" }),
+    ck(5.6, [...D, away ? -2.1 : -1.3]),
   ];
 }
 // A truck model's climb keys, worked out once. away: down, to walk off along the truck.
@@ -166,7 +168,7 @@ export function climbKeys(model: TruckModel, up: boolean, away = false) {
 }
 // Where a climb has the driver at u of it (truck frame x, y, z, yaw): through each key without
 // stopping there where they go on the same way, and never past one.
-export function climbRoot(keys: ClimbKey[], u: number): ClimbKey["root"] {
+export function climbRoot<R extends number[]>(keys: { t: number; root: R }[], u: number): R {
   const T = u * keys[keys.length - 1].t;
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
@@ -176,7 +178,7 @@ export function climbRoot(keys: ClimbKey[], u: number): ClimbKey["root"] {
   return keys[i].root.map((a, j) => {
     const v = pace(i, j);
     return a + len * (v * ease(f) + through(pace(i - 1, j), v) * f * (1 - f) ** 2 - through(v, pace(i + 1, j)) * f * f * (1 - f));
-  }) as ClimbKey["root"];
+  }) as R;
 }
 // Whether both feet are on the ground from one key to the next; and the times in a climb of `len`
 // where they leave it or come down to it.
@@ -236,13 +238,12 @@ export function bedClimbKeys(L: TruckLayout, z0: number): BedKey[] {
     { t: 1, root: [R + 0.5, F, z0], lean: 0, duck: 0, lf: null, rf: null, lh: null, rh: null },
   ];
 }
-// Where the climb has the driver at progress u of it (truck frame), for the stop's path.
-export function bedClimbAt(L: TruckLayout, c: Chore, u: number): { x: number; y: number; z: number } {
-  const keys = bedClimbKeys(L, c.a?.[2] ?? 0), T = c.kind === "bedUp" ? u : 1 - u;
-  let i = 0;
-  while (i < keys.length - 2 && keys[i + 1].t <= T) i++;
-  const A = keys[i], B = keys[i + 1], e = ease(THREE.MathUtils.clamp((T - A.t) / (B.t - A.t), 0, 1));
-  return { x: A.root[0] + (B.root[0] - A.root[0]) * e, y: A.root[1] + (B.root[1] - A.root[1]) * e, z: A.root[2] + (B.root[2] - A.root[2]) * e };
+// Where the climb has the driver at progress u of it (truck frame), and how far they lean and crouch:
+// one movement through the keys, not stopping at each (climbRoot).
+export function bedClimbAt(L: TruckLayout, c: Chore, u: number) {
+  const keys = bedClimbKeys(L, c.a?.[2] ?? 0).map((k) => ({ t: k.t, root: [...k.root, 0, k.lean, k.duck] }));
+  const [x, y, z, , lean, duck] = climbRoot(keys, c.kind === "bedUp" ? u : 1 - u);
+  return { x, y, z, lean, duck };
 }
 // Where the climb leaves the driver on the ground (climbDown's end, climbUp's start), facing.
 export function cabGround(model: TruckModel, up: boolean, away = false): [number, number, number, number] {

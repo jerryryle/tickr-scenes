@@ -4,7 +4,7 @@
 // none), and a stand-in for the Journey that plays the stop's chores (chores.ts planChores) on a
 // clock of its own, as the journey's dwell does. Nothing in the scene imports this.
 import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
-import { bedRearX, doorMouth, lockFits, planChores, slotFrom } from "./chores.ts";
+import { bedRearAt, doorMouth, lockFits, planChores, slotFrom } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DECK_SIDE, HOVER, RAMP_DOOR, TUBE_DOOR, TUBE_IN } from "./flight.ts";
@@ -85,7 +85,7 @@ export function makeStage(spec: StageSpec): Stage {
   // The bed: this stop's loads aboard for a drop, nothing else.
   const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot }] : [];
   const own = [{ slot, slotsPerUnit: c.slots, units }];
-  const before = bedRearX(L, spec.model, spec.kind === "pickup" ? [] : own), after = bedRearX(L, spec.model, spec.kind === "pickup" ? own : []);
+  const before = bedRearAt(L, spec.model, spec.kind === "pickup" ? [] : own), after = bedRearAt(L, spec.model, spec.kind === "pickup" ? own : []);
   // (In the truck's frame, half a metre out from the door, facing it: as the journey has it.)
   const mouth = kerbDoor ? doorMouth(kerbDoor, spec.cargo) : null;
   const doorFrame = kerbDoor && mouth ? { x: kerbDoor.x, z: kerbDoor.z - mouth.out, yaw: -Math.PI / 2, half: mouth.half, kerb: kerbDoor.kerb, deep: mouth.deep, way: kerbDoor.way ?? null } : null;

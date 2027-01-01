@@ -82,7 +82,7 @@ import { GARAGE_IN_A } from "./facilities.ts";
 const GARAGE_OUT_BEFORE = 36;
 import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
+import { bedRearAt, doorMouth, fetchSpots, tailAt, tubeLen, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, craneTakes, lockFits, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores, tubeTakes } from "./chores.ts";
 import type { Chore, ChoreGroup, DoorFrame, Tail, WalkBox } from "./chores.ts";
 import { LOCK } from "./crewfly.ts";
 import { padHole, padSwap } from "./crewbarge.ts";
@@ -1707,8 +1707,8 @@ export class Journey {
     // The back of the loads before and after (where the hand truck or pallet jack rests), from
     // the others and this stop's own block, so a restore after the ledger change agrees.
     const L = truckLayout(st.truck), own = [{ slot, slotsPerUnit: CARGO_BY_ID.get(stop.cargo)!.slots, units: stop.units }];
-    const before = bedRearX(L, st.truck, stop.kind === "pickup" ? others : [...others, ...own]);
-    const after = bedRearX(L, st.truck, stop.kind === "pickup" ? [...others, ...own] : others);
+    const before = bedRearAt(L, st.truck, stop.kind === "pickup" ? others : [...others, ...own]);
+    const after = bedRearAt(L, st.truck, stop.kind === "pickup" ? [...others, ...own] : others);
     const dp = this.dockPlan(stop);
     let door: DoorFrame | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);

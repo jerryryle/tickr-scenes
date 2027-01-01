@@ -20,6 +20,8 @@
 import { BACK_LEN } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { jackDriverAt, jackDriverWay, jackEase, jackFlows, jackMotion, jackPoseAt, jackWheel } from "./jackplan.ts";
+import { RAMP_LIP } from "./crewmotion.ts";
+import type { TruckLayout } from "./truckspec.ts";
 import type { CrewSteps } from "./crewsteps.ts";
 
 // What the driver holds during a chore, for turning: how far ahead of the feet its weight is,
@@ -73,6 +75,7 @@ const LOOK = 0.9;             // walking, the driver heads for the path this far
 const TURNED = 0.35;          // a turn given its own time is done this long before the next chore (s)
 const PRE_TURN = 0.85;        // and turns to face the next chore's way over its last this many seconds
 const CATCH = 0.45, CATCH_EXACT = 0.12;   // the time constant of catching up with the path (s)
+const BACK_TO = 1.9;          // a hand truck comes backwards to a spot only where that is this far round from the way to face there (rad)
 const BACK_TURN = 2.2;        // walked backwards: a walk this far round from the facing, no longer than BACK_LEN (chores.ts)
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -106,7 +109,7 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
     pt[0] = ax; pt[1] = az;
     return Math.hypot(ax - x, az - z) > 1e-4 ? Math.atan2(-(az - z), ax - x) : NaN;
   };
-  let ci = 0, x = 0, z = 0, yaw = yaw0, v = 0, ex = 0, ez = 0, steps = 0, first = true, back = false, entered = -1, travel = 0, dir = 1;
+  let ci = 0, x = 0, z = 0, yaw = yaw0, v = 0, ex = 0, ez = 0, steps = 0, first = true, back = false, entered = -1, travel = 0, dir = 1, setOff = yaw0;
   let jack = false, rx = 0, rz = 0, jth = 0;   // a pallet jack where its last planned move left it: its middle, its heading
   let snapAt: { i: number; ex: number; ez: number; ey: number; jdx: number; jdz: number; jh: number; going: boolean } | null = null;   // a snapped chore's start, as it really was
   const leads = new Float32Array(n), held = new Uint8Array(n);   // (soften's)
@@ -120,7 +123,7 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
     if (entered !== ci) {
       // Into a new chore: a walk back the way the driver faces away from, holding something, is
       // walked backwards.
-      entered = ci; back = false; snapAt = null;
+      entered = ci; back = false; snapAt = null; setOff = yaw;
       if (ci > wheelTo) wheel = null;
       const plain = (q?: Chore) => !!q && isWalk(q) && !!hold(q, 0).wheels && !q.round && !q.noTurn && !q.backward && !q.jack;
       if (!wheel && plain(c) && !first) {
@@ -161,7 +164,12 @@ export function buildCrewPath(plan: Chore[], nominal: (c: Chore, u: number) => N
       const by = c.turnTo ? TURNED : 0, from = c.turnTo ? c.turnTo + 2 * TURNED : PRE_TURN;
       if (next && !isWalk(next) && left < from) {
         const f = nominal(next, 0).yaw;
-        if (!Number.isNaN(f)) { const k = 1 - Math.max(0, left - by) / (from - by), kk = k * k * (3 - 2 * k); target = (Number.isNaN(target) ? f : target + wrap(f - target) * kk); }
+        if (!Number.isNaN(f)) {
+          const k = 1 - Math.max(0, left - by) / (from - by), kk = k * k * (3 - 2 * k);
+          // (Round the way that is shorter from how they faced as they set off: back the way they turned.)
+          const way = wrap(f - target), own = wrap(f - setOff), turn = c.turnTo && Math.abs(way) > Math.PI / 2 && way * own < 0 ? way - Math.sign(way) * 2 * Math.PI : way;
+          target = Number.isNaN(target) ? f : target + turn * kk;
+        }
       }
     }
     if (Number.isNaN(target)) target = yaw;
@@ -334,6 +342,7 @@ export const EASE_T = 0.45;
 const SNAP_CLOSE = 0.15;
 // (Turning it on its wheels where walking round them at arm's length would take the driver into
 // something, the truck: held more upright, nearer, the nearest this, through the middle of the turn.)
+const CORNER_ON = 0.9, CORNER_OFF = 0.95;   // (wheelWalk) no further on than the first, nor off the way than the second (m)
 const WHEEL_NEAR = [0.9, 0.75, 0.6];
 function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: number, face: number, forward: boolean, clear: (x: number, z: number) => boolean, y0 = 0): WheelWalk {
   const fw = (h: number): [number, number] => [Math.cos(h), -Math.sin(h)];
@@ -393,6 +402,15 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
   // out round them, away from what the way goes round (the truck's corner, say).
   // (Drawn backwards only for a short run all told: further, it is turned round where it starts
   // and pushed, not drawn on and on, to be turned at last somewhere with no room.)
+  // (A corner that its wheels are already past as it sets off, near the straight way on, is no corner.)
+  while (pts.length > 1 && pts[0][1] < 0.3 && y0 < 0.3) {
+    const [cx, , cz] = pts[0], dx = pts[1][0] - wx, dz = pts[1][2] - wz, d = Math.hypot(dx, dz) || 1, on = ((cx - wx) * dx + (cz - wz) * dz) / d;
+    if (on > CORNER_ON || Math.abs((cx - wx) * dz - (cz - wz) * dx) / d > CORNER_OFF) break;
+    let free = true;
+    for (let k = 1; k <= 12; k++) free = free && clear(wx + dx * k / 12, wz + dz * k / 12);
+    if (!free) break;
+    pts = pts.slice(1);
+  }
   let runLen = 0;
   for (let k = 0, qx = x, qz = z; k < pts.length; k++) { runLen += Math.hypot(pts[k][0] - qx, pts[k][2] - qz); qx = pts[k][0]; qz = pts[k][2]; }
   let px = x, pz = z;
@@ -415,7 +433,7 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
     }
     // (The last leg, to face the way the next chore wants: rolled forwards if that is the way it
     // goes, backwards if the other.)
-    if (lastLeg && !Number.isNaN(face) && d > 0.05) back = Math.abs(wrap(dir - face)) > Math.PI / 2;
+    if (lastLeg && !Number.isNaN(face) && d > 0.05) back = Math.abs(wrap(dir - face)) > BACK_TO;
     const hd = lastLeg && !Number.isNaN(face) ? face : back ? dir + Math.PI : dir, [fx, fz] = fw(hd);
     if (lastLeg && !Number.isNaN(face) && !back) {
       // (Into a doorway, say, coming at it at an angle: the wheels square to it first, so they
@@ -454,6 +472,16 @@ function wheelWalk(x: number, z: number, yaw: number, pts: number[][], lead: num
   }
   return { lead, parts: rounded, total: rounded.reduce((s, p) => s + p.w, 0), segs, dur: 1 };
 }
+// Whether the driver may stand at a place at a stop, turning a hand truck: not in the truck, bar its
+// bed's aisle, nor astride the side of its walk ramp (`hw`: half as wide): up and down it along its middle, or
+// clear beside it. Its last RAMP_LIP, a few centimetres high, is stepped across.
+export const truckClear = (L: TruckLayout, hw: number) => (x: number, z: number) =>
+  (!(x > L.rear - 0.25 && x < L.front + 0.25 && Math.abs(z) < L.hw + 0.25) || (x > L.bedRear + 0.1 && x < L.bedFront - 0.1 && Math.abs(z) < L.hw - 0.3))
+  && !(L.loader === "ramp" && x < L.bedRear && x > L.bedRear - L.rampRun + RAMP_LIP && Math.abs(z) > hw - 0.32 && Math.abs(z) < hw + 0.35);
+// How long a hand truck's run of walks takes at `v` (m/s): the driver from `a` facing `yaw` through
+// the walks' ends, to stand facing `face` (NaN: any way).
+export const wheelTime = (a: number[], yaw: number, pts: number[][], lead: number, face: number, forward: boolean, clear: (x: number, z: number) => boolean, v: number) =>
+  wheelWalk(a[0], a[2], yaw, pts, lead, face, forward, clear, a[1]).total / v + EASE_T;
 // Each turn on the spot between two rolls the same way, made an arc where one fits: the rolls
 // either side cut short by as much as the arc takes (no more than half of either, so the next
 // corner has its share), the driver and the wheels clear all through it.

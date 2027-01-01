@@ -13,7 +13,7 @@ import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
-import { bedRearX, doorMouth, planChores, rampY, tripCount, tripGroups } from "../src/chores.ts";
+import { bedRearAt, doorMouth, planChores, rampY, tripCount, tripGroups } from "../src/chores.ts";
 import { HT_GRIP } from "../src/crewmotion.ts";
 import { wayHeight } from "../src/doorway.ts";
 import type { DoorWay } from "../src/doorway.ts";
@@ -45,7 +45,7 @@ for (const [by, model, cargo, past, units, way] of CASES) {
   if (!CARGO_BY_ID.has(cargo)) { console.log(`skip ${name}: there is no such cargo yet`); continue; }
   const L = truckLayout(model), F = L.bedRear - L.rampRun, kind = by === "far" ? "pickup" as const : "drop" as const, S = makeStage({ model, cargo, kind, units, way, doorAt: by === "far" ? undefined : F + past });
   // (The stage's own stop, asked for this way.)
-  const d = S.kerbDoor!, mouth = doorMouth(d, cargo), own = [{ slot: S.stop.slot!, slotsPerUnit: CARGO_BY_ID.get(cargo)!.slots, units: S.stop.units }], full = bedRearX(L, model, own), empty = bedRearX(L, model, []);
+  const d = S.kerbDoor!, mouth = doorMouth(d, cargo), own = [{ slot: S.stop.slot!, slotsPerUnit: CARGO_BY_ID.get(cargo)!.slots, units: S.stop.units }], full = bedRearAt(L, model, own), empty = bedRearAt(L, model, []);
   const chores = planChores(model, { ...S.stop, by: by as typeof S.stop.by }, null, S.stop.slot, kind === "pickup" ? empty : full, kind === "pickup" ? full : empty, { x: d.x, z: d.z - mouth.out, yaw: -Math.PI / 2, half: mouth.half, kerb: d.kerb, deep: mouth.deep, way });
   const J = S.journey as any, odd = chores.filter((c) => c.fly?.odd); let s = 0;
   J.chores.splice(0, J.chores.length, ...chores); J.choreStart.length = 0; for (const c of chores) { J.choreStart.push(s); s += c.len; }
@@ -108,7 +108,7 @@ for (const [by, model, cargo, past, units, way] of CASES) {
 // The stop where the truck gives the house's door back: an ordinary one in every other way.
 for (const [model, cargo, past, way] of [["box16", "parcels", 0.9], ["box26", "boxes", -2.4], ["box26", "parcels", 0.4, ROUND_WAYS.stoop], ["box26", "parcels", 2.4]] as [TruckModel, string, number, DoorWay?][]) {
   const L = truckLayout(model), F = L.bedRear - L.rampRun, S = makeStage({ model, cargo, kind: "drop", way, doorAt: F + past }), d = S.kerbDoor!, mouth = doorMouth(d, cargo), own = [{ slot: S.stop.slot!, slotsPerUnit: CARGO_BY_ID.get(cargo)!.slots, units: S.stop.units }];
-  const plan = (by?: "back") => planChores(model, { ...S.stop, by }, null, S.stop.slot, bedRearX(L, model, own), bedRearX(L, model, []), { x: d.x, z: d.z - mouth.out, yaw: -Math.PI / 2, half: mouth.half, kerb: d.kerb, deep: mouth.deep, way });
+  const plan = (by?: "back") => planChores(model, { ...S.stop, by }, null, S.stop.slot, bedRearAt(L, model, own), bedRearAt(L, model, []), { x: d.x, z: d.z - mouth.out, yaw: -Math.PI / 2, half: mouth.half, kerb: d.kerb, deep: mouth.deep, way });
   const chores = plan("back"), J = S.journey as any, wrong: string[] = [], close = chores.findIndex((c) => c.trade), far = past > 1.6; let s = 0;
   if ((close < 0) !== far) wrong.push(far ? "the door is given to a house too far along" : "the door is not given back");
   if (JSON.stringify(chores.map(({ trade: _, ...c }) => c)) !== JSON.stringify(plan())) wrong.push("the rest of it is not the ordinary stop");
