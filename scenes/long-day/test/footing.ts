@@ -37,7 +37,7 @@ const footTrip = (truck: TruckModel, cargo: string, by: string | undefined, dock
 for (const m of ["box16", "box26"] as const) for (const by of ["ramp", "tube"]) footTrip(m, "boxInBox", by);
 footTrip("box26", "frankLasers", "ramp"); footTrip("box26", "letterCrates", "ramp", "pickup"); footTrip("box26", "spareTube", "ramp", "drop"); footTrip("box26", "walkParcel", "ramp", "pickup"); footTrip("box26", "walkParcel", "ramp");
 for (const c of (globalThis as any).FOOT_COLD ?? ["moonCheese", "frozenComets"]) if (CARGO_BY_ID.get(c)) for (const by of ["ramp", "tube"]) footTrip("reefer", c, by);
-footTrip("flatbed", "noodleReels", "tube"); footTrip("tractor", "flatBillboards", undefined); footTrip("tractor", "flatBillboards", undefined, "drop");
+footTrip("flatbed", "noodleReels", "tube"); footTrip("tractor", "flatBillboards", undefined);
 for (const [from, to] of [["box26", "tractor"], ["tractor", "flatbed"], ["flatbed", "reefer"], ["reefer", "box16"], ["box16", "box26"]] as const) footCases.push({ name: `swap ${from} for ${to}`, truck: from, stops: [{ kind: "swap", at: footKey(footLot), truck: to, job: 1 }] });
 
 const footKit = new TruckKit(), footCam = new THREE.PerspectiveCamera(), footRay = new THREE.Raycaster(), V = new THREE.Vector3(), Q = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();

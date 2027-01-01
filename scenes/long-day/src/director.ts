@@ -1761,7 +1761,7 @@ export class Director {
       if (this.loadSegChore >= 0 && ci !== this.loadSegChore && (ph.chore?.kind === "walk" || ph.chore?.kind === "fetch") && ph.t > ph.len * 0.45 && ph.len - ph.t > 12) { this.loadAltDone = true; key = this.loadAlt; }
       this.loadSegChore = ci;
     }
-    // (By barge at the Sorting Hall's dock.)
+    // (By barge, where townStop finds no camera.)
     if (inp.journey.chores[0]?.fly?.barge) key = "bargeTail";
     if (key !== this.loadShot) {
       this.loadCam(key, truck, this.loadPos, this.loadLook);

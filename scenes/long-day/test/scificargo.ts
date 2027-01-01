@@ -11,6 +11,7 @@ import { CARGO, CARGO_BY_ID, SCIFI_CARGO, SCIFI_FREIGHT, SCIFI_FREIGHT_IN, SCIFI
 import { FAC, facilityAt, isScifiFacility } from "../src/facilities.ts";
 import type { FacilityId } from "../src/facilities.ts";
 import { CityPlan } from "../src/cityplan.ts";
+import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { STYLES } from "../src/styles.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
@@ -36,7 +37,7 @@ const kinds = new Set<string>();
 let pickups = 0, drops = 0, made = 0, steps = 0;
 for (const seed of SEEDS) {
   const town = TOWNS[SEEDS.indexOf(seed) % TOWNS.length].id;
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { [R]: { city: town } } }), seen = new Set<string>();
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { [R]: { city: town } }, probes: { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles } }), seen = new Set<string>();
   const fail = (m: string) => fails.push(`seed ${seed} city ${j.st.city} t${j.st.cityTime.toFixed(0)}: ${m}`);
   // The freight either side.
   const fin = j.freightFor(R)?.cargo ?? "none", fout = j.freightFor(R + 1)?.cargo ?? "none";

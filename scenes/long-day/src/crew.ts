@@ -1372,7 +1372,7 @@ export class Crew {
       this.sheets.forEach((s, i) => { const k = THREE.MathUtils.smoothstep(N.sign - i, 0.78, 1); s.visible = k < 0.99; s.position.set(0.02 * (3 - i) / 3 - 0.3 * k, 0.62 * Math.sin(2.4 * k), 0); s.rotation.set(0, 1.5 * Math.min(1, 2 * k), 0.3 * k); });
     }
     const p = N.pad;
-    if (!p || p.sink < 0.999) { this.seat(truck, seatedPose(this.pose, 0)); if (p) { this.seatDrop = 0.75 * p.sink; this.driver.root.visible = p.sink < 0.97; } return; }
+    if (p.sink < 0.999) { this.seat(truck, seatedPose(this.pose, 0)); this.seatDrop = 0.75 * p.sink; this.driver.root.visible = p.sink < 0.97; return; }
     const hole = padHole(truck.model).y;
     this.padStand({ of: truck, x: p.x, y: p.y, z: p.z, share: p.x < padHole(truck.model).x + 0.01 ? THREE.MathUtils.clamp((p.y - PAD.low) / (hole - PAD.low), 0, 1) : 0, beam: p.beam, sink: 1 }, 0);
     // (Signing: the right hand writes on the form that the clerk holds out, and the left steadies it.)

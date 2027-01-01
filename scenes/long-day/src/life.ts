@@ -172,10 +172,8 @@ export class StreetLife implements LifeHook {
       : st.mode === "dwell" ? p : st.mode === "drive" && j.path && st.stopS - st.s < 40 ? j.path.peek(st.stopS, this.spare) : null;
     if (tube) obs.push({ x: tube.x + Math.cos(tube.h) * TUBE_AT, z: tube.z - Math.sin(tube.h) * TUBE_AT, r: TUBE_ROOM, still: true });
     else if (!high) truckObstacles(st.truck, p.x, p.z, p.h, j.hitchYaw, obs, hitched(j.plan.style));
-    // (Done at its stop but yet to pull out, it is parked still: one going round it from a turn would otherwise come back over into it.)
-    const yet = st.mode === "drive" && st.s < 2 && Math.abs(st.v) < 0.3;
     // (A ship parked at a flown town's lanes is wider than the truck: those passing it go on past its nose before they pull in.)
-    if (j.plan.flown && !tube && (st.mode === "dwell" || yet)) { const a = this.ext(j, st.truck).front + PARKED_NOSE; obs.push({ x: p.x + Math.cos(p.h) * a, z: p.z - Math.sin(p.h) * a, r: 1.5 }); }
+    if (j.plan.flown && !tube && st.mode === "dwell") { const a = this.ext(j, st.truck).front + PARKED_NOSE; obs.push({ x: p.x + Math.cos(p.h) * a, z: p.z - Math.sin(p.h) * a, r: 1.5 }); }
     const truckN = obs.length;
     if (!tube) for (const o of obs) o.body = true;
     // Reversing into a bay: where it will be all the way in (every 2 m), as if parked there, so
@@ -235,7 +233,6 @@ export class StreetLife implements LifeHook {
       }
       if (!arriving || parked) for (const o of obs) o.still = true;
     }
-    if (yet) for (const o of obs) o.still = true;
     const other = st.spare ?? st.parked?.model ?? null;
     // (The two trucks stand at the lanes' height or not each for itself: the spare at a depot on the lanes' own deck, while the truck is still coming down to it.)
     const lanes = this.laneObs; lanes.length = 0;

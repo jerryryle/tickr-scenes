@@ -2436,14 +2436,14 @@ A stop is made in one of six ways, and `StopBy` in `src/visits.ts` names the two
    `src/chores.ts`).
 4. **By the airlock.** At the Sorting Hall's dock the ship stops 3 m short of the bay. A collar runs out to its tail, and
    the loads roll across by themselves (`lockChores` in `src/crewfly.ts`). A load that does not roll, or leaves the driver
-   no room, has the ship back right up to the platform, and so does the barge.
+   no room, has the ship back right up to the platform. The barge does not fit the dock, so no cargo it carries goes to the
+   Hall.
 5. **By the sky crane.** The flatbed's sled hovers where a ship does for its tube. An arch on its deck carries each load
    out past its tail and lowers it to the walkway on a striped beam, and a worker pushes it in at the door
    (`src/crewcrane.ts`). It goes only to the sides of blocks that have room for it (`cranes` in `src/flight.ts`, which
    `tools/cranestops.ts` decides).
 6. **By the barge's robots.** Behind the tractor's barge a string of flying robots carries the pallets between its hold
-   and the door, while the driver signs a robot clerk's form at the tug's nose (`src/crewbarge.ts`). At the Sorting
-   Hall's dock the robots fly straight into the bay.
+   and the door, while the driver signs a robot clerk's form at the tug's nose (`src/crewbarge.ts`).
 
 People on the decks step out round the shop fronts that stand over the walkway, and the street scenes keep from in front
 of the deepest ones. `make overposttown` measures the fronts (`fronts` in `src/flight.ts`, `tools/shopfronts.ts`).

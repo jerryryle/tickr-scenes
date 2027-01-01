@@ -1696,7 +1696,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // (A spaceship's driver is in the hold already, inside its tail, and looks out as it opens.)
   const hold: [number, number, number] = [rear + 0.5, L.floor, 0];
   const tail = (kind: "tailOpen" | "tailShut") => add({ kind, group: kind === "tailOpen" ? "exit" : "enter", len: ship!.hover === null ? TAIL_LEN.dock : ship!.hover ? TAIL_LEN.tube : TAIL_LEN.ramp, a: hold, b: hold, face: FACE_BACK, hover: ship!.hover });
-  if (ship && L.trailer) return bargeChores(L, pickup, tripMiddles(L, model, stop, slot0, trips), size, kerbDoor, kerbDoor?.deep ?? 0, st.item);
+  if (ship && L.trailer) return bargeChores(L, pickup, tripMiddles(L, model, stop, slot0, trips), size, kerbDoor!, kerbDoor!.deep ?? 0, st.item);   // (always at a door: no load of its goes to a dock in a flown town)
   if (ship && !ship.hover && (dockStair !== null ? ship.lock : kerbDoor && FLY_BY.has(cargo.handling))) {
     const mid = tripMiddles(L, model, stop, slot0, trips);
     const flown = dockStair !== null || !kerbDoor ? lockChores(L, pickup, mid, size, st.item) : flyChores(L, pickup, mid, size, { ...kerbDoor, half: kerbDoor.half ?? 0.8 }, (kerbDoor.deep ?? 0) + 0.5, st.item, (pickup ? rearBefore : rearAfter)?.x ?? null);
