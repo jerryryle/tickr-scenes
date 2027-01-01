@@ -1223,7 +1223,7 @@ export class Traffic {
     return -1;
   }
 
-  private drive(c: Car, dt: number, plan: CityPlan, simTime: number, prs: SignalPreempt[], truck: Obstacle[], truckHeading: number, peds: Obstacle[], index: number, ignoreId = -1) {
+  private drive(c: Car, dt: number, plan: CityPlan, simTime: number, prs: SignalPreempt[], truck: Obstacle[], truckHeading: number, peds: Obstacle[], index: number, ignoreId = -1): void {
     const p = c.path, half = c.kind.len / 2, o0 = p.lastOffset;
     // (And the turn after this path's end, planned already: on a short street it is close. Read
     // from where the car will be in 0.6 s too, as its speed follows the limit that far behind; and
@@ -1267,6 +1267,7 @@ export class Traffic {
     // The junction ahead: booked through it (or waiting at the line for its turn to book), and
     // short of where an earlier booking is still crossing its way.
     const box = this.junction(c, G, simTime, plan.seed, prs);
+    if (c.path !== p) return this.drive(c, dt, plan, simTime, prs, truck, truckHeading, peds, index, ignoreId);   // (Its way planned again straight on, straightOn: the step begins again on the new one.)
     c.held = box !== null && !c.bk;
     if (box !== null) {
       const target = box - 0.8 - half, dist = target - c.s;
