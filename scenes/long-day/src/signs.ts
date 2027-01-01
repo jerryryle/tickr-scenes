@@ -13,6 +13,7 @@ import { hash2 } from "./rng.ts";
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { keepMaterialWarm, quadGeometry } from "./geom.ts";
 import { BATON_ASPECT, paintBatonWordmark, paintRyderLogo, RYDER_ASPECT } from "./logos.ts";
+import { sharpMipmaps } from "./livery.ts";
 import type { Quad } from "./geom.ts";
 import type { CityPlan } from "./cityplan.ts";
 import { FAC, facilityAt, facilityName, hasSign, isRyderFacility } from "./facilities.ts";
@@ -100,7 +101,7 @@ export type SignPaint = (g: CanvasRenderingContext2D) => void;
 export interface SignMesh { mesh: THREE.Mesh; slots: number[]; ads: boolean }
 
 export class SignAtlas {
-  readonly material = centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  readonly material = sharpMipmaps(centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff })));
   private canvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
   private texture: THREE.Texture | null = null;
   private free: number[] = [];
@@ -340,7 +341,7 @@ export const PLATE_WHIMSY: SignStyle = { bg: "#fbe58a", fg: "#6a3a9a", logo: fal
 export const PLATE_WHIMSY_GATE: SignStyle = { bg: "#d83a9a", fg: "#fbe58a", logo: false, whimsy: true };
 interface PlateJob { key: string; text: string; style: SignStyle; refs: number; baked: boolean }
 export class PlateAtlas {
-  readonly material = centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  readonly material = sharpMipmaps(centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff })));
   private canvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
   private texture: THREE.Texture | null = null;
   private free: number[] = [];
@@ -432,7 +433,7 @@ const MARQUEE_TEXT = "  ★  FROG WEEK IS NEXT WEEK  ★  ADDITIONAL TEETH AVAIL
   "TEAMWORK MAKES THE DREAM WORK  ★  LIVE ABOVE THE LINE  ★  NOW SHOWING: BATON'S NEXT TOP MODEL  ★  BELLE IS A GOOD DOG  ★  " +
   "RED PANDA v CAPYBARA: THE REMATCH  ★  TICKR: 49,152 PIXELS OF JOY";
 class Marquee {
-  readonly material = new THREE.MeshBasicMaterial({ color: 0x120800 });   // dark until drawn
+  readonly material = sharpMipmaps(new THREE.MeshBasicMaterial({ color: 0x120800 }));   // dark until drawn
   private texture: THREE.Texture | null = null;
   // On the first frame, as SignAtlas.warm.
   warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
