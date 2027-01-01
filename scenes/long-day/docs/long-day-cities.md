@@ -2613,6 +2613,23 @@ ordinary way, because no job draws one where its pickup would follow another `fa
 (the Makefile has a command for each). `test/surrealstops.ts` checks that feet, hands and loads line up and that nothing passes through
 anything.
 
+### Its camera
+
+The camera in Otherwise's streets is chosen to show the town's impossible buildings while it moves and cuts little. `SURREAL_SIGHTS` in
+`src/city-surreal/surreal-camera.ts` lists those buildings and says which part of each is the impossible one. A new impossible building needs
+an entry there, or the camera takes no account of it. The director (`src/director.ts`) does the filming.
+
+1. **On the road** one follow, `stroll`, stays behind the truck and a little over it, with the truck low in the frame and the street over it.
+   It leans to one side to hold an impossible building in the frame, and `surrealLean` works out how far from the camera's place along
+   the truck's path alone, so the camera holds still when the truck does. Close to a marvel the `high` follow takes over, as it
+   does before the marvel's own camera.
+2. **At a kerb stop** one camera across the street stays still from before the truck draws up until it has gone. `surrealStopView` picks its place
+   once for each stop, by how much of the impossible buildings it shows and how clearly it shows the crew. The director still cuts to the cargo's
+   close-ups, and to an odd stop's own camera and back. Docks, truck swaps and the start of a trip keep the cameras they have in every town.
+
+The street scenes (`src/vignettes.ts`) are placed for this camera. While the truck drives through Otherwise, they are set down ahead of it on the
+pavement to its left, which the follow shows far more of than the one to its right.
+
 ## Tractor-trailers' turns
 
 A tractor-trailer never takes a move through a junction that would drag its trailer across a
