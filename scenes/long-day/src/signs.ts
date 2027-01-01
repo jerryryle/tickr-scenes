@@ -78,7 +78,7 @@ class SlotUploads {
           const x = this.xy[i], y = this.xy[i + 1];
           st.g.clearRect(0, 0, this.w, this.h);
           st.g.drawImage(src, x, y, this.w, this.h, 0, 0, this.w, this.h);
-          // (An atlas with mipmaps has them rebuilt once, after its last slot: a rebuild takes 2.7 ms on a board.)
+          // (An atlas with mipmaps has them rebuilt once, after its last slot: a rebuild takes 2.7 ms on a board for the plates, 3.8 ms for the names and ads.)
           tex.mipmapsAutoUpdate = i + 2 >= this.xy.length;
           // (The atlas is uploaded flipped, rows counted from the bottom: the slot's place there.)
           r.copyTextureToTexture(st.tex, tex, null, uploadAt.set(x, H - y - this.h));
@@ -196,7 +196,8 @@ export class SignAtlas {
     this.canvas = makeCanvas(ATLAS_W, ATLAS_H);
     const tex = new THREE.Texture(this.canvas.canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+    // (A name down the street is seen a few pixels high: without mipmaps its lettering sparkles as the camera moves.)
+    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4;
     this.texture = tex;
     this.material.map = tex; this.material.needsUpdate = true;
   }
@@ -449,7 +450,7 @@ class Marquee {
       g.save(); g.scale(scale, 1); g.fillText(MARQUEE_TEXT, 4 / scale, 17); g.restore();
       const tex = new THREE.Texture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
-      tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
       tex.repeat.set(0.18, 1); tex.needsUpdate = true;
       this.texture = tex; this.material.map = tex; this.material.color.setHex(0xffffff); this.material.needsUpdate = true;
     }
