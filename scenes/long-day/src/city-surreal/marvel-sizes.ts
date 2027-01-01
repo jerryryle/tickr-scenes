@@ -48,27 +48,27 @@ function sizesFolkMaterial(base: THREE.Material, on: { value: number }): THREE.M
 // ---- The houses ----
 type SizesEnd = "gap" | "party";
 // Houses side by side from (x, z). At a turn of 0 they run towards +x and face -z, and at a quarter turn they run towards -z and face -x. With `alike` they all have that one look.
-function sizesRow(b: Batch, x: number, z: number, turn: number, lots: readonly MvHouse[], pick: number, ends: readonly [SizesEnd, SizesEnd] = ["gap", "gap"], alike?: readonly [number, number, number]) {
+function* sizesRow(b: Batch, x: number, z: number, turn: number, lots: readonly MvHouse[], pick: number, ends: readonly [SizesEnd, SizesEnd] = ["gap", "gap"], alike?: readonly [number, number, number]): Generator<void, void, void> {
   const c = Math.cos(turn), s = Math.sin(turn); let a = 0;
-  lots.forEach((h, i) => { const m = a + h[3] / 2; a += h[3]; mvHouse(b, h, x + c * m, z - s * m, -s, -c, pick * 53 + i, [i ? "party" : ends[0], i < lots.length - 1 ? "party" : ends[1]], alike ? { design: alike, door: -0.25 } : {}); });
+  for (const [i, h] of lots.entries()) { const m = a + h[3] / 2; a += h[3]; mvHouse(b, h, x + c * m, z - s * m, -s, -c, pick * 53 + i, [i ? "party" : ends[0], i < lots.length - 1 ? "party" : ends[1]], alike ? { design: alike, door: -0.25 } : {}); if (i % 4 === 3) yield; }
 }
 const SIZES_LOTS: readonly MvHouse[] = [["plainterrace", "w", 3, 6.4], ["lowhouse", "b", 2, 6.2], ["orielhouse", "r", 3, 6.4], ["plainterrace", "u", 2, 6.4], ["leadmansard", "p", 2, 6.6], ["lowhouse", "o", 2, 6.2], ["crowstepgable", "r", 2, 6.4], ["plainterrace", "b", 3, 6.4]];
 // The square itself, as it seems: the row at the back, all of one house, two more rows behind it with streets between them, the road and the pavements.
-function sizesSquare(S: MvSet) {
+function* sizesSquare(S: MvSet): Generator<void, void, void> {
   const B = SIZES_BACK, z1 = SIZES_Z0 + SIZES_N * SIZES_W, [r0, r1] = SIZES_ROAD, b = S.solid;
-  for (const [x, wall, look] of [[B, "r", [5, 0x26362f, 0x4b5057]], [B + 21, "w", [949, 0x5a2a28, 0x3e4147]], [B + 42, "b", [571, 0x5a2a28, 0x3e4147]]] as const) sizesRow(S.facade, x, z1, Math.PI / 2, Array.from({ length: SIZES_N }, () => ["plainterrace", wall, 2, SIZES_W] as const), 0, ["gap", "gap"], look);
+  for (const [x, wall, look] of [[B, "r", [5, 0x26362f, 0x4b5057]], [B + 21, "w", [949, 0x5a2a28, 0x3e4147]], [B + 42, "b", [571, 0x5a2a28, 0x3e4147]]] as const) yield* sizesRow(S.facade, x, z1, Math.PI / 2, Array.from({ length: SIZES_N }, () => ["plainterrace", wall, 2, SIZES_W] as const), 0, ["gap", "gap"], look);
   for (const z of [-14.4, -8, -1.6, 4.8, 11.2, 17.6]) { mvLamp(b, r1 + 0.8, CURB_H, z); S.lamps.push(r1 + 0.8, CURB_H + MV_LAMP_Y, z); }
   for (const x of [r0 - 0.3, r1]) for (let z = -20; z < 20; z += 8) b.span(x, -0.1, z, x + 0.3, CURB_H + 0.01, z + 8, MV_INK.kerb);
   S.flags.push([2, -20, r0 - 0.3, 20, CURB_H], [r1 + 0.3, -20, B + 0.5, 20, CURB_H, 1], [B + 9, -20, B + 21.5, 20, CURB_H, 1], [B + 30, -20, B + 42.5, 20, CURB_H, 1]); S.setts.push([r0, -20, r1, 20, 0, 1]);
 }
 // What stands round the square until the camera is at the eye: an ordinary level town, whose houses close the square's near side and its right one.
-function sizesRound(S: MvSet) {
+function* sizesRound(S: MvSet): Generator<void, void, void> {
   const [r0, r1] = SIZES_ROAD, b = S.solid, F = S.facade, L = SIZES_LOTS, all = [...L, ...L];
   S.flags.push([-160, -180, 200, 180, -0.05]); S.setts.push([r0, -26, r1, -20, 0, 1], [r0, 20, r1, 110, 0, 1]); S.flags.push([2, -25, r0 - 0.3, -20, CURB_H], [2, 20, r0 - 0.3, 110, CURB_H], [r1 + 0.3, 20, r1 + 3, 110, CURB_H, 1]);
   for (const [x, from] of [[r0 - 0.3, -25], [r0 - 0.3, 20], [r1, 20]]) b.span(x, -0.1, from, x + 0.3, CURB_H + 0.01, from < 0 ? -20 : 110, MV_INK.kerb);
   // The right side, with the road going on between two rows, and the near side.
-  sizesRow(F, -42, 33, 0, [...L, ["plainterrace", "p", 3, 9.6]], 3, ["gap", "gap"]); sizesRow(F, r1 + 3, 33, 0, all, 4); sizesRow(F, r0 - 3.2, 42.8, -Math.PI / 2, all.slice(0, 9), 5); sizesRow(F, r1 + 3, 42.8 + 57.6, Math.PI / 2, all.slice(1, 10), 6);
-  sizesRow(F, -18, -46, -Math.PI / 2, all.slice(3, 15), 7); sizesRow(F, -52, -60, -Math.PI / 2, all, 8);
+  yield* sizesRow(F, -42, 33, 0, [...L, ["plainterrace", "p", 3, 9.6]], 3, ["gap", "gap"]); yield* sizesRow(F, r1 + 3, 33, 0, all, 4); yield* sizesRow(F, r0 - 3.2, 42.8, -Math.PI / 2, all.slice(0, 9), 5); yield* sizesRow(F, r1 + 3, 42.8 + 57.6, Math.PI / 2, all.slice(1, 10), 6);
+  yield* sizesRow(F, -18, -46, -Math.PI / 2, all.slice(3, 15), 7); yield* sizesRow(F, -52, -60, -Math.PI / 2, all, 8);
   for (const z of [-34, -22, -10, 2, 14, 26]) mvTree(b, -11, 0, z, 7); for (const x of [-2, 8]) mvTree(b, x, 0, 27, 7);
 }
 
@@ -133,21 +133,21 @@ export const marvelSizes: MarvelMaker = function* (mats, seed) {
   square.rotation.y = -SIZES_YAW; root.add(square, before, after);
 
   const drawn = { ...inks, solid: sizesMaterial(inks.solid, on), facade: sizesMaterial(inks.facade, on), setts: sizesMaterial(inks.setts, on), flags: sizesMaterial(inks.flags, on) };
-  const mid = new MvSet(); sizesSquare(mid); const seen = mid.build(drawn, dark); seen.traverse((o) => { o.frustumCulled = false; }); square.add(seen); yield;
+  const mid = new MvSet(); yield* sizesSquare(mid); const seen = yield* mid.meshes(drawn, dark); seen.traverse((o) => { o.frustumCulled = false; }); square.add(seen); yield;
   // The street that the truck comes by, and the level town round the square as it seems.
-  const street = new MvSet(); mvStreet(street, MARVEL_MOUTH, SIZES_IN - SIZES_SHORT, seed, { ends: ["street", "street"], back: true }); drawRoad(street.ground, SIZES_IN - SIZES_SHORT, SIZES_IN + 3); before.add(street.build(inks, dark)); before.position.y = -0.012; yield;
-  const round = new MvSet(); sizesRound(round); const seeming = round.build(inks, dark); square.add(seeming); yield;
+  const street = new MvSet(); yield* mvStreet(street, MARVEL_MOUTH, SIZES_IN - SIZES_SHORT, seed, { ends: ["street", "street"], back: true }); drawRoad(street.ground, SIZES_IN - SIZES_SHORT, SIZES_IN + 3); before.add(yield* street.meshes(inks, dark)); before.position.y = -0.012; yield;
+  const round = new MvSet(); yield* sizesRound(round); const seeming = yield* round.meshes(inks, dark); square.add(seeming); yield;
   // The real ground beyond the square, the houses beside the row's two ends at their right size, and the street that the truck leaves by.
-  const far = new MvSet(), lots = SIZES_LOTS; sizesPlain(far); const at = far.facade.mark(); for (const [x, z, q] of [[32, 36, lots.slice(0, 4)], [34, 66, [...lots, ...lots.slice(0, 3)]], [128, 40, [...lots, ...lots]]] as const) sizesRow(far.facade, x, z, 0, q, 9 + x);
+  const far = new MvSet(), lots = SIZES_LOTS; sizesPlain(far); const at = far.facade.mark(); for (const [x, z, q] of [[32, 36, lots.slice(0, 4)], [34, 66, [...lots, ...lots.slice(0, 3)]], [128, 40, [...lots, ...lots]]] as const) yield* sizesRow(far.facade, x, z, 0, q, 9 + x);
   { const { pos } = far.facade.view(); for (let o = at * 3 + 1; o < pos.length; o += 3) pos[o] += SIZES_TOP; }
-  const low = far.facade.mark(); sizesRow(far.facade, 112, -78, Math.PI / 2, lots, 21); sizesRow(far.facade, 140, -86, Math.PI / 2, lots, 22); { const { pos } = far.facade.view(), y = sizesGround(-99)[0]; for (let o = low * 3 + 1; o < pos.length; o += 3) pos[o] += y; }
-  const real = far.build(inks, dark); square.add(real); yield;
-  const leave = new MvSet(), U = SIZES_OUT, side = MARVEL_LANE; sizesJoin(leave); mvStreet(leave, U[0], U[1] - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true }); yield;
+  const low = far.facade.mark(); yield* sizesRow(far.facade, 112, -78, Math.PI / 2, lots, 21); yield* sizesRow(far.facade, 140, -86, Math.PI / 2, lots, 22); { const { pos } = far.facade.view(), y = sizesGround(-99)[0]; for (let o = low * 3 + 1; o < pos.length; o += 3) pos[o] += y; }
+  const real = yield* far.meshes(inks, dark); square.add(real); yield;
+  const leave = new MvSet(), U = SIZES_OUT, side = MARVEL_LANE; sizesJoin(leave); yield* mvStreet(leave, U[0], U[1] - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true }); yield;
   // Where the ground is level again, rows that face the square on both sides of the street's mouth.
-  sizesRow(leave.facade, U[0] + 5.5, 20 + 31.8, Math.PI / 2, lots.slice(3), 31, ["gap", "gap"]); sizesRow(leave.facade, U[0] + 5.5, -20, Math.PI / 2, [...lots, ...lots.slice(0, 3)], 32, ["gap", "gap"]);
+  yield* sizesRow(leave.facade, U[0] + 5.5, 20 + 31.8, Math.PI / 2, lots.slice(3), 31, ["gap", "gap"]); yield* sizesRow(leave.facade, U[0] + 5.5, -20, Math.PI / 2, [...lots, ...lots.slice(0, 3)], 32, ["gap", "gap"]);
   for (const v of [-26.5, -17.5, 17.5, 26.5]) mvTree(leave.solid, 53, 0, v, 7); for (const u of [40, 54]) { mvLamp(leave.solid, u, 0, side - 9.5 - 6 * mvEase(u, 32, U[0])); leave.lamps.push(u, MV_LAMP_Y, side - 9.5 - 6 * mvEase(u, 32, U[0])); }
-  after.add(leave.build(inks, dark)); after.position.x = SIZES_AT; yield;
-  const more = new MvSet(); mvStreet(more, U[1] + MARVEL_MOUTH, U[1] + 60, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, U[1] - MARVEL_MOUTH, -60, U[1] + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = more.build(inks, dark); after.add(beyond); yield;
+  after.add(yield* leave.meshes(inks, dark)); after.position.x = SIZES_AT; yield;
+  const more = new MvSet(); yield* mvStreet(more, U[1] + MARVEL_MOUTH, U[1] + 60, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, U[1] - MARVEL_MOUTH, -60, U[1] + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = yield* more.meshes(inks, dark); after.add(beyond); yield;
 
   const folk = sizesFolkMaterial(inks.solid, on), people = new MvPeople([...SIZES_FOLK.map((p) => p[4]), SIZES_STAR.coat], folk), E = v3().fromArray(SIZES_EYE); square.add(people.root);
   // (The road's seeming x is one all along it.)

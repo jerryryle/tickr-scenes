@@ -4,7 +4,7 @@
 // Everything is drawn in the marvel's frame (marvels.ts): x along the middle of the street, y up, z to the right. A side of the street is -1 (left) or 1 (right).
 //
 //   const q = streetBatches();
-//   drawStreet(q, { x0: MARVEL_MOUTH, x1: length - MARVEL_MOUTH, seed });     // all of it, or by parts: drawRoad, drawPavement, drawPlanting, drawTerrace, drawBackRows
+//   drawStreet(q, { x0: MARVEL_MOUTH, x1: length - MARVEL_MOUTH, seed });     // all of it, or by parts: drawRoad, drawPavement, drawPlanting, terraceParts, backRowParts
 //   root.add(...streetMeshes(q));                                             // two draw calls, or three with moving parts, and its lamps light the street after dark
 //
 // A marvel that bends or cuts its street draws the parts into its batches and moves their vertices (Batch.view) before it calls streetMeshes. The stones keep their size there,
@@ -40,7 +40,7 @@ export interface StreetRun { x0: number; x1: number; seed: number; step?: number
 export function drawStreet(q: StreetBatches, run: StreetRun) { for (const _ of streetParts(q, run)) { /* one after another */ } }
 export function* streetParts(q: StreetBatches, run: StreetRun): Generator<void> {
   drawRoad(q.ground, run.x0, run.x1, run.step);
-  for (const side of run.sides ?? [-1, 1] as const) { drawPavement(q, side, run.x0, run.x1, run.step); drawPlanting(q, side, run.x0, run.x1); drawLots(q.walls, side, run.x0, run.x1, run.step); yield; yield* terraceParts(q.walls, side, run); drawBackRows(q.walls, side, run); yield; }
+  for (const side of run.sides ?? [-1, 1] as const) { drawPavement(q, side, run.x0, run.x1, run.step); drawPlanting(q, side, run.x0, run.x1); drawLots(q.walls, side, run.x0, run.x1, run.step); yield; yield* terraceParts(q.walls, side, run); yield* backRowParts(q.walls, side, run); }
 }
 // Its meshes: the ground, what stands on it, and the moving parts of its buildings where it has any. The ground lights up under the lamps after dark for as long as it has a parent.
 export function streetMeshes(q: StreetBatches): THREE.Mesh[] {
@@ -134,7 +134,6 @@ function placeRow(b: Batch, side: StreetSide, x0: number, x1: number, z: number,
   b.transformFrom(m, side > 0 ? { ox: x0 - 9, oz: z - 18, rot: 0 } : { ox: x1 + 9, oz: -z + 18, rot: Math.PI });
 }
 // The houses that front one side of a stretch, wall to wall, with a corner house by each crossing street.
-export function drawTerrace(b: Batch, side: StreetSide, run: StreetRun) { for (const _ of terraceParts(b, side, run)) { /* one after another */ } }
 export function* terraceParts(b: Batch, side: StreetSide, run: StreetRun): Generator<void> {
   const { x0, x1 } = run, ends = side > 0 ? run.ends ?? ["street", "street"] as const : [...run.ends ?? ["street", "street"] as const].reverse() as [Flank, Flank], rnd = mulberry32(run.seed * 31 + side * 7 + 11), long = x1 - x0;
   const from = ends[0] === "street" ? TERRACE_IN : 0, to = long - (ends[1] === "street" ? TERRACE_IN : 0), list: TerraceHouse[] = [], sum = TERRACE_TYPES.reduce((a, t) => a + t[1], 0);
@@ -152,12 +151,13 @@ export function* terraceParts(b: Batch, side: StreetSide, run: StreetRun): Gener
   }
 }
 // The rows behind, which are seen over the roofs alone.
-export function drawBackRows(b: Batch, side: StreetSide, run: StreetRun) {
+export function drawBackRows(b: Batch, side: StreetSide, run: StreetRun) { for (const _ of backRowParts(b, side, run)) { /* one after another */ } }
+export function* backRowParts(b: Batch, side: StreetSide, run: StreetRun): Generator<void> {
   const { x0, x1 } = run, from = run.ends?.[0] === "party" ? 0 : 11.5, to = x1 - x0 - (run.ends?.[1] === "party" ? 0 : 11.5), n = Math.round((to - from) / 6.6); if (n < 1) return;
-  for (const [k, z] of BACK_ROWS.entries()) placeRow(b, side, x0, x1, z, () => {
+  for (const [k, z] of BACK_ROWS.entries()) { placeRow(b, side, x0, x1, z, () => {
     for (let i = 0; i < n; i++) {
       const h = (q: number) => hash2(i, k * 2 + (side > 0 ? 1 : 0), run.seed, q), w = (to - from) / n, wall = TERRACE_WALLS[Math.floor(h(1) * TERRACE_WALLS.length)], model = Math.floor(h(2) * 1000), a0 = from + i * w;
       drawBuilding({ side: 0, a0, a1: a0 + w, n0: 0.4, d: 9, type: "backrow", year: 1910, floors: h(3) < 0.35 ? 3 : 2, model, mat: isBrick(wall) ? "brick" : "stucco", wall, trim: SURREAL_INK.chalk, accent: SURREAL_DOORS[0], roof: SURREAL_ROOFS[Math.floor(h(4) * 3)], door: a0 + w * 0.25, flank: [i ? "party" : "gap", i < n - 1 ? "party" : "gap"], shop: 0, done: ["yard"] }, b, b, mulberry32(model));
     }
-  });
+  }); yield; }
 }

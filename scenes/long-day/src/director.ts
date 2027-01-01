@@ -291,6 +291,7 @@ export class Director {
   variant = "chase";
   interior = false;
   cutaway = true;
+  cut = false;   // whether the last update cut to its shot
   private pos = new THREE.Vector3();
   private yaw = 0; private yawV = 0; private pitch = -0.4; private pitchV = 0;
   private started = false;
@@ -665,6 +666,7 @@ export class Director {
     // the stop's camera, to a set piece by the road, to the driver's walk. The load holds the
     // stop's camera (or cuts once, itself); depart and the road coverage carry on from it.
     if (beatChanged && (beat === "arrive" || beat === "curb" || beat === "backup" || beat === "roadside" || beat === "swap" || beat === "jam" || beat === "clowns" || beat === "works" || beat === "climb")) shot.cut = true;
+    this.cut = !!shot.cut;
     this.keepInView(shot, inp);
     // Never under the hills, nor through a tunnel's walls (longday.ts knows where they are).
     if (this.confine && !this.interior) this.confine(shot.pos, this.pos, dt, !!shot.cut || !this.started);

@@ -167,7 +167,7 @@ function* piecesPlace(root: THREE.Group, mats: MarvelMats): Generator<void, void
     // Lamps and trees among the pieces, to be seen beside them as the camera goes round. From the eye point the house hides them.
     for (const x of [27, 38]) mgLamp(b, sh, lit, X + x, s * 6.75); mgTree(b, sh, X + 42, s > 0 ? 13 : -11);
   }
-  yield; root.add(G.build(), b.build(mats.solid)!, sh.build()!); for (const r of rows) root.add(r.build(mgWalls())!); mgLit(root, lit);
+  yield; root.add(G.build()); yield; root.add(b.build(mats.solid)!, sh.build()!); for (const r of rows) { yield; root.add(r.build(mgWalls())!); } mgLit(root, lit);
 }
 
 // ---- The people ----

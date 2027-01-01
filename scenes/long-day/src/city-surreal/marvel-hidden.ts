@@ -45,11 +45,12 @@ function hiddenCut(from: THREE.Material, cut: { value: THREE.Vector3 }, at: { va
 }
 
 // ---- The street ----
-function hiddenStreet(S: MvSet) {
+function* hiddenStreet(S: MvSet): Generator<void, void, void> {
   const g = S.solid, F = S.facade, [a, e] = HIDDEN_GREEN, grass = mvLevel(MV_INK.grass), [j0, j1] = HIDDEN_ENDS; let n = 40;
   // The green, a path across it, and a terrace beyond that closes the view from behind the truck.
   mvFlat(g, a, 9, e, 25, CURB_H - 0.01, grass); mvFlat(g, a, 27.4, e, 60, CURB_H - 0.01, grass); S.flags.push([a, 25, e, 27.4, CURB_H]); mvFlat(g, j0 + 9, 60, j1 - 9, 110, CURB_H - 0.02, mvLevel(MV_INK.lot));
   for (let x = a, w = (e - a) / 22; x < e - 1; x += w) mvHouse(F, ["backrow", "rwupborwpu"[Math.floor(hash2(++n, 7) * 10)], hash2(n, 9) < 0.4 ? 3 : 2, w], x + w / 2, 60, 0, -1, n);
+  yield;
   // (The lamps on the green's edge are a little taller than the town's others.)
   for (const x of HIDDEN_LAMPS) { const q = new Batch(); mvLamp(q, 0, 0, 0); const m = q.take(); for (let i = 0; i < m.pos.length; i++) m.pos[i] *= HIDDEN_TALL; g.stamp(m, x, CURB_H, HIDDEN_POST, 0); S.lamps.push(x, CURB_H + MV_LAMP_Y * HIDDEN_TALL, HIDDEN_POST); }
   // The clipped yew, broad and close to the ground.
@@ -77,21 +78,22 @@ function hiddenFilm(t: number, eye: THREE.Vector3, aim: THREE.Vector3): number {
 
 export const marvelHidden: MarvelMaker = function* (mats, seed) {
   const root = new THREE.Group(), set = new THREE.Group(), inks = mvInks(mats), dark = mvShadeMaterial(), [j0, j1] = HIDDEN_ENDS, [g0, g1] = HIDDEN_GREEN, at = { value: 0 }, eye = new THREE.Vector3(), aim = new THREE.Vector3(); root.add(set);
-  const green = new MvSet(); hiddenStreet(green); set.add(green.build(inks, dark)); yield;
+  const green = new MvSet(); yield* hiddenStreet(green); set.add(yield* green.meshes(inks, dark)); yield;
   // The street that the truck comes by, the one beside the green, the one it leaves by, and a little of the one after that.
-  const near = new MvSet(); mvStreet(near, j0 + MARVEL_MOUTH, g0, seed, { ends: ["street", "gap"], back: true, sides: [1] }); set.add(near.build(inks, dark)); yield;
-  const long = new MvSet(); mvStreet(long, j0 + MARVEL_MOUTH, j1 - MARVEL_MOUTH, seed + 5, { ends: ["street", "street"], back: true, sides: [-1] }); set.add(long.build(inks, dark)); yield;
-  const last = new MvSet(); mvStreet(last, g1, j1 - MARVEL_MOUTH, seed + 11, { ends: ["gap", "street"], back: true, sides: [1] }); set.add(last.build(inks, dark)); yield;
-  const more = new MvSet(); mvStreet(more, j1 + MARVEL_MOUTH, j1 + 90, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, j1 - MARVEL_MOUTH, -60, j1 + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = more.build(inks, dark); set.add(beyond); yield;
+  const near = new MvSet(); yield* mvStreet(near, j0 + MARVEL_MOUTH, g0, seed, { ends: ["street", "gap"], back: true, sides: [1] }); set.add(yield* near.meshes(inks, dark)); yield;
+  const long = new MvSet(); yield* mvStreet(long, j0 + MARVEL_MOUTH, j1 - MARVEL_MOUTH, seed + 5, { ends: ["street", "street"], back: true, sides: [-1] }); set.add(yield* long.meshes(inks, dark)); yield;
+  const last = new MvSet(); yield* mvStreet(last, g1, j1 - MARVEL_MOUTH, seed + 11, { ends: ["gap", "street"], back: true, sides: [1] }); set.add(yield* last.meshes(inks, dark)); yield;
+  const more = new MvSet(); yield* mvStreet(more, j1 + MARVEL_MOUTH, j1 + 90, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, j1 - MARVEL_MOUTH, -60, j1 + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = yield* more.meshes(inks, dark); set.add(beyond); yield;
   const folk = new MvWalkers(HIDDEN_WALK, inks.solid, () => CURB_H); set.add(folk.root);
   // The things, each with its plane, and when each of its wipers begins and ends its pass.
-  const things = HIDDEN_THINGS.map(({ kind, x, wipers }) => {
+  const things: { hold: THREE.Group; cut: { value: THREE.Vector3 }; passes: { x: number; z: number; back: (typeof HIDDEN_THINGS)[number]["wipers"][number][2]; from: number; to: number }[]; body: THREE.Material; shade: THREE.Material }[] = [];
+  for (const { kind, x, wipers } of HIDDEN_THINGS) {
     const b = new Batch(), cast = hiddenThing(b, kind, x), shades = new MvShades(), cut = { value: new THREE.Vector3() }, hold = new THREE.Group(), body = hiddenCut(inks.solid, cut, at), shade = hiddenCut(dark, cut, at); shades.cast(cast, 0.01); hold.add(b.build(body)!, shades.build(shade)!); set.add(hold);
     // (How far a wiper at (w, z) has gone over the thing at time t, by the bearings from the eye: below 0 before it, and over 1 after it.)
     const points = cast.flatMap(([a, y, c]) => [[a, c], [a + MV_CAST[0] * y, c + MV_CAST[1] * y]]), over = (t: number, w: number, z: number) => { hiddenFilm(t, eye, aim); const to = (a: number, c: number) => Math.atan2(a - eye.x, eye.z - c), B = points.map(([a, c]) => to(a, c)), lo = Math.min(...B), hi = Math.max(...B); return (hi - to(w, z)) / (hi - lo); };
-    const passes = wipers.map(([w, z, back]) => { let from = NaN, to = NaN; for (let t = HIDDEN_LAG; t < hiddenWay.secs && isNaN(to); t += 0.02) { const u = over(t, w, z); if (isNaN(from) && u > 0 && u < 0.4) from = t; if (!isNaN(from) && u >= 1) to = t; } return { x: w, z, back, from, to }; });
-    return { hold, cut, passes, body, shade };
-  }); yield;
+    const passes: (typeof things)[number]["passes"] = []; let tries = 0; for (const [w, z, back] of wipers) { yield; let from = NaN, to = NaN; for (let t = HIDDEN_LAG; t < hiddenWay.secs && isNaN(to); t += 0.02) { if (++tries % 100 === 0) yield; const u = over(t, w, z); if (isNaN(from) && u > 0 && u < 0.4) from = t; if (!isNaN(from) && u >= 1) to = t; } passes.push({ x: w, z, back, from, to }); }
+    things.push({ hold, cut, passes, body, shade }); yield;
+  }
 
   const whole = 2.4, over = hiddenWay.secs - 1.6, arrived = (t: number) => t >= over, weight = (t: number) => mvEase(t, 0, whole) * (1 - mvEase(t, over, hiddenWay.secs));
   return {

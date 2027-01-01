@@ -128,9 +128,9 @@ function* bridgeLowerTown(chunks: Map<string, Batch>, g: Batch, seed: number, fr
 }
 
 // ---- The high ground at the far end ----
-function bridgeFarBank(S: MvSet, seed: number) {
+function* bridgeFarBank(S: MvSet, seed: number): Generator<void, void, void> {
   const { gate1: X, end } = BRIDGE_AT, I = BRIDGE_INK, W = 480, NEAR = 100, b = S.solid;
-  mvStreet(S, X + GATE.deep, end - MARVEL_MOUTH, seed, { ends: ["gap", "street"], back: true, lots: NEAR, plant: [X + 20, end - MARVEL_MOUTH] });
+  yield* mvStreet(S, X + GATE.deep, end - MARVEL_MOUTH, seed, { ends: ["gap", "street"], back: true, lots: NEAR, plant: [X + 20, end - MARVEL_MOUTH] });
   // The retaining wall, with a buttress every 12 m and a parapet, and a walk along its top in front of the houses that look over the valley. (It is in short pieces, because its haze is reckoned at its corners. They have no ends, which would show as dots along the joints.)
   for (let z = -W; z < W; z += 12) {
     const top = Math.abs(z + 6) > 10 ? 0 : -0.4; b.boxFaces(6, X + 1, (top - 24) / 2, z + 6, 2, top + 24, 12, I.stone); b.boxFaces(2, X + 1, -42, z + 6, 2, 36, 12, I.stone); b.span(X - 0.4, -0.6, z, X, -0.2, z + 12, I.cap);
@@ -170,8 +170,8 @@ export const marvelBridge: MarvelMaker = function* (mats, seed) {
 
   root.add(set);
   // The near street, its gatehouse and the first piece.
-  const home = new MvSet(); mvStreet(home, MARVEL_MOUTH, A.gate0 - GATE.deep, seed, { ends: ["street", "gap"], back: true, plant: [MARVEL_MOUTH, A.gate0 - 18] }); yield;
-  bridgeGate(home.solid, A.gate0); bridgeNeck(home, A.gate0, 1); const street = home.build(near.inks, shade); near.g.add(street); yield;
+  const home = new MvSet(); yield* mvStreet(home, MARVEL_MOUTH, A.gate0 - GATE.deep, seed, { ends: ["street", "gap"], back: true, plant: [MARVEL_MOUTH, A.gate0 - 18] }); yield;
+  bridgeGate(home.solid, A.gate0); bridgeNeck(home, A.gate0, 1); const street = yield* home.meshes(near.inks, shade); near.g.add(street); yield;
   const spans = [[A.gate0, A.join1, 200], [A.join1, A.join2, 52], [A.join2, A.gate1, 40]] as const, people = [[-22, 3.7, 0x2f333a], [14, -3.7, 0x5a4a3f], [31, 3.7, 0x2f333a], [33, 3.6, 0x494d3f], [76, -3.7, 0x2f333a], [104, 3.7, 0x3a3340]];
   for (let i = 0; i < 3; i++) {
     const [x0, x1, deep] = spans[i], b = new Batch(); bridgePiece(b, x0, x1, deep, i === 0 ? [x1] : i === 1 ? [x0, x1] : [x0]);
@@ -181,9 +181,9 @@ export const marvelBridge: MarvelMaker = function* (mats, seed) {
   // The last piece's near parapet once more, at the middle piece's scale. The truck comes on to the last piece at that scale and so in front of it, but has to be seen behind its parapet.
   const rail = new Batch(); bridgeParapet(rail, A.join2, 1, 12); const railing = rail.build(middle.inks.solid)!; middle.g.add(railing);
   // The far high ground, and the street beyond the marvel's end as it is seen while the town is hidden.
-  const bank = new MvSet(); bridgeFarBank(bank, seed + 11); far.g.add(bank.build(far.inks, shade)); yield;
-  const more = new MvSet(); mvStreet(more, A.end + MARVEL_MOUTH, A.end + 70, seed + 23, { ends: ["street", "party"], lots: 170 }); for (const s of [-1, 1]) mvFlat(more.solid, A.end - MARVEL_MOUTH, Math.min(s * 6, s * 170), A.end + MARVEL_MOUTH, Math.max(s * 6, s * 170), 0, MV_INK.road); more.setts.push([A.end - MARVEL_MOUTH, -6, A.end + MARVEL_MOUTH, 6, 0]);
-  const beyond = more.build(far.inks, shade); far.g.add(beyond); yield;
+  const bank = new MvSet(); yield* bridgeFarBank(bank, seed + 11); far.g.add(yield* bank.meshes(far.inks, shade)); yield;
+  const more = new MvSet(); yield* mvStreet(more, A.end + MARVEL_MOUTH, A.end + 70, seed + 23, { ends: ["street", "party"], lots: 170 }); for (const s of [-1, 1]) mvFlat(more.solid, A.end - MARVEL_MOUTH, Math.min(s * 6, s * 170), A.end + MARVEL_MOUTH, Math.max(s * 6, s * 170), 0, MV_INK.road); more.setts.push([A.end - MARVEL_MOUTH, -6, A.end + MARVEL_MOUTH, 6, 0]);
+  const beyond = yield* more.meshes(far.inks, shade); far.g.add(beyond); yield;
   // The lower town.
   const chunks = new Map<string, Batch>(), floor = new Batch(); yield* bridgeLowerTown(chunks, floor, seed, A.gate0 + 8); low.g.add(floor.build(low.inks.solid)!); for (const b of chunks.values()) { const m = b.build(low.inks.facade); if (m) low.g.add(m); yield; }
   const thrown = new MvTruckShade(); set.add(thrown.mesh);

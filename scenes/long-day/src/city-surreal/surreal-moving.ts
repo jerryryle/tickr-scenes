@@ -5,7 +5,7 @@ import type { Batch } from "../geom.ts";
 import type { OwTrack } from "../kit/surreal.ts";
 import { PL_CLOCK } from "../city-scifi/clock.ts";
 import { applyExactFog } from "../engine.ts";
-import { materialSpeck } from "../geom.ts";
+import { materialSpeck, pairVertexTexture } from "../geom.ts";
 import { OW_FALL, OW_FLOOD, OW_GATE, OW_KIND, OW_MILL, OW_SHRINK, OW_CLOUD, OW_WATER, OW_WAYS, OW_WHEEL, owTracks } from "../kit/surreal.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "../nightlight.ts";
 import { applySurrealLamps, NOON_SKY_GLSL, SURREAL_SKY } from "./surreal-walls.ts";
@@ -80,6 +80,7 @@ ${WAYS_GLSL}`)
     vFogDepth = trackFar;
   #endif
   }`);
+    pairVertexTexture(sh, surrealTracks);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uPartLamps, uPartNight; uniform highp float uTrackClock; varying vec3 vPartAux;").replace("void main() {", NOON_SKY_GLSL + "void main() {")
       .replace("#include <color_fragment>", `#include <color_fragment>
   float partTag = vPartAux.z, partSecs = uTrackClock * 3600.0; vec3 partGlow = vec3(0.0);

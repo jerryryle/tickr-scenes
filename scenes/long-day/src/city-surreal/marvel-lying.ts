@@ -48,7 +48,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
   const rearAt = (c: number) => lyingAt(c + LYING_CLOCK) - LYING_X, eyeAt = (c: number, out: THREE.Vector3) => out.set(rearAt(c) - F.tail - FILM.back, FILM.high, F.lane), E = eyeAt(F.part, v3());
   const slope = LYING_GAP.map((z) => (z - E.z) / (F.front - E.x)), G = LOT_TOP + 0.02;
   // The street up to the crossing, and the ground of the crossing and the square, which is drawn before the picture.
-  const first = new MvSet(); mvStreet(first, MARVEL_MOUTH - LYING_X, 0, seed, { ends: ["street", "street"], back: true, plant: [MARVEL_MOUTH - LYING_X, -2] }); yield;
+  const first = new MvSet(); yield* mvStreet(first, MARVEL_MOUTH - LYING_X, 0, seed, { ends: ["street", "street"], back: true, plant: [MARVEL_MOUTH - LYING_X, -2] }); yield;
   const ground = new MvSet(), b = ground.solid, K = 0.3, SIDE = 150;
   ground.setts.push([0, -5.55, F.on, 5.55, 0], [3.45, 5.55, 14.55, SIDE, 0, 1], [3.45, -SIDE, 14.55, -5.55, 0, 1]);
   for (const s of [-1, 1]) {
@@ -61,7 +61,7 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
     for (let x = 18; x < F.on - 0.1; x += 8) for (let z = 6 + K, i = Math.round(x / 8); z < SIDE; z += 8, i++) b.boxTop(Math.min(x + 4, (x + F.on) / 2), G, s * (z + 4), Math.min(8, F.on - x), 0.02, 8, mvLevel(shade(0xa39f92, i % 2 ? 1.02 : 0.985)));
     mvFlat(b, F.on, Math.min(s * 60, s * SIDE), F.on + 90, Math.max(s * 60, s * SIDE), LOT_TOP, mvLevel(MV_INK.lot));
   }
-  const floor = ground.build(inks, dark); floor.traverse((o) => { o.renderOrder = -8; }); set.add(floor); yield;
+  const floor = yield* ground.meshes(inks, dark); floor.traverse((o) => { o.renderOrder = -8; }); set.add(floor); yield;
   // The two lines of houses across the view: the row that the tall house seems to belong to, its ends cut along the lines of sight so that no end wall shows from the eye point, and the far terrace.
   const stand = new MvSet(), across = (line: number, n: number, cut: boolean) => {
     for (const s of [-1, 1]) {
@@ -73,9 +73,9 @@ export const marvelLying: MarvelMaker = function* (mats, seed) {
   across(F.front, 12, true); yield; across(F.far, 17, false); yield;
   for (const [x, z] of [[52, -34], [70, -52], [88, -36], [104, -62], [60, -76], [96, -96], [54, 40], [72, 62], [90, 38], [106, 70], [64, 88], [98, 104]]) mvTree(stand.solid, x, G, z, 7);
   for (const x of [84, 104]) for (const z of [-6.75, 6.75]) { mvLamp(stand.solid, x, CURB_H, z); stand.lamps.push(x, CURB_H + MV_LAMP_Y, z); }
-  mvStreet(stand, F.on, F.end - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true }); yield;
-  const more = new MvSet(); mvStreet(more, F.end + MARVEL_MOUTH, F.end + 60, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, F.end - MARVEL_MOUTH, -60, F.end + MARVEL_MOUTH, 60, 0, MV_INK.road); yield;
-  const beyond = more.build(inks, dark); set.add(first.build(inks, dark), stand.build(inks, dark), beyond); yield;
+  yield* mvStreet(stand, F.on, F.end - MARVEL_MOUTH, seed + 11, { ends: ["street", "street"], back: true }); yield;
+  const more = new MvSet(); yield* mvStreet(more, F.end + MARVEL_MOUTH, F.end + 60, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, F.end - MARVEL_MOUTH, -60, F.end + MARVEL_MOUTH, 60, 0, MV_INK.road); yield;
+  const beyond = yield* more.meshes(inks, dark); set.add(yield* first.meshes(inks, dark), yield* stand.meshes(inks, dark), beyond); yield;
 
   // The picture. It has no chimneys on its tall house, which come so near the eye point's height that they would run on for 100 m, and it does not show the roof behind that house's parapet,
   // which from any other side would look like a box and two fins standing in the road.

@@ -64,6 +64,7 @@ export class CityPlan {
   // Building it ahead, a few pieces at a time (slices.ts), so no one frame takes it all: the
   // journey has the next city's built this way while the truck is still in this one. Whatever is
   // left is done at first use. True once it is built.
+  get planned() { return !!this.g; }
   prepare(pieces: number): boolean {
     if (this.g) return true;
     const J = this.graphJob();
@@ -82,7 +83,7 @@ export class CityPlan {
           const field = F?.format === 2 && F.field ? yield* decodeField(F.field) : undefined;
           if (F) { const { field: _text, ...rest } = F; self.fullFile = rest; }
           const G = F ? yield* graphOfFile(F) : yield* self.generate();
-          if (F) { self.g = G; self.ol = self.outlineAt(F.outline.scale, !!F.outline.seaOff); if (F.outline.seaOff) self.shoreOl = self.ol; self.fileBlocks(G, F); }
+          if (F) { self.ol = self.outlineAt(F.outline.scale, !!F.outline.seaOff); if (F.outline.seaOff) self.shoreOl = self.ol; yield; yield* self.fileBlocks(G, F); self.g = G; }
           linkSignals(G);
           // (A hill town's ground, with its index: ground.ts. Built with the graph, before `g` is
           // read by anyone: it is set above in this same piece.)
@@ -363,29 +364,31 @@ export class CityPlan {
   // (rowStreet: in a hill town, the street each of the streets' items belongs to, for its drape:
   // city.ts cityBatches.)
   contents: { blocks: Map<number, Recipe[]>; tiles: Map<string, Recipe[]>; streets: Map<number, Recipe[]>; outskirts: Recipe[]; rowStreet: Map<Recipe, number> } | null = null;
-  private fileBlocks(G: CityGraph, F: CityFile) {
+  private *fileBlocks(G: CityGraph, F: CityFile): Steps<void> {
     this.facilities = new Map();
     // (A city's contents as its contents file lists them, packed into the scene: unpacked here,
     // when the city is planned.)
     const packed = F.contents ? null : unpackWorld("contents", F.id), listed = F.contents ? F.contents() : packed ? JSON.parse(packed) as CityFileContents : null;
     if (listed) {
-      const C = this.contents = { blocks: new Map<number, Recipe[]>(), tiles: new Map<string, Recipe[]>(), streets: new Map(F.streets.map((st) => [st.id, (listed.streets[st.id] ?? []).map(recipeOf)])), outskirts: listed.outskirts.map(recipeOf), rowStreet: new Map<Recipe, number>() };
+      yield; const C = this.contents = { blocks: new Map<number, Recipe[]>(), tiles: new Map<string, Recipe[]>(), streets: new Map(F.streets.map((st) => [st.id, (listed.streets[st.id] ?? []).map(recipeOf)])), outskirts: listed.outskirts.map(recipeOf), rowStreet: new Map<Recipe, number>() };
       if (F.format === 2) for (const [id, rs] of C.streets) for (const r of rs) C.rowStreet.set(r, id);
       for (const r of [...[...C.streets.values()].flat(), ...C.outskirts]) {
         const t = r.t as [number, number], key = `${t[0]},${t[1]}`;
         let a = C.tiles.get(key); if (!a) C.tiles.set(key, a = []); a.push(r);
       }
+      yield;
     }
     if (F.flown) {
       const deck = new Array<number>(G.blocks.length).fill(0);
       F.blocks.forEach((L, i) => { deck[G.blockAt(L.at[0], L.at[1])!.id] = F.flown!.lanes + F.flown!.levels[i]; });
       this.decksOf = deckGround(G, deck, 0);
     }
-    for (const L of F.blocks) {
+    for (const [i, L] of F.blocks.entries()) {
+      if (i % 40 === 39) yield;
       const B = G.blockAt(L.at[0], L.at[1])!, key = (B.kx + 4096) * 1e7 + (B.kz + 5e6);
       if (L.lots) this.lotsOf.set(B.id, L.lots);
       if (L.doors) this.doorsOf.set(B.id, L.doors);
-      if (this.contents) this.contents.blocks.set(B.id, (listed!.blocks[F.blocks.indexOf(L)] ?? []).map(recipeOf));
+      if (this.contents) this.contents.blocks.set(B.id, (listed!.blocks[i] ?? []).map(recipeOf));
       this.districts.set(key, L.district);
       if (L.facility) this.facilities.set(key, L.facility);
     }

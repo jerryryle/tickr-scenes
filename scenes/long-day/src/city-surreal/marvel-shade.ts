@@ -57,10 +57,11 @@ function shadeLamp(b: Batch, lamps: number[], a: number, side: number) {
 const SHADE_MAP = { x0: -160, z0: -130, x1: 118, z1: 70, w: 2048, h: 1024 };
 // The shadows on it, 1 where the light is kept off: every triangle of the batches projected along the light, and softened by a pixel.
 function* shadeMap(from: readonly Batch[]): Generator<void, THREE.DataTexture, void> {
-  const M = SHADE_MAP, D = new Uint8Array(M.w * M.h), kx = M.w / (M.x1 - M.x0), kz = M.h / (M.z1 - M.z0), X = [0, 0, 0], Z = [0, 0, 0];
+  const M = SHADE_MAP, D = new Uint8Array(M.w * M.h), E = new Uint8Array(D.length), kx = M.w / (M.x1 - M.x0), kz = M.h / (M.z1 - M.z0), X = [0, 0, 0], Z = [0, 0, 0];
   for (const b of from) {
     const { pos, count } = b.view();
     for (let i = 0; i < count * 3; i += 9) {
+      if (i % 9000 === 8991) yield;
       for (let j = 0; j < 3; j++) { const y = pos[i + j * 3 + 1] + SHADE_H; X[j] = (pos[i + j * 3] + SHADE_SUN[0] * y - M.x0) * kx; Z[j] = (pos[i + j * 3 + 2] + SHADE_SUN[1] * y - M.z0) * kz; }
       for (let r = Math.max(0, Math.ceil(Math.min(...Z) - 0.5)); r <= Math.min(M.h - 1, Math.max(...Z) - 0.5); r++) {
         let lo = 1e9, hi = -1e9; for (let j = 0; j < 3; j++) { const k = (j + 1) % 3, a = Z[j] - r - 0.5, c = Z[k] - r - 0.5; if (a * c > 0 || a === c) continue; const x = X[j] + (X[k] - X[j]) * a / (a - c); lo = Math.min(lo, x); hi = Math.max(hi, x); }
@@ -69,7 +70,7 @@ function* shadeMap(from: readonly Batch[]): Generator<void, THREE.DataTexture, v
     }
     yield;
   }
-  const E = new Uint8Array(D.length); for (let r = 1; r < M.h - 1; r++) { if (r % 256 === 0) yield; for (let q = 1, o = r * M.w + 1; q < M.w - 1; q++, o++) E[o] = (D[o - M.w - 1] + D[o - M.w] + D[o - M.w + 1] + D[o - 1] + D[o] + D[o + 1] + D[o + M.w - 1] + D[o + M.w] + D[o + M.w + 1]) / 9; }
+  for (let r = 1; r < M.h - 1; r++) { if (r % 64 === 0) yield; for (let q = 1, o = r * M.w + 1; q < M.w - 1; q++, o++) E[o] = (D[o - M.w - 1] + D[o - M.w] + D[o - M.w + 1] + D[o - 1] + D[o] + D[o + 1] + D[o + M.w - 1] + D[o + M.w] + D[o + M.w + 1]) / 9; }
   const t = new THREE.DataTexture(E, M.w, M.h, THREE.RedFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 // The truck's cargo box and its cab, from low corner to high, in the truck's own frame.
@@ -139,7 +140,7 @@ function* shadeTown(wall: Batch, S: MvSet, out: Batch, past: (x: number, z: numb
     }
   };
   row(X + 14, -1, 70, 200, false, 0, -1, 0, 0); row(X + 14, -1, -110, -52, false, 0, -1, 0, 0); yield;
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const [u0, u1] of [[-130, -46], [-34, 55]]) { row(s * (31 + i * 38), s, u0, u1, true); row(s * (46 + i * 38), -s, u0, u1, true); yield; }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const [u0, u1] of [[-130, -46], [-34, 55]]) { row(s * (31 + i * 38), s, u0, u1, true); yield; row(s * (46 + i * 38), -s, u0, u1, true); yield; }
   [[62, 9], [63, 10.2], [66, 24], [64, -14], [63, -27], [72, 1]].forEach(([x, z], i) => { const o = new Batch(); mvPerson(o, [0x2f333a, 0x5a4a3f, 0x3a3340][i % 3]); g.stamp(o.take(), x, -0.05, z, hash2(i, 8) * 6.28); });
   for (let z = -160; z < 100; z += 9) if (Math.abs(z - mouth) > 7) (past(X + 2.4, z) ? out : g).cyl(X + 2.4, 0.4, z, 0.22, 0.8, I.rail, 8);
   return chunks;
@@ -173,12 +174,12 @@ export const marvelShade: MarvelMaker = function* (mats, seed) {
   const road = mvPath(Array.from({ length: 80 }, (_, i): [number, number] => { const q = shadeRoad(-160 + i * 4); return [q.x, q.z]; })), wide = (a: number) => mvMix(6, SHADE_HALF - 0.24, mvEase(a, -138, -124) - mvEase(a, 67, 88));
   for (const [a, c] of [[SHADE_STREETS[0], SHADE_NEAR + 0.3], [SHADE_FAR - 0.3, SHADE_STREETS[1]]]) S.ready.push([mvStrip(road, a + 160, c + 160, (s) => wide(s - 160), 0.004, "setts"), "setts"]);
   for (const [a, side] of [[80, 7.6], [80, -7.6]]) shadeLamp(S.solid, over.lamps, a, side);
-  S.solid.stamp(sands.take(), 0, 0, 0, 0); const still = S.build(inks, dark); set.add(via.build(deck)!, ground.build(land)!, still); const lights = over.build(inks, dark); set.add(lights); const houses = [...town.values()].map((b) => b.build(inks.facade)!); set.add(...houses); yield;
+  S.solid.stamp(sands.take(), 0, 0, 0, 0); const still = yield* S.meshes(inks, dark); set.add(via.build(deck)!, ground.build(land)!, still); yield; const lights = yield* over.meshes(inks, dark); set.add(lights); const houses: THREE.Mesh[] = []; for (const b of town.values()) { houses.push(b.build(inks.facade)!); yield; } set.add(...houses);
   // The streets, each turned on to its slant: x along the street from the point `a` of the road.
-  const turned = (part: MvSet, a: number) => { const q = shadeRoad(a), g = part.build(inks, dark); g.rotation.y = SHADE_TURN; g.position.set(q.x, 0, q.z); set.add(g); return g; }, [j0, j1] = SHADE_ENDS, [s0, s1] = SHADE_STREETS;
-  const come = new MvSet(); shadeNear(come); const near = turned(come, SHADE_NEAR); const first = new MvSet(); mvStreet(first, j0 + MARVEL_MOUTH - SHADE_NEAR, s0 - SHADE_NEAR, seed, { ends: ["street", "street"], back: true }); const begin = turned(first, SHADE_NEAR); yield;
-  const last = new MvSet(); mvStreet(last, s1 - 120, j1 - MARVEL_MOUTH - 120, seed + 11, { ends: ["street", "street"], lots: 20 }); turned(last, 120); yield;
-  const more = new MvSet(); mvStreet(more, j1 + MARVEL_MOUTH - 120, j1 - 30, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, j1 - MARVEL_MOUTH - 120, -60, j1 + MARVEL_MOUTH - 120, 60, 0, MV_INK.road); const beyond = turned(more, 120); yield;
+  const turned = function* (part: MvSet, a: number) { const q = shadeRoad(a), g = yield* part.meshes(inks, dark); g.rotation.y = SHADE_TURN; g.position.set(q.x, 0, q.z); set.add(g); return g; }, [j0, j1] = SHADE_ENDS, [s0, s1] = SHADE_STREETS;
+  const come = new MvSet(); shadeNear(come); const near = yield* turned(come, SHADE_NEAR); const first = new MvSet(); yield* mvStreet(first, j0 + MARVEL_MOUTH - SHADE_NEAR, s0 - SHADE_NEAR, seed, { ends: ["street", "street"], back: true }); const begin = yield* turned(first, SHADE_NEAR); yield;
+  const last = new MvSet(); yield* mvStreet(last, s1 - 120, j1 - MARVEL_MOUTH - 120, seed + 11, { ends: ["street", "street"], lots: 20 }); yield* turned(last, 120); yield;
+  const more = new MvSet(); yield* mvStreet(more, j1 + MARVEL_MOUTH - 120, j1 - 30, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, j1 - MARVEL_MOUTH - 120, -60, j1 + MARVEL_MOUTH - 120, 60, 0, MV_INK.road); const beyond = yield* turned(more, 120); yield;
 
   // What of it reaches into the town's own streets past the last junction: the quay's edge there, and some of the houses. It goes once the town is back.
   const strays: THREE.Object3D[] = [far.build(inks.solid)!]; set.add(strays[0]); { const at = left, box = new THREE.Box3(), m = new THREE.Matrix4().makeRotationY(at.turn).setPosition(at.x, 0, at.z); for (const h of houses) { h.updateMatrix(); h.geometry.computeBoundingBox(); if (box.copy(h.geometry.boundingBox!).applyMatrix4(m.clone().multiply(h.matrix)).max.x > shadeWay.length - 12) strays.push(h); } }

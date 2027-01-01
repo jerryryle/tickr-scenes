@@ -20,24 +20,25 @@ const WALL_FOG = 1.6;                                             // how many ti
 
 // ---- The square ----
 // `at` gives the batch for a house at (x, z). The last houses of the plain rows on the left and behind reach into the town's own side streets, so they are parts of their own, "first" at the first junction and "last" at the last.
-function wallSquare(S: MvSet, at: (x: number, z: number, part?: string) => Batch) {
+function* wallSquare(S: MvSet, at: (x: number, z: number, part?: string) => Batch): Generator<void, void, void> {
   const kinds = ["lowhouse", "plainterrace", "crowstepgable", "leadmansard", "orielhouse", "plainterrace"], walls = "rwupborwpu", g = S.solid; let n = 60;
   // A row of houses between two ends of a line, facing the way (nx, nz).
-  const row = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, plain = false, part = (_x: number, _z: number): string | undefined => undefined) => {
+  const row = function* (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, plain = false, part = (_x: number, _z: number): string | undefined => undefined): Generator<void, void, void> {
     const c = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 6.6)), w = Math.hypot(x1 - x0, z1 - z0) / c, a = ((x1 - x0) * -nz + (z1 - z0) * nx) > 0;
     for (let i = 0; i < c; i++) {
       const u = (i + 0.5) / c, x = mvMix(x0, x1, u), z = mvMix(z0, z1, u), type = plain ? "backrow" : kinds[Math.floor(hash2(++n, 3) * 6)], first = i === 0, last = i === c - 1;
-      mvHouse(at(x, z, part(x, z)), [type, first || last ? "rub"[Math.floor(hash2(n, 7) * 3)] : walls[Math.floor(hash2(n, 7) * 10)], type === "orielhouse" ? 3 : hash2(n, 9) < 0.4 ? 3 : 2, w], x, z, nx, nz, n, [(a ? first : last) ? "gap" : "party", (a ? last : first) ? "gap" : "party"]);
+      mvHouse(at(x, z, part(x, z)), [type, first || last ? "rub"[Math.floor(hash2(n, 7) * 3)] : walls[Math.floor(hash2(n, 7) * 10)], type === "orielhouse" ? 3 : hash2(n, 9) < 0.4 ? 3 : 2, w], x, z, nx, nz, n, [(a ? first : last) ? "gap" : "party", (a ? last : first) ? "gap" : "party"]); if (i % 4 === 3) yield;
     }
   };
   // (The row at the square's corner stands aslant, so that the camera never sees its fronts end-on. Their window frames would be narrower than a pixel there, and would flicker.)
-  row(-66, -9.4, WALL_STREET - 0.3, -9.4, 0, 1); row(-86, 6, -68, -14, 0.743, 0.669); row(-38, 40.6, 42, 40.6, 0, -1); row(53, 24, 53, 40, -1, 0);
-  row(-66, -40, WALL_STREET, -40, 0, 1, true); row(-20, 72, 150, 72, 0, -1, true, (x) => x > 143 ? "last" : undefined); row(-150, -20, -150, 60, 1, 0, true, (_x, z) => z > 53 ? "first" : undefined);
+  yield* row(-66, -9.4, WALL_STREET - 0.3, -9.4, 0, 1); yield* row(-86, 6, -68, -14, 0.743, 0.669); yield* row(-38, 40.6, 42, 40.6, 0, -1); yield* row(53, 24, 53, 40, -1, 0);
+  yield* row(-66, -40, WALL_STREET, -40, 0, 1, true); yield* row(-20, 72, 150, 72, 0, -1, true, (x) => x > 143 ? "last" : undefined); yield* row(-150, -20, -150, 60, 1, 0, true, (_x, z) => z > 53 ? "first" : undefined);
   mvFlat(g, -400, -300, 420, 300, -0.09, mvLevel(MV_INK.lot), 60);
   // The square in flags, and the roads over it in setts.
   S.flags.push([-76, -9.4, 53, 40.6, -0.03], [-86, 0, -76, 22, -0.03], [53, -9.4, WALL_STREET, 9.4, -0.03]); S.setts.push([-14, -5.6, WALL_STREET, 5.6, 0]);
   const come = mvPath(WALL_ROAD); S.ready.push([mvStrip(mvPath([wallSlant(52), wallSlant(4)]), 0, 48, 10, -0.036, "flags"), "flags"], [mvStrip(come, 160 - WALL_SHORT, come.len, 5.6, -0.006, "setts"), "setts"]);
   const round = mvPath(WALL_ROUND); S.ready.push([mvStrip(round, 0, round.len, 4.4, -0.014, "setts"), "setts"]);
+  yield;
   // Its planting: a stand of trees on the square, and trees and lamps along the road.
   const lamp = (x: number, z: number) => { mvLamp(g, x, 0, z); S.lamps.push(x, MV_LAMP_Y, z); };
   for (const [x, z] of [[-22, 31], [-8, 28], [4, 33], [16, 29], [28, 32], [40, 27], [-64, 10], [-56, 2]]) mvTree(g, x, 0, z, 6.4 + hash2(++n, 1));
@@ -117,13 +118,13 @@ function wallFilm(d: number, eye: THREE.Vector3, look: THREE.Vector3): number {
 
 export const marvelWall: MarvelMaker = function* (mats, seed) {
   const root = new THREE.Group(), square = new THREE.Group(), inks = mvInks(mats), dark = mvShadeMaterial(); root.add(square);
-  const S = new MvSet(), chunks = new Map<string, Batch>(); wallSquare(S, (x, z, part) => { const k = part ?? `${Math.floor(x / 70)},${Math.floor(z / 40)}`; let b = chunks.get(k); if (!b) chunks.set(k, b = new Batch()); return b; }); yield;
-  square.add(S.build(inks, dark)); const rows = new Map([...chunks].map(([k, b]) => [k, b.build(inks.facade)!])), first = rows.get("first")!, last = rows.get("last")!; square.add(...rows.values()); yield;
+  const S = new MvSet(), chunks = new Map<string, Batch>(); yield* wallSquare(S, (x, z, part) => { const k = part ?? `${Math.floor(x / 70)},${Math.floor(z / 40)}`; let b = chunks.get(k); if (!b) chunks.set(k, b = new Batch()); return b; }); yield;
+  square.add(yield* S.meshes(inks, dark)); const rows = new Map<string, THREE.Mesh>(); for (const [k, b] of chunks) { rows.set(k, b.build(inks.facade)!); yield; } const first = rows.get("first")!, last = rows.get("last")!; square.add(...rows.values()); yield;
   // The street that the truck comes by, turned on to its slant, and the street beyond.
-  const come = new MvSet(), IN = wallPlace(0); mvStreet(come, MARVEL_MOUTH, WALL_IN - WALL_SHORT, seed, { ends: ["street", "street"], back: true }); const slant = come.build(inks, dark), back = new THREE.Group();
+  const come = new MvSet(), IN = wallPlace(0); yield* mvStreet(come, MARVEL_MOUTH, WALL_IN - WALL_SHORT, seed, { ends: ["street", "street"], back: true }); const slant = yield* come.meshes(inks, dark), back = new THREE.Group();
   back.rotation.y = IN.turn; back.position.set(IN.x, 0, IN.z); back.updateMatrix(); back.matrix.invert().decompose(slant.position, slant.quaternion, slant.scale); square.add(slant); yield;
-  const end = wallWay.length - WALL_OUT, on = new MvSet(); mvStreet(on, WALL_STREET, end - MARVEL_MOUTH, seed + 11, { ends: ["gap", "street"], back: true }); square.add(on.build(inks, dark)); yield;
-  const more = new MvSet(); mvStreet(more, end + MARVEL_MOUTH, end + 90, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, end - MARVEL_MOUTH, -60, end + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = more.build(inks, dark); square.add(beyond); yield;
+  const end = wallWay.length - WALL_OUT, on = new MvSet(); yield* mvStreet(on, WALL_STREET, end - MARVEL_MOUTH, seed + 11, { ends: ["gap", "street"], back: true }); square.add(yield* on.meshes(inks, dark)); yield;
+  const more = new MvSet(); yield* mvStreet(more, end + MARVEL_MOUTH, end + 90, seed + 23, { ends: ["street", "party"] }); mvFlat(more.solid, end - MARVEL_MOUTH, -60, end + MARVEL_MOUTH, 60, 0, MV_INK.road); const beyond = yield* more.meshes(inks, dark); square.add(beyond); yield;
   const house = wallHouse(inks, dark); square.add(house.holder); yield;
 
   const near = new THREE.Vector3(), look = new THREE.Vector3(), spare = new THREE.Vector3(), whole = 2.4, arrived = (t: number) => t - WALL_T0 > 9, weight = (t: number) => mvEase(t, 0, whole) * (1 - mvEase(t - WALL_T0, 9, 11.8));

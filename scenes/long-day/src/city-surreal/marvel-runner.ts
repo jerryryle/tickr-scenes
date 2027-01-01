@@ -9,6 +9,7 @@ import type { ChunkStreamer } from "../chunks.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { CStreet } from "../citygraph.ts";
 import type { Engine } from "../engine.ts";
+import { standIns } from "../engine.ts";
 import type { Journey, MarvelNow } from "../journey.ts";
 import type { Truck } from "../truck.ts";
 import type { MarvelLook, MarvelMats, MarvelShow, MarvelSky, MarvelTown } from "./marvel-show.ts";
@@ -134,6 +135,18 @@ export class MarvelRunner {
   }
   private clear(r: Resting) { this.engine.scene.remove(r.group); for (const p of r.parts) disposeStreet(p.meshes); r.making = null; }
 
+  // Every marvel's programs, readied once a run. The makers run ahead of the first visit, a step a call, each only for the stand-ins of what its show draws with, and
+  // longday.ts compiles those while the picture is held still. Compiled as each marvel comes up, they would stop the moving truck for up to a quarter of a second apiece.
+  private readying: Generator<void> | null = null; private samples: THREE.Object3D[] | null = [];
+  ahead(seed: number) {
+    const { mats, samples } = this;
+    if (!samples) return;
+    this.readying ??= (function* () { for (const maker of Object.values(MARVEL_MAKERS)) { const show = yield* maker(mats, seed); samples.push(...standIns(show.root)); show.dispose(); yield; } })();
+    if (!this.ready && this.readying.next().done) this.ready = true;
+  }
+  ready = false;   // whether the stand-ins wait to be compiled (takeSamples)
+  takeSamples(): THREE.Object3D[] { const s = this.ready ? this.samples! : []; if (this.ready) { this.samples = this.readying = null; this.ready = false; } return s; }
+
   // Has the shows of the marvels of `now` built or in the making, a part a call, or whole with `all` and where the truck is already in one (after a seek), and drops every other one.
   prepare(j: Journey, all: boolean) {
     const now = j.renderMarvels();
@@ -151,8 +164,8 @@ export class MarvelRunner {
         if (r.done) {
           p.making = null; p.made = r.value;
           p.made.root.applyMatrix4(p.frame); this.engine.scene.add(p.made.root); p.made.root.updateMatrixWorld(true);
-          // (Its programs are compiled a frame each before the truck comes to it.)
-          if (!all) { const of = new Set<string>(), kinds: THREE.Object3D[] = []; p.made.root.traverse((o: any) => { if (!o.material || !o.geometry) return; const k = `${o.material.uuid}|${o.type}|${!!o.instanceColor}`; if (!of.has(k)) { of.add(k); kinds.push(o); } }); this.engine.sampleAhead(kinds); }
+          // (Any program of its own not compiled yet is, a frame each, before the truck comes to it.)
+          if (!all && !this.samples) { const of = new Set<string>(), kinds: THREE.Object3D[] = []; p.made.root.traverse((o: any) => { if (!o.material || !o.geometry) return; const k = `${o.material.uuid}|${o.type}|${!!o.instanceColor}`; if (!of.has(k)) { of.add(k); kinds.push(o); } }); this.engine.sampleAhead(kinds); }
         }
         if (!all && n.t < 0) return;
       }

@@ -3,7 +3,8 @@
 // minutes; the camera director films it, and the crew (the driver and a dock worker) does the
 // work at each stop.
 import * as THREE from "three@0.187.0";
-import { keepMaterialWarm, materialSpeck } from "./geom.ts";
+import { buildGarage } from "./garage.ts";
+import { Batch, keepMaterialWarm, materialSpeck } from "./geom.ts";
 import type { Config } from "./env.ts";
 import type { Season } from "./climate.ts";
 import { applyScifiMist } from "./city-scifi/scifi-air.ts";
@@ -198,10 +199,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
 
 
+  const HOLDS = !o.snapshots || T?.holdSecs !== undefined;   // (The preview, which scrubs, has no holds, unless a test render asks for one.)
   const readied = new Set<ThemeId>();   // (the themes whose programs are compiled or queued: readyItems)
-  // A road sign's hold (render): the theme to compile for on the next frame, the journey time held
+  // A hold (render), at a road sign and for Otherwise's marvels: what to compile on the next frame, the journey time held
   // back so far, and while the scene time is under holdTill, the journey time held at holdAt.
-  let holdNext: ThemeId | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
+  let holdNext: THREE.Object3D[] | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
   let buildingFree: THREE.Material;    // (the buildings' material away from the truck: pickBuildings)
@@ -247,6 +249,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     fleet.aheadCity({ ...parkedLook(P.style), ship: !!P.flown });
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
+    if (HOLDS && P.style.theme?.id === "surreal") marvels.ahead(1);   // (for their hold: render)
   }
   // (fallsHaze gives where the haze starts in a town with a waterfall, by the camera's distance from
   // the town's edge.)
@@ -1053,6 +1056,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         const paving = journey.plan.style.theme ? themeDesign(journey.plan.style.theme.id).groundPaving : undefined;
         for (const m of [cityGround.modern, ...(paving ? [cityGround[paving]] : []), ...(paving === "candy" ? [roadCandy] : [])]) keepMaterialWarm(engine.scene, m);
         for (const th of THEMES) th.warm?.(parts);
+        // (A parking garage takes seven times as long to build the first time, when its ramps' sweeps are worked out: here, before the truck moves.)
+        buildGarage(new Batch(), new Batch(), 0, () => 0.5, 1);
         baked = true;
       }
       // A road sign's hold. The programs the next city's theme needs compile on the frame after the
@@ -1061,7 +1066,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const target = t < holdTill ? holdAt : Math.max(0, base + t - holdBy);
       if (holdNext) {
         const a = performance.now();
-        engine.compileNow(readyItems(holdNext));
+        engine.compileNow(holdNext);
         const took = T?.holdSecs ?? (performance.now() - a) / 1000;
         holdNext = null; holdAt = target; holdTill = t + took; holdBy += took;
       }
@@ -1202,10 +1207,17 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.draw(ctx);
       marvels.leave();
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
-      // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
-      if ((!PREVIEW || T?.holdSecs !== undefined) && director.beat === "roadside" && director.variant === "sign" && journey.st.mode === "country") {
+      // compiles for it.)
+      if (HOLDS && director.beat === "roadside" && director.variant === "sign" && journey.st.mode === "country") {
         const id = journey.exitRoad?.inp.toStyle.theme?.id;
-        if (id && !readied.has(id)) { readied.add(id); holdNext = id; }
+        if (id && !readied.has(id)) { readied.add(id); holdNext = readyItems(id); }
+      }
+      // Otherwise's marvels have a hold of their own, at the first cut after the sign's. (A run that starts in the town has had no road to ready them
+      // on, so they are readied from the start there, two steps a frame. A marvel on the truck's way that comes before any cut is held for too.)
+      const there = journey.plan.style.theme?.id === "surreal";
+      if (HOLDS && !holdNext && (there || readied.has("surreal"))) {
+        for (let i = 0; there && i < 2 && !marvels.ready; i++) marvels.ahead(1);
+        if (marvels.ready && (director.cut || journey.renderMarvels().length)) { holdNext = [...(readied.has("surreal") ? [] : readyItems("surreal")), ...marvels.takeSamples()]; readied.add("surreal"); }
       }
       if (held) presLoad(held);
       T?.onFrame?.(parts, t);

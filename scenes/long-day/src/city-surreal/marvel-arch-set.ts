@@ -26,15 +26,15 @@ export type ArchFace = keyof typeof ARCH_TURN;
 export function archRowHouse(s: Batch, h: ArchTerrace, x: number, z: number, face: ArchFace, o: { d?: number; ends?: Building["flank"]; done?: string[]; door?: number } = {}) {
   const m = archTerraceHouse(s, h, 0, 1, { front: 9.4, ...o }), rot = ARCH_TURN[face], c = Math.cos(rot), n = Math.sin(rot); s.transformFrom(m, { ox: x - n * 9.4, oz: z - c * 9.4, rot }); return m;
 }
-// A row of houses along the line from (x0, z0) to (x1, z1), whose fronts are turned to `face`. The list goes round again until the row is full.
-export function archRow(s: Batch, list: ArchTerrace[], x0: number, z0: number, x1: number, z1: number, face: ArchFace, o: { d?: number; done?: string[]; ends?: Building["flank"] } = {}) {
+// A row of houses along the line from (x0, z0) to (x1, z1), whose fronts are turned to `face`. The list goes round again until the row is full. It pauses after every four houses.
+export function* archRow(s: Batch, list: ArchTerrace[], x0: number, z0: number, x1: number, z1: number, face: ArchFace, o: { d?: number; done?: string[]; ends?: Building["flank"] } = {}): Generator<void, void, void> {
   const long = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / long, uz = (z1 - z0) / long, lots: ArchTerrace[] = []; let sum = 0;
   for (let i = 0; sum + list[i % list.length][3] * 0.5 < long; i++) { const h = list[i % list.length]; lots.push(h); sum += h[3]; }
   const k = long / sum, r = ARCH_TURN[face], on = ux * Math.cos(r) - uz * Math.sin(r) > 0; let at = 0;   // (`on`: the row runs the way the houses' own fronts are measured)
-  lots.forEach(([type, wall, floors, w], i) => {
+  for (const [i, [type, wall, floors, w]] of lots.entries()) {
     const a = i ? "party" : o.ends?.[0] ?? "gap", b = i < lots.length - 1 ? "party" : o.ends?.[1] ?? "gap", mid = at + w * k / 2; at += w * k;
-    archRowHouse(s, [type, wall, floors, w * k], x0 + ux * mid, z0 + uz * mid, face, { d: o.d, done: o.done, ends: on ? [a, b] : [b, a] });
-  });
+    archRowHouse(s, [type, wall, floors, w * k], x0 + ux * mid, z0 + uz * mid, face, { d: o.d, done: o.done, ends: on ? [a, b] : [b, a] }); if (i % 4 === 3) yield;
+  }
 }
 export const ARCH_ROW: ArchTerrace[] = [["plainterrace", "r", 2, 6.6], ["lowhouse", "p", 2, 6.2], ["leadmansard", "w", 2, 6.8], ["crowstepgable", "u", 2, 6.4], ["plainterrace", "o", 3, 6.2], ["lowhouse", "b", 2, 6], ["orielhouse", "w", 3, 6.6], ["plainterrace", "u", 2, 6.4], ["lowhouse", "r", 2, 6.2], ["tallhouse", "b", 3, 5.6]];
 export const ARCH_BACK_ROW: ArchTerrace[] = [..."rwuprbuwor"].map((c, i) => ["backrow", c, i % 4 ? 2 : 3, 6.8]);
@@ -234,29 +234,30 @@ export function* archTown(paint: MarvelMats): Generator<void, ArchTown, void> {
   { const pos: number[] = [], nrm: number[] = []; for (const k of [-1, 1]) for (let i = 0; i + 1 < ARCH_CUTS.length; i++) { const [x0, z0] = archRoad(ARCH_CUTS[i], archSpread(ARCH_CUTS[i], k * R)), [x1, z1] = archRoad(ARCH_CUTS[i + 1], archSpread(ARCH_CUTS[i + 1], k * R)), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1; for (const [x, y, z] of [[x0, 0, z0], [x1, 0, z1], [x1, G, z1], [x0, 0, z0], [x1, G, z1], [x0, G, z0]]) { pos.push(x, y, z); nrm.push(k * dz / l, 0, -k * dx / l); } } lay(archGeo(pos, nrm), new THREE.MeshLambertMaterial({ color: 0xa9a393, side: THREE.DoubleSide })); }
   yield;
   const near = new Batch(), sides = new Batch(), behind = new Batch(), across = new Batch(), turned = (n: number) => [...ARCH_ROW.slice(n), ...ARCH_ROW.slice(0, n)];
-  archRow(near, turned(4), 0, -F, ARCH_HX1, -F, "+z", { ends: ["gap", "party"] }); yield;
-  archRow(near, turned(5), ARCH_HX0, -F, A, -F, "+z"); yield;
-  archRow(near, turned(7), 0, Z + F + 0.8, A, Z + F + 0.8, "-z"); yield;
-  archRow(near, ARCH_BACK_ROW, -11, Z + 34, A, Z + 34, "-z", { d: 9, done: ["far"] }); yield;
-  archRow(behind, ARCH_BACK_ROW, -11, -34, A, -34, "+z", { d: 9, done: ["far"] }); yield;
-  archRow(behind, turned(3), 0, -21, 0, -90, "+x"); yield;
-  archRow(near, turned(5), 0, Z + 21, 0, Z + 90, "+x"); yield;
-  archRow(sides, turned(1), E, -100, E, 120, "-x"); yield;
-  archRow(across, ARCH_ROW, A + 6, -50, A + 6, 70, "+x"); yield;
+  yield* archRow(near, turned(4), 0, -F, ARCH_HX1, -F, "+z", { ends: ["gap", "party"] }); yield;
+  yield* archRow(near, turned(5), ARCH_HX0, -F, A, -F, "+z"); yield;
+  yield* archRow(near, turned(7), 0, Z + F + 0.8, A, Z + F + 0.8, "-z"); yield;
+  yield* archRow(near, ARCH_BACK_ROW, -11, Z + 34, A, Z + 34, "-z", { d: 9, done: ["far"] }); yield;
+  yield* archRow(behind, ARCH_BACK_ROW, -11, -34, A, -34, "+z", { d: 9, done: ["far"] }); yield;
+  yield* archRow(behind, turned(3), 0, -21, 0, -90, "+x"); yield;
+  yield* archRow(near, turned(5), 0, Z + 21, 0, Z + 90, "+x"); yield;
+  yield* archRow(sides, turned(1), E, -100, E, 120, "-x"); yield;
+  yield* archRow(across, ARCH_ROW, A + 6, -50, A + 6, 70, "+x"); yield;
   archCast(sh, [[A, 0, Z + F + 0.8], [A, 8, Z + F + 0.8], [0, 8, Z + F + 0.8], [0, 0, Z + F + 0.8]]);
   const put = (s: number, o: number, tree: boolean) => { const [x, z] = archRoad(s, archSpread(s, o)); tree ? archTree(b, sh, x, z, 6.4, 0.62, 0.35) : archLamp(b, sh, x, z); };
-  for (let i = 0; i < 42; i++) { const s = 6 + i * 10.6, home = s > ARCH_LEG + ARCH_ARC, x = archRoad(s, 0)[0]; if (home && (x > -14 && x < 12 || Math.abs(x - ARCH_AX) < 3) || s >= 2 * ARCH_LEG + ARCH_ARC - 4) continue; put(s, W - 1.1, i % 2 === 0); }
-  for (let x = -140; x < -12; x += 13) archTree(b, sh, x, ARCH_BR, 6.8, 0.62, 0.35);
+  for (let i = 0; i < 42; i++) { if (i % 6 === 5) yield; const s = 6 + i * 10.6, home = s > ARCH_LEG + ARCH_ARC, x = archRoad(s, 0)[0]; if (home && (x > -14 && x < 12 || Math.abs(x - ARCH_AX) < 3) || s >= 2 * ARCH_LEG + ARCH_ARC - 4) continue; put(s, W - 1.1, i % 2 === 0); }
+  yield; for (let x = -140; x < -12; x += 13) archTree(b, sh, x, ARCH_BR, 6.8, 0.62, 0.35); yield;
   for (const [x, z] of [[-3.6, -5.7], [-17, 5.7], [-28, 5.7], [-39, 5.7], [-50.6, 5.7]]) archLamp(b, sh, x, z); archLetterBox(b, sh, -9.7, -5.8); archBench(b, sh, -13, 7.4); archBench(b, sh, -19, 7.4);
-  for (let i = 0; i < 26; i++) { const x = 6 + hash2(i, 1) * 80, z = i % 2 ? Z + 18 + hash2(i, 2) * 50 : -16 - hash2(i, 2) * 50; archTree(b, sh, x, z, 6.5 + 2 * hash2(i, 3), 0.66, 0.35); } for (const z of [-4, 6, 17, 29]) archTree(b, sh, 72 + (z & 3) * 2, z, 7.4, 0.66, 0.35);
+  yield;
+  for (let i = 0; i < 26; i++) { if (i % 6 === 5) yield; const x = 6 + hash2(i, 1) * 80, z = i % 2 ? Z + 18 + hash2(i, 2) * 50 : -16 - hash2(i, 2) * 50; archTree(b, sh, x, z, 6.5 + 2 * hash2(i, 3), 0.66, 0.35); } for (const z of [-4, 6, 17, 29]) archTree(b, sh, 72 + (z & 3) * 2, z, 7.4, 0.66, 0.35);
   const end = W - 0.2; archCast(sh, [[0, 0, -end], [0.5, 1.35, -end], [1, 0, -end], [0, 0, end], [0.5, 1.35, end], [1, 0, end]]);
-  town.add(b.build(paint.solid, 0)!, sh.build()); for (const q of [near, sides]) town.add(q.build(paint.facade)!); archSink(town); yield; back.add(behind.build(paint.facade)!); last.add(across.build(paint.facade)!); town.add(back, last); return { root: town, back, across: last, setts, flags, grass };
+  yield; town.add(b.build(paint.solid, 0)!); yield; town.add(sh.build()); yield; for (const q of [near, sides]) { town.add(q.build(paint.facade)!); yield; } for (const m of town.children) { archSink(m); yield; } back.add(behind.build(paint.facade)!); yield; last.add(across.build(paint.facade)!); town.add(back, last); return { root: town, back, across: last, setts, flags, grass };
 }
 // The gatehouse and the terrace on each side of it, across the road.
-export function archLittle(paint: MarvelMats): THREE.Group {
-  const root = new THREE.Group(), gate = new Batch(), row = new Batch(), far = (ARCH_WALK - 0.2) / ARCH_S; archGatehouse(gate);
-  for (const k of [-1, 1]) archRow(row, k > 0 ? ARCH_ROW : [...ARCH_ROW].reverse(), 0, k * 6.5, 0, k * far, "-x", { d: 6.4, ends: ["party", "gap"] });
-  for (const [b, m] of [[gate, paint.solid], [row, paint.facade]] as const) { const e = b.build(m)!; e.geometry.scale(ARCH_S, ARCH_S, ARCH_S); e.frustumCulled = false; root.add(e); } return root;
+export function* archLittle(paint: MarvelMats): Generator<void, THREE.Group, void> {
+  const root = new THREE.Group(), gate = new Batch(), row = new Batch(), far = (ARCH_WALK - 0.2) / ARCH_S; archGatehouse(gate); yield;
+  for (const k of [-1, 1]) yield* archRow(row, k > 0 ? ARCH_ROW : [...ARCH_ROW].reverse(), 0, k * 6.5, 0, k * far, "-x", { d: 6.4, ends: ["party", "gap"] });
+  for (const [b, m] of [[gate, paint.solid], [row, paint.facade]] as const) { const e = b.build(m)!; e.geometry.scale(ARCH_S, ARCH_S, ARCH_S); e.frustumCulled = false; root.add(e); yield; } return root;
 }
 // ---- The house with an arch in its foot ----
 // An ordinary house between ARCH_HX0 and ARCH_HX1, as deep as the passage, with a front door of ordinary size beside the arch and a dropped kerb before it.
@@ -298,7 +299,7 @@ export function* archAfter(paint: MarvelMats, { setts, flags, grass }: ArchTown)
   const road = archPaved(archCut([[x0, -5.55, x1, 5.55, 0], [x0, -6, x1, -5.55, 0, 0, 0.72], [x0, 5.55, x1, 6, 0, 0, 0.72]]), 6, setts), walks = archPaved(archCut([[x0, 6.3, x1, 9.4, G], [x0, -9.4, x1, -6.3, G]]), 5.4, flags); root.add(road, walks, archPaved(archCut([[x0, 9.4, x1, 60, G - 0.02], [x0, -60, x1, -9.4, G - 0.02]]), 1, grass));
   for (const k of [-1, 1]) {
     b.span(x0, -0.2, Math.min(k * 6, k * 6.3), x1, G + 0.005, Math.max(k * 6, k * 6.3), 0xc0baa9);
-    const row = new Batch(); archRow(row, turned(k > 0 ? 2 : 8), x0, k * 9.4, x1, k * 9.4, k > 0 ? "-z" : "+z", { ends: ["gap", "gap"] }); root.add(row.build(paint.facade)!); yield;
+    const row = new Batch(); yield* archRow(row, turned(k > 0 ? 2 : 8), x0, k * 9.4, x1, k * 9.4, k > 0 ? "-z" : "+z", { ends: ["gap", "gap"] }); root.add(row.build(paint.facade)!); yield;
   }
   const sh = new ArchShade([[x0, -60, x1, -6, G], [x0, -6, x1, 6, 0], [x0, 6, x1, 60, G]]);
   for (let i = 0, x = x0 + 9; x < x1 - 4; i++, x += 10) for (const k of [-1, 1]) if (i % 2) archTree(b, sh, x, k * 6.75, 7, 0.66, 0.35); else archLamp(b, sh, x, k * 6.75);
