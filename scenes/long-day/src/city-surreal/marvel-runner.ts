@@ -57,6 +57,9 @@ interface Playing { street: number; way: MarvelShow["way"]; frame: THREE.Matrix4
 const MR_EASE = 0.05;   // s: the step over which the change of a pose's speed is taken
 const MR_FAR = 1300;   // m: how far the camera sees at least while the town is gone
 const MR_LAYS = 8;     // s: how long before a marvel that lays its own ground the open land is left out
+// A set reaches over the streets near its own, so once its marvel is over it goes as soon as the truck is MR_CLEAR m from the street, or MR_OVER s later. The street is an ordinary one
+// from then on, since the truck may drive by it on its way to somewhere else.
+const MR_CLEAR = 70, MR_OVER = 60;
 const MR_NEAR = 190, MR_PART = 60;   // m: how near the camera a marvel's street gets its houses while no show is on it, and how long the parts are that they are drawn in
 const MR_ROW = { from: 9.4, deep: 9.6, high: 11, step: 10 };   // m: the rows of houses as the camera knows them (occlusion.ts), in lengths of `step`
 const MR_ROAD = { road: 0x6b6b69, walk: 0xb0ab9b, kerb: 0xc0baa9 };   // (marvel-street.ts STREET_INK's road, flag and kerb)
@@ -238,9 +241,10 @@ export class MarvelRunner {
     for (const p of this.shows) {
       const S = p.made, n = now.find((q) => q.street === p.street);
       if (!S || !n) continue;
+      const L = p.way.length, over = n.t - p.way.secs, from = (q: THREE.Vector3) => Math.hypot(q.x - Math.min(L, Math.max(0, q.x)), q.y, q.z); this.m.copy(p.frame).invert();
+      if (over > MR_OVER || over > 0 && from(this.eye.set(this.place.x, this.place.y, this.place.z).applyMatrix4(this.m)) > MR_CLEAR) { S.root.visible = false; continue; }
       this.roads.get(p.street)!.visible = false; const r = this.resting.get(p.street); if (r) r.group.visible = false;
-      this.eye.copy(cam.position).applyMatrix4(this.m.copy(p.frame).invert());
-      const L = p.way.length, off = Math.hypot(this.eye.x - Math.min(L, Math.max(0, this.eye.x)), this.eye.y, this.eye.z);
+      const off = from(this.eye.copy(cam.position).applyMatrix4(this.m));
       S.root.visible = p === this.playing ? off < fog.far + 30 || !this.town.shown : this.town.shown && off < fog.far + 30;
       if (S.root.visible) S.frame(n.t, marvelAt(p.way, n.t, this.pose), this.eye, sky);
     }
