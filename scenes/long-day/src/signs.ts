@@ -78,6 +78,8 @@ class SlotUploads {
           const x = this.xy[i], y = this.xy[i + 1];
           st.g.clearRect(0, 0, this.w, this.h);
           st.g.drawImage(src, x, y, this.w, this.h, 0, 0, this.w, this.h);
+          // (An atlas with mipmaps has them rebuilt once, after its last slot: a rebuild takes 2.7 ms on a board.)
+          tex.mipmapsAutoUpdate = i + 2 >= this.xy.length;
           // (The atlas is uploaded flipped, rows counted from the bottom: the slot's place there.)
           r.copyTextureToTexture(st.tex, tex, null, uploadAt.set(x, H - y - this.h));
         }
@@ -332,7 +334,7 @@ const PLATE_W = 256, PLATE_H = 32, PLATE_COLS = 4, PLATE_ROWS = 64;
 export const PLATE_GREEN: SignStyle = { bg: "#1e6b3a", fg: "#ffffff", logo: false };
 // The whimsy city's: a street's name in plum on the butter board of its signal (whimsy-street.ts
 // whimsySignal), and the town's own name in butter on the magenta board of its gate (whimsyGate), both
-// hand-lettered with no border.
+// hand-lettered.
 export const PLATE_WHIMSY: SignStyle = { bg: "#fbe58a", fg: "#6a3a9a", logo: false, whimsy: true };
 export const PLATE_WHIMSY_GATE: SignStyle = { bg: "#d83a9a", fg: "#fbe58a", logo: false, whimsy: true };
 interface PlateJob { key: string; text: string; style: SignStyle; refs: number; baked: boolean }
@@ -380,7 +382,8 @@ export class PlateAtlas {
     if (!this.canvas) {
       this.canvas = makeCanvas(PLATE_COLS * PLATE_W, PLATE_ROWS * PLATE_H);
       const tex = new THREE.Texture(this.canvas.canvas);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+      // (Most plates are seen a few pixels high, about a tenth of their slot: without mipmaps their lettering sparkles as the camera moves.)
+      tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4;
       this.texture = tex; this.material.map = tex; this.material.needsUpdate = true;
     }
     let n = 0;
@@ -392,10 +395,8 @@ export class PlateAtlas {
       g.fillStyle = j.style.bg; g.fillRect(x, y, PLATE_W, PLATE_H);
       g.fillStyle = j.style.fg;
       if (j.style.whimsy) whimsyLetters(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 24);
-      else {
-        g.strokeStyle = j.style.fg; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, PLATE_W - 4, PLATE_H - 4);   // the plate's white border
-        fitAtlasText(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 21);
-      }
+      // (It has no border: a border's white, averaged into the mipmaps, turns a distant plate pale.)
+      else fitAtlasText(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 21);
       g.restore();
       this.uploads.drew(x, y);
       j.baked = true;
