@@ -260,9 +260,10 @@ export function applyClay(m: THREE.Material, glows = false, gated: boolean | "pl
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
-    if (gated && m.defines?.CLAY === undefined) return;
+    // (These go in both of a gated material's programs. three.js keeps only the last compiled one's uniforms for all of them, and clay drawn without its own doesn't show.)
     sh.uniforms.uClayOn = CLAY_REACH; sh.uniforms.uClaySnow = CLAY_SNOW; sh.uniforms.uClayMarks = { value: clayMarks() }; sh.uniforms.uClayNight = NIGHT_GLOW;
     sh.uniforms.uClaySun = CLAY_SUN.map; sh.uniforms.uClaySunAt = CLAY_SUN.place; sh.uniforms.uClaySunOn = CLAY_SUN.on;
+    if (gated && m.defines?.CLAY === undefined) return;
     // (The place looked up in the shadow map stands a little off the surface, or a wall would shade itself.)
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vClayP; varying vec3 vClayN; varying vec3 vClayS; uniform mat4 uClaySunAt;")
       .replace("#include <project_vertex>", `#include <project_vertex>
