@@ -2576,10 +2576,22 @@ To add a marvel, add its id to `MARVEL_IDS`, write its way and its show, and giv
 between parts so that the work can be spread over many frames, and draws with the materials it is given (`MarvelMats`).
 One step of it should take at most about 3 ms on a Mac, since the runner takes a step in every frame.
 
-The marvels' 43 programs compile together, once a run, while the picture is held still at a camera cut: the first one after the road
-sign's own hold, in which the town's other programs compile. `MarvelRunner.ahead` runs every maker during the visit before, a step a frame,
-and keeps a stand-in of each kind of thing the show draws. A run that starts in Otherwise readies them from its first frame. A marvel
-that comes on to the truck's way before any cut is held for too. `Engine.keepPrograms` keeps the programs for the rest of the run, so later visits compile none.
+Otherwise's programs all compile in the scene's `setup()`, whatever city the run starts in, so the truck never stops for them: the town's own 4
+and the marvels' 45. `MarvelRunner.samples` runs every maker once and gives a stand-in of each kind of thing its show draws, and
+`Engine.compileEach` draws the stand-ins one at a time. It lets the event loop turn after each new program, so that the scene's process can tell
+the board it is alive. `Engine.keepPrograms` keeps the programs for the rest of the run, so later visits compile none. The programs of
+Fizzlebury, Ravensgate, Kneadham and Futura compile there in the same way, and so do the 22 that the truck's cartoon, carriage and atomic looks need
+(`lookItems` in `src/longday.ts`). Storybrook's and Overpost's need canvases, which exist only from the
+first frame, so the picture holds at the road sign while they compile. The toolkit
+gives loading and `setup()` 60 s together from 1.4.5 on, and gave them 15 s before. The editor's preview leaves the programs to be compiled as they are wanted.
+
+While no show is on a marvel's street, rows of houses stand there. `MarvelRunner` makes them a step a frame, the street nearest the camera
+first, and shows a street's houses once all of them are made. It starts a street `MR_NEAR` from the camera, so that they stand before the street comes
+out of the haze. Those within `MR_GATE` of the gate the truck comes in by are made during the visit before.
+
+`restingRuns` in `marvel-street.ts` says which of the houses have room. Each one stands clear of every other street and no nearer another marvel's
+street than its own, so the rows behind two streets side by side never share their ground. At a corner where two marvels' streets meet, the one
+with the lower id has the corner house.
 
 ### Its odd stops
 
@@ -2678,6 +2690,8 @@ controls (with every signal pole and stop sign), lots, buildings, sites, doors, 
 street furniture, freeway and elevated lines, gates (each labelled with its road and neighbouring
 city), pinned dressing (empty, since no city pins any) and markup. Each item carries its id in the
 city's data as its SVG `id`, so markup can be traced to exact streets, lots and buildings.
+Otherwise's buildings layer also has, in blue, the houses that stand on the marvels' streets while
+no show is on them. They are in no city data, so the map builds them as `MarvelRunner` does.
 
 A road's map has layers for its land, the road, set pieces, signs, trees, other items, the lines of
 poles, pylons, turbines and fences, and markup. The world map shows only the graph: one node per

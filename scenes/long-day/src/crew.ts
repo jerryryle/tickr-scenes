@@ -103,7 +103,7 @@ export class Crew {
   private duckGeo: THREE.BufferGeometry;
   private ducks: THREE.Mesh[] = [];           // spilled rubber ducks, until the stop ends
   private duckMarks = new Set<string>();
-  private scene: THREE.Object3D; private material: THREE.MeshLambertMaterial;
+  private scene: THREE.Object3D; readonly material: THREE.MeshLambertMaterial;
   // The loads on the move this frame, whoever or whatever carries them (for the camera's close-ups).
   cargo: CargoNow[] = [];
   // Adds a load to them: its group, how big it is, and how far up it its middle is. (No taller than LOAD_TALL: a sailboat's size has its mast up.)

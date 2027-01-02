@@ -1996,7 +1996,8 @@ export class Director {
     const w = this.closeW, h = 2 * s.pos.distanceTo(s.look) * Math.tan((s.fov ?? FOV) * Math.PI / 360);
     s.pos.lerp(cam, w); s.look.lerp(this.closeAt, w);
     s.fov = Math.atan(h * Math.pow(tall / h, w) / 2 / Math.max(0.5, s.pos.distanceTo(s.look))) * 360 / Math.PI;
-    s.pan = (s.pan ?? 2) + (9 - (s.pan ?? 2)) * w;
+    // (A locked-off shot has no pan, and its close-up aims exactly too. A pan would still be behind at the end of the move out, and the camera would jump the rest of the way.)
+    if (s.pan) s.pan += (9 - s.pan) * w;
     return s;
   }
   // Which stop of the journey this is (as enterBeat numbers them).

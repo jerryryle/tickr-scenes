@@ -5,18 +5,22 @@
 //
 // The streets, blocks, gates and junctions come from the plan. The lots, buildings and trees are
 // where the city's own builders put them: every chunk is built as the scene builds it, and what it
-// recorded in placed.ts PLACED is read back.
+// recorded in placed.ts PLACED is read back. The houses of a marvel's street, which no chunk has,
+// are built as the marvels' runner builds them.
 import * as THREE from "three@0.187.0";
 import { makeCityChunkBuilder, siteSquare } from "../src/city.ts";
 import { doorsOf } from "./doorprobe.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
+import type { CStreet } from "../src/citygraph.ts";
 import type { CityFile, CityHead } from "../src/cityfile.ts";
 import { facilityAt, facilityName, siteLayout } from "../src/facilities.ts";
 import { PAVEMENT } from "../src/decor.ts";
 import { PK } from "../src/cityprobes.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
-import { PLACED } from "../src/placed.ts";
+import { frameApply, PLACED } from "../src/placed.ts";
+import { Batch } from "../src/geom.ts";
+import { BACK_ROWS, backRowParts, restingRuns, rowFrame, terraceParts, WALK_BACK } from "../src/city-surreal/marvel-street.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
@@ -68,6 +72,22 @@ function builtCity(plan: CityPlan) {
     for (let i = 0; i + 1 < PLACED.trees.length; i += 2) { const p: [number, number] = [PLACED.trees[i] + ox, PLACED.trees[i + 1] + oz]; trees.set(`${dmOf(p[0])},${dmOf(p[1])}`, p); }
   }
   return { lots: [...lots.values()], feet: [...feet.values()], trees: [...trees.values()], furniture: [...furniture.values()] };
+}
+
+// The footprints of the houses that stand on a marvel's street while no show is on it, which are on no chunk (src/city-surreal/marvel-runner.ts). The city's style is the one
+// that builtCity set.
+function marvelFeet(plan: CityPlan, st: CStreet): [number, number][][] {
+  const A = plan.graph.nodes[st.n0], street = { ox: A.x, oz: A.z, rot: st.h0 }, out: [number, number][][] = [];
+  for (const run of restingRuns(plan.graph, st)) for (const side of [-1, 1] as const) {
+    // (A house of the front row to a step, and then a whole row behind to a step.)
+    const rows = (parts: Generator<void>, frontOf: (k: number) => number) => { for (let k = 0; ; k++) {
+      PLACED.foot.length = 0; if (parts.next().done) return;
+      const row = rowFrame(side, run.x0, run.x1, frontOf(k)), F = PLACED.foot;
+      for (let i = 0; i + 7 < F.length; i += 8) out.push([0, 2, 4, 6].map((j) => frameApply(street, ...frameApply(row, F[i + j], F[i + j + 1]))));
+    } };
+    rows(terraceParts(new Batch(), side, run), () => WALK_BACK); rows(backRowParts(new Batch(), side, run), (k) => BACK_ROWS[k]);
+  }
+  return out;
 }
 
 export function citySvg(F: CityHead): string {
@@ -152,6 +172,8 @@ export function citySvg(F: CityHead): string {
   const built = builtCity(plan);
   for (const e of numbered(built.lots, mid)) add("lots", `<polygon id="lot-${e.id}" points="${ptsOf(e.t, dmOf)}" fill="none" stroke="#8a7a5a" stroke-width="0.4"/>`);
   for (const e of numbered(built.feet, mid)) add("buildings", `<polygon id="building-${e.id}" points="${ptsOf(e.t, dmOf)}" fill="#a0522d" fill-opacity="0.85"/>`);
+  // (In a colour of their own, since they are gone while a marvel's show is on.)
+  for (const st of G.streets) if (st.marvel) marvelFeet(plan, st).forEach((q, i) => add("buildings", `<polygon id="building-marvel-${st.id}-${i + 1}" points="${ptsOf(q, dmOf)}" fill="#3f6fb5" fill-opacity="0.85"><title>${esc(st.name)}: stands while no marvel is on</title></polygon>`));
   for (const B of G.blocks) if (B.park) add("trees", `<polygon id="park-${B.kx}_${B.kz}" points="${ptsOf(B.poly)}" fill="none" stroke="#2e7d32" stroke-width="1"/>`);
   const allTrees = new Map<string, [number, number]>();
   for (const p of [...built.trees, ...built.furniture.filter((o) => o.kind === PK.tree).map((o) => [o.x, o.z] as [number, number])]) allTrees.set(`${dmOf(p[0])},${dmOf(p[1])}`, p);
