@@ -151,6 +151,15 @@ export class Engine {
     this.keepPrograms(n);
     this.gl.finish();
   }
+  // The same for setup, one of them at a time. It waits for a turn of the event loop after each that needed a
+  // new program, so that the scene's process can tell the board it is alive between two long compiles.
+  async compileEach(objs: THREE.Object3D[]) {
+    for (const o of objs) {
+      const n = this.renderer.info.programs!.length;
+      this.compileNow([o]);
+      if (this.renderer.info.programs!.length > n) await new Promise<void>((done) => { setTimeout(done, 0); });
+    }
+  }
   // Keeps the programs from the `n`th on for as long as the scene runs. three.js counts the materials that use a
   // program and frees it with the last of them, so a show that comes again would compile its own again.
   private keepPrograms(n: number) { for (const p of this.renderer.info.programs!.slice(n)) p.usedTimes++; }
@@ -183,11 +192,19 @@ export class Engine {
 }
 
 // The kind of object `o` is, as a program and its vertex layout go (its materials, its kind of
-// draw, its instance colours, morph targets and attributes); null for one never drawn.
-function kindKey(o: any): string | null {
+// draw, its copies' own colours, morph targets and attributes); null for one never drawn.
+// (three.js gives a batched or instanced mesh the `type` of a plain one.)
+export function kindKey(o: any): string | null {
   if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || !o.material) return null;
   const M = o.geometry?.morphAttributes ?? {}, mats = Array.isArray(o.material) ? o.material : [o.material];
-  return `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.type}|${o.instanceColor ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}|${Object.keys(o.geometry?.attributes ?? {}).join("+")}`;
+  return `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.isBatchedMesh ? "batch" : o.isInstancedMesh ? "instances" : o.type}|${o.instanceColor || o._colorsTexture ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}|${Object.keys(o.geometry?.attributes ?? {}).join("+")}`;
+}
+
+// One object of each kind under `root`.
+export function oneOfEachKind(root: THREE.Object3D): THREE.Object3D[] {
+  const seen = new Set<string>(), out: THREE.Object3D[] = [];
+  root.traverse((o) => { const k = kindKey(o); if (k && !seen.has(k)) { seen.add(k); out.push(o); } });
+  return out;
 }
 
 // A scene of `scene`'s kinds of light and its fog, to draw stand-ins in: so with its programs.

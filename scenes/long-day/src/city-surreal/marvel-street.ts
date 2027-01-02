@@ -13,6 +13,9 @@ import * as THREE from "three@0.187.0";
 import type { Building, Flank } from "../streetbuild.ts";
 import { LAMP_SITES } from "../atmosphere.ts";
 import { Batch } from "../geom.ts";
+import type { CityGraph, CStreet } from "../citygraph.ts";
+import { frameApply, type Frame2 } from "../placed.ts";
+import { MARVEL_MOUTH } from "./marvels.ts";
 import { CURB_H, LOT_TOP } from "../grid.ts";
 import { SURREAL_DOORS, SURREAL_INK, SURREAL_ROOFS } from "../kit/surreal.ts";
 import { hash2, mulberry32 } from "../rng.ts";
@@ -27,20 +30,41 @@ export const STREET_INK = { road: 0x6b6b69, gutter: 0x4b4b4a, flag: 0xb0ab9b, ke
 export const ROAD_HALF = 6, STREET_GUTTER = 0.45, KERB_WIDE = 0.3, WALK_BACK = 9;   // m from the road's middle to the kerb's face, the gutter's and the kerb's widths, and from the middle to the back of the pavement
 export const PLANT_LINE = 6.75, PLANT_FROM = 10, PLANT_STEP = 20;                    // m: trees and lamps stand PLANT_LINE from the middle, the first tree PLANT_FROM along a block and a lamp half a step after each tree
 export const TREE_TALL = 7, LAMP_TALL = 4.7;                                        // m over the pavement: a tree's top, and the middle of a lamp's lantern
-const TERRACE_IN = 0.4, TERRACE_DEEP = 9.6;                                          // m: how far behind the pavement a front stands, and a house's depth
-const BACK_ROWS = [32, 45, 59];                                                      // m from the road's middle to the fronts of the rows behind
+const TERRACE_IN = 0.4, TERRACE_DEEP = 9.6, CORNER_DEEP = 10.2;                      // m: how far behind the pavement a front stands, and the depths of a house and of a corner house
+const LOT_DEEP = 60;                                                                 // m: how far the ground behind the pavement runs
+export const BACK_ROWS = [32, 45, 59];                                               // m from the road's middle to the fronts of the rows behind
 
 export interface StreetBatches { ground: Batch; walls: Batch; lamps: number[] }   // (lamps: the middle of each lantern, x, y, z)
 export const streetBatches = (): StreetBatches => ({ ground: new Batch(), walls: new Batch(), lamps: [] });
 // A stretch from x0 to x1. `step` is the longest that a piece of its ground may be along x (m), and `sides` which sides it has. `ends` says what stands at each end of its
-// terraces: "street" where a crossing street runs by, whose corner a corner house takes, "party" where the row goes on, and "gap" where it stops.
-export interface StreetRun { x0: number; x1: number; seed: number; step?: number; sides?: readonly StreetSide[]; ends?: readonly [Flank, Flank] }
+// terraces: "street" where a crossing street runs by, whose corner a corner house takes, "party" where the row goes on, and "gap" where it stops. `stands` says whether the house from
+// a to b along x, whose front and back are `front` and `back` from the street's middle, has room there, and `deep` how far the ground behind the pavement runs on a side (m).
+export interface StreetRun { x0: number; x1: number; seed: number; step?: number; sides?: readonly StreetSide[]; ends?: readonly [Flank, Flank]; stands?: (side: StreetSide, a: number, b: number, front: number, back: number) => boolean; deep?: (side: StreetSide, x0: number, x1: number) => number }
+
+// The stretches, each about REST_PART m long, that a marvel's street is drawn in while no show is on it (marvel-runner.ts, and tools/mapsvg.ts for the map).
+const REST_PART = 60;
+// A house stands where it is clear of every other street, and no nearer another marvel's street than its own, so that the rows behind two streets side by side never share their
+// ground. Where the fronts of two marvels' streets meet at a corner, the street with the lower id has it.
+export function restingRuns(G: CityGraph, st: CStreet): StreetRun[] {
+  const n = Math.round(st.len / REST_PART), frame = { ox: st.x0, oz: st.z0, rot: st.h0 }, mid = G.streetPt(st.id, st.len / 2, 0);
+  const near = G.streets.filter((t) => { const p = G.streetPt(t.id, t.len / 2, 0); return t !== st && Math.hypot(p.x - mid.x, p.z - mid.z) < (st.len + t.len) / 2 + 2 * REST_PART; });
+  // Where a point of this street's frame is by another street: whether it is beside it, how far from its middle line, and how far from the nearest point of that.
+  const by = (t: CStreet, x: number, z: number) => { const [a, o] = G.toStreet(t.id, ...frameApply(frame, x, z)), p = G.streetPt(t.id, a, 0), q = frameApply(frame, x, z), d = Math.hypot(q[0] - p.x, q[1] - p.z); return { beside: a > 0 && a < t.len, o: Math.abs(o), d }; };
+  const stands = (side: StreetSide, a: number, b: number, front: number, back: number) => near.every((t) => [[a, front], [b, front], [b, back], [a, back]].every(([x, z]) => {
+    const { beside, o, d } = by(t, x, side * z);
+    if (beside && o < t.half) return false;
+    return !t.marvel || (front >= BACK_ROWS[0] ? d >= z : t.id > st.id || !beside || o > WALK_BACK + TERRACE_IN + CORNER_DEEP);
+  }));
+  // (The ground behind a stretch ends at the pavement of a street that runs along there.)
+  const deep = (side: StreetSide, x0: number, x1: number) => { const roads = near.filter((t) => !t.marvel); let d = 0; while (d < LOT_DEEP && !roads.some((t) => [0.25, 0.5, 0.75].some((u) => { const { beside, o } = by(t, x0 + (x1 - x0) * u, side * (WALK_BACK + d + 0.5)); return beside && o < t.half; }))) d++; return d; };
+  return Array.from({ length: n }, (_, i): StreetRun => ({ x0: i ? i * REST_PART : MARVEL_MOUTH, x1: i < n - 1 ? (i + 1) * REST_PART : st.len - MARVEL_MOUTH, seed: st.id * 7 + i, ends: [i ? "party" : "street", i < n - 1 ? "party" : "street"], stands, deep }));
+}
 
 // The three parts of a stretch in turn, so that a marvel's maker can yield between them.
 export function drawStreet(q: StreetBatches, run: StreetRun) { for (const _ of streetParts(q, run)) { /* one after another */ } }
 export function* streetParts(q: StreetBatches, run: StreetRun): Generator<void> {
   drawRoad(q.ground, run.x0, run.x1, run.step);
-  for (const side of run.sides ?? [-1, 1] as const) { drawPavement(q, side, run.x0, run.x1, run.step); drawPlanting(q, side, run.x0, run.x1); drawLots(q.walls, side, run.x0, run.x1, run.step); yield; yield* terraceParts(q.walls, side, run); yield* backRowParts(q.walls, side, run); }
+  for (const side of run.sides ?? [-1, 1] as const) { drawPavement(q, side, run.x0, run.x1, run.step); drawPlanting(q, side, run.x0, run.x1); drawLots(q.walls, side, run.x0, run.x1, run.step, run.deep?.(side, run.x0, run.x1)); yield; yield* terraceParts(q.walls, side, run); yield* backRowParts(q.walls, side, run); }
 }
 // Its meshes: the ground, what stands on it, and the moving parts of its buildings where it has any. The ground lights up under the lamps after dark for as long as it has a parent.
 export function streetMeshes(q: StreetBatches): THREE.Mesh[] {
@@ -69,7 +93,7 @@ export function drawPavement(q: Pick<StreetBatches, "ground">, side: StreetSide,
   }
 }
 // The ground behind the pavement, under the houses and the yards.
-export function drawLots(b: Batch, side: StreetSide, x0: number, x1: number, step?: number, deep = 60) {
+export function drawLots(b: Batch, side: StreetSide, x0: number, x1: number, step?: number, deep = LOT_DEEP) {
   const p = side * WALK_BACK, q = side * (WALK_BACK + deep), y = LOT_TOP + 0.01;
   for (const [a, c] of cuts(x0, x1, step)) b.poly([[a, y, Math.max(p, q)], [c, y, Math.max(p, q)], [c, y, Math.min(p, q)], [a, y, Math.min(p, q)]], null, STREET_INK.lot);
 }
@@ -127,12 +151,14 @@ const TERRACE_TYPES: readonly (readonly [type: string, weight: number, w: number
 const TERRACE_WALLS = [SURREAL_INK.rose, SURREAL_INK.grey, SURREAL_INK.putty, SURREAL_INK.umber, SURREAL_INK.blue, SURREAL_INK.ochre];
 interface TerraceHouse { type: string; w: number; floors: number; corner: boolean }
 const isBrick = (wall: number) => wall === SURREAL_INK.rose || wall === SURREAL_INK.umber;
+// Where a row whose fronts are z m from the street's middle stands on one side of the street. Its own frame has side 0 running along x from 9 m, with its front 18 m along z and facing -z.
+export const rowFrame = (side: StreetSide, x0: number, x1: number, z: number): Frame2 => side > 0 ? { ox: x0 - 9, oz: z - 18, rot: 0 } : { ox: x1 + 9, oz: -z + 18, rot: Math.PI };
 // Draws a row on the frame's block side 0 (streetbuild.ts Building), `long` m of it, and sets it down on one side of the street.
 function placeRow(b: Batch, side: StreetSide, x0: number, x1: number, z: number, draw: () => void) {
-  const m = b.mark(); draw();
-  // (Side 0 runs along x from 9 m, with its front 18 m along z and facing -z.)
-  b.transformFrom(m, side > 0 ? { ox: x0 - 9, oz: z - 18, rot: 0 } : { ox: x1 + 9, oz: -z + 18, rot: Math.PI });
+  const m = b.mark(); draw(); b.transformFrom(m, rowFrame(side, x0, x1, z));
 }
+// Whether each house of a row on one side of a stretch has room (StreetRun stands), by its place along the row from a0 to a1, and its depth.
+const standing = (side: StreetSide, run: StreetRun, front: number) => (a0: number, a1: number, d: number) => !run.stands || (side > 0 ? run.stands(side, run.x0 + a0, run.x0 + a1, front, front + d) : run.stands(side, run.x1 - a1, run.x1 - a0, front, front + d));
 // The houses that front one side of a stretch, wall to wall, with a corner house by each crossing street.
 export function* terraceParts(b: Batch, side: StreetSide, run: StreetRun): Generator<void> {
   const { x0, x1 } = run, ends = side > 0 ? run.ends ?? ["street", "street"] as const : [...run.ends ?? ["street", "street"] as const].reverse() as [Flank, Flank], rnd = mulberry32(run.seed * 31 + side * 7 + 11), long = x1 - x0;
@@ -142,22 +168,24 @@ export function* terraceParts(b: Batch, side: StreetSide, run: StreetRun): Gener
   while (room > 3.2) { let k = rnd() * sum, i = 0; while ((k -= TERRACE_TYPES[i][1]) > 0) i++; const [type, , w, lo, hi] = TERRACE_TYPES[i]; if (list[list.length - 1]?.type === type && rnd() < 0.7) continue; list.push({ type, w, floors: lo + Math.floor(rnd() * (hi - lo + 1)), corner: false }); room -= w; }
   if (last) list.push(last);
   const fit = (to - from) / list.reduce((a, h) => a + h.w, 0); let a = from, was = -1;
+  const stand = standing(side, run, WALK_BACK + TERRACE_IN), at = list.map((h) => { const q = a; a += h.w * fit; return stand(q, a, h.corner ? CORNER_DEEP : TERRACE_DEEP); }); a = from;
   for (const [i, h] of list.entries()) {
     const a0 = a, a1 = a + h.w * fit, w = a1 - a0; a = a1; let ink = Math.floor(rnd() * TERRACE_WALLS.length); if (ink === was) ink = (ink + 1) % TERRACE_WALLS.length; was = ink;
-    const flank: [Flank, Flank] = [i ? "party" : ends[0], i < list.length - 1 ? "party" : ends[1]], shop = h.type === "plaincornershop", wall = TERRACE_WALLS[ink], model = Math.floor(rnd() * 1000), low = rnd() < 0.5;
-    const B: Building = { side: 0, a0, a1, n0: TERRACE_IN, d: h.corner ? 10.2 : TERRACE_DEEP, type: h.type, year: 1910, floors: h.floors, model, mat: isBrick(wall) ? "brick" : "stucco", wall, trim: SURREAL_INK.chalk, accent: SURREAL_DOORS[shop ? 0 : Math.floor(rnd() * 3)], roof: SURREAL_ROOFS[Math.floor(rnd() * 3)],
+    const flank: [Flank, Flank] = [i ? at[i - 1] ? "party" : "gap" : ends[0], i < list.length - 1 ? at[i + 1] ? "party" : "gap" : ends[1]], shop = h.type === "plaincornershop", wall = TERRACE_WALLS[ink], model = Math.floor(rnd() * 1000), low = rnd() < 0.5;
+    const B: Building = { side: 0, a0, a1, n0: TERRACE_IN, d: h.corner ? CORNER_DEEP : TERRACE_DEEP, type: h.type, year: 1910, floors: h.floors, model, mat: isBrick(wall) ? "brick" : "stucco", wall, trim: SURREAL_INK.chalk, accent: SURREAL_DOORS[shop ? 0 : Math.floor(rnd() * 3)], roof: SURREAL_ROOFS[Math.floor(rnd() * 3)],
       door: h.corner ? (flank[1] === "street" ? a0 + 1.65 : a1 - 1.65) : low ? a0 + w * 0.25 : a1 - w * 0.25, flank, shop: shop ? 1 : 0, done: [], entry: shop ? [ENTRY.recess, 1, 1, 0.8] : rnd() < 0.6 ? [ENTRY.recess, 3, 2, 0.7] : [ENTRY.stoop, 2, 1, 0.35] };
-    placeRow(b, side, x0, x1, WALK_BACK, () => drawBuilding(B, b, b, mulberry32(model))); yield;
+    if (at[i]) placeRow(b, side, x0, x1, WALK_BACK, () => drawBuilding(B, b, b, mulberry32(model))); yield;
   }
 }
 // The rows behind, which are seen over the roofs alone.
 export function drawBackRows(b: Batch, side: StreetSide, run: StreetRun) { for (const _ of backRowParts(b, side, run)) { /* one after another */ } }
 export function* backRowParts(b: Batch, side: StreetSide, run: StreetRun): Generator<void> {
   const { x0, x1 } = run, from = run.ends?.[0] === "party" ? 0 : 11.5, to = x1 - x0 - (run.ends?.[1] === "party" ? 0 : 11.5), n = Math.round((to - from) / 6.6); if (n < 1) return;
-  for (const [k, z] of BACK_ROWS.entries()) { placeRow(b, side, x0, x1, z, () => {
-    for (let i = 0; i < n; i++) {
+  for (const [k, z] of BACK_ROWS.entries()) { const stand = standing(side, run, z + 0.4), room = Array.from({ length: n }, (_, i) => stand(from + i * (to - from) / n, from + (i + 1) * (to - from) / n, 9)), at = room.map((r, i) => r && (!run.stands || room[i - 1] || room[i + 1]));   // (Where `stands` leaves houses out, none is left on its own.)
+    placeRow(b, side, x0, x1, z, () => {
+    for (let i = 0; i < n; i++) if (at[i]) {
       const h = (q: number) => hash2(i, k * 2 + (side > 0 ? 1 : 0), run.seed, q), w = (to - from) / n, wall = TERRACE_WALLS[Math.floor(h(1) * TERRACE_WALLS.length)], model = Math.floor(h(2) * 1000), a0 = from + i * w;
-      drawBuilding({ side: 0, a0, a1: a0 + w, n0: 0.4, d: 9, type: "backrow", year: 1910, floors: h(3) < 0.35 ? 3 : 2, model, mat: isBrick(wall) ? "brick" : "stucco", wall, trim: SURREAL_INK.chalk, accent: SURREAL_DOORS[0], roof: SURREAL_ROOFS[Math.floor(h(4) * 3)], door: a0 + w * 0.25, flank: [i ? "party" : "gap", i < n - 1 ? "party" : "gap"], shop: 0, done: ["yard"] }, b, b, mulberry32(model));
+      drawBuilding({ side: 0, a0, a1: a0 + w, n0: 0.4, d: 9, type: "backrow", year: 1910, floors: h(3) < 0.35 ? 3 : 2, model, mat: isBrick(wall) ? "brick" : "stucco", wall, trim: SURREAL_INK.chalk, accent: SURREAL_DOORS[0], roof: SURREAL_ROOFS[Math.floor(h(4) * 3)], door: a0 + w * 0.25, flank: [at[i - 1] ? "party" : "gap", at[i + 1] ? "party" : "gap"], shop: 0, done: ["yard"] }, b, b, mulberry32(model));
     }
   }); yield; }
 }

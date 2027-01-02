@@ -500,6 +500,7 @@ export class Journey {
   // The gate the truck comes in at (the graph's gates): its way in's (visits.ts).
   private entry = 0;
   get entryGate() { return this.entry; }
+  get nextEntryGate() { return this.arriveOf(this.st.city + 1).in; }   // (the next city's)
 
   // ---- city starts --------------------------------------------------------------------------
   // City N's starting state, from the seed alone: it enters at the same edge every time, in the

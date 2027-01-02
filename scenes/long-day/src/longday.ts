@@ -14,7 +14,7 @@ import type { ChunkBuild } from "./chunks.ts";
 import { ChunkCull, chunkSight } from "./chunkcull.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, cutReaches, updateCutaway, updateDriverSpot } from "./cutaway.ts";
-import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
+import { Engine, EXACT_FOG, applyExactFog, oneOfEachKind } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
 import { themeDesign } from "./designs.ts";
 import { applyLampGlow, applyLampLight, SHIP_FLOODS, Atmosphere, domeReaches, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, lampLightAt, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
@@ -24,6 +24,7 @@ import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
 import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truckspec.ts";
+import { drain } from "./slices.ts";
 import { flyShip, parkedShip } from "./ship.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
 import { surrealFacades, surrealGround } from "./city-surreal/surreal-walls.ts";
@@ -201,7 +202,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
   const HOLDS = !o.snapshots || T?.holdSecs !== undefined;   // (The preview, which scrubs, has no holds, unless a test render asks for one.)
   const readied = new Set<ThemeId>();   // (the themes whose programs are compiled or queued: readyItems)
-  // A hold (render), at a road sign and for Otherwise's marvels: what to compile on the next frame, the journey time held
+  // A hold (render), at a road sign: what to compile on the next frame, the journey time held
   // back so far, and while the scene time is under holdTill, the journey time held at holdAt.
   let holdNext: THREE.Object3D[] | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
@@ -235,6 +236,20 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     ...(id === "popup" ? [materialSpeck(buildingPaper[0], "plain")] : []),   // (what the buildings' material draws in instances)
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
+  // The truck's parts in the looks it takes near Fizzlebury, Ravensgate and Futura, whose morph targets need programs of
+  // their own. Each look is made on a truck that is thrown away, and a box truck and a tractor-trailer have every
+  // program that the five models need. What rides in the truck in the crew's material is bent with it, so that
+  // material is drawn on one of the truck's own bent parts too.
+  function* lookItems(): Generator<THREE.Object3D[]> {
+    for (const model of ["box26", "tractor"] as const) for (const look of ["toon", "carriage", "atomic"] as const) {
+      const t = new Truck(kit, model);
+      t[look] = 1;
+      drain(t.shapeSteps()); t.update(0);
+      const kinds = oneOfEachKind(t.root) as THREE.Mesh[], bent = kinds.find((o) => o.material === kit.paint && o.geometry.morphAttributes.normal && !o.geometry.morphAttributes.color);
+      yield bent ? [...kinds, new THREE.Mesh(bent.geometry, crew.material)] : kinds;
+      t.dispose();
+    }
+  }
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
   // its street graph (Journey.prepareNext), then its sea and the life on it. (buildCity takes them
   // in; all pure functions of the seed, so when they are built changes nothing else.)
@@ -249,7 +264,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     fleet.aheadCity({ ...parkedLook(P.style), ship: !!P.flown });
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
-    if (HOLDS && P.style.theme?.id === "surreal") marvels.ahead(1);   // (for their hold: render)
+    if (P.style.theme?.id !== "surreal") return;
+    const G = P.graph;
+    if (!PREVIEW) marvels.come(P, G.nodes[G.gates[journey.nextEntryGate]!.node]);
   }
   // (fallsHaze gives where the haze starts in a town with a waterfall, by the camera's distance from
   // the town's edge.)
@@ -547,7 +564,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (The camera's height is over the ground under it: a hill town's high street sees no further
     // past what is built than a low one.)
     const gr = journey.plan.ground, up = gr.flat ? cam.position.y : Math.max(0, cam.position.y - gr.at(cam.position.x, cam.position.z));
-    const hard = Math.hypot(streamer.clearDistance(cam.position.x, cam.position.z), up);
+    // (With nothing unbuilt in range, as at the edge of a town, it is taken as far as the stream keeps. An endless one would leave fogClear NaN from then on, and the haze at the engine's 400 m.)
+    const clear = streamer.clearDistance(cam.position.x, cam.position.z), hard = Math.hypot(Number.isFinite(clear) ? clear : (streamer.radius + 1) * BLOCK, up);
     const outside = cityDistance(Math.floor(focus.x / BLOCK), Math.floor(focus.z / BLOCK)) > 0;
     const want = outside ? Math.min(COUNTRY_CLEAR, hard) : streamer.radius > townRadius ? Math.min(hard, (townRadius + 0.5) * BLOCK) : hard;
     // (Over a flown town a cut, whoever makes it, goes straight to the new place's view. Easing there would open the haze in plain sight.)
@@ -1034,6 +1052,18 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // (And the two materials of the light on roadside signs, which can both first show in one frame of the road.)
       engine.compileNow(SignNight.samples());
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
+      // The themed towns' programs and those of the truck's looks there, whatever city the run starts in, so that the
+      // truck never stops for them on a road. Storybrook's and Overpost's are painted on canvases, which exist only from
+      // the first frame, so they wait for a sign's hold (render). The preview leaves them all to be compiled as they are
+      // wanted, so that it opens sooner.
+      if (!PREVIEW) {
+        for (const id of ["whimsy", "victorian", "putty", "fair", "surreal"] as const) {
+          readied.add(id);
+          await engine.compileEach(readyItems(id));
+        }
+        for (const kinds of lookItems()) await engine.compileEach(kinds);
+        for (const kinds of marvels.samples(1)) await engine.compileEach(kinds);
+      }
     },
     render(ctx, frame) {
       let { t, dt } = frame;
@@ -1211,13 +1241,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       if (HOLDS && director.beat === "roadside" && director.variant === "sign" && journey.st.mode === "country") {
         const id = journey.exitRoad?.inp.toStyle.theme?.id;
         if (id && !readied.has(id)) { readied.add(id); holdNext = readyItems(id); }
-      }
-      // Otherwise's marvels have a hold of their own, at the first cut after the sign's. (A run that starts in the town has had no road to ready them
-      // on, so they are readied from the start there, two steps a frame. A marvel on the truck's way that comes before any cut is held for too.)
-      const there = journey.plan.style.theme?.id === "surreal";
-      if (HOLDS && !holdNext && (there || readied.has("surreal"))) {
-        for (let i = 0; there && i < 2 && !marvels.ready; i++) marvels.ahead(1);
-        if (marvels.ready && (director.cut || journey.renderMarvels().length)) { holdNext = [...(readied.has("surreal") ? [] : readyItems("surreal")), ...marvels.takeSamples()]; readied.add("surreal"); }
       }
       if (held) presLoad(held);
       T?.onFrame?.(parts, t);

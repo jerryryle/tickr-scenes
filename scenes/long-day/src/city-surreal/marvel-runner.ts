@@ -9,7 +9,7 @@ import type { ChunkStreamer } from "../chunks.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { CStreet } from "../citygraph.ts";
 import type { Engine } from "../engine.ts";
-import { standIns } from "../engine.ts";
+import { oneOfEachKind, standIns } from "../engine.ts";
 import type { Journey, MarvelNow } from "../journey.ts";
 import type { Truck } from "../truck.ts";
 import type { MarvelLook, MarvelMats, MarvelShow, MarvelSky, MarvelTown } from "./marvel-show.ts";
@@ -19,7 +19,7 @@ import { BLOCK, CURB_H } from "../grid.ts";
 import { OCCLUSION } from "../occlusion.ts";
 import { MARVEL_MAKERS } from "./marvel-makers.ts";
 import { MARVEL_WAYS, marvelAt, marvelPose } from "./marvel-ways.ts";
-import { disposeStreet, streetBatches, streetMeshes, streetParts } from "./marvel-street.ts";
+import { disposeStreet, restingRuns, streetBatches, streetMeshes, streetParts } from "./marvel-street.ts";
 import { MARVEL_MOUTH } from "./marvels.ts";
 
 // Puts a truck, whose rear axle is at the origin of `rig` and which faces its x, where `p` has it.
@@ -61,11 +61,26 @@ const MR_LAYS = 8;     // s: how long before a marvel that lays its own ground t
 // A set reaches over the streets near its own, so once its marvel is over it goes as soon as the truck is MR_CLEAR m from the street, or MR_OVER s later. The street is an ordinary one
 // from then on, since the truck may drive by it on its way to somewhere else.
 const MR_CLEAR = 70, MR_OVER = 60;
-const MR_NEAR = 190, MR_PART = 60;   // m: how near the camera a marvel's street gets its houses while no show is on it, and how long the parts are that they are drawn in
+const MR_GATE = 300;   // m: how near the gate a marvel's street in the next town gets its houses before the truck is there
+const MR_NEAR = 420;   // m: how near the camera a marvel's street gets its houses while no show is on it
 const MR_ROW = { from: 9.4, deep: 9.6, high: 11, step: 10 };   // m: the rows of houses as the camera knows them (occlusion.ts), in lengths of `step`
 const MR_ROAD = { road: 0x6b6b69, walk: 0xb0ab9b, kerb: 0xc0baa9 };   // (marvel-street.ts STREET_INK's road, flag and kerb)
 // A marvel's street while no show is on it: an ordinary street of the Rows, in parts along it.
 interface Resting { street: number; group: THREE.Group; making: Generator<void> | null; parts: { x0: number; x1: number; meshes: THREE.Mesh[] }[] }
+// A marvel's street's houses, to be made a step at a time. They are hidden until dress shows them.
+function restingOf(plan: CityPlan, st: CStreet): Resting {
+  const group = new THREE.Group(), parts: Resting["parts"] = []; group.applyMatrix4(marvelFrame(plan, st, new THREE.Matrix4())); group.visible = false;
+  group.updateMatrixWorld(true);
+  const making = (function* () {
+    for (const run of restingRuns(plan.graph, st)) {
+      const q = streetBatches(); yield* streetParts(q, run);
+      const meshes = streetMeshes(q); group.add(...meshes); for (const m of meshes) m.updateMatrixWorld(true); parts.push({ x0: run.x0, x1: run.x1, meshes }); yield;
+    }
+  })();
+  return { street: st.id, group, making, parts };
+}
+// How far a place is from the line of a street.
+function streetOff(plan: CityPlan, st: CStreet, at: { x: number; z: number }) { const [a, o] = plan.graph.toStreet(st.id, at.x, at.z); return Math.hypot(a - Math.min(st.len, Math.max(0, a)), o); }
 export class MarvelRunner {
   readonly rig = new THREE.Group();   // the trucks and their crew, moved as one to where a marvel draws the truck
   readonly place = { x: 0, y: 0, z: 0, h: 0, scale: 1 };   // where the truck is drawn in this frame (its rear axle), its heading and its size
@@ -92,7 +107,9 @@ export class MarvelRunner {
     for (const p of this.shows) this.drop(p);
     for (const r of this.resting.values()) this.clear(r);
     this.resting.clear();
-    this.shows.length = 0; this.playing = null;
+    this.shows.length = 0; this.playing = null; this.fresh = true;
+    if (this.coming?.plan === plan) { for (const [id, r] of this.coming.resting) { this.resting.set(id, r); this.engine.scene.add(r.group); } this.coming = null; }
+    this.leaveComing();
     for (const m of this.roads.values()) { this.ground.remove(m); m.geometry.dispose(); }
     this.roads.clear();
     for (const f of this.rows) OCCLUSION.remove(f);
@@ -112,40 +129,45 @@ export class MarvelRunner {
   }
   private drop(p: Playing) { if (p.made) { this.engine.scene.remove(p.made.root); p.made.dispose(); } p.making = p.made = null; }
 
-  // The houses of the marvels' streets near the camera, made a house a call, or whole with `all`. They stay until the street is well out of sight.
+  // The houses of the next town's marvel streets within MR_GATE of `at`, where the truck comes in, made a step a call during the visit before, so that they stand when the town comes
+  // into view. They are out of the scene until the town is this one (city).
+  private coming: { plan: CityPlan; resting: Map<number, Resting> } | null = null;
+  come(plan: CityPlan, at: { x: number; z: number }) {
+    if (this.coming?.plan !== plan) {
+      this.leaveComing(); this.coming = { plan, resting: new Map() };
+      for (const st of plan.graph.streets) if (st.marvel && streetOff(plan, st, at) < MR_GATE) this.coming.resting.set(st.id, restingOf(plan, st));
+    }
+    for (const r of this.coming.resting.values()) if (r.making) { if (r.making.next().done) r.making = null; return; }
+  }
+  private leaveComing() { for (const r of this.coming?.resting.values() ?? []) this.clear(r); this.coming = null; }
+  private fresh = false;   // (whether the town is a new one, whose houses in sight that are not made yet are made at once, as its blocks are: longday.ts step)
+  // The houses of the marvels' streets near the camera, made a step a call, the nearest street's first, or whole with `all`. A street's houses show once they are all made, so
+  // MR_NEAR is far enough off for that to be over before the street comes out of the haze. They stay until the street is well out of sight.
   private rest(plan: CityPlan, all: boolean) {
-    const G = plan.graph, cam = this.engine.camera.position; let made = false;
-    for (const st of G.streets) if (st.marvel) {
-      const [a, o] = G.toStreet(st.id, cam.x, cam.z), off = Math.hypot(a - Math.min(st.len, Math.max(0, a)), o); let r = this.resting.get(st.id);
+    const cam = this.engine.camera.position; let next: Resting | null = null, nextOff = Infinity;
+    for (const st of plan.graph.streets) if (st.marvel) {
+      const off = streetOff(plan, st, cam); let r = this.resting.get(st.id);
       if (r && off > MR_NEAR + 60) { this.clear(r); this.resting.delete(st.id); continue; }
       if (!r && off < MR_NEAR) {
-        const group = new THREE.Group(), parts: Resting["parts"] = [], n = Math.round(st.len / MR_PART); group.applyMatrix4(marvelFrame(plan, st, new THREE.Matrix4())); group.visible = false;
-        this.engine.scene.add(group); group.updateMatrixWorld(true);
-        const making = (function* () {
-          for (let i = 0; i < n; i++) {
-            const q = streetBatches(), x0 = i ? i * MR_PART : MARVEL_MOUTH, x1 = i < n - 1 ? (i + 1) * MR_PART : st.len - MARVEL_MOUTH;
-            yield* streetParts(q, { x0, x1, seed: st.id * 7 + i, ends: [i ? "party" : "street", i < n - 1 ? "party" : "street"] });
-            const meshes = streetMeshes(q); group.add(...meshes); for (const m of meshes) m.updateMatrixWorld(true); parts.push({ x0, x1, meshes }); yield;
-          }
-        })();
-        this.resting.set(st.id, r = { street: st.id, group, making, parts });
+        this.resting.set(st.id, r = restingOf(plan, st)); this.engine.scene.add(r.group);
       }
-      while (r?.making && (all || !made)) { made = true; if (r.making.next().done) r.making = null; }
+      while ((all || this.fresh && off < this.engine.fog.far) && r?.making) if (r.making.next().done) r.making = null;
+      if (r?.making && off < nextOff) { next = r; nextOff = off; }
     }
+    if (next?.making?.next().done) next.making = null;
+    this.fresh = false;
   }
   private clear(r: Resting) { this.engine.scene.remove(r.group); for (const p of r.parts) disposeStreet(p.meshes); r.making = null; }
 
-  // Every marvel's programs, readied once a run. The makers run ahead of the first visit, a step a call, each only for the stand-ins of what its show draws with, and
-  // longday.ts compiles those while the picture is held still. Compiled as each marvel comes up, they would stop the moving truck for up to a quarter of a second apiece.
-  private readying: Generator<void> | null = null; private samples: THREE.Object3D[] | null = [];
-  ahead(seed: number) {
-    const { mats, samples } = this;
-    if (!samples) return;
-    this.readying ??= (function* () { for (const maker of Object.values(MARVEL_MAKERS)) { const show = yield* maker(mats, seed); samples.push(...standIns(show.root)); show.dispose(); yield; } })();
-    if (!this.ready && this.readying.next().done) this.ready = true;
+  // Stand-ins of what each marvel's show draws with, a marvel at a time, for their programs (longday.ts setup). Compiled as each marvel comes up, they would stop the moving
+  // truck for up to a quarter of a second apiece.
+  *samples(seed: number): Generator<THREE.Object3D[]> {
+    for (const maker of Object.values(MARVEL_MAKERS)) {
+      const making = maker(this.mats, seed); let r = making.next(); while (!r.done) r = making.next();
+      // (The show goes before its stand-ins are compiled: three.js forgets a material's shaders when it is disposed of, and a later show would compile them again.)
+      const kinds = standIns(r.value.root); r.value.dispose(); yield kinds;
+    }
   }
-  ready = false;   // whether the stand-ins wait to be compiled (takeSamples)
-  takeSamples(): THREE.Object3D[] { const s = this.ready ? this.samples! : []; if (this.ready) { this.samples = this.readying = null; this.ready = false; } return s; }
 
   // Has the shows of the marvels of `now` built or in the making, a part a call, or whole with `all` and where the truck is already in one (after a seek), and drops every other one.
   prepare(j: Journey, all: boolean) {
@@ -165,7 +187,7 @@ export class MarvelRunner {
           p.making = null; p.made = r.value;
           p.made.root.applyMatrix4(p.frame); this.engine.scene.add(p.made.root); p.made.root.updateMatrixWorld(true);
           // (Any program of its own not compiled yet is, a frame each, before the truck comes to it.)
-          if (!all && !this.samples) { const of = new Set<string>(), kinds: THREE.Object3D[] = []; p.made.root.traverse((o: any) => { if (!o.material || !o.geometry) return; const k = `${o.material.uuid}|${o.type}|${!!o.instanceColor}`; if (!of.has(k)) { of.add(k); kinds.push(o); } }); this.engine.sampleAhead(kinds); }
+          if (!all) this.engine.sampleAhead(oneOfEachKind(p.made.root));
         }
         if (!all && n.t < 0) return;
       }
@@ -253,8 +275,9 @@ export class MarvelRunner {
     }
     for (const p of this.shows) {
       const S = p.made, n = now.find((q) => q.street === p.street);
-      if (!S || !n) continue;
+      if (!n) continue;
       const L = p.way.length, over = n.t - p.way.secs, from = (q: THREE.Vector3) => Math.hypot(q.x - Math.min(L, Math.max(0, q.x)), q.y, q.z); this.m.copy(p.frame).invert();
+      if (!S) continue;
       if (over > MR_OVER || over > 0 && from(this.eye.set(this.place.x, this.place.y, this.place.z).applyMatrix4(this.m)) > MR_CLEAR) { S.root.visible = false; continue; }
       this.roads.get(p.street)!.visible = false; const r = this.resting.get(p.street); if (r) r.group.visible = false;
       const off = from(this.eye.copy(cam.position).applyMatrix4(this.m));
